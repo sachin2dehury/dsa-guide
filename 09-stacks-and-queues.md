@@ -331,9 +331,9 @@ Evaluating arithmetic is the stack's showcase. Know the three shapes:
 | Problem | Operators | Technique |
 |---------|-----------|-----------|
 | Evaluate RPN (LC 150) | already postfix | push operands, pop two per operator |
-| Basic Calculator (LC 224) | `+ - ( )` | **sign stack**: push (result, sign) on `(` |
-| Basic Calculator II (LC 227) | `+ - * /` | stack of terms; apply `* /` immediately, defer `+ -` |
-| Basic Calculator III (LC 772) | all + `( )` | combine II with recursion/stack on parentheses |
+| [Basic Calculator](https://leetcode.com/problems/basic-calculator/) (LC 224) | `+ - ( )` | **sign stack**: push (result, sign) on `(` |
+| [Basic Calculator II](https://leetcode.com/problems/basic-calculator-ii/) (LC 227) | `+ - * /` | stack of terms; apply `* /` immediately, defer `+ -` |
+| [Basic Calculator III](https://leetcode.com/problems/basic-calculator-iii/) (LC 772) | all + `( )` | combine II with recursion/stack on parentheses |
 
 **Reverse Polish Notation** is the cleanest — no precedence, no parentheses, just a
 stack:
@@ -387,12 +387,12 @@ fun calculate(s: String): Int {
 
 | Problem | LC | The stack move |
 |---------|-----|----------------|
-| Decode String | 394 | Two stacks (count, partial string); `[` pushes context, `]` repeats & folds |
-| Simplify Path | 71 | Split on `/`; `..` pops, `.`/`""` skip, else push a segment |
-| Backspace String Compare | 844 | Build each string via a stack (or two-pointer from the back) |
-| Asteroid Collision | 735 | Positive pushes; a negative collides with positive tops until it dies/survives |
-| Remove K Digits | 402 | **Monotonic** stack: pop larger preceding digits while `k > 0` (greedy) |
-| Valid Parenthesis String | 678 | Track a **range** `[lo, hi]` of possible open counts with `*` as wildcard |
+| [Decode String](https://leetcode.com/problems/decode-string/) | 394 | Two stacks (count, partial string); `[` pushes context, `]` repeats & folds |
+| [Simplify Path](https://leetcode.com/problems/simplify-path/) | 71 | Split on `/`; `..` pops, `.`/`""` skip, else push a segment |
+| [Backspace String Compare](https://leetcode.com/problems/backspace-string-compare/) | 844 | Build each string via a stack (or two-pointer from the back) |
+| [Asteroid Collision](https://leetcode.com/problems/asteroid-collision/) | 735 | Positive pushes; a negative collides with positive tops until it dies/survives |
+| [Remove K Digits](https://leetcode.com/problems/remove-k-digits/) | 402 | **Monotonic** stack: pop larger preceding digits while `k > 0` (greedy) |
+| [Valid Parenthesis String](https://leetcode.com/problems/valid-parenthesis-string/) | 678 | Track a **range** `[lo, hi]` of possible open counts with `*` as wildcard |
 | Min Add to Make Parens Valid | 921 | Count unmatched openers/closers |
 | Remove All Adjacent Duplicates | 1047 | Push; if top equals current, pop instead |
 
@@ -756,6 +756,8 @@ Order: easy → hard. ⭐ = must-do.
 
 ### 🧩 Worked: 1. Valid Parentheses ⭐
 
+🔗 **[LeetCode 20 · Valid Parentheses](https://leetcode.com/problems/valid-parentheses/)** — *Easy*
+
 **Easy · the canonical "stack matches nesting" problem — the gateway to all the rest.**
 
 - **Restate:** decide if every bracket in a string is correctly opened and closed in
@@ -786,6 +788,8 @@ Order: easy → hard. ⭐ = must-do.
 
 ### 🧩 Worked: 2. Min Stack ⭐
 
+🔗 **[LeetCode 155 · Min Stack](https://leetcode.com/problems/min-stack/)** — *Medium*
+
 **Medium · the "augment a stack with O(1) aggregate" pattern.**
 
 - **Restate:** stack with `push/pop/top` **and** `getMin`, all O(1).
@@ -800,6 +804,8 @@ Order: easy → hard. ⭐ = must-do.
 ---
 
 ### 🧩 Worked: 3. Daily Temperatures ⭐
+
+🔗 **[LeetCode 739 · Daily Temperatures](https://leetcode.com/problems/daily-temperatures/)** — *Medium*
 
 **Medium · the friendliest monotonic-stack problem — "next greater" in disguise.**
 
@@ -846,6 +852,8 @@ fun dailyTemperatures(t: IntArray): IntArray {
 
 ### 🧩 Worked: 4. Largest Rectangle in Histogram ⭐
 
+🔗 **[LeetCode 84 · Largest Rectangle in Histogram](https://leetcode.com/problems/largest-rectangle-in-histogram/)** — *Hard*
+
 **Hard · the monotonic-stack problem interviewers use to separate the field.**
 
 - **Restate:** largest axis-aligned rectangle fitting under a bar chart.
@@ -866,6 +874,8 @@ fun dailyTemperatures(t: IntArray): IntArray {
 
 ### 🧩 Worked: 5. Sliding Window Maximum ⭐
 
+🔗 **[LeetCode 239 · Sliding Window Maximum](https://leetcode.com/problems/sliding-window-maximum/)** — *Hard*
+
 **Hard · the monotonic *deque* archetype; beats heap and brute force.**
 
 - **Restate:** the maximum of every contiguous window of size `k`.
@@ -884,6 +894,8 @@ fun dailyTemperatures(t: IntArray): IntArray {
 ---
 
 ### 🧩 Worked: 6. Implement Queue using Stacks
+
+🔗 **[LeetCode 232 · Implement Queue using Stacks](https://leetcode.com/problems/implement-queue-using-stacks/)** — *Easy*
 
 **Easy–Medium · the amortised-analysis teaching problem.**
 
@@ -905,25 +917,43 @@ fun dailyTemperatures(t: IntArray): IntArray {
 
 | # | Problem | LC | Diff | Trigger | Key insight | Complexity |
 |---|---------|-----|------|---------|-------------|-----------|
-| 7 | Backspace String Compare | 844 | Easy | `#` deletes previous | Build via stack, or two-pointer from back | O(n) |
-| 8 | Next Greater Element I | 496 | Easy ⭐ | next greater, mapped subset | Monotonic stack on nums2 + hashmap | O(n+m) |
-| 9 | Evaluate Reverse Polish Notation | 150 | Med ⭐ | postfix arithmetic | Push operands, pop two per operator | O(n) |
-| 10 | Decode String | 394 | Med ⭐ | nested `k[...]` repetition | Two stacks (count, string); fold on `]` | O(output) |
-| 11 | Asteroid Collision | 735 | Med | signed collisions | Stack; negative collides with positive tops | O(n) |
-| 12 | Simplify Path | 71 | Med | canonical Unix path | Split on `/`; `..` pops, `.`/`""` skip | O(n) |
-| 13 | Remove K Digits | 402 | Med ⭐ | smallest after removing k | **Monotonic increasing** stack, greedy pop | O(n) |
-| 14 | Next Greater Element II | 503 | Med | circular next greater | Iterate `2n`, index `i % n` | O(n) |
-| 15 | Basic Calculator II | 227 | Med ⭐ | `+ - * /` precedence | Apply `* /` now, defer `+ -` on a stack | O(n) |
-| 16 | Sum of Subarray Minimums | 907 | Med | Σ of mins over all subarrays | **Contribution**: prev-less × next-less, tie-break | O(n) |
-| 17 | Trapping Rain Water | 42 | Hard ⭐ | water between bars | Monotonic stack layers, or two-pointer O(1) | O(n) |
-| 18 | Basic Calculator | 224 | Hard | `+ - ( )` | **Sign stack**: push (result, sign) on `(` | O(n) |
-| 19 | Maximal Rectangle | 85 | Hard | largest 1-rectangle in matrix | Per-row histogram + LC 84 | O(rows·cols) |
-| 20 | Exclusive Time of Functions | 636 | Med | nested call logs | Stack of call ids + timestamps | O(n) |
+| 844 | [Backspace String Compare](https://leetcode.com/problems/backspace-string-compare/) | 844 | Easy | `#` deletes previous | Build via stack, or two-pointer from back | O(n) |
+| 496 | [Next Greater Element I](https://leetcode.com/problems/next-greater-element-i/) | 496 | Easy ⭐ | next greater, mapped subset | Monotonic stack on nums2 + hashmap | O(n+m) |
+| 150 | [Evaluate Reverse Polish Notation](https://leetcode.com/problems/evaluate-reverse-polish-notation/) | 150 | Med ⭐ | postfix arithmetic | Push operands, pop two per operator | O(n) |
+| 394 | [Decode String](https://leetcode.com/problems/decode-string/) | 394 | Med ⭐ | nested `k[...]` repetition | Two stacks (count, string); fold on `]` | O(output) |
+| 735 | [Asteroid Collision](https://leetcode.com/problems/asteroid-collision/) | 735 | Med | signed collisions | Stack; negative collides with positive tops | O(n) |
+| 71 | [Simplify Path](https://leetcode.com/problems/simplify-path/) | 71 | Med | canonical Unix path | Split on `/`; `..` pops, `.`/`""` skip | O(n) |
+| 402 | [Remove K Digits](https://leetcode.com/problems/remove-k-digits/) | 402 | Med ⭐ | smallest after removing k | **Monotonic increasing** stack, greedy pop | O(n) |
+| 503 | [Next Greater Element II](https://leetcode.com/problems/next-greater-element-ii/) | 503 | Med | circular next greater | Iterate `2n`, index `i % n` | O(n) |
+| 227 | [Basic Calculator II](https://leetcode.com/problems/basic-calculator-ii/) | 227 | Med ⭐ | `+ - * /` precedence | Apply `* /` now, defer `+ -` on a stack | O(n) |
+| 907 | [Sum of Subarray Minimums](https://leetcode.com/problems/sum-of-subarray-minimums/) | 907 | Med | Σ of mins over all subarrays | **Contribution**: prev-less × next-less, tie-break | O(n) |
+| 42 | [Trapping Rain Water](https://leetcode.com/problems/trapping-rain-water/) | 42 | Hard ⭐ | water between bars | Monotonic stack layers, or two-pointer O(1) | O(n) |
+| 224 | [Basic Calculator](https://leetcode.com/problems/basic-calculator/) | 224 | Hard | `+ - ( )` | **Sign stack**: push (result, sign) on `(` | O(n) |
+| 85 | [Maximal Rectangle](https://leetcode.com/problems/maximal-rectangle/) | 85 | Hard | largest 1-rectangle in matrix | Per-row histogram + LC 84 | O(rows·cols) |
+| 636 | [Exclusive Time of Functions](https://leetcode.com/problems/exclusive-time-of-functions/) | 636 | Med | nested call logs | Stack of call ids + timestamps | O(n) |
 
 > ⭐ **Study order:** Valid Parentheses → Min Stack → Daily Temperatures → Largest
 > Rectangle → Sliding Window Maximum. That path takes you from "stack as matcher" to
 > "monotonic stack" to "monotonic deque" — the three ideas every other problem here
 > recombines.
+
+---
+
+## 📚 References & further reading
+
+**Deep dives**
+- [Stack (Wikipedia)](https://en.wikipedia.org/wiki/Stack_(abstract_data_type)) — LIFO semantics and the classic applications.
+- [Queue (Wikipedia)](https://en.wikipedia.org/wiki/Queue_(abstract_data_type)) — FIFO and circular-buffer implementations.
+- [Minimum stack / minimum queue (CP-Algorithms)](https://cp-algorithms.com/data_structures/stack_queue_modification.html) — monotonic stack/deque for O(n) range extremes.
+- [Monotonic stacks (USACO Guide)](https://usaco.guide/gold/stacks) — the "next greater element" pattern with problems.
+
+**Visualise it**
+- [USFCA · Stack (array)](https://www.cs.usfca.edu/~galles/visualization/StackArray.html) — push/pop animated on a fixed buffer.
+- [USFCA · Queue (array)](https://www.cs.usfca.edu/~galles/visualization/QueueArray.html) — enqueue/dequeue with wraparound.
+
+**Kotlin/JVM docs**
+- [Kotlin · ArrayDeque](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-array-deque/) — one type for stack, queue and deque (`addLast` / `removeLast` / `removeFirst`).
+- [Java · ArrayDeque](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) — why it beats `Stack` and `LinkedList` on the JVM.
 
 ---
 

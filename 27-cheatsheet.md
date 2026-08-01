@@ -127,7 +127,7 @@ characters stored · **α** = inverse Ackermann (≤ 4 for any realistic n).
 |---|---|---|---|
 | 0/1 knapsack | O(n·W) | O(W) | capacity iterated downward |
 | Unbounded knapsack | O(n·W) | O(W) | capacity iterated upward |
-| Coin change | O(amount·coins) | O(amount) | fewest / count ways |
+| [Coin change](https://leetcode.com/problems/coin-change/) | O(amount·coins) | O(amount) | fewest / count ways |
 | LCS · edit distance | O(n·m) | O(min(n, m)) | rolling row saves space |
 | LIS | O(n log n) | O(n) | patience sorting |
 | Interval DP (matrix chain) | O(n³) | O(n²) | split point k |
@@ -458,4 +458,4 @@ loud, and dry-run one small example before you claim it works.
 
 | ← Prev | Home | Next → |
 |--------|------|--------|
-| [26 · Copy-Paste Templates](26-templates.md) | [README](README.md) | — |
+| [26 · Copy-Paste Templates](26-templates.md) | [README](README.md) | [28 · Resources & Master Problem Index](28-resources-and-links.md) |

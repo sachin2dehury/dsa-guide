@@ -1389,6 +1389,8 @@ Six worked problems (full reasoning), then a table of the rest. ⭐ marks must-d
 
 ### 🧩 Worked: 1. Implement Trie (LC 208) ⭐
 
+🔗 **[LeetCode 208 · Implement Trie (Prefix Tree)](https://leetcode.com/problems/implement-trie-prefix-tree/)** — *Medium*
+
 **Difficulty:** Medium — but *foundational*; you should be able to write this in your sleep, because five other problems build on it.
 
 **Restated.** Support `insert(word)`, `search(word)` (exact word present), and `startsWith(prefix)` (any word has this prefix).
@@ -1415,6 +1417,8 @@ Six worked problems (full reasoning), then a table of the rest. ⭐ marks must-d
 **Variants.** Add `delete` (reference counts); wildcard `.` (LC 211); count words with prefix (store `passCount` per node, LC 1804).
 
 ### 🧩 Worked: 2. Number of Provinces (LC 547) ⭐
+
+🔗 **[LeetCode 547 · Number of Provinces](https://leetcode.com/problems/number-of-provinces/)** — *Medium*
 
 **Difficulty:** Medium — the canonical Union-Find "count components" problem.
 
@@ -1447,6 +1451,8 @@ fun findCircleNum(isConnected: Array<IntArray>): Int {
 
 ### 🧩 Worked: 3. LRU Cache (LC 146) ⭐
 
+🔗 **[LeetCode 146 · LRU Cache](https://leetcode.com/problems/lru-cache/)** — *Medium*
+
 **Difficulty:** Medium — but a *rite-of-passage* design problem; expect it anywhere.
 
 **Restated.** Fixed capacity. `get(key)` returns the value or `−1` and marks it most-recent. `put(key, value)` inserts/updates and, if over capacity, evicts the least-recently-used key. Both must be `O(1)`.
@@ -1474,6 +1480,8 @@ fun findCircleNum(isConnected: Array<IntArray>): Int {
 **Variants.** LFU Cache (LC 460 — frequency buckets); `LinkedHashMap(accessOrder=true)` shortcut; thread-safe variant (mention `ConcurrentHashMap` + locking or `ConcurrentLinkedDeque`).
 
 ### 🧩 Worked: 4. Range Sum Query — Mutable (LC 307) ⭐
+
+🔗 **[LeetCode 307 · Range Sum Query - Mutable](https://leetcode.com/problems/range-sum-query-mutable/)** — *Medium*
 
 **Difficulty:** Medium — the gateway to Fenwick / segment tree.
 
@@ -1512,6 +1520,8 @@ class NumArray(nums: IntArray) {
 **Variants.** Range Sum Query 2D — Mutable (LC 308, 2-D BIT); Range Sum with **range** updates (difference-array BIT / lazy segment tree); My Calendar III (LC 732).
 
 ### 🧩 Worked: 5. Count of Smaller Numbers After Self (LC 315) ⭐
+
+🔗 **[LeetCode 315 · Count of Smaller Numbers After Self](https://leetcode.com/problems/count-of-smaller-numbers-after-self/)** — *Hard*
 
 **Difficulty:** Hard — the archetypal "BIT for counting" problem; also solvable with a merge-sort or segment tree.
 
@@ -1552,6 +1562,8 @@ fun countSmaller(nums: IntArray): List<Int> {
 
 ### 🧩 Worked: 6. Maximum XOR of Two Numbers in an Array (LC 421) ⭐
 
+🔗 **[LeetCode 421 · Maximum XOR of Two Numbers in an Array](https://leetcode.com/problems/maximum-xor-of-two-numbers-in-an-array/)** — *Medium*
+
 **Difficulty:** Medium (Hard to see) — the canonical **binary trie** problem.
 
 **Restated.** Find the maximum `nums[i] XOR nums[j]` over all pairs.
@@ -1575,31 +1587,50 @@ fun countSmaller(nums: IntArray): List<Int> {
 | # | Problem | Diff | Trigger phrase | Key insight | Complexity |
 |---|---|---|---|---|---|
 | 211 | Add and Search Word ⭐ | Med | `.` wildcard match | Trie + DFS branching on `.` | `O(L)` avg, `O(N·L)` all-dots |
-| 212 | Word Search II ⭐ | Hard | grid + many words | One trie, one grid DFS; prune found leaves | `O(cells·4^L)` bounded by trie |
-| 648 | Replace Words | Med | dictionary roots | Trie; stop at shortest `isEnd` root | `O(total chars)` |
-| 720 | Longest Word in Dictionary | Med | "every prefix is a word" | Trie; DFS only `isEnd` children | `O(total chars)` |
-| 677 | Map Sum Pairs | Med | prefix sum of values | Trie storing values; sum subtree | `O(L)` |
-| 684 | Redundant Connection ⭐ | Med | "find the extra edge" | DSU; first `union` returning false | `O(n·α)` |
-| 685 | Redundant Connection II | Hard | directed + extra edge | Two-candidate case analysis | `O(n·α)` |
-| 721 | Accounts Merge ⭐ | Med | "merge by shared email" | DSU over emails, group by root | `O(NK·α + sort)` |
+| 212 | [Word Search II](https://leetcode.com/problems/word-search-ii/) ⭐ | Hard | grid + many words | One trie, one grid DFS; prune found leaves | `O(cells·4^L)` bounded by trie |
+| 648 | [Replace Words](https://leetcode.com/problems/replace-words/) | Med | dictionary roots | Trie; stop at shortest `isEnd` root | `O(total chars)` |
+| 720 | [Longest Word in Dictionary](https://leetcode.com/problems/longest-word-in-dictionary/) | Med | "every prefix is a word" | Trie; DFS only `isEnd` children | `O(total chars)` |
+| 677 | [Map Sum Pairs](https://leetcode.com/problems/map-sum-pairs/) | Med | prefix sum of values | Trie storing values; sum subtree | `O(L)` |
+| 684 | [Redundant Connection](https://leetcode.com/problems/redundant-connection/) ⭐ | Med | "find the extra edge" | DSU; first `union` returning false | `O(n·α)` |
+| 685 | [Redundant Connection II](https://leetcode.com/problems/redundant-connection-ii/) | Hard | directed + extra edge | Two-candidate case analysis | `O(n·α)` |
+| 721 | [Accounts Merge](https://leetcode.com/problems/accounts-merge/) ⭐ | Med | "merge by shared email" | DSU over emails, group by root | `O(NK·α + sort)` |
 | 990 | Satisfiability of Equations | Med | `==` / `!=` constraints | Union `==`, then verify `!=` | `O(n·α)` |
-| 305 | Number of Islands II | Hard | streamed land additions | Online DSU; `components±` per add | `O(k·α)` |
-| 778 | Swim in Rising Water | Hard | "minimum time to connect" | Sort cells by height + DSU (or Dijkstra) | `O(n² log n)` |
-| 399 | Evaluate Division ⭐ | Med | ratios `a/b` transitive | Weighted DSU; multiply along path | `O(q·α)` |
-| 460 | LFU Cache | Hard | evict least-frequently-used | Freq buckets of LRU lists + `minFreq` | `O(1)` |
-| 729 | My Calendar I ⭐ | Med | "book if no overlap" | `TreeMap` floor/ceiling neighbours | `O(log n)` per booking |
-| 731 | My Calendar II | Med | reject triple-booking | Sweep-line deltas in a `TreeMap` | `O(n)` per booking |
-| 220 | Contains Duplicate III | Med | within value `t` and index `k` | `TreeSet` window + `ceiling` (or buckets) | `O(n log k)` |
-| 715 | Range Module | Hard | track/query covered ranges | `TreeMap` of intervals, merge on add | `O(log n)` amortised |
-| 1483 | Kth Ancestor of a Tree Node | Hard | repeated ancestor jumps | Binary lifting `up[k][v]` | build `O(n log n)`, query `O(log n)` |
+| 305 | [Number of Islands II](https://leetcode.com/problems/number-of-islands-ii/) | Hard | streamed land additions | Online DSU; `components±` per add | `O(k·α)` |
+| 778 | [Swim in Rising Water](https://leetcode.com/problems/swim-in-rising-water/) | Hard | "minimum time to connect" | Sort cells by height + DSU (or Dijkstra) | `O(n² log n)` |
+| 399 | [Evaluate Division](https://leetcode.com/problems/evaluate-division/) ⭐ | Med | ratios `a/b` transitive | Weighted DSU; multiply along path | `O(q·α)` |
+| 460 | [LFU Cache](https://leetcode.com/problems/lfu-cache/) | Hard | evict least-frequently-used | Freq buckets of LRU lists + `minFreq` | `O(1)` |
+| 729 | [My Calendar I](https://leetcode.com/problems/my-calendar-i/) ⭐ | Med | "book if no overlap" | `TreeMap` floor/ceiling neighbours | `O(log n)` per booking |
+| 731 | [My Calendar II](https://leetcode.com/problems/my-calendar-ii/) | Med | reject triple-booking | Sweep-line deltas in a `TreeMap` | `O(n)` per booking |
+| 220 | [Contains Duplicate III](https://leetcode.com/problems/contains-duplicate-iii/) | Med | within value `t` and index `k` | `TreeSet` window + `ceiling` (or buckets) | `O(n log k)` |
+| 715 | [Range Module](https://leetcode.com/problems/range-module/) | Hard | track/query covered ranges | `TreeMap` of intervals, merge on add | `O(log n)` amortised |
+| 1483 | [Kth Ancestor of a Tree Node](https://leetcode.com/problems/kth-ancestor-of-a-tree-node/) | Hard | repeated ancestor jumps | Binary lifting `up[k][v]` | build `O(n log n)`, query `O(log n)` |
 | 28 | Implement strStr() ⭐ | Easy | substring search | KMP prefix function | `O(n+m)` |
-| 1206 | Design Skiplist | Hard | ordered set from scratch | Randomised level promotion | `O(log n)` expected |
+| 1206 | [Design Skiplist](https://leetcode.com/problems/design-skiplist/) | Hard | ordered set from scratch | Randomised level promotion | `O(log n)` expected |
 
 > 💡 **How to use this table:** cover the last three columns and try to name the structure from the *trigger* alone. That reflex — statement → structure — is the entire subject of the next chapter.
 
 ---
 
 **Read it as one sentence:** *Advanced structures aren't about memorising ten templates — they're about hearing "prefix" and thinking trie, hearing "merge groups" and thinking union-find, hearing "range query with updates" and thinking Fenwick/segment tree, and knowing which ones your target company actually asks so you spend your reps where they pay.*
+
+---
+
+## 📚 References & further reading
+
+**Deep dives**
+- [Segment tree (CP-Algorithms)](https://cp-algorithms.com/data_structures/segment_tree.html) — the full range-query / lazy-propagation reference.
+- [Fenwick tree (CP-Algorithms)](https://cp-algorithms.com/data_structures/fenwick.html) — the terse BIT and its `lowbit` trick.
+- [Disjoint set union (CP-Algorithms)](https://cp-algorithms.com/data_structures/disjoint_set_union.html) — union-by-rank + path compression and the α(n) bound.
+- [Sparse table (CP-Algorithms)](https://cp-algorithms.com/data_structures/sparse-table.html) — O(1) idempotent range queries and binary lifting.
+- [Aho–Corasick (CP-Algorithms)](https://cp-algorithms.com/string/aho_corasick.html) — multi-pattern matching on a trie of failure links.
+
+**Visualise it**
+- [VisuAlgo · Segment tree](https://visualgo.net/en/segmenttree) — range query and point update animated.
+- [VisuAlgo · Union-Find (UFDS)](https://visualgo.net/en/ufds) — watch path compression flatten the forest.
+- [USFCA · Trie](https://www.cs.usfca.edu/~galles/visualization/Trie.html) — prefix insertion and lookup.
+
+**Reference**
+- [Bloom filter (Wikipedia)](https://en.wikipedia.org/wiki/Bloom_filter) — the probabilistic membership structure and its false-positive math.
 
 ---
 

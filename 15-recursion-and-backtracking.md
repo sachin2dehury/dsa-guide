@@ -624,11 +624,11 @@ as **all** other levels combined — so leaf work usually dominates the asymptot
 
 | Problem | # nodes / leaves | Work per leaf | Total |
 |---------|------------------|---------------|-------|
-| **Subsets** | `2ⁿ` subsets | O(n) to copy | **O(n · 2ⁿ)** |
-| **Permutations** | `n!` permutations | O(n) to copy | **O(n · n!)** |
+| [Subsets](https://leetcode.com/problems/subsets/) | `2ⁿ` subsets | O(n) to copy | **O(n · 2ⁿ)** |
+| [Permutations](https://leetcode.com/problems/permutations/) | `n!` permutations | O(n) to copy | **O(n · n!)** |
 | **Combinations** `C(n,k)` | `C(n,k)` | O(k) to copy | O(k · C(n,k)) |
-| **N-Queens** | ≤ `n!` (pruned far below) | O(n) to record | exponential, pruned |
-| **Generate Parentheses** | `Cₙ` (Catalan) ≈ `4ⁿ/n^1.5` | O(n) | O(n · Cₙ) |
+| [N-Queens](https://leetcode.com/problems/n-queens/) | ≤ `n!` (pruned far below) | O(n) to record | exponential, pruned |
+| [Generate Parentheses](https://leetcode.com/problems/generate-parentheses/) | `Cₙ` (Catalan) ≈ `4ⁿ/n^1.5` | O(n) | O(n · Cₙ) |
 
 ⚠️ **Why "O(n · 2ⁿ)" for subsets includes a factor of `n`.** There are `2ⁿ`
 subsets, but *emitting* each one costs O(n) to **copy** the buffer into the result
@@ -832,6 +832,8 @@ unsure.
 
 ### 🧩 Worked: 1. Subsets II (90) ⭐
 
+🔗 **[LeetCode 90 · Subsets II](https://leetcode.com/problems/subsets-ii/)** — *Medium*
+
 **Medium.** The cleanest home for the duplicate rule you'll reuse everywhere.
 
 **Restate.** Given an integer array that **may contain duplicates**, return all
@@ -887,6 +889,8 @@ target); *Permutations II* (47, dup rule with `!used[i-1]`).
 
 ### 🧩 Worked: 2. Permutations (46) ⭐
 
+🔗 **[LeetCode 46 · Permutations](https://leetcode.com/problems/permutations/)** — *Medium*
+
 **Medium.** The permutation skeleton every "all orderings" question reduces to.
 
 **Restate.** Return every ordering of a list of **distinct** integers.
@@ -929,6 +933,8 @@ in-place successor — not backtracking); *Permutation Sequence* (60, the k-th o
 directly via factorial number system, no enumeration).
 
 ### 🧩 Worked: 3. Combination Sum (39) ⭐
+
+🔗 **[LeetCode 39 · Combination Sum](https://leetcode.com/problems/combination-sum/)** — *Medium*
 
 **Medium.** Teaches **unlimited reuse** (`i`, not `i+1`) and feasibility pruning.
 
@@ -985,6 +991,8 @@ Sum III* (216, exactly `k` numbers from 1–9); *Coin Change II* (518, **count**
 
 ### 🧩 Worked: 4. Generate Parentheses (22) ⭐
 
+🔗 **[LeetCode 22 · Generate Parentheses](https://leetcode.com/problems/generate-parentheses/)** — *Medium*
+
 **Medium.** Beautiful example of building validity into the **choice set** so you
 never generate an invalid candidate.
 
@@ -1033,6 +1041,8 @@ Parentheses* (241, divide & conquer).
 
 ### 🧩 Worked: 5. Word Search (79) ⭐
 
+🔗 **[LeetCode 79 · Word Search](https://leetcode.com/problems/word-search/)** — *Medium*
+
 **Medium.** Grid backtracking with **in-place marking** as the undo.
 
 **Restate.** Does `word` exist in a character grid via a path of **orthogonally
@@ -1079,6 +1089,8 @@ prefixes so you scan the grid once; see
 Islands* (200, flood-fill, no undo needed since you *consume* land).
 
 ### 🧩 Worked: 6. N-Queens (51) ⭐
+
+🔗 **[LeetCode 51 · N-Queens](https://leetcode.com/problems/n-queens/)** — *Hard*
 
 **Hard.** The classic constraint-satisfaction backtracker; the diagonal-index trick
 makes validity O(1).
@@ -1153,24 +1165,24 @@ constraint-propagation idea with 27 conflict sets).
 
 | # | Problem | Diff | Trigger | Key insight | Complexity |
 |---|---------|------|---------|-------------|------------|
-| 78 | Subsets ⭐ | Med | power set | include/exclude, or bitmask enumeration | O(n·2ⁿ) |
-| 77 | Combinations ⭐ | Med | choose k of n | start-index forward only; prune when too few remain | O(k·C(n,k)) |
-| 17 | Letter Combinations of a Phone Number ⭐ | Med | digit→letters mapping | backtrack over each digit's letter set | O(4ⁿ·n) |
-| 40 | Combination Sum II | Med | sum, each used once, dups | `i+1` + `i>start && a[i]==a[i-1]` skip | exp |
-| 216 | Combination Sum III | Med | k numbers 1–9 sum to n | combinations of fixed size + sum prune | O(C(9,k)) |
-| 47 | Permutations II | Med | orderings with dups | sort + `!used[i-1]` skip | O(n·n!) |
-| 131 | Palindrome Partitioning ⭐ | Med | split into palindromes | backtrack cut points; **precompute `isPal[i][j]` DP** to O(1)-check | O(n·2ⁿ) |
-| 93 | Restore IP Addresses | Med | insert 3 dots, 4 valid octets | backtrack 4 segments, each 1–3 digits, 0–255, no leading zero | O(1) (≤ 3⁴) |
+| 78 | [Subsets](https://leetcode.com/problems/subsets/) ⭐ | Med | power set | include/exclude, or bitmask enumeration | O(n·2ⁿ) |
+| 77 | [Combinations](https://leetcode.com/problems/combinations/) ⭐ | Med | choose k of n | start-index forward only; prune when too few remain | O(k·C(n,k)) |
+| 17 | [Letter Combinations of a Phone Number](https://leetcode.com/problems/letter-combinations-of-a-phone-number/) ⭐ | Med | digit→letters mapping | backtrack over each digit's letter set | O(4ⁿ·n) |
+| 40 | [Combination Sum II](https://leetcode.com/problems/combination-sum-ii/) | Med | sum, each used once, dups | `i+1` + `i>start && a[i]==a[i-1]` skip | exp |
+| 216 | [Combination Sum III](https://leetcode.com/problems/combination-sum-iii/) | Med | k numbers 1–9 sum to n | combinations of fixed size + sum prune | O(C(9,k)) |
+| 47 | [Permutations II](https://leetcode.com/problems/permutations-ii/) | Med | orderings with dups | sort + `!used[i-1]` skip | O(n·n!) |
+| 131 | [Palindrome Partitioning](https://leetcode.com/problems/palindrome-partitioning/) ⭐ | Med | split into palindromes | backtrack cut points; **precompute `isPal[i][j]` DP** to O(1)-check | O(n·2ⁿ) |
+| 93 | [Restore IP Addresses](https://leetcode.com/problems/restore-ip-addresses/) | Med | insert 3 dots, 4 valid octets | backtrack 4 segments, each 1–3 digits, 0–255, no leading zero | O(1) (≤ 3⁴) |
 | 22 | (covered above) | — | — | — | — |
 | 79 | (covered above) | — | — | — | — |
-| 37 | Sudoku Solver ⭐ | Hard | fill 9×9 under constraints | backtrack empty cells; row/col/box sets; MRV pruning helps | exp, pruned |
-| 212 | Word Search II ⭐ | Hard | many words in a grid | **Trie** of words + grid DFS; prune when no Trie child | O(R·C·4·3^{L−1}) |
-| 282 | Expression Add Operators | Hard | insert +,−,× to reach target | backtrack operator slots; **carry the last operand** to undo × precedence | O(4ⁿ) |
-| 842 | Split Array into Fibonacci Sequence | Med | split digits into Fibonacci-like | backtrack first two numbers; rest forced by `a+b`; overflow guard | O(n²) |
-| 473 | Matchsticks to Square | Med | partition into 4 equal sides | backtrack sticks into 4 buckets; **sort desc + skip empty-bucket symmetry + skip dup bucket** | O(4ⁿ) |
-| 698 | Partition to K Equal Sum Subsets ⭐ | Hard | k equal-sum subsets | fill one bucket at a time; sort desc; `used` bitmask + memo; prune | O(k·2ⁿ) |
-| 241 | Different Ways to Add Parentheses | Med | all evaluations | **divide & conquer** at each operator; combine left×right | Catalan |
-| 932 | Beautiful Array | Med | construct index-constrained array | D&C: interleave odd-mapped and even-mapped halves | O(n log n) |
+| 37 | [Sudoku Solver](https://leetcode.com/problems/sudoku-solver/) ⭐ | Hard | fill 9×9 under constraints | backtrack empty cells; row/col/box sets; MRV pruning helps | exp, pruned |
+| 212 | [Word Search II](https://leetcode.com/problems/word-search-ii/) ⭐ | Hard | many words in a grid | **Trie** of words + grid DFS; prune when no Trie child | O(R·C·4·3^{L−1}) |
+| 282 | [Expression Add Operators](https://leetcode.com/problems/expression-add-operators/) | Hard | insert +,−,× to reach target | backtrack operator slots; **carry the last operand** to undo × precedence | O(4ⁿ) |
+| 842 | [Split Array into Fibonacci Sequence](https://leetcode.com/problems/split-array-into-fibonacci-sequence/) | Med | split digits into Fibonacci-like | backtrack first two numbers; rest forced by `a+b`; overflow guard | O(n²) |
+| 473 | [Matchsticks to Square](https://leetcode.com/problems/matchsticks-to-square/) | Med | partition into 4 equal sides | backtrack sticks into 4 buckets; **sort desc + skip empty-bucket symmetry + skip dup bucket** | O(4ⁿ) |
+| 698 | [Partition to K Equal Sum Subsets](https://leetcode.com/problems/partition-to-k-equal-sum-subsets/) ⭐ | Hard | k equal-sum subsets | fill one bucket at a time; sort desc; `used` bitmask + memo; prune | O(k·2ⁿ) |
+| 241 | [Different Ways to Add Parentheses](https://leetcode.com/problems/different-ways-to-add-parentheses/) | Med | all evaluations | **divide & conquer** at each operator; combine left×right | Catalan |
+| 932 | [Beautiful Array](https://leetcode.com/problems/beautiful-array/) | Med | construct index-constrained array | D&C: interleave odd-mapped and even-mapped halves | O(n log n) |
 | 51/52 | (covered above) | — | — | — | — |
 
 ⚠️ **The `473`/`698` pruning set is the crucial teaching point:** sort sticks
@@ -1180,6 +1192,22 @@ interchangeable), and **abandon** the moment a stick overflows a side. Without t
 three prunes it times out; with them it's fast. This is the same
 *most-constrained-first + symmetry-breaking* toolkit from
 [pruning](#pruning-the-real-skill).
+
+---
+
+## 📚 References & further reading
+
+**Deep dives**
+- [Recursion (Wikipedia)](https://en.wikipedia.org/wiki/Recursion_(computer_science)) — base/recursive cases and the call-stack model.
+- [Backtracking (Wikipedia)](https://en.wikipedia.org/wiki/Backtracking) — the prune-on-partial-solution search skeleton.
+- [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf) — §5 "Complete search" for permutation/subset generation (free PDF).
+
+**Visualise it**
+- [VisuAlgo · Recursion tree](https://visualgo.net/en/recursion) — see the branching factor and depth of a recursive call.
+
+**Practice**
+- [NeetCode · Backtracking](https://neetcode.io/practice) — subsets, permutations, combination-sum and word-search.
+- [CSES · Introductory Problems](https://cses.fi/problemset/) — generate permutations and grid paths by recursion.
 
 ---
 

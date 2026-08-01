@@ -860,6 +860,8 @@ worked solutions; the rest are triggers to drill. Restatements are paraphrased.
 
 ### 🧩 Worked: 1. Single Number (136)
 
+🔗 **[LeetCode 136 · Single Number](https://leetcode.com/problems/single-number/)** — *Easy*
+
 **Easy** — the canonical XOR-cancellation problem and a near-universal warm-up.
 
 **Restate.** Every value in `nums` appears exactly twice except one; return the
@@ -906,6 +908,8 @@ cancelled to 0, leaving the single odd-count value.
 ---
 
 ### 🧩 Worked: 2. Counting Bits (338)
+
+🔗 **[LeetCode 338 · Counting Bits](https://leetcode.com/problems/counting-bits/)** — *Easy*
 
 **Easy/Medium** — the cleanest "DP over the binary structure of a number" problem.
 
@@ -955,6 +959,8 @@ optimal substructure with an `O(1)` transition.
 ---
 
 ### 🧩 Worked: 3. Sum of Two Integers (371)
+
+🔗 **[LeetCode 371 · Sum of Two Integers](https://leetcode.com/problems/sum-of-two-integers/)** — *Medium*
 
 **Medium** — the classic "you understand two's complement" probe; add without `+`.
 
@@ -1008,6 +1014,8 @@ overflow you must `and` with `0xFFFFFFFF.toInt()` each step.
 
 ### 🧩 Worked: 4. Reverse Bits (190)
 
+🔗 **[LeetCode 190 · Reverse Bits](https://leetcode.com/problems/reverse-bits/)** — *Easy*
+
 **Easy** (fiddly) — teaches `ushr` vs `shr` and treating an `Int` as raw bits.
 
 **Restate.** Reverse the 32 bits of an unsigned integer (bit 0 ↔ bit 31, etc.) and
@@ -1059,6 +1067,8 @@ each step shifts `result` left to make room and drops in the next input bit.
 ---
 
 ### 🧩 Worked: 5. Maximum XOR of Two Numbers in an Array (421)
+
+🔗 **[LeetCode 421 · Maximum XOR of Two Numbers in an Array](https://leetcode.com/problems/maximum-xor-of-two-numbers-in-an-array/)** — *Medium*
 
 **Medium** — the marquee XOR problem; introduces the bit trie greedy.
 
@@ -1133,6 +1143,8 @@ value-≤ constraint (offline sort + trie). Trie internals:
 
 ### 🧩 Worked: 6. Divide Two Integers (29)
 
+🔗 **[LeetCode 29 · Divide Two Integers](https://leetcode.com/problems/divide-two-integers/)** — *Medium*
+
 **Medium** — division with no `/`, `*`, or `%`; a beloved overflow trap.
 
 **Restate.** Compute `dividend / divisor` truncated toward zero, without `*`, `/`,
@@ -1199,24 +1211,41 @@ purely in negative space to dodge `Long` (subtler); **Sqrt(x) (LC 69)** and othe
 
 | # | Problem | Diff | Trigger | Key insight | Complexity |
 |---|---------|------|---------|-------------|------------|
-| 191 | Number of 1 Bits ⭐ | Easy | "count set bits" | Kernighan `x and (x-1)` loop, or `x.countOneBits()` | O(set bits) |
-| 461 | Hamming Distance | Easy | "positions where two numbers differ" | popcount of `a xor b` | O(1) |
-| 268 | Missing Number ⭐ | Easy | "one number missing from 0..n" | XOR indices ⊕ values (or Gauss sum); XOR can't overflow | O(n)/O(1) |
-| 231 | Power of Two ⭐ | Easy | "is it a power of two" | `x > 0 && (x and (x-1)) == 0` — guard `x>0`! | O(1) |
-| 342 | Power of Four | Easy | "power of four" | power of two **and** lone bit at an even index: `x and 0x55555555 != 0` | O(1) |
-| 1009 | Complement of Base 10 Integer | Easy | "flip all significant bits" | mask `= (1 shl bitLen) - 1`, answer `= num xor mask`; `num==0 → 1` | O(1) |
-| 137 | Single Number II ⭐ | Medium | "every value 3× except one" | bit-count mod 3, or `ones`/`twos` state machine | O(n)/O(1) |
-| 260 | Single Number III | Medium | "two singles, rest in pairs" | XOR all → `a xor b`; split array by `axb and (-axb)` | O(n)/O(1) |
-| 89 | Gray Code | Medium | "each consecutive value differs by one bit" | `i xor (i shr 1)` | O(2ⁿ) |
-| 201 | Bitwise AND of Numbers Range | Medium | "AND of every number in [m,n]" | common binary prefix: shift both right until equal | O(log n) |
-| 318 | Maximum Product of Word Lengths | Medium | "words with no shared letters" | 26-bit letter mask; disjoint iff `maskA and maskB == 0` | O(L + n²) |
-| 477 | Total Hamming Distance | Medium | "sum of pairwise bit differences" | per bit: `c` set → contributes `c*(n-c)` | O(32n) |
-| 1310 | XOR Queries of a Subarray | Medium | "many range-XOR queries" | prefix XOR; `pre[r+1] xor pre[l]` | O(n + q) |
-| 1318 | Minimum Flips to Make a OR b Equal to c | Medium | "flip bits so `a or b == c`" | per bit: if `c`=0 flip every set bit of a,b; if `c`=1 and both 0, one flip | O(1) |
+| 191 | [Number of 1 Bits](https://leetcode.com/problems/number-of-1-bits/) ⭐ | Easy | "count set bits" | Kernighan `x and (x-1)` loop, or `x.countOneBits()` | O(set bits) |
+| 461 | [Hamming Distance](https://leetcode.com/problems/hamming-distance/) | Easy | "positions where two numbers differ" | popcount of `a xor b` | O(1) |
+| 268 | [Missing Number](https://leetcode.com/problems/missing-number/) ⭐ | Easy | "one number missing from 0..n" | XOR indices ⊕ values (or Gauss sum); XOR can't overflow | O(n)/O(1) |
+| 231 | [Power of Two](https://leetcode.com/problems/power-of-two/) ⭐ | Easy | "is it a power of two" | `x > 0 && (x and (x-1)) == 0` — guard `x>0`! | O(1) |
+| 342 | [Power of Four](https://leetcode.com/problems/power-of-four/) | Easy | ["power of four"](https://leetcode.com/problems/power-of-four/) | power of two **and** lone bit at an even index: `x and 0x55555555 != 0` | O(1) |
+| 1009 | [Complement of Base 10 Integer](https://leetcode.com/problems/complement-of-base-10-integer/) | Easy | "flip all significant bits" | mask `= (1 shl bitLen) - 1`, answer `= num xor mask`; `num==0 → 1` | O(1) |
+| 137 | [Single Number II](https://leetcode.com/problems/single-number-ii/) ⭐ | Medium | "every value 3× except one" | bit-count mod 3, or `ones`/`twos` state machine | O(n)/O(1) |
+| 260 | [Single Number III](https://leetcode.com/problems/single-number-iii/) | Medium | "two singles, rest in pairs" | XOR all → `a xor b`; split array by `axb and (-axb)` | O(n)/O(1) |
+| 89 | [Gray Code](https://leetcode.com/problems/gray-code/) | Medium | "each consecutive value differs by one bit" | `i xor (i shr 1)` | O(2ⁿ) |
+| 201 | [Bitwise AND of Numbers Range](https://leetcode.com/problems/bitwise-and-of-numbers-range/) | Medium | "AND of every number in [m,n]" | common binary prefix: shift both right until equal | O(log n) |
+| 318 | [Maximum Product of Word Lengths](https://leetcode.com/problems/maximum-product-of-word-lengths/) | Medium | "words with no shared letters" | 26-bit letter mask; disjoint iff `maskA and maskB == 0` | O(L + n²) |
+| 477 | [Total Hamming Distance](https://leetcode.com/problems/total-hamming-distance/) | Medium | "sum of pairwise bit differences" | per bit: `c` set → contributes `c*(n-c)` | O(32n) |
+| 1310 | [XOR Queries of a Subarray](https://leetcode.com/problems/xor-queries-of-a-subarray/) | Medium | "many range-XOR queries" | prefix XOR; `pre[r+1] xor pre[l]` | O(n + q) |
+| 1318 | [Minimum Flips to Make a OR b Equal to c](https://leetcode.com/problems/minimum-flips-to-make-a-or-b-equal-to-c/) | Medium | "flip bits so `a or b == c`" | per bit: if `c`=0 flip every set bit of a,b; if `c`=1 and both 0, one flip | O(1) |
 
 **⭐ Must-do core:** 136, 191, 268, 231, 137, 371, 338 — these cover XOR cancellation,
 popcount, the power-of-two guard, the mod-`k` state machine, and operator-free
 arithmetic, which between them unlock most bit questions you'll see in a loop.
+
+---
+
+## 📚 References & further reading
+
+**Deep dives**
+- [Bitwise operation (Wikipedia)](https://en.wikipedia.org/wiki/Bitwise_operation) — AND / OR / XOR / shift semantics.
+- [Two's complement (Wikipedia)](https://en.wikipedia.org/wiki/Two%27s_complement) — why `-x == ~x + 1` and how sign extension works.
+- [Hamming weight (Wikipedia)](https://en.wikipedia.org/wiki/Hamming_weight) — popcount tricks, including `n & (n - 1)`.
+- [Bit Twiddling Hacks (Sean Anderson, Stanford)](https://graphics.stanford.edu/~seander/bithacks.html) — the definitive branch-free bit-hack cookbook.
+
+**Visualise it**
+- [VisuAlgo · Bitmask](https://visualgo.net/en/bitmask) — subsets as integers and the standard set operations.
+
+**Kotlin/JVM docs**
+- [Kotlin · Numbers](https://kotlinlang.org/docs/numbers.html) — `shl` / `shr` / `ushr` / `and` / `or` / `xor` and `Int` vs `Long` widths.
+- [Java · Integer](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Integer.html) — `bitCount`, `highestOneBit`, `numberOfTrailingZeros`.
 
 ---
 

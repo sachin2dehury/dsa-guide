@@ -927,6 +927,8 @@ Ordered easy → hard. ⭐ = must-do. Real LeetCode numbers; title-only where un
 
 ### 🧩 Worked: 1. Assign Cookies (455) ⭐
 
+🔗 **[LeetCode 455 · Assign Cookies](https://leetcode.com/problems/assign-cookies/)** — *Easy*
+
 **Easy.** The gentlest possible greedy + exchange argument — a clean warm-up.
 
 **Restate.** Each child has a greed factor `g[i]`; each cookie a size `s[j]`. A
@@ -972,6 +974,8 @@ cookie that a greedier child needs — swap-safe.
 
 ### 🧩 Worked: 2. Non-overlapping Intervals (435) ⭐
 
+🔗 **[LeetCode 435 · Non-overlapping Intervals](https://leetcode.com/problems/non-overlapping-intervals/)** — *Medium*
+
 **Medium.** The interval-scheduling exchange argument in its purest form.
 
 **Restate.** Minimum number of intervals to remove so the rest don't overlap.
@@ -1011,6 +1015,8 @@ Kept 3, removals **1**. ✔
 sweep-line); *Merge Intervals* (56).
 
 ### 🧩 Worked: 3. Jump Game II (45) ⭐
+
+🔗 **[LeetCode 45 · Jump Game II](https://leetcode.com/problems/jump-game-ii/)** — *Medium*
 
 **Medium.** The BFS-layer greedy — a favourite because the naive DP is `O(n²)`.
 
@@ -1053,6 +1059,8 @@ so the layer count is minimal.
 explicit moves); *Video Stitching* (1024, interval-jump cousin).
 
 ### 🧩 Worked: 4. Gas Station (134) ⭐
+
+🔗 **[LeetCode 134 · Gas Station](https://leetcode.com/problems/gas-station/)** — *Medium*
 
 **Medium.** Two invariants + the restart argument — a proof interviewers love to
 probe.
@@ -1098,6 +1106,8 @@ feasibility" problems.
 
 ### 🧩 Worked: 5. Task Scheduler (621) ⭐
 
+🔗 **[LeetCode 621 · Task Scheduler](https://leetcode.com/problems/task-scheduler/)** — *Medium*
+
 **Medium.** The most-frequent-item formula — elegant once derived.
 
 **Restate.** Given task letters and a cooldown `n` between identical tasks, return
@@ -1132,6 +1142,8 @@ schedule; the `max` picks cooldown-bound vs task-bound.
 heap); *Distant Barcodes* (1054).
 
 ### 🧩 Worked: 6. Partition Labels (763) ⭐
+
+🔗 **[LeetCode 763 · Partition Labels](https://leetcode.com/problems/partition-labels/)** — *Medium*
 
 **Medium.** "Extend to the last occurrence" — a reusable sweep idiom.
 
@@ -1184,26 +1196,26 @@ interval-union problems.
 
 | # | Problem | Diff | Trigger | Key insight | Complexity |
 |---|---------|------|---------|-------------|------------|
-| 860 | Lemonade Change ⭐ | Easy | make change with $5/$10/$20 | greedily give the **largest** bills first, keep $5s | O(n) |
-| 55 | Jump Game ⭐ | Med | can reach the end | track `farthest` reachable; fail if `i > farthest` | O(n) |
-| 56 | Merge Intervals ⭐ | Med | merge overlapping | sort by start; extend/append by `end` | O(n log n) |
+| 860 | [Lemonade Change](https://leetcode.com/problems/lemonade-change/) ⭐ | Easy | make change with $5/$10/$20 | greedily give the **largest** bills first, keep $5s | O(n) |
+| 55 | [Jump Game](https://leetcode.com/problems/jump-game/) ⭐ | Med | can reach the end | track `farthest` reachable; fail if `i > farthest` | O(n) |
+| 56 | [Merge Intervals](https://leetcode.com/problems/merge-intervals/) ⭐ | Med | merge overlapping | sort by start; extend/append by `end` | O(n log n) |
 | 452 | Minimum Arrows to Burst Balloons ⭐ | Med | fewest points hitting all intervals | sort by end; new arrow when `start > lastEnd` | O(n log n) |
-| 253 | Meeting Rooms II ⭐ | Med | max simultaneous intervals | sweep starts/ends, running count | O(n log n) |
+| 253 | [Meeting Rooms II](https://leetcode.com/problems/meeting-rooms-ii/) ⭐ | Med | max simultaneous intervals | sweep starts/ends, running count | O(n log n) |
 | 135 | Candy ⭐ | Hard | neighbour-constrained candies | two passes (L→R, R→L), take max | O(n) |
-| 406 | Queue Reconstruction by Height ⭐ | Med | k taller ahead | sort height↓, k↑; insert at index k | O(n²) |
-| 402 | Remove K Digits ⭐ | Med | smallest number after k removals | monotonic increasing stack; pop bigger tops | O(n) |
-| 767 | Reorganize String ⭐ | Med | no two adjacent equal | max-heap of frequencies; place top two | O(n log 26) |
-| 846 | Hand of Straights | Med | groups of w consecutive | smallest card must start a group (TreeMap) | O(n log n) |
-| 881 | Boats to Save People ⭐ | Med | ≤2 per boat under limit | sort; two pointers pair heaviest+lightest | O(n log n) |
-| 1029 | Two City Scheduling | Med | send n each to A/B | sort by `costA − costB`; cheapest-diff to A | O(n log n) |
+| 406 | [Queue Reconstruction by Height](https://leetcode.com/problems/queue-reconstruction-by-height/) ⭐ | Med | k taller ahead | sort height↓, k↑; insert at index k | O(n²) |
+| 402 | [Remove K Digits](https://leetcode.com/problems/remove-k-digits/) ⭐ | Med | smallest number after k removals | monotonic increasing stack; pop bigger tops | O(n) |
+| 767 | [Reorganize String](https://leetcode.com/problems/reorganize-string/) ⭐ | Med | no two adjacent equal | max-heap of frequencies; place top two | O(n log 26) |
+| 846 | [Hand of Straights](https://leetcode.com/problems/hand-of-straights/) | Med | groups of w consecutive | smallest card must start a group (TreeMap) | O(n log n) |
+| 881 | [Boats to Save People](https://leetcode.com/problems/boats-to-save-people/) ⭐ | Med | ≤2 per boat under limit | sort; two pointers pair heaviest+lightest | O(n log n) |
+| 1029 | [Two City Scheduling](https://leetcode.com/problems/two-city-scheduling/) | Med | send n each to A/B | sort by `costA − costB`; cheapest-diff to A | O(n log n) |
 | 122 | Best Time to Buy/Sell Stock II ⭐ | Med | unlimited transactions | sum every positive day-to-day gain | O(n) |
-| 53 | Maximum Subarray ⭐ | Med | max contiguous sum | Kadane: `cur = max(x, cur+x)` (greedy/DP) | O(n) |
-| 376 | Wiggle Subsequence | Med | longest alternating up/down | count direction flips | O(n) |
-| 1167 | Minimum Cost to Connect Sticks | Med | merge with cost = sum | min-heap, always merge two smallest (Huffman) | O(n log n) |
+| 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) ⭐ | Med | max contiguous sum | Kadane: `cur = max(x, cur+x)` (greedy/DP) | O(n) |
+| 376 | [Wiggle Subsequence](https://leetcode.com/problems/wiggle-subsequence/) | Med | longest alternating up/down | count direction flips | O(n) |
+| 1167 | [Minimum Cost to Connect Sticks](https://leetcode.com/problems/minimum-cost-to-connect-sticks/) | Med | merge with cost = sum | min-heap, always merge two smallest (Huffman) | O(n log n) |
 | 502 | IPO | Hard | k projects, capital-gated | sort by capital; max-heap of affordable profits | O(n log n) |
 | 621 | (covered above) | — | — | — | — |
-| 1653 | Minimum Deletions to Make String Balanced | Med | all `a` before all `b` | running `b` count; `min(del+1, bCount)` | O(n) |
-| 870 | Advantage Shuffle | Med | maximise `A[i] > B[i]` count | sort both; assign smallest A that beats B, else dump smallest | O(n log n) |
+| 1653 | [Minimum Deletions to Make String Balanced](https://leetcode.com/problems/minimum-deletions-to-make-string-balanced/) | Med | all `a` before all `b` | running `b` count; `min(del+1, bCount)` | O(n) |
+| 870 | [Advantage Shuffle](https://leetcode.com/problems/advantage-shuffle/) | Med | maximise `A[i] > B[i]` count | sort both; assign smallest A that beats B, else dump smallest | O(n log n) |
 
 💡 Note how many rows are just **"sort by the right key, then one pass"** — revisit
 the [sort-key table](#sorting-the-greedy-enabler); picking the key *is* the problem.
@@ -1211,6 +1223,20 @@ And note *Maximum Subarray* (53) and *Best Time to Buy/Sell II* (122) sit on the
 **greedy/DP boundary** — Kadane is a one-state DP you can read as greedy; if you
 can't prove the greedy, the DP framing in
 [17 · Dynamic Programming](17-dynamic-programming.md) always backs you up.
+
+---
+
+## 📚 References & further reading
+
+**Deep dives**
+- [Greedy algorithm (Wikipedia)](https://en.wikipedia.org/wiki/Greedy_algorithm) — when local optima compose into a global one.
+- [Matroid (Wikipedia)](https://en.wikipedia.org/wiki/Matroid) — the theory that *proves* a greedy choice is optimal.
+- [Activity selection (Wikipedia)](https://en.wikipedia.org/wiki/Activity_selection_problem) — the canonical exchange-argument proof.
+- [Huffman coding (Wikipedia)](https://en.wikipedia.org/wiki/Huffman_coding) — a greedy build that is provably optimal.
+
+**Practice**
+- [NeetCode · Greedy](https://neetcode.io/practice) — jump-game, gas-station, and interval greedy patterns.
+- [CSES · Sorting and Searching](https://cses.fi/problemset/) — many "sort, then greedily pick" tasks.
 
 ---
 

@@ -733,6 +733,8 @@ Ordered easy → hard. ⭐ = must-do. Six worked; the rest are triggers.
 
 ### 🧩 Worked: 1. Container With Most Water ⭐
 
+🔗 **[LeetCode 11 · Container With Most Water](https://leetcode.com/problems/container-with-most-water/)** — *Medium*
+
 **Medium** — the cleanest "prove the greedy pointer move" problem.
 
 **Restate.** Given bar heights, pick two bars forming a container; maximise
@@ -778,6 +780,8 @@ walls" and 2D "trapping rain water II" (heap-based, LC 407).
 ---
 
 ### 🧩 Worked: 2. 3Sum ⭐
+
+🔗 **[LeetCode 15 · 3Sum](https://leetcode.com/problems/3sum/)** — *Medium*
 
 **Medium** — the archetypal "sort then two-pointer with dedup" problem.
 
@@ -840,6 +844,8 @@ more outer loop → O(n³). 3Sum Smaller (LC 259) → count pairs `< target`.
 
 ### 🧩 Worked: 3. Trapping Rain Water ⭐
 
+🔗 **[LeetCode 42 · Trapping Rain Water](https://leetcode.com/problems/trapping-rain-water/)** — *Hard*
+
 **Hard** — the two-pointer O(1)-space version and *why the shorter side is safe*.
 
 **Restate.** Given an elevation map, compute total trapped water.
@@ -877,6 +883,8 @@ Rain Water II (2D, LC 407) → min-heap on the boundary. Container With Most Wat
 ---
 
 ### 🧩 Worked: 4. Longest Substring Without Repeating Characters ⭐
+
+🔗 **[LeetCode 3 · Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/)** — *Medium*
 
 **Medium** — the canonical variable window + last-seen map.
 
@@ -927,6 +935,8 @@ at most k replacements → Longest Repeating Character Replacement (LC 424).
 ---
 
 ### 🧩 Worked: 5. Minimum Window Substring ⭐
+
+🔗 **[LeetCode 76 · Minimum Window Substring](https://leetcode.com/problems/minimum-window-substring/)** — *Hard*
 
 **Hard** — the flagship "shrink-while-valid" window with a coverage counter.
 
@@ -984,6 +994,8 @@ in String (LC 567) — fixed window + exact count match. Min window subsequence
 
 ### 🧩 Worked: 6. Subarrays with K Different Integers ⭐
 
+🔗 **[LeetCode 992 · Subarrays with K Different Integers](https://leetcode.com/problems/subarrays-with-k-different-integers/)** — *Hard*
+
 **Hard** — the "exactly k = atMost(k) − atMost(k−1)" transformation.
 
 **Restate.** Count contiguous subarrays with **exactly** `k` distinct integers.
@@ -1027,17 +1039,17 @@ correct monotone window; the subtraction isolates exactly-k.
 | # | Problem | Diff | Trigger | Key insight | Complexity |
 |---|---------|------|---------|-------------|------------|
 | ⭐ | Two Sum II — Sorted (167) | Easy | "sorted, pair = target" | converge from both ends | O(n)/O(1) |
-| ⭐ | Valid Palindrome (125) | Easy | "reads same both ways" | pointers from ends, skip non-alnum | O(n)/O(1) |
+| ⭐ | [Valid Palindrome](https://leetcode.com/problems/valid-palindrome/) (125) | Easy | "reads same both ways" | pointers from ends, skip non-alnum | O(n)/O(1) |
 | ⭐ | Remove Duplicates Sorted Array (26) | Easy | "in place, sorted, unique" | slow/fast write pointer | O(n)/O(1) |
-| ⭐ | Move Zeroes (283) | Easy | "shift, keep order, in place" | slow/fast partition | O(n)/O(1) |
-| ⭐ | Merge Sorted Array (88) | Easy | "merge into A in place" | two pointers filling from the back | O(m+n)/O(1) |
+| ⭐ | [Move Zeroes](https://leetcode.com/problems/move-zeroes/) (283) | Easy | "shift, keep order, in place" | slow/fast partition | O(n)/O(1) |
+| ⭐ | [Merge Sorted Array](https://leetcode.com/problems/merge-sorted-array/) (88) | Easy | "merge into A in place" | two pointers filling from the back | O(m+n)/O(1) |
 | ⭐ | 3Sum (15) | Medium | "triplet = 0, unique" | sort + two pointers + dedup | O(n²)/O(1) |
-| ⭐ | Sort Colors (75) | Medium | "3 values, one pass, in place" | Dutch-flag: low/mid/high pointers | O(n)/O(1) |
+| ⭐ | [Sort Colors](https://leetcode.com/problems/sort-colors/) (75) | Medium | "3 values, one pass, in place" | Dutch-flag: low/mid/high pointers | O(n)/O(1) |
 | ⭐ | Longest Substring w/o Repeat (3) | Medium | "longest, no repeats" | window + last-seen index map | O(n)/O(Σ) |
-| ⭐ | Minimum Size Subarray Sum (209) | Medium | "shortest subarray sum ≥ s, **positive**" | shrink-while-valid window | O(n)/O(1) |
+| ⭐ | [Minimum Size Subarray Sum](https://leetcode.com/problems/minimum-size-subarray-sum/) (209) | Medium | "shortest subarray sum ≥ s, **positive**" | shrink-while-valid window | O(n)/O(1) |
 | | Longest Repeating Char Replacement (424) | Medium | "≤ k replacements, longest same" | window: len − maxFreq ≤ k | O(n)/O(1) |
-| | Find All Anagrams in a String (438) | Medium | "all anagram start indices" | fixed window + count match | O(n)/O(1) |
-| ⭐ | Minimum Window Substring (76) | Hard | "smallest window covering t" | shrink-while-valid + coverage counter | O(n)/O(Σ) |
+| | [Find All Anagrams in a String](https://leetcode.com/problems/find-all-anagrams-in-a-string/) (438) | Medium | "all anagram start indices" | fixed window + count match | O(n)/O(1) |
+| ⭐ | [Minimum Window Substring](https://leetcode.com/problems/minimum-window-substring/) (76) | Hard | "smallest window covering t" | shrink-while-valid + coverage counter | O(n)/O(Σ) |
 | ⭐ | Subarrays with K Distinct (992) | Hard | "**exactly** k distinct" | atMost(k) − atMost(k−1) | O(n)/O(k) |
 | | Shortest Subarray Sum ≥ K (862) | Hard | "shortest sum ≥ k, **negatives**" | ⚠️ NOT a window — prefix + monotonic deque | O(n)/O(n) |
 
@@ -1046,6 +1058,23 @@ correct monotone window; the subtraction isolates exactly-k.
 > with a constraint" → sliding window — *but first check monotonicity*: if it's a
 > **sum with negatives**, switch to [prefix sums](04-arrays-and-strings.md#prefix-sums-1d).
 > "**Exactly** k" → two at-mosts. "Merge/intersect sorted" → two pointers.
+
+---
+
+## 📚 References & further reading
+
+**Deep dives**
+- [Two pointers (USACO Guide)](https://usaco.guide/silver/two-pointers) — opposite-end and same-direction variants with correctness arguments.
+- [Minimum stack / minimum queue (CP-Algorithms)](https://cp-algorithms.com/data_structures/stack_queue_modification.html) — the O(n) sliding-window-minimum deque this chapter leans on.
+- [Prefix sums (USACO Guide)](https://usaco.guide/silver/prefix-sums) — the fixed-window companion technique.
+- [Longest palindromic substring (Wikipedia)](https://en.wikipedia.org/wiki/Longest_palindromic_substring) — expand-around-centre as a two-pointer application.
+
+**Kotlin/JVM docs**
+- [Kotlin · Collection operations](https://kotlinlang.org/docs/collection-operations.html) — `windowed(size, step)` for fixed windows without manual indices.
+
+**Practice**
+- [NeetCode · Two Pointers + Sliding Window](https://neetcode.io/practice) — both patterns split out and mapped to LeetCode.
+- [CSES · Sorting and Searching](https://cses.fi/problemset/) — a section dense with two-pointer/window tasks.
 
 ---
 

@@ -60,7 +60,7 @@ don't renumber the whole map the way inserting into a numbered list would.
 
 ```mermaid
 flowchart LR
-    H["head"] --> A["10 | next"] --> B["20 | next"] --> C["30 | next"] --> N["null"]
+    H["head"] --> A["10 · next"] --> B["20 · next"] --> C["30 · next"] --> N["null"]
 ```
 
 ---
@@ -125,7 +125,7 @@ have a valid "previous" node to write through. You build with a `tail` cursor an
 
 ```mermaid
 flowchart LR
-    D["dummy"] --> A["? | first real node"] --> B["... | ..."] --> N["null"]
+    D["dummy"] --> A["? · first real node"] --> B["... · ..."] --> N["null"]
     style D fill:#f9f,stroke:#333
 ```
 
@@ -411,11 +411,11 @@ fun removeNthFromEnd(head: ListNode?, n: Int): ListNode? {
 | Remove Duplicates from Sorted List (keep one) | 83 | If `cur.`val` == cur.next.`val``, skip the next; else advance |
 | Remove Duplicates from Sorted List II (remove all dups) | 82 | **Dummy head**; when a run of duplicates is detected, splice the *entire* run |
 | Remove duplicates from **unsorted** list | — | `HashSet` of seen values, O(n) time / O(n) space (no sort → need the set) |
-| Partition List | 86 | **Two dummy lists** (`< x` and `≥ x`), append to each, then join |
-| Odd Even Linked List | 328 | Weave two chains (odd-indexed, even-indexed), reconnect |
-| Rotate List | 61 | Close into a **ring**, walk to new tail at `len − k%len`, break the ring |
-| Swap Nodes in Pairs | 24 | Dummy head; relink each adjacent pair |
-| Remove Linked List Elements | 203 | Dummy head; skip nodes equal to target |
+| [Partition List](https://leetcode.com/problems/partition-list/) | 86 | **Two dummy lists** (`< x` and `≥ x`), append to each, then join |
+| [Odd Even Linked List](https://leetcode.com/problems/odd-even-linked-list/) | 328 | Weave two chains (odd-indexed, even-indexed), reconnect |
+| [Rotate List](https://leetcode.com/problems/rotate-list/) | 61 | Close into a **ring**, walk to new tail at `len − k%len`, break the ring |
+| [Swap Nodes in Pairs](https://leetcode.com/problems/swap-nodes-in-pairs/) | 24 | Dummy head; relink each adjacent pair |
+| [Remove Linked List Elements](https://leetcode.com/problems/remove-linked-list-elements/) | 203 | Dummy head; skip nodes equal to target |
 
 **Partition List** shows the two-dummy pattern cleanly:
 
@@ -584,10 +584,10 @@ output). The interleaving version is the "impress the interviewer" answer.
 
 | Problem | LC | The idea |
 |---------|-----|----------|
-| Add Two Numbers | 2 | Digits stored **reversed** → add head-to-head with a `carry`, dummy head |
-| Add Two Numbers II | 445 | Digits stored **forward** → push to two **stacks** (or reverse), add from least-significant |
-| Reorder List | 143 | Find middle → reverse second half → **merge alternately** |
-| Flatten a Multilevel Doubly Linked List | 430 | DFS: when a node has a `child`, splice the child list in before `next` (stack/recursion) |
+| [Add Two Numbers](https://leetcode.com/problems/add-two-numbers/) | 2 | Digits stored **reversed** → add head-to-head with a `carry`, dummy head |
+| [Add Two Numbers II](https://leetcode.com/problems/add-two-numbers-ii/) | 445 | Digits stored **forward** → push to two **stacks** (or reverse), add from least-significant |
+| [Reorder List](https://leetcode.com/problems/reorder-list/) | 143 | Find middle → reverse second half → **merge alternately** |
+| [Flatten a Multilevel Doubly Linked List](https://leetcode.com/problems/flatten-a-multilevel-doubly-linked-list/) | 430 | DFS: when a node has a `child`, splice the child list in before `next` (stack/recursion) |
 
 **Reorder List** is a clean composition of three techniques you already have:
 
@@ -783,6 +783,8 @@ Order: easy → hard. ⭐ = must-do.
 
 ### 🧩 Worked: 1. Reverse Linked List ⭐
 
+🔗 **[LeetCode 206 · Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/)** — *Easy*
+
 **Easy · the atom of linked-list manipulation — half the harder problems call it.**
 
 - **Restate:** reverse the direction of every `next` pointer.
@@ -802,6 +804,8 @@ Order: easy → hard. ⭐ = must-do.
 
 ### 🧩 Worked: 2. Linked List Cycle II ⭐
 
+🔗 **[LeetCode 142 · Linked List Cycle II](https://leetcode.com/problems/linked-list-cycle-ii/)** — *Medium*
+
 **Medium · Floyd's algorithm and the `F == b` proof — a genuine reasoning test.**
 
 - **Restate:** return the node where a cycle begins, or null.
@@ -819,6 +823,8 @@ Order: easy → hard. ⭐ = must-do.
 ---
 
 ### 🧩 Worked: 3. Merge Two Sorted Lists ⭐
+
+🔗 **[LeetCode 21 · Merge Two Sorted Lists](https://leetcode.com/problems/merge-two-sorted-lists/)** — *Easy*
 
 **Easy · the splice-with-a-dummy-head pattern, and the atom of merge-k and sort-list.**
 
@@ -849,6 +855,8 @@ Order: easy → hard. ⭐ = must-do.
 
 ### 🧩 Worked: 4. Remove Nth Node From End of List ⭐
 
+🔗 **[LeetCode 19 · Remove Nth Node From End of List](https://leetcode.com/problems/remove-nth-node-from-end-of-list/)** — *Medium*
+
 **Medium · the fixed-gap two-pointer, done in a single pass.**
 
 - **Restate:** delete the n-th node counting from the tail.
@@ -872,6 +880,8 @@ skips `4`. Result `1→2→3→5`.
 
 ### 🧩 Worked: 5. LRU Cache ⭐
 
+🔗 **[LeetCode 146 · LRU Cache](https://leetcode.com/problems/lru-cache/)** — *Medium*
+
 **Medium–Hard · the #1 linked-list *systems* problem in big-tech loops.**
 
 - **Restate:** a fixed-capacity key→value cache with **O(1)** get/put that evicts the
@@ -890,6 +900,8 @@ skips `4`. Result `1→2→3→5`.
 ---
 
 ### 🧩 Worked: 6. Copy List with Random Pointer
+
+🔗 **[LeetCode 138 · Copy List with Random Pointer](https://leetcode.com/problems/copy-list-with-random-pointer/)** — *Medium*
 
 **Medium · the O(1)-extra interleaving weave — a memorable "aha".**
 
@@ -911,25 +923,41 @@ skips `4`. Result `1→2→3→5`.
 
 | # | Problem | LC | Diff | Trigger | Key insight | Complexity |
 |---|---------|-----|------|---------|-------------|-----------|
-| 7 | Middle of the Linked List | 876 | Easy ⭐ | "find the middle" | Fast/slow; pick which middle deliberately | O(n)/O(1) |
-| 8 | Linked List Cycle | 141 | Easy ⭐ | "has a loop?" | Fast/slow meet ⇔ cycle | O(n)/O(1) |
-| 9 | Remove Duplicates from Sorted List | 83 | Easy | sorted dedupe (keep one) | Skip `cur.next` when equal | O(n)/O(1) |
-| 10 | Palindrome Linked List | 234 | Easy ⭐ | "is it a palindrome?" | Middle → reverse half → compare | O(n)/O(1) |
-| 11 | Intersection of Two Linked Lists | 160 | Easy ⭐ | "where do they merge?" | Two-pointer list switch; `p+q+c` aligns | O(p+q)/O(1) |
-| 12 | Add Two Numbers | 2 | Med ⭐ | digit lists, reversed | Add head-to-head with carry + dummy | O(max) |
-| 13 | Odd Even Linked List | 328 | Med | regroup by index parity | Weave odd & even chains, reconnect | O(n)/O(1) |
-| 14 | Remove Duplicates from Sorted List II | 82 | Med | remove *all* dup runs | Dummy head; splice entire runs | O(n)/O(1) |
-| 15 | Partition List | 86 | Med | reorder around a value | Two dummy lists, then join (terminate tail!) | O(n)/O(1) |
-| 16 | Rotate List | 61 | Med | rotate right by k | Ring up, break at `len − k%len` | O(n)/O(1) |
-| 17 | Reorder List | 143 | Med ⭐ | L0→Ln→L1→… interleave | Middle → reverse half → merge alternately | O(n)/O(1) |
-| 18 | Sort List | 148 | Med ⭐ | "sort in O(n log n), O(1) space" | **Bottom-up merge sort** | O(n log n)/O(1) |
-| 19 | Reverse Nodes in k-Group | 25 | Hard ⭐ | reverse in blocks of k | Bounded reverse + recurse on the rest | O(n)/O(1) |
-| 20 | Merge k Sorted Lists | 23 | Hard ⭐ | k ordered lists | Min-heap or D&C pairwise merge | O(N log k) |
+| 876 | [Middle of the Linked List](https://leetcode.com/problems/middle-of-the-linked-list/) | 876 | Easy ⭐ | "find the middle" | Fast/slow; pick which middle deliberately | O(n)/O(1) |
+| 141 | [Linked List Cycle](https://leetcode.com/problems/linked-list-cycle/) | 141 | Easy ⭐ | "has a loop?" | Fast/slow meet ⇔ cycle | O(n)/O(1) |
+| 83 | [Remove Duplicates from Sorted List](https://leetcode.com/problems/remove-duplicates-from-sorted-list/) | 83 | Easy | sorted dedupe (keep one) | Skip `cur.next` when equal | O(n)/O(1) |
+| 234 | [Palindrome Linked List](https://leetcode.com/problems/palindrome-linked-list/) | 234 | Easy ⭐ | "is it a palindrome?" | Middle → reverse half → compare | O(n)/O(1) |
+| 160 | [Intersection of Two Linked Lists](https://leetcode.com/problems/intersection-of-two-linked-lists/) | 160 | Easy ⭐ | "where do they merge?" | Two-pointer list switch; `p+q+c` aligns | O(p+q)/O(1) |
+| 2 | [Add Two Numbers](https://leetcode.com/problems/add-two-numbers/) | 2 | Med ⭐ | digit lists, reversed | Add head-to-head with carry + dummy | O(max) |
+| 328 | [Odd Even Linked List](https://leetcode.com/problems/odd-even-linked-list/) | 328 | Med | regroup by index parity | Weave odd & even chains, reconnect | O(n)/O(1) |
+| 82 | [Remove Duplicates from Sorted List II](https://leetcode.com/problems/remove-duplicates-from-sorted-list-ii/) | 82 | Med | remove *all* dup runs | Dummy head; splice entire runs | O(n)/O(1) |
+| 86 | [Partition List](https://leetcode.com/problems/partition-list/) | 86 | Med | reorder around a value | Two dummy lists, then join (terminate tail!) | O(n)/O(1) |
+| 61 | [Rotate List](https://leetcode.com/problems/rotate-list/) | 61 | Med | rotate right by k | Ring up, break at `len − k%len` | O(n)/O(1) |
+| 143 | [Reorder List](https://leetcode.com/problems/reorder-list/) | 143 | Med ⭐ | L0→Ln→L1→… interleave | Middle → reverse half → merge alternately | O(n)/O(1) |
+| 148 | [Sort List](https://leetcode.com/problems/sort-list/) | 148 | Med ⭐ | "sort in O(n log n), O(1) space" | **Bottom-up merge sort** | O(n log n)/O(1) |
+| 25 | [Reverse Nodes in k-Group](https://leetcode.com/problems/reverse-nodes-in-k-group/) | 25 | Hard ⭐ | reverse in blocks of k | Bounded reverse + recurse on the rest | O(n)/O(1) |
+| 23 | [Merge k Sorted Lists](https://leetcode.com/problems/merge-k-sorted-lists/) | 23 | Hard ⭐ | k ordered lists | Min-heap or D&C pairwise merge | O(N log k) |
 
 > ⭐ **Study order:** Reverse List → Middle & Cycle (fast/slow) → Merge Two → Remove
 > Nth → LRU Cache. That sequence walks you through **three-pointer reverse**, **fast &
 > slow**, **dummy-head splice**, **gap two-pointer**, and **node+hashmap** — the five
 > techniques every other problem in this chapter is built from.
+
+---
+
+## 📚 References & further reading
+
+**Deep dives**
+- [Linked list (Wikipedia)](https://en.wikipedia.org/wiki/Linked_list) — singly / doubly / circular variants and their trade-offs.
+- [Cycle detection (Wikipedia)](https://en.wikipedia.org/wiki/Cycle_detection) — Floyd's tortoise-and-hare with the proof of why the pointers meet.
+- [Sedgewick · Stacks, queues and linked lists](https://algs4.cs.princeton.edu/13stacks/) — reference implementations and iterator design.
+
+**Visualise it**
+- [VisuAlgo · Linked List](https://visualgo.net/en/list) — insert / delete / reverse with the pointer rewiring shown.
+
+**Practice**
+- [NeetCode · Linked List](https://neetcode.io/practice) — reversal, merge, cycle and deep-copy patterns.
+- [CSES · Problem Set](https://cses.fi/problemset/) — pointer-manipulation drills.
 
 ---
 

@@ -70,6 +70,7 @@ optimal, with dry-run tables.
 | 25 | [The Kotlin Interview Toolkit](25-kotlin-toolkit.md) | Every API you need · `IntArray` vs `Array<Int>` · `ArrayDeque` not `Stack` · `PriorityQueue` comparators · `TreeMap` methods · **negative modulo**, bitwise operator names, boxing traps |
 | 26 | [Copy-Paste Templates](26-templates.md) | Correct, commented Kotlin templates for every technique in the guide, each with "use when" and complexity |
 | 27 | [Cheatsheet](27-cheatsheet.md) | Complexity tables for every structure & algorithm · n → allowed complexity · math identities · the 20 most common bugs · a 10-minute pre-interview review |
+| 28 | [Resources & Master Problem Index](28-resources-and-links.md) | ⭐ Curated platforms, references, visualisers, courses and books — plus **every one of the 322 problems in this guide**, linked, with difficulty and the chapter that teaches it |
 
 ---
 
@@ -81,6 +82,7 @@ optimal, with dry-run tables.
 | **4 weeks out** | [02](02-problem-solving-framework.md) + [03](03-complexity-analysis.md) → [21](21-pattern-recognition.md) twice → the ⭐ problems in [22](22-study-plan-and-problem-sets.md) → [23](23-mock-interview-playbook.md) + mocks |
 | **Fine at mediums, dying on hards** | [17 · DP](17-dynamic-programming.md), [14 · Advanced Graphs](14-graphs-advanced.md), [20 · Advanced DS](20-advanced-data-structures.md), and every **Why it works** section |
 | **Interviewing tomorrow** | [27 · Cheatsheet](27-cheatsheet.md) → [26 · Templates](26-templates.md) → [23 · Playbook](23-mock-interview-playbook.md). Then sleep. |
+| **Looking for problems to solve** | [28 · Master Problem Index](28-resources-and-links.md) — all 322 problems, linked, filterable by chapter and difficulty |
 | **Doing contests / OAs** | [24 · Competitive Programming](24-competitive-programming.md) + [25 · Kotlin Toolkit](25-kotlin-toolkit.md) fast-IO section |
 | **Staring at a problem, no idea** | [21 · Pattern Recognition](21-pattern-recognition.md), then the stuck protocol in [02](02-problem-solving-framework.md#7-the-stuck-protocol) |
 

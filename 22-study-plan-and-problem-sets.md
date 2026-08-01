@@ -173,7 +173,7 @@ rewrite until it names the *reusable* idea, not the specific task.
 
 | Problem | Date | Pattern | Time | Unaided? | One-line insight | Next review |
 |---------|------|---------|------|----------|------------------|-------------|
-| 1. Two Sum | 2026-03-01 | hashing | 8m | ✅ | Hash map stores complement → O(n) instead of O(n²) | 2026-03-04 |
+| 1. [Two Sum](https://leetcode.com/problems/two-sum/) | 2026-03-01 | hashing | 8m | ✅ | Hash map stores complement → O(n) instead of O(n²) | 2026-03-04 |
 | 15. 3Sum | 2026-03-01 | two-ptr | 35m | hint | Sort, fix one, two-pointer the rest; skip dups on all three | 2026-03-04 |
 | 76. Min Window Substring | 2026-03-02 | sliding-win | 50m | solution | Expand to satisfy `need`, then shrink while valid, track min | 2026-03-05 |
 ```
@@ -356,95 +356,95 @@ numbers to find them; where you are unsure of a number, search the title.
 
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
-| 1. Two Sum ⭐ | Easy | hash complement | The canonical "hash map removes a nested loop" |
-| 217. Contains Duplicate | Easy | hash set | Set-membership as an O(1) existence check |
-| 242. Valid Anagram ⭐ | Easy | frequency count | Count vector as a fingerprint |
-| 49. Group Anagrams ⭐ | Medium | hash by signature | Canonical key (sorted string / count) groups items |
-| 347. Top K Frequent Elements | Medium | bucket / heap | Bucket sort by frequency beats a full sort |
-| 238. Product of Array Except Self ⭐ | Medium | prefix/suffix | Two directional passes replace division |
-| 271. Encode and Decode Strings | Medium | length-prefix | Framing ambiguous data — a real design touch |
-| 128. Longest Consecutive Sequence ⭐ | Medium | hash set | Start-of-run trick gives O(n) without sorting |
+| 1. [Two Sum](https://leetcode.com/problems/two-sum/) ⭐ | Easy | hash complement | The canonical "hash map removes a nested loop" |
+| 217. [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | Easy | hash set | Set-membership as an O(1) existence check |
+| 242. [Valid Anagram](https://leetcode.com/problems/valid-anagram/) ⭐ | Easy | frequency count | Count vector as a fingerprint |
+| 49. [Group Anagrams](https://leetcode.com/problems/group-anagrams/) ⭐ | Medium | hash by signature | Canonical key (sorted string / count) groups items |
+| 347. [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | Medium | bucket / heap | Bucket sort by frequency beats a full sort |
+| 238. [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) ⭐ | Medium | prefix/suffix | Two directional passes replace division |
+| 271. [Encode and Decode Strings](https://leetcode.com/problems/encode-and-decode-strings/) | Medium | length-prefix | Framing ambiguous data — a real design touch |
+| 128. [Longest Consecutive Sequence](https://leetcode.com/problems/longest-consecutive-sequence/) ⭐ | Medium | hash set | Start-of-run trick gives O(n) without sorting |
 
 ### Two Pointers → [06](06-two-pointers-and-sliding-window.md)
 
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
-| 125. Valid Palindrome ⭐ | Easy | converging ptrs | The base two-pointer template |
+| 125. [Valid Palindrome](https://leetcode.com/problems/valid-palindrome/) ⭐ | Easy | converging ptrs | The base two-pointer template |
 | 167. Two Sum II | Medium | converging on sorted | Sortedness is the invariant that guides the move |
 | 15. 3Sum ⭐ | Medium | sort + two-ptr | Fix one, converge the rest; dedup discipline |
-| 11. Container With Most Water ⭐ | Medium | greedy two-ptr | Move the limiting side — a mini exchange argument |
-| 42. Trapping Rain Water ⭐ | Hard | two-ptr / stack | Water = min(maxL, maxR) − h; two ways to see it |
+| 11. [Container With Most Water](https://leetcode.com/problems/container-with-most-water/) ⭐ | Medium | greedy two-ptr | Move the limiting side — a mini exchange argument |
+| 42. [Trapping Rain Water](https://leetcode.com/problems/trapping-rain-water/) ⭐ | Hard | two-ptr / stack | Water = min(maxL, maxR) − h; two ways to see it |
 
 ### Sliding Window → [06](06-two-pointers-and-sliding-window.md)
 
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
-| 121. Best Time to Buy and Sell Stock ⭐ | Easy | running min | The simplest one-pass window/greedy |
+| 121. [Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/) ⭐ | Easy | running min | The simplest one-pass window/greedy |
 | 3. Longest Substring Without Repeating ⭐ | Medium | variable window | The canonical grow/shrink-on-invalid window |
-| 424. Longest Repeating Character Replacement | Medium | window + count | "At most K changes" → window on max-freq |
-| 567. Permutation in String | Medium | fixed window | Fixed-size window + count match |
-| 76. Minimum Window Substring ⭐ | Hard | variable window | The hardest-worked window template; `need`/`have` |
-| 239. Sliding Window Maximum | Hard | monotonic deque | Deque keeps the max in amortised O(1) |
+| 424. [Longest Repeating Character Replacement](https://leetcode.com/problems/longest-repeating-character-replacement/) | Medium | window + count | "At most K changes" → window on max-freq |
+| 567. [Permutation in String](https://leetcode.com/problems/permutation-in-string/) | Medium | fixed window | Fixed-size window + count match |
+| 76. [Minimum Window Substring](https://leetcode.com/problems/minimum-window-substring/) ⭐ | Hard | variable window | The hardest-worked window template; `need`/`have` |
+| 239. [Sliding Window Maximum](https://leetcode.com/problems/sliding-window-maximum/) | Hard | monotonic deque | Deque keeps the max in amortised O(1) |
 
 ### Stacks → [09](09-stacks-and-queues.md)
 
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
-| 20. Valid Parentheses ⭐ | Easy | stack matching | The archetypal stack problem |
-| 155. Min Stack | Medium | stack + aux | Carry auxiliary state alongside the stack |
-| 150. Evaluate Reverse Polish Notation | Medium | eval stack | Stack as an evaluator |
-| 22. Generate Parentheses | Medium | backtrack + stack | Bridges stacks and recursion |
-| 739. Daily Temperatures ⭐ | Medium | monotonic stack | The "next greater element" workhorse |
-| 853. Car Fleet | Medium | monotonic + sort | Sort by position, collapse from the front |
-| 84. Largest Rectangle in Histogram ⭐ | Hard | monotonic stack | The hardest monotonic-stack idea; underlies many |
+| 20. [Valid Parentheses](https://leetcode.com/problems/valid-parentheses/) ⭐ | Easy | stack matching | The archetypal stack problem |
+| 155. [Min Stack](https://leetcode.com/problems/min-stack/) | Medium | stack + aux | Carry auxiliary state alongside the stack |
+| 150. [Evaluate Reverse Polish Notation](https://leetcode.com/problems/evaluate-reverse-polish-notation/) | Medium | eval stack | Stack as an evaluator |
+| 22. [Generate Parentheses](https://leetcode.com/problems/generate-parentheses/) | Medium | backtrack + stack | Bridges stacks and recursion |
+| 739. [Daily Temperatures](https://leetcode.com/problems/daily-temperatures/) ⭐ | Medium | monotonic stack | The "next greater element" workhorse |
+| 853. [Car Fleet](https://leetcode.com/problems/car-fleet/) | Medium | monotonic + sort | Sort by position, collapse from the front |
+| 84. [Largest Rectangle in Histogram](https://leetcode.com/problems/largest-rectangle-in-histogram/) ⭐ | Hard | monotonic stack | The hardest monotonic-stack idea; underlies many |
 
 ### Binary Search → [07](07-binary-search.md)
 
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
-| 704. Binary Search ⭐ | Easy | classic | Get the template + overflow-safe mid right |
-| 74. Search a 2D Matrix | Medium | flattened BS | Index math turns a matrix into a sorted array |
-| 875. Koko Eating Bananas ⭐ | Medium | BS on answer | The template for "minimise a feasible value" |
-| 153. Find Minimum in Rotated Sorted Array ⭐ | Medium | BS on rotation | Half is always sorted — the pivot invariant |
-| 33. Search in Rotated Sorted Array ⭐ | Medium | BS on rotation | Decide which half is sorted, then recurse |
-| 981. Time Based Key-Value Store | Medium | BS on time | BS over versioned data — a design flavour |
-| 4. Median of Two Sorted Arrays | Hard | partition BS | BS on the partition, not the values |
+| 704. [Binary Search](https://leetcode.com/problems/binary-search/) ⭐ | Easy | classic | Get the template + overflow-safe mid right |
+| 74. [Search a 2D Matrix](https://leetcode.com/problems/search-a-2d-matrix/) | Medium | flattened BS | Index math turns a matrix into a sorted array |
+| 875. [Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/) ⭐ | Medium | BS on answer | The template for "minimise a feasible value" |
+| 153. [Find Minimum in Rotated Sorted Array](https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/) ⭐ | Medium | BS on rotation | Half is always sorted — the pivot invariant |
+| 33. [Search in Rotated Sorted Array](https://leetcode.com/problems/search-in-rotated-sorted-array/) ⭐ | Medium | BS on rotation | Decide which half is sorted, then recurse |
+| 981. [Time Based Key-Value Store](https://leetcode.com/problems/time-based-key-value-store/) | Medium | BS on time | BS over versioned data — a design flavour |
+| 4. [Median of Two Sorted Arrays](https://leetcode.com/problems/median-of-two-sorted-arrays/) | Hard | partition BS | BS on the partition, not the values |
 
 ### Linked Lists → [10](10-linked-lists.md)
 
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
-| 206. Reverse Linked List ⭐ | Easy | pointer reversal | The move every list problem reuses |
-| 21. Merge Two Sorted Lists ⭐ | Easy | dummy node | Dummy-head pattern eliminates edge cases |
-| 141. Linked List Cycle ⭐ | Easy | fast/slow | Floyd's — why the pointers must meet |
-| 143. Reorder List | Medium | find mid + reverse | Composes three sub-techniques |
+| 206. [Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/) ⭐ | Easy | pointer reversal | The move every list problem reuses |
+| 21. [Merge Two Sorted Lists](https://leetcode.com/problems/merge-two-sorted-lists/) ⭐ | Easy | dummy node | Dummy-head pattern eliminates edge cases |
+| 141. [Linked List Cycle](https://leetcode.com/problems/linked-list-cycle/) ⭐ | Easy | fast/slow | Floyd's — why the pointers must meet |
+| 143. [Reorder List](https://leetcode.com/problems/reorder-list/) | Medium | find mid + reverse | Composes three sub-techniques |
 | 19. Remove Nth Node From End | Medium | two-ptr gap | Fixed offset finds from-end in one pass |
-| 138. Copy List With Random Pointer | Medium | hash / interleave | Clone with cross-references |
-| 2. Add Two Numbers | Medium | carry sim | Digit arithmetic with a carry |
-| 287. Find the Duplicate Number | Medium | Floyd on array | Cycle detection where you least expect it |
-| 146. LRU Cache ⭐ | Medium | hash + DLL | The #1 design-flavoured list problem |
-| 23. Merge k Sorted Lists ⭐ | Hard | heap / divide | k-way merge, two ways |
-| 25. Reverse Nodes in k-Group | Hard | reverse in blocks | Precise pointer surgery under constraints |
+| 138. [Copy List With Random Pointer](https://leetcode.com/problems/copy-list-with-random-pointer/) | Medium | hash / interleave | Clone with cross-references |
+| 2. [Add Two Numbers](https://leetcode.com/problems/add-two-numbers/) | Medium | carry sim | Digit arithmetic with a carry |
+| 287. [Find the Duplicate Number](https://leetcode.com/problems/find-the-duplicate-number/) | Medium | Floyd on array | Cycle detection where you least expect it |
+| 146. [LRU Cache](https://leetcode.com/problems/lru-cache/) ⭐ | Medium | hash + DLL | The #1 design-flavoured list problem |
+| 23. [Merge k Sorted Lists](https://leetcode.com/problems/merge-k-sorted-lists/) ⭐ | Hard | heap / divide | k-way merge, two ways |
+| 25. [Reverse Nodes in k-Group](https://leetcode.com/problems/reverse-nodes-in-k-group/) | Hard | reverse in blocks | Precise pointer surgery under constraints |
 
 ### Trees & BST → [11](11-trees-and-bst.md)
 
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
-| 226. Invert Binary Tree ⭐ | Easy | recursion | The "hello world" of tree recursion |
+| 226. [Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/) ⭐ | Easy | recursion | The "hello world" of tree recursion |
 | 104. Maximum Depth ⭐ | Easy | DFS depth | Base case + combine — the recursion shape |
-| 543. Diameter of Binary Tree | Easy | DFS returns info | Return one thing, update a global — key trick |
-| 110. Balanced Binary Tree | Easy | DFS + early exit | Height and balance in one pass |
-| 100. Same Tree | Easy | parallel DFS | Structural comparison |
-| 572. Subtree of Another Tree | Easy | DFS + match | Composes traversal and comparison |
+| 543. [Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree/) | Easy | DFS returns info | Return one thing, update a global — key trick |
+| 110. [Balanced Binary Tree](https://leetcode.com/problems/balanced-binary-tree/) | Easy | DFS + early exit | Height and balance in one pass |
+| 100. [Same Tree](https://leetcode.com/problems/same-tree/) | Easy | parallel DFS | Structural comparison |
+| 572. [Subtree of Another Tree](https://leetcode.com/problems/subtree-of-another-tree/) | Easy | DFS + match | Composes traversal and comparison |
 | 235. Lowest Common Ancestor of a BST | Medium | BST walk | Use the BST invariant to descend |
-| 102. Binary Tree Level Order Traversal ⭐ | Medium | BFS by level | The queue-by-level template |
-| 199. Binary Tree Right Side View | Medium | BFS last-in-level | BFS variant — the level's last node |
+| 102. [Binary Tree Level Order Traversal](https://leetcode.com/problems/binary-tree-level-order-traversal/) ⭐ | Medium | BFS by level | The queue-by-level template |
+| 199. [Binary Tree Right Side View](https://leetcode.com/problems/binary-tree-right-side-view/) | Medium | BFS last-in-level | BFS variant — the level's last node |
 | 1448. Count Good Nodes | Medium | DFS + carry max | Pass a running value down |
-| 98. Validate Binary Search Tree ⭐ | Medium | DFS + bounds | Carry (min,max) — the classic BST bug source |
+| 98. [Validate Binary Search Tree](https://leetcode.com/problems/validate-binary-search-tree/) ⭐ | Medium | DFS + bounds | Carry (min,max) — the classic BST bug source |
 | 230. Kth Smallest in a BST | Medium | inorder | Inorder of a BST is sorted |
 | 105. Construct Tree from Preorder+Inorder ⭐ | Medium | recursion + index | Rebuild from traversals |
-| 124. Binary Tree Maximum Path Sum ⭐ | Hard | DFS returns/updates | "Gain to return vs answer to record" split |
-| 297. Serialize and Deserialize Binary Tree ⭐ | Hard | DFS/BFS encode | Encode structure + values reversibly |
+| 124. [Binary Tree Maximum Path Sum](https://leetcode.com/problems/binary-tree-maximum-path-sum/) ⭐ | Hard | DFS returns/updates | "Gain to return vs answer to record" split |
+| 297. [Serialize and Deserialize Binary Tree](https://leetcode.com/problems/serialize-and-deserialize-binary-tree/) ⭐ | Hard | DFS/BFS encode | Encode structure + values reversibly |
 
 ### Tries → [20](20-advanced-data-structures.md)
 
@@ -452,142 +452,142 @@ numbers to find them; where you are unsure of a number, search the title.
 |---------|------|---------|------------------------|
 | 208. Implement Trie ⭐ | Medium | trie build | The prefix-tree data structure itself |
 | 211. Add and Search Words (`.` wildcard) | Medium | trie + DFS | Wildcard search branches the trie walk |
-| 212. Word Search II ⭐ | Hard | trie + grid DFS | Trie prunes a backtracking search — the payoff |
+| 212. [Word Search II](https://leetcode.com/problems/word-search-ii/) ⭐ | Hard | trie + grid DFS | Trie prunes a backtracking search — the payoff |
 
 ### Heaps & Priority Queues → [12](12-heaps-and-priority-queues.md)
 
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
 | 703. Kth Largest in a Stream | Easy | size-K min-heap | Streaming top-K with a bounded heap |
-| 1046. Last Stone Weight | Easy | max-heap sim | Repeated extract-max |
-| 973. K Closest Points to Origin | Medium | size-K heap | Top-K by a computed key |
-| 215. Kth Largest Element in an Array ⭐ | Medium | heap / quickselect | Heap vs quickselect trade-off |
-| 621. Task Scheduler | Medium | greedy + heap | Most-frequent-first scheduling |
-| 355. Design Twitter | Medium | heap merge | k-way merge inside a design |
-| 295. Find Median from Data Stream ⭐ | Hard | two heaps | Balanced max/min heaps straddle the median |
+| 1046. [Last Stone Weight](https://leetcode.com/problems/last-stone-weight/) | Easy | max-heap sim | Repeated extract-max |
+| 973. [K Closest Points to Origin](https://leetcode.com/problems/k-closest-points-to-origin/) | Medium | size-K heap | Top-K by a computed key |
+| 215. [Kth Largest Element in an Array](https://leetcode.com/problems/kth-largest-element-in-an-array/) ⭐ | Medium | heap / quickselect | Heap vs quickselect trade-off |
+| 621. [Task Scheduler](https://leetcode.com/problems/task-scheduler/) | Medium | greedy + heap | Most-frequent-first scheduling |
+| 355. [Design Twitter](https://leetcode.com/problems/design-twitter/) | Medium | heap merge | k-way merge inside a design |
+| 295. [Find Median from Data Stream](https://leetcode.com/problems/find-median-from-data-stream/) ⭐ | Hard | two heaps | Balanced max/min heaps straddle the median |
 
 ### Backtracking → [15](15-recursion-and-backtracking.md)
 
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
-| 78. Subsets ⭐ | Medium | include/exclude | The base backtracking tree |
-| 39. Combination Sum ⭐ | Medium | reuse-allowed | Choices with repetition; index control |
-| 46. Permutations ⭐ | Medium | used-set | Ordering matters — the `used[]` variant |
-| 90. Subsets II | Medium | dedup | Sort + skip-duplicate branch |
-| 40. Combination Sum II | Medium | dedup + no reuse | Combines dedup with no-reuse |
-| 79. Word Search ⭐ | Medium | grid backtrack | DFS with visited-marking and undo |
-| 131. Palindrome Partitioning | Medium | partition + check | Backtrack over cut positions |
-| 17. Letter Combinations of a Phone Number ⭐ | Medium | cartesian | Build strings across choice sets |
-| 51. N-Queens | Hard | constraint backtrack | Pruning with column/diagonal sets |
+| 78. [Subsets](https://leetcode.com/problems/subsets/) ⭐ | Medium | include/exclude | The base backtracking tree |
+| 39. [Combination Sum](https://leetcode.com/problems/combination-sum/) ⭐ | Medium | reuse-allowed | Choices with repetition; index control |
+| 46. [Permutations](https://leetcode.com/problems/permutations/) ⭐ | Medium | used-set | Ordering matters — the `used[]` variant |
+| 90. [Subsets II](https://leetcode.com/problems/subsets-ii/) | Medium | dedup | Sort + skip-duplicate branch |
+| 40. [Combination Sum II](https://leetcode.com/problems/combination-sum-ii/) | Medium | dedup + no reuse | Combines dedup with no-reuse |
+| 79. [Word Search](https://leetcode.com/problems/word-search/) ⭐ | Medium | grid backtrack | DFS with visited-marking and undo |
+| 131. [Palindrome Partitioning](https://leetcode.com/problems/palindrome-partitioning/) | Medium | partition + check | Backtrack over cut positions |
+| 17. [Letter Combinations of a Phone Number](https://leetcode.com/problems/letter-combinations-of-a-phone-number/) ⭐ | Medium | cartesian | Build strings across choice sets |
+| 51. [N-Queens](https://leetcode.com/problems/n-queens/) | Hard | constraint backtrack | Pruning with column/diagonal sets |
 
 ### Graphs → [13](13-graphs-fundamentals.md)
 
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
-| 200. Number of Islands ⭐ | Medium | grid flood-fill | The archetypal grid-as-graph |
-| 133. Clone Graph ⭐ | Medium | DFS/BFS + map | Traverse while building a copy |
-| 695. Max Area of Island | Medium | flood-fill + count | Flood-fill returning a size |
-| 417. Pacific Atlantic Water Flow ⭐ | Medium | multi-source reverse | Search *from* the borders inward |
-| 130. Surrounded Regions | Medium | border DFS | Mark-from-border then flip |
-| 994. Rotting Oranges ⭐ | Medium | multi-source BFS | BFS "time" = wavefront distance |
-| 207. Course Schedule ⭐ | Medium | cycle detect / topo | Cycle in a DAG = impossible ordering |
-| 210. Course Schedule II | Medium | topo sort | Kahn's algorithm produces the order |
-| 261. Graph Valid Tree | Medium | union-find / DFS | Tree = connected + `n−1` edges, no cycle |
+| 200. [Number of Islands](https://leetcode.com/problems/number-of-islands/) ⭐ | Medium | grid flood-fill | The archetypal grid-as-graph |
+| 133. [Clone Graph](https://leetcode.com/problems/clone-graph/) ⭐ | Medium | DFS/BFS + map | Traverse while building a copy |
+| 695. [Max Area of Island](https://leetcode.com/problems/max-area-of-island/) | Medium | flood-fill + count | Flood-fill returning a size |
+| 417. [Pacific Atlantic Water Flow](https://leetcode.com/problems/pacific-atlantic-water-flow/) ⭐ | Medium | multi-source reverse | Search *from* the borders inward |
+| 130. [Surrounded Regions](https://leetcode.com/problems/surrounded-regions/) | Medium | border DFS | Mark-from-border then flip |
+| 994. [Rotting Oranges](https://leetcode.com/problems/rotting-oranges/) ⭐ | Medium | multi-source BFS | BFS "time" = wavefront distance |
+| 207. [Course Schedule](https://leetcode.com/problems/course-schedule/) ⭐ | Medium | cycle detect / topo | Cycle in a DAG = impossible ordering |
+| 210. [Course Schedule II](https://leetcode.com/problems/course-schedule-ii/) | Medium | topo sort | Kahn's algorithm produces the order |
+| 261. [Graph Valid Tree](https://leetcode.com/problems/graph-valid-tree/) | Medium | union-find / DFS | Tree = connected + `n−1` edges, no cycle |
 | 323. Connected Components | Medium | union-find | Counting components |
-| 684. Redundant Connection | Medium | union-find | The edge that first closes a cycle |
-| 127. Word Ladder ⭐ | Hard | BFS shortest | Implicit graph; BFS = fewest steps |
+| 684. [Redundant Connection](https://leetcode.com/problems/redundant-connection/) | Medium | union-find | The edge that first closes a cycle |
+| 127. [Word Ladder](https://leetcode.com/problems/word-ladder/) ⭐ | Hard | BFS shortest | Implicit graph; BFS = fewest steps |
 
 ### Advanced Graphs → [14](14-graphs-advanced.md)
 
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
-| 1584. Min Cost to Connect All Points | Medium | MST (Prim) | Minimum spanning tree in disguise |
-| 743. Network Delay Time ⭐ | Medium | Dijkstra | Single-source shortest path with weights |
-| 787. Cheapest Flights Within K Stops ⭐ | Medium | Bellman-Ford / BFS | Shortest path with a hop constraint |
-| 332. Reconstruct Itinerary | Hard | Hierholzer | Eulerian path construction |
-| 778. Swim in Rising Water | Hard | Dijkstra / BS+DFS | Minimax path — minimise the max edge |
-| 269. Alien Dictionary ⭐ | Hard | topo sort | Derive a DAG from ordering constraints |
+| 1584. [Min Cost to Connect All Points](https://leetcode.com/problems/min-cost-to-connect-all-points/) | Medium | MST (Prim) | Minimum spanning tree in disguise |
+| 743. [Network Delay Time](https://leetcode.com/problems/network-delay-time/) ⭐ | Medium | Dijkstra | Single-source shortest path with weights |
+| 787. [Cheapest Flights Within K Stops](https://leetcode.com/problems/cheapest-flights-within-k-stops/) ⭐ | Medium | Bellman-Ford / BFS | Shortest path with a hop constraint |
+| 332. [Reconstruct Itinerary](https://leetcode.com/problems/reconstruct-itinerary/) | Hard | Hierholzer | Eulerian path construction |
+| 778. [Swim in Rising Water](https://leetcode.com/problems/swim-in-rising-water/) | Hard | Dijkstra / BS+DFS | Minimax path — minimise the max edge |
+| 269. [Alien Dictionary](https://leetcode.com/problems/alien-dictionary/) ⭐ | Hard | topo sort | Derive a DAG from ordering constraints |
 
 ### 1-D Dynamic Programming → [17](17-dynamic-programming.md)
 
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
-| 70. Climbing Stairs ⭐ | Easy | Fibonacci DP | The gateway recurrence |
-| 746. Min Cost Climbing Stairs | Easy | DP over steps | Cost-carrying variant |
-| 198. House Robber ⭐ | Medium | take/skip | The canonical "adjacent-exclusion" DP |
-| 213. House Robber II | Medium | circular DP | Handle the wraparound by splitting cases |
-| 5. Longest Palindromic Substring ⭐ | Medium | expand / DP | Expand-around-center vs interval DP |
-| 647. Palindromic Substrings | Medium | expand-center | Counting variant of the above |
-| 91. Decode Ways ⭐ | Medium | constrained DP | Transitions gated by validity |
-| 322. Coin Change ⭐ | Medium | unbounded knap | Min-coins — the classic DP |
-| 152. Maximum Product Subarray | Medium | track min+max | Negatives flip — carry both extremes |
-| 139. Word Break ⭐ | Medium | DP over splits | Reachability over string positions |
-| 300. Longest Increasing Subsequence ⭐ | Medium | DP / patience | O(n²) DP and the O(n log n) BS trick |
-| 416. Partition Equal Subset Sum | Medium | 0/1 knapsack | Subset-sum framed as knapsack |
+| 70. [Climbing Stairs](https://leetcode.com/problems/climbing-stairs/) ⭐ | Easy | Fibonacci DP | The gateway recurrence |
+| 746. [Min Cost Climbing Stairs](https://leetcode.com/problems/min-cost-climbing-stairs/) | Easy | DP over steps | Cost-carrying variant |
+| 198. [House Robber](https://leetcode.com/problems/house-robber/) ⭐ | Medium | take/skip | The canonical "adjacent-exclusion" DP |
+| 213. [House Robber II](https://leetcode.com/problems/house-robber-ii/) | Medium | circular DP | Handle the wraparound by splitting cases |
+| 5. [Longest Palindromic Substring](https://leetcode.com/problems/longest-palindromic-substring/) ⭐ | Medium | expand / DP | Expand-around-center vs interval DP |
+| 647. [Palindromic Substrings](https://leetcode.com/problems/palindromic-substrings/) | Medium | expand-center | Counting variant of the above |
+| 91. [Decode Ways](https://leetcode.com/problems/decode-ways/) ⭐ | Medium | constrained DP | Transitions gated by validity |
+| 322. [Coin Change](https://leetcode.com/problems/coin-change/) ⭐ | Medium | unbounded knap | Min-coins — the classic DP |
+| 152. [Maximum Product Subarray](https://leetcode.com/problems/maximum-product-subarray/) | Medium | track min+max | Negatives flip — carry both extremes |
+| 139. [Word Break](https://leetcode.com/problems/word-break/) ⭐ | Medium | DP over splits | Reachability over string positions |
+| 300. [Longest Increasing Subsequence](https://leetcode.com/problems/longest-increasing-subsequence/) ⭐ | Medium | DP / patience | O(n²) DP and the O(n log n) BS trick |
+| 416. [Partition Equal Subset Sum](https://leetcode.com/problems/partition-equal-subset-sum/) | Medium | 0/1 knapsack | Subset-sum framed as knapsack |
 
 ### 2-D Dynamic Programming → [17](17-dynamic-programming.md)
 
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
-| 62. Unique Paths ⭐ | Medium | grid DP | The base grid recurrence |
-| 1143. Longest Common Subsequence ⭐ | Medium | 2-D string DP | The template for two-sequence DP |
+| 62. [Unique Paths](https://leetcode.com/problems/unique-paths/) ⭐ | Medium | grid DP | The base grid recurrence |
+| 1143. [Longest Common Subsequence](https://leetcode.com/problems/longest-common-subsequence/) ⭐ | Medium | 2-D string DP | The template for two-sequence DP |
 | 309. Best Time to Buy/Sell with Cooldown | Medium | state machine DP | DP over explicit states |
-| 518. Coin Change II | Medium | count knapsack | Counting (not minimising) combinations |
-| 494. Target Sum | Medium | subset-sum DP | Signs ↔ partition transformation |
-| 97. Interleaving String | Medium | 2-D grid DP | Two-pointer DP over both strings |
-| 72. Edit Distance ⭐ | Hard | 2-D string DP | The must-know three-way transition |
-| 329. Longest Increasing Path in a Matrix | Hard | DFS + memo | DP on a DAG of grid cells |
-| 115. Distinct Subsequences | Hard | counting DP | Subtle include/exclude counting |
-| 312. Burst Balloons | Hard | interval DP | "Last to burst" reframing |
-| 10. Regular Expression Matching | Hard | 2-D DP | `*` and `.` transitions — a classic hard |
+| 518. [Coin Change II](https://leetcode.com/problems/coin-change-ii/) | Medium | count knapsack | Counting (not minimising) combinations |
+| 494. [Target Sum](https://leetcode.com/problems/target-sum/) | Medium | subset-sum DP | Signs ↔ partition transformation |
+| 97. [Interleaving String](https://leetcode.com/problems/interleaving-string/) | Medium | 2-D grid DP | Two-pointer DP over both strings |
+| 72. [Edit Distance](https://leetcode.com/problems/edit-distance/) ⭐ | Hard | 2-D string DP | The must-know three-way transition |
+| 329. [Longest Increasing Path in a Matrix](https://leetcode.com/problems/longest-increasing-path-in-a-matrix/) | Hard | DFS + memo | DP on a DAG of grid cells |
+| 115. [Distinct Subsequences](https://leetcode.com/problems/distinct-subsequences/) | Hard | counting DP | Subtle include/exclude counting |
+| 312. [Burst Balloons](https://leetcode.com/problems/burst-balloons/) | Hard | interval DP | "Last to burst" reframing |
+| 10. [Regular Expression Matching](https://leetcode.com/problems/regular-expression-matching/) | Hard | 2-D DP | `*` and `.` transitions — a classic hard |
 
 ### Greedy → [16](16-greedy.md)
 
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
-| 53. Maximum Subarray ⭐ | Medium | Kadane | Reset-when-negative; the greedy invariant |
-| 55. Jump Game ⭐ | Medium | furthest reach | Track the farthest reachable index |
-| 45. Jump Game II | Medium | BFS-like greedy | Level-by-level minimum jumps |
-| 134. Gas Station | Medium | greedy + proof | If total ≥ 0, a start exists — nice argument |
-| 846. Hand of Straights | Medium | greedy + counts | Always start a run at the smallest card |
+| 53. [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) ⭐ | Medium | Kadane | Reset-when-negative; the greedy invariant |
+| 55. [Jump Game](https://leetcode.com/problems/jump-game/) ⭐ | Medium | furthest reach | Track the farthest reachable index |
+| 45. [Jump Game II](https://leetcode.com/problems/jump-game-ii/) | Medium | BFS-like greedy | Level-by-level minimum jumps |
+| 134. [Gas Station](https://leetcode.com/problems/gas-station/) | Medium | greedy + proof | If total ≥ 0, a start exists — nice argument |
+| 846. [Hand of Straights](https://leetcode.com/problems/hand-of-straights/) | Medium | greedy + counts | Always start a run at the smallest card |
 | 1899. Merge Triplets to Form Target | Medium | greedy filter | Keep only non-exceeding triplets |
-| 763. Partition Labels ⭐ | Medium | last-occurrence | Extend the partition to each char's last index |
-| 678. Valid Parenthesis String | Medium | range greedy | Track a range of possible open counts |
+| 763. [Partition Labels](https://leetcode.com/problems/partition-labels/) ⭐ | Medium | last-occurrence | Extend the partition to each char's last index |
+| 678. [Valid Parenthesis String](https://leetcode.com/problems/valid-parenthesis-string/) | Medium | range greedy | Track a range of possible open counts |
 
 ### Intervals → [08](08-sorting-and-intervals.md)
 
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
-| 57. Insert Interval ⭐ | Medium | merge scan | Insert then merge in one pass |
-| 56. Merge Intervals ⭐ | Medium | sort + merge | The base interval technique |
-| 435. Non-overlapping Intervals | Medium | greedy by end | Keep earliest-ending — classic greedy |
-| 252. Meeting Rooms | Easy | sort + check | Any overlap detection |
-| 253. Meeting Rooms II ⭐ | Medium | sweep / heap | Max concurrency = min rooms |
-| 1851. Minimum Interval to Include Each Query | Hard | sort + heap | Offline queries with a heap |
+| 57. [Insert Interval](https://leetcode.com/problems/insert-interval/) ⭐ | Medium | merge scan | Insert then merge in one pass |
+| 56. [Merge Intervals](https://leetcode.com/problems/merge-intervals/) ⭐ | Medium | sort + merge | The base interval technique |
+| 435. [Non-overlapping Intervals](https://leetcode.com/problems/non-overlapping-intervals/) | Medium | greedy by end | Keep earliest-ending — classic greedy |
+| 252. [Meeting Rooms](https://leetcode.com/problems/meeting-rooms/) | Easy | sort + check | Any overlap detection |
+| 253. [Meeting Rooms II](https://leetcode.com/problems/meeting-rooms-ii/) ⭐ | Medium | sweep / heap | Max concurrency = min rooms |
+| 1851. [Minimum Interval to Include Each Query](https://leetcode.com/problems/minimum-interval-to-include-each-query/) | Hard | sort + heap | Offline queries with a heap |
 
 ### Bit Manipulation → [18](18-bit-manipulation.md)
 
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
-| 136. Single Number ⭐ | Easy | XOR cancel | XOR self-cancellation — the trick to know |
-| 191. Number of 1 Bits | Easy | `n & (n-1)` | Clears the lowest set bit |
-| 338. Counting Bits ⭐ | Easy | DP on bits | `dp[i] = dp[i>>1] + (i&1)` |
-| 190. Reverse Bits | Easy | bit shifting | Careful shift/mask mechanics |
-| 268. Missing Number ⭐ | Easy | XOR / sum | Two O(1)-space derivations |
-| 371. Sum of Two Integers | Medium | add without + | Carry via XOR and AND-shift |
-| 7. Reverse Integer | Medium | overflow check | The 32-bit overflow guard |
+| 136. [Single Number](https://leetcode.com/problems/single-number/) ⭐ | Easy | XOR cancel | XOR self-cancellation — the trick to know |
+| 191. [Number of 1 Bits](https://leetcode.com/problems/number-of-1-bits/) | Easy | `n & (n-1)` | Clears the lowest set bit |
+| 338. [Counting Bits](https://leetcode.com/problems/counting-bits/) ⭐ | Easy | DP on bits | `dp[i] = dp[i>>1] + (i&1)` |
+| 190. [Reverse Bits](https://leetcode.com/problems/reverse-bits/) | Easy | bit shifting | Careful shift/mask mechanics |
+| 268. [Missing Number](https://leetcode.com/problems/missing-number/) ⭐ | Easy | XOR / sum | Two O(1)-space derivations |
+| 371. [Sum of Two Integers](https://leetcode.com/problems/sum-of-two-integers/) | Medium | add without + | Carry via XOR and AND-shift |
+| 7. [Reverse Integer](https://leetcode.com/problems/reverse-integer/) | Medium | overflow check | The 32-bit overflow guard |
 
 ### Math & Geometry → [19](19-math-and-number-theory.md)
 
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
-| 48. Rotate Image ⭐ | Medium | in-place transform | Transpose + reverse = rotate |
-| 54. Spiral Matrix ⭐ | Medium | boundary shrink | Four-boundary simulation done cleanly |
-| 73. Set Matrix Zeroes | Medium | in-place markers | Use row/col 0 as flags — O(1) space |
-| 202. Happy Number | Easy | cycle detect | Floyd's outside of lists |
-| 66. Plus One | Easy | carry sim | Array-as-number carry |
-| 50. Pow(x, n) | Medium | fast exponent | Binary exponentiation, O(log n) |
-| 43. Multiply Strings | Medium | grade-school mul | Digit-by-digit with carry placement |
+| 48. [Rotate Image](https://leetcode.com/problems/rotate-image/) ⭐ | Medium | in-place transform | Transpose + reverse = rotate |
+| 54. [Spiral Matrix](https://leetcode.com/problems/spiral-matrix/) ⭐ | Medium | boundary shrink | Four-boundary simulation done cleanly |
+| 73. [Set Matrix Zeroes](https://leetcode.com/problems/set-matrix-zeroes/) | Medium | in-place markers | Use row/col 0 as flags — O(1) space |
+| 202. [Happy Number](https://leetcode.com/problems/happy-number/) | Easy | cycle detect | Floyd's outside of lists |
+| 66. [Plus One](https://leetcode.com/problems/plus-one/) | Easy | carry sim | Array-as-number carry |
+| 50. [Pow(x, n)](https://leetcode.com/problems/powx-n/) | Medium | fast exponent | Binary exponentiation, O(log n) |
+| 43. [Multiply Strings](https://leetcode.com/problems/multiply-strings/) | Medium | grade-school mul | Digit-by-digit with carry placement |
 
 > 💡 **Working the set:** go **down a pattern first** (blocking) until you own the
 > tool, then switch to **random interleaving across patterns** for the last third
@@ -753,6 +753,21 @@ rating system. They are a **useful speed-and-nerves trainer**, with caveats:
 
 ➡️ Next: **[23 · The Interview Playbook](23-mock-interview-playbook.md)** — how to
 convert all this preparation into a hire in the 45 minutes that count.
+
+---
+
+## 📚 References & further reading
+
+**Curated problem lists**
+- [NeetCode 150 / Practice](https://neetcode.io/practice) — the topic-ordered core set most people should grind first.
+- [NeetCode Roadmap](https://neetcode.io/roadmap) — the pattern dependency graph for sequencing what you learn.
+- [Grind 75](https://techinterviewhandbook.org/grind75/) — a time-budgeted list generator (the successor to Blind 75).
+- [Tech Interview Handbook · study plan](https://www.techinterviewhandbook.org/coding-interview-study-plan/) — a three-month schedule aligned with this chapter's plans.
+- [CSES Problem Set](https://cses.fi/problemset/) — 300 problems that cover every core technique at least once.
+
+**Learning science**
+- [Anki](https://apps.ankiweb.net/) — spaced-repetition tool for the solve-log flashcards recommended here.
+- *Make It Stick* (Brown, Roediger & McDaniel) — the retrieval-practice and spacing evidence base, in plain English.
 
 ---
 

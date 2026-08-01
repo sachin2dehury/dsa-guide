@@ -823,6 +823,8 @@ Ordered easy → hard. ⭐ = must-do. Six worked; the rest are triggers.
 
 ### 🧩 Worked: 1. Find First and Last Position of Element in Sorted Array ⭐
 
+🔗 **[LeetCode 34 · Find First and Last Position of Element in Sorted Array](https://leetcode.com/problems/find-first-and-last-position-of-element-in-sorted-array/)** — *Medium*
+
 **Medium** — the definitive lowerBound/upperBound exercise.
 
 **Restate.** In a sorted array with duplicates, return the first and last indices of
@@ -868,6 +870,8 @@ predicate; `firstTrue` finds its flip point.
 ---
 
 ### 🧩 Worked: 2. Koko Eating Bananas ⭐
+
+🔗 **[LeetCode 875 · Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/)** — *Medium*
 
 **Medium** — the gateway "binary search on the answer" problem.
 
@@ -916,6 +920,8 @@ threshold (LC 1283). Any "min rate to hit a deadline".
 ---
 
 ### 🧩 Worked: 3. Split Array Largest Sum ⭐
+
+🔗 **[LeetCode 410 · Split Array Largest Sum](https://leetcode.com/problems/split-array-largest-sum/)** — *Hard*
 
 **Hard** — "minimise the maximum", the canonical BS-on-answer shape (identical to
 Capacity to Ship Packages, LC 1011).
@@ -971,6 +977,8 @@ the minimum (e.g. Aggressive Cows / Magnetic Force Between Balls, LC 1552) → f
 
 ### 🧩 Worked: 4. Find Minimum in Rotated Sorted Array ⭐
 
+🔗 **[LeetCode 153 · Find Minimum in Rotated Sorted Array](https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/)** — *Medium*
+
 **Medium** — rotated-array reasoning distilled to its cleanest form.
 
 **Restate.** A sorted array was rotated at an unknown pivot; find its minimum
@@ -1014,6 +1022,8 @@ in a rotated array (LC 33). Rotation count = index of min.
 ---
 
 ### 🧩 Worked: 5. Search a 2D Matrix II ⭐
+
+🔗 **[LeetCode 240 · Search a 2D Matrix II](https://leetcode.com/problems/search-a-2d-matrix-ii/)** — *Medium*
 
 **Medium** — the staircase; a different search-space shape.
 
@@ -1063,6 +1073,8 @@ Count elements < x → staircase.
 
 ### 🧩 Worked: 6. Median of Two Sorted Arrays ⭐
 
+🔗 **[LeetCode 4 · Median of Two Sorted Arrays](https://leetcode.com/problems/median-of-two-sorted-arrays/)** — *Hard*
+
 **Hard** — the partition-binary-search capstone. See the
 [full derivation](#median-of-two-sorted-arrays); condensed here.
 
@@ -1110,20 +1122,20 @@ smallest across *many* sorted lists → heap (see
 
 | # | Problem | Diff | Trigger | Key insight | Complexity |
 |---|---------|------|---------|-------------|------------|
-| ⭐ | Binary Search (704) | Easy | "sorted, find target" | closed-range template | O(log n)/O(1) |
-| ⭐ | Search Insert Position (35) | Easy | "index to insert to keep sorted" | lowerBound | O(log n)/O(1) |
-| ⭐ | First Bad Version (278) | Easy | "first true in F…FT…T" | `firstTrue` on the API | O(log n)/O(1) |
+| ⭐ | [Binary Search](https://leetcode.com/problems/binary-search/) (704) | Easy | "sorted, find target" | closed-range template | O(log n)/O(1) |
+| ⭐ | [Search Insert Position](https://leetcode.com/problems/search-insert-position/) (35) | Easy | "index to insert to keep sorted" | lowerBound | O(log n)/O(1) |
+| ⭐ | [First Bad Version](https://leetcode.com/problems/first-bad-version/) (278) | Easy | "first true in F…FT…T" | `firstTrue` on the API | O(log n)/O(1) |
 | ⭐ | Find First and Last Position (34) | Medium | "range of a value, duplicates" | lower & upper bound | O(log n)/O(1) |
-| ⭐ | Find Minimum in Rotated Sorted Array (153) | Medium | "rotated, find min" | compare `a[mid]` vs `a[hi]` | O(log n)/O(1) |
-| ⭐ | Search in Rotated Sorted Array (33) | Medium | "rotated, find target" | one half is sorted → decide | O(log n)/O(1) |
-| | Find Peak Element (162) | Medium | "any element > both neighbours" | climb toward the higher side | O(log n)/O(1) |
-| ⭐ | Search a 2D Matrix (74) | Medium | "fully sorted matrix" | flatten → binary search | O(log mn)/O(1) |
-| ⭐ | Search a 2D Matrix II (240) | Medium | "rows & cols sorted" | staircase from top-right | O(m+n)/O(1) |
-| ⭐ | Koko Eating Bananas (875) | Medium | "min rate to meet deadline" | BS on answer, monotone hours | O(n log max)/O(1) |
+| ⭐ | [Find Minimum in Rotated Sorted Array](https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/) (153) | Medium | "rotated, find min" | compare `a[mid]` vs `a[hi]` | O(log n)/O(1) |
+| ⭐ | [Search in Rotated Sorted Array](https://leetcode.com/problems/search-in-rotated-sorted-array/) (33) | Medium | "rotated, find target" | one half is sorted → decide | O(log n)/O(1) |
+| | [Find Peak Element](https://leetcode.com/problems/find-peak-element/) (162) | Medium | "any element > both neighbours" | climb toward the higher side | O(log n)/O(1) |
+| ⭐ | [Search a 2D Matrix](https://leetcode.com/problems/search-a-2d-matrix/) (74) | Medium | "fully sorted matrix" | flatten → binary search | O(log mn)/O(1) |
+| ⭐ | [Search a 2D Matrix II](https://leetcode.com/problems/search-a-2d-matrix-ii/) (240) | Medium | "rows & cols sorted" | staircase from top-right | O(m+n)/O(1) |
+| ⭐ | [Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/) (875) | Medium | "min rate to meet deadline" | BS on answer, monotone hours | O(n log max)/O(1) |
 | ⭐ | Capacity To Ship Packages in D Days (1011) | Medium | "min capacity to finish in D days" | BS on answer (== Split Array) | O(n log sum)/O(1) |
-| ⭐ | Split Array Largest Sum (410) | Hard | "minimise the maximum group sum" | BS on answer + greedy feasibility | O(n log sum)/O(1) |
+| ⭐ | [Split Array Largest Sum](https://leetcode.com/problems/split-array-largest-sum/) (410) | Hard | "minimise the maximum group sum" | BS on answer + greedy feasibility | O(n log sum)/O(1) |
 | | Find Min in Rotated Sorted Array II (154) | Hard | "rotated **with duplicates**" | `hi--` on ties → O(n) worst | O(n) worst/O(1) |
-| ⭐ | Median of Two Sorted Arrays (4) | Hard | "median, two sorted, O(log)" | partition binary search | O(log min(m,n))/O(1) |
+| ⭐ | [Median of Two Sorted Arrays](https://leetcode.com/problems/median-of-two-sorted-arrays/) (4) | Hard | "median, two sorted, O(log)" | partition binary search | O(log min(m,n))/O(1) |
 
 > 💡 **Pattern radar.** "**Sorted** + find/insert/count" → plain binary search
 > (`firstTrue`). "First/last occurrence" → lower/upper bound. "**Minimise the
@@ -1131,6 +1143,23 @@ smallest across *many* sorted lists → heap (see
 > answer** (define a monotone `feasible`). "**Rotated**" → find the sorted half.
 > "Row+col sorted matrix" → staircase. And always, *before you write it*: **name the
 > monotone property** — no monotonicity, no binary search.
+
+---
+
+## 📚 References & further reading
+
+**Deep dives**
+- [Binary search (CP-Algorithms)](https://cp-algorithms.com/num_methods/binary_search.html) — binary-search-on-the-answer and the predicate formulation.
+- [Binary search algorithm (Wikipedia)](https://en.wikipedia.org/wiki/Binary_search_algorithm) — loop invariants, off-by-one pitfalls, and `lowerBound` vs `upperBound`.
+- [Ternary search (CP-Algorithms)](https://cp-algorithms.com/num_methods/ternary_search.html) — the unimodal-function analogue for optimisation.
+- [Binary search (USACO Guide)](https://usaco.guide/silver/binary-search) — search-on-answer patterns with graded problems.
+
+**Visualise it**
+- [Khan Academy · Binary search](https://www.khanacademy.org/computing/computer-science/algorithms/binary-search/a/binary-search) — the halving intuition built from scratch.
+
+**Practice**
+- [NeetCode · Binary Search](https://neetcode.io/practice) — the pattern set, including rotated arrays and 2-D matrices.
+- [CSES · Sorting and Searching](https://cses.fi/problemset/) — several binary-search-on-answer tasks.
 
 ---
 

@@ -2487,6 +2487,23 @@ fun main() {
 
 ---
 
+## 📚 References & further reading
+
+**Canonical implementations**
+- [CP-Algorithms](https://cp-algorithms.com/) — reference code for every structure here, with the edge cases spelled out.
+- [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf) — compact, correct templates to compare yours against (free PDF).
+- [Sedgewick · Algorithms, 4th ed. booksite](https://algs4.cs.princeton.edu/home/) — clean, tested Java implementations mirroring these templates.
+- [USACO Guide](https://usaco.guide/) — module-by-module implementations with problems to test them on.
+
+**Kotlin specifics**
+- [Kotlin · ArrayDeque](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-array-deque/) — the deque API the stack/queue templates assume.
+- [Kotlin · Collection ordering](https://kotlinlang.org/docs/collection-ordering.html) — comparators for the sorting and heap templates.
+
+**Verify against a judge**
+- [CSES Problem Set](https://cses.fi/problemset/) — paste a template, solve the matching problem, confirm it is correct.
+
+---
+
 ### Navigation
 
 | ← Prev | Home | Next → |

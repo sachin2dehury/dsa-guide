@@ -953,9 +953,9 @@ matrix → Prim (array). Both are correct; pick by graph density and input forma
 
 | Problem | # | Trick |
 |---------|---|-------|
-| **Min Cost to Connect All Points** | 1584 | Complete graph, weights = Manhattan distance; Prim O(V²) is ideal (dense). |
-| **Connecting Cities With Minimum Cost** | 1135 | Plain Kruskal; return −1 if fewer than V−1 edges used. |
-| **Optimize Water Distribution in a Village** | 1168 | **Virtual-node trick**: model each well as an edge from a super-source node 0 to the house with weight = well cost, then MST over houses + node 0. |
+| [Min Cost to Connect All Points](https://leetcode.com/problems/min-cost-to-connect-all-points/) | 1584 | Complete graph, weights = Manhattan distance; Prim O(V²) is ideal (dense). |
+| [Connecting Cities With Minimum Cost](https://leetcode.com/problems/connecting-cities-with-minimum-cost/) | 1135 | Plain Kruskal; return −1 if fewer than V−1 edges used. |
+| [Optimize Water Distribution in a Village](https://leetcode.com/problems/optimize-water-distribution-in-a-village/) | 1168 | **Virtual-node trick**: model each well as an edge from a super-source node 0 to the house with weight = well cost, then MST over houses + node 0. |
 | **Find Critical and Pseudo-Critical Edges in MST** | 1489 | For each edge: *critical* = MST weight rises (or graph disconnects) if you **forbid** it; *pseudo-critical* = MST weight stays the same if you **force** it in. Compute a baseline MST weight, then re-run Kruskal excluding / pre-including each edge. |
 
 💡 **The virtual-node trick** (problem 1168) is a reusable modelling move: when
@@ -983,12 +983,12 @@ it *amortised constant*.
 
 | Problem | # | How DSU solves it |
 |---------|---|-------------------|
-| **Number of Provinces** | 547 | Union directly-connected cities; count distinct roots. |
-| **Redundant Connection** | 684 | The first edge whose `union` returns `false` (endpoints already joined) is the one that closes a cycle. |
-| **Accounts Merge** | 721 | Union emails that share an account; group by root; sort each group. |
+| [Number of Provinces](https://leetcode.com/problems/number-of-provinces/) | 547 | Union directly-connected cities; count distinct roots. |
+| [Redundant Connection](https://leetcode.com/problems/redundant-connection/) | 684 | The first edge whose `union` returns `false` (endpoints already joined) is the one that closes a cycle. |
+| [Accounts Merge](https://leetcode.com/problems/accounts-merge/) | 721 | Union emails that share an account; group by root; sort each group. |
 | **Number of Connected Components** | 323 | `n − (successful unions)`. |
-| **Graph Valid Tree** | 261 | Valid iff exactly `n−1` edges **and** no `union` ever returns `false` (no cycle). |
-| **Satisfiability of Equality Equations** | 990 | Union all `a==b`; then check no `a!=b` pair shares a root. |
+| [Graph Valid Tree](https://leetcode.com/problems/graph-valid-tree/) | 261 | Valid iff exactly `n−1` edges **and** no `union` ever returns `false` (no cycle). |
+| [Satisfiability of Equality Equations](https://leetcode.com/problems/satisfiability-of-equality-equations/) | 990 | Union all `a==b`; then check no `a!=b` pair shares a root. |
 | **Most Stones Removed** | 947 | Union stones sharing a row or column; answer = `n − #components`. |
 
 **Cycle detection with DSU** — while adding undirected edges, if `union(u, v)`
@@ -1318,6 +1318,8 @@ real LeetCode IDs; where I'm not certain of a number I give the title only.
 
 ### 🧩 Worked: 1. Number of Provinces (547) ⭐
 
+🔗 **[LeetCode 547 · Number of Provinces](https://leetcode.com/problems/number-of-provinces/)** — *Medium*
+
 **Easy–Medium.** The cleanest Union-Find warm-up; teaches "count components".
 
 **Restate.** Given an `n×n` boolean matrix where `isConnected[i][j] == 1` means
@@ -1365,6 +1367,8 @@ list instead of matrix); *Number of Operations to Make Network Connected* (1319,
 answer = `components − 1` if you have enough spare cables).
 
 ### 🧩 Worked: 2. Network Delay Time (743) ⭐
+
+🔗 **[LeetCode 743 · Network Delay Time](https://leetcode.com/problems/network-delay-time/)** — *Medium*
 
 **Medium.** The archetypal single-source Dijkstra.
 
@@ -1419,6 +1423,8 @@ the last node to receive it bounds the total time.
 
 ### 🧩 Worked: 3. Cheapest Flights Within K Stops (787) ⭐
 
+🔗 **[LeetCode 787 · Cheapest Flights Within K Stops](https://leetcode.com/problems/cheapest-flights-within-k-stops/)** — *Medium*
+
 **Medium.** *The* teaching problem for state augmentation / Bellman–Ford by layers.
 
 **Restate.** Cheapest price from `src` to `dst` using **at most `k` stops**
@@ -1469,6 +1475,8 @@ budget.
 to Reach Destination in Time* (1928, budget on total time instead of stops).
 
 ### 🧩 Worked: 4. Path with Minimum Effort (1631) ⭐
+
+🔗 **[LeetCode 1631 · Path With Minimum Effort](https://leetcode.com/problems/path-with-minimum-effort/)** — *Medium*
 
 **Medium.** Minimax/bottleneck path — the "`max` instead of `+`" Dijkstra.
 
@@ -1521,6 +1529,8 @@ With Maximum Minimum Value* (1102, maximise the **minimum** — flip to a max-he
 
 ### 🧩 Worked: 5. Min Cost to Connect All Points (1584) ⭐
 
+🔗 **[LeetCode 1584 · Min Cost to Connect All Points](https://leetcode.com/problems/min-cost-to-connect-all-points/)** — *Medium*
+
 **Medium.** MST on a complete graph — Prim's O(V²) shines because it's dense.
 
 **Restate.** Given points on a plane, connect all of them with minimum total
@@ -1568,6 +1578,8 @@ lightest crossing the cut `(tree, rest)` → cut property → globally minimal t
 Pseudo-Critical Edges in MST* (1489).
 
 ### 🧩 Worked: 6. Critical Connections in a Network (1192) ⭐
+
+🔗 **[LeetCode 1192 · Critical Connections in a Network](https://leetcode.com/problems/critical-connections-in-a-network/)** — *Hard*
 
 **Hard.** The canonical **bridges** problem; tests DFS low-link fluency.
 
@@ -1619,28 +1631,47 @@ biconnected components; *Find Bridges* in a road network.
 
 | # | Problem | Diff | Trigger | Key insight | Complexity |
 |---|---------|------|---------|-------------|------------|
-| 1514 | Path with Maximum Probability ⭐ | Med | max product, edges in [0,1] | Dijkstra with a **max-heap**, multiply on relax; factors ≤1 keep it monotonic | O((V+E) log V) |
-| 778 | Swim in Rising Water ⭐ | Hard | minimise the **max** cell on a path | minimax Dijkstra (`max` relax) or binary-search + BFS or Kruskal-union-find | O(V² log V) |
-| 684 | Redundant Connection ⭐ | Med | one extra edge makes a cycle | the edge whose `union` returns **false** closes the cycle | O(E·α) |
-| 721 | Accounts Merge ⭐ | Med | merge accounts sharing an email | Union-Find over emails, then group by root and sort | O(N·α + sort) |
-| 261 | Graph Valid Tree ⭐ | Med | is it a tree? | exactly `n−1` edges **and** no union returns false (connected + acyclic) | O(E·α) |
-| 990 | Satisfiability of Equality Equations | Med | `a==b` / `a!=b` constraints | union all `==`, then verify no `!=` shares a root | O(N·α) |
-| 1135 | Connecting Cities With Minimum Cost | Med | connect all cities cheapest | Kruskal; −1 if fewer than V−1 edges used | O(E log E) |
+| 1514 | [Path with Maximum Probability](https://leetcode.com/problems/path-with-maximum-probability/) ⭐ | Med | max product, edges in [0,1] | Dijkstra with a **max-heap**, multiply on relax; factors ≤1 keep it monotonic | O((V+E) log V) |
+| 778 | [Swim in Rising Water](https://leetcode.com/problems/swim-in-rising-water/) ⭐ | Hard | minimise the **max** cell on a path | minimax Dijkstra (`max` relax) or binary-search + BFS or Kruskal-union-find | O(V² log V) |
+| 684 | [Redundant Connection](https://leetcode.com/problems/redundant-connection/) ⭐ | Med | one extra edge makes a cycle | the edge whose `union` returns **false** closes the cycle | O(E·α) |
+| 721 | [Accounts Merge](https://leetcode.com/problems/accounts-merge/) ⭐ | Med | merge accounts sharing an email | Union-Find over emails, then group by root and sort | O(N·α + sort) |
+| 261 | [Graph Valid Tree](https://leetcode.com/problems/graph-valid-tree/) ⭐ | Med | is it a tree? | exactly `n−1` edges **and** no union returns false (connected + acyclic) | O(E·α) |
+| 990 | [Satisfiability of Equality Equations](https://leetcode.com/problems/satisfiability-of-equality-equations/) | Med | `a==b` / `a!=b` constraints | union all `==`, then verify no `!=` shares a root | O(N·α) |
+| 1135 | [Connecting Cities With Minimum Cost](https://leetcode.com/problems/connecting-cities-with-minimum-cost/) | Med | connect all cities cheapest | Kruskal; −1 if fewer than V−1 edges used | O(E log E) |
 | 1168 | Optimize Water Distribution | Hard | per-house well **or** pipe | **virtual node 0**: well = edge (0, house); then MST | O(E log E) |
 | 1489 | Find Critical & Pseudo-Critical Edges in MST | Hard | classify each MST edge | baseline MST; edge critical if excluding raises weight, pseudo if forcing keeps it | O(E² α) |
-| 207 | Course Schedule ⭐ | Med | prereqs, detect cycle | topo sort (Kahn); cycle iff not all vertices emitted | O(V+E) |
-| 210 | Course Schedule II ⭐ | Med | valid order of courses | Kahn's order is the answer | O(V+E) |
-| 310 | Minimum Height Trees | Med | roots giving shortest tree | peel leaves layer by layer; last ≤2 remain | O(V+E) |
-| 399 | Evaluate Division ⭐ | Med | `a/b` ratios, query `x/y` | weighted Union-Find or DFS product of edge ratios | O(Q·(V+E)) |
+| 207 | [Course Schedule](https://leetcode.com/problems/course-schedule/) ⭐ | Med | prereqs, detect cycle | topo sort (Kahn); cycle iff not all vertices emitted | O(V+E) |
+| 210 | [Course Schedule II](https://leetcode.com/problems/course-schedule-ii/) ⭐ | Med | valid order of courses | Kahn's order is the answer | O(V+E) |
+| 310 | [Minimum Height Trees](https://leetcode.com/problems/minimum-height-trees/) | Med | roots giving shortest tree | peel leaves layer by layer; last ≤2 remain | O(V+E) |
+| 399 | [Evaluate Division](https://leetcode.com/problems/evaluate-division/) ⭐ | Med | `a/b` ratios, query `x/y` | weighted Union-Find or DFS product of edge ratios | O(Q·(V+E)) |
 | 787 | (covered above) | — | — | — | — |
-| 815 | Bus Routes | Hard | fewest bus changes | BFS over **routes** (0-1-ish), not stops | O(sum route lengths) |
-| 127 | Word Ladder ⭐ | Hard | transform word one letter at a time | **unweighted BFS**; precompute `*`-pattern buckets | O(N·L²) |
-| 505 | The Maze II | Med | ball rolls until a wall | Dijkstra where an edge = a full roll's length | O((V+E) log V) |
+| 815 | [Bus Routes](https://leetcode.com/problems/bus-routes/) | Hard | fewest bus changes | BFS over **routes** (0-1-ish), not stops | O(sum route lengths) |
+| 127 | [Word Ladder](https://leetcode.com/problems/word-ladder/) ⭐ | Hard | transform word one letter at a time | **unweighted BFS**; precompute `*`-pattern buckets | O(N·L²) |
+| 505 | [The Maze II](https://leetcode.com/problems/the-maze-ii/) | Med | ball rolls until a wall | Dijkstra where an edge = a full roll's length | O((V+E) log V) |
 | 1334 | City With Smallest Number of Neighbors at Threshold | Med | all-pairs, small V | **Floyd–Warshall**, then count reachable within threshold | O(V³) |
-| 1319 | Number of Operations to Make Network Connected | Med | connect components with spare cables | components − 1, if `edges ≥ n−1` | O(E·α) |
+| 1319 | [Number of Operations to Make Network Connected](https://leetcode.com/problems/number-of-operations-to-make-network-connected/) | Med | connect components with spare cables | components − 1, if `edges ≥ n−1` | O(E·α) |
 | 947 | Most Stones Removed with Same Row/Column | Med | remove stones sharing row/col | Union-Find rows & columns; answer = `n − #components` | O(N·α) |
-| 332 | Reconstruct Itinerary | Hard | use every ticket once | **Eulerian path**, Hierholzer with min-heaps | O(E log E) |
+| 332 | [Reconstruct Itinerary](https://leetcode.com/problems/reconstruct-itinerary/) | Hard | use every ticket once | **Eulerian path**, Hierholzer with min-heaps | O(E log E) |
 | 1192 | (covered above) | — | — | — | — |
+
+---
+
+## 📚 References & further reading
+
+**Deep dives**
+- [Dijkstra (CP-Algorithms)](https://cp-algorithms.com/graph/dijkstra.html) — the priority-queue SSSP and why it needs non-negative weights.
+- [Bellman–Ford (CP-Algorithms)](https://cp-algorithms.com/graph/bellman_ford.html) — negative edges and negative-cycle detection.
+- [Floyd–Warshall (CP-Algorithms)](https://cp-algorithms.com/graph/all-pair-shortest-path-floyd-warshall.html) — all-pairs shortest paths in `O(V³)`.
+- [Kruskal's MST (CP-Algorithms)](https://cp-algorithms.com/graph/mst_kruskal.html) — union-find-driven minimum spanning tree.
+- [Strongly connected components (CP-Algorithms)](https://cp-algorithms.com/graph/strongly-connected-components.html) — Kosaraju / Tarjan and the condensation graph.
+
+**Visualise it**
+- [VisuAlgo · Single-source shortest paths](https://visualgo.net/en/sssp) — Dijkstra and Bellman-Ford relaxations animated.
+- [VisuAlgo · Minimum spanning tree](https://visualgo.net/en/mst) — Kruskal vs Prim side by side.
+
+**Practice**
+- [CSES · Graph Algorithms](https://cses.fi/problemset/) — shortest-path, MST, and SCC tasks with tight limits.
+- [USACO Guide · Shortest paths (Gold)](https://usaco.guide/gold/shortest-paths) — a structured path from Dijkstra to negative weights.
 
 ---
 

@@ -537,13 +537,13 @@ More greedy-heap classics:
 
 | Problem | LC | Heap does | Insight |
 |---------|----|-----------|---------|
-| **Task Scheduler** | 621 | Max-heap of remaining counts | Or the closed-form `max(n+1)*(maxCount-1) + ties`. |
-| **Reorganize String** | 767 | Max-heap by frequency | Repeatedly place the two most-frequent chars; feasible iff `maxFreq ≤ ⌈n/2⌉`. |
-| **Minimum Cost to Connect Sticks** | 1167 | Min-heap of lengths | Always fuse the two shortest (Huffman-style). |
+| [Task Scheduler](https://leetcode.com/problems/task-scheduler/) | 621 | Max-heap of remaining counts | Or the closed-form `max(n+1)*(maxCount-1) + ties`. |
+| [Reorganize String](https://leetcode.com/problems/reorganize-string/) | 767 | Max-heap by frequency | Repeatedly place the two most-frequent chars; feasible iff `maxFreq ≤ ⌈n/2⌉`. |
+| [Minimum Cost to Connect Sticks](https://leetcode.com/problems/minimum-cost-to-connect-sticks/) | 1167 | Min-heap of lengths | Always fuse the two shortest (Huffman-style). |
 | **IPO** | 502 | Sort by capital + max-heap by profit | Unlock affordable projects, take the most profitable. |
-| **Single-Threaded CPU** | 1834 | Min-heap by (duration, index) | Advance time; among available tasks pick the shortest. |
-| **Network Delay Time** | 743 | Min-heap by distance | This **is** [Dijkstra](14-graphs-advanced.md) — a bridge to weighted graphs. |
-| **Furthest Building You Can Reach** | 1642 | Min-heap of climbs | Spend ladders on the biggest gaps; bricks on the rest. |
+| [Single-Threaded CPU](https://leetcode.com/problems/single-threaded-cpu/) | 1834 | Min-heap by (duration, index) | Advance time; among available tasks pick the shortest. |
+| [Network Delay Time](https://leetcode.com/problems/network-delay-time/) | 743 | Min-heap by distance | This **is** [Dijkstra](14-graphs-advanced.md) — a bridge to weighted graphs. |
+| [Furthest Building You Can Reach](https://leetcode.com/problems/furthest-building-you-can-reach/) | 1642 | Min-heap of climbs | Spend ladders on the biggest gaps; bricks on the rest. |
 
 > 💡 The recurring pattern: **sort to fix one dimension, heap to greedily pick along
 > the other.** IPO sorts by capital and heaps by profit; Meeting Rooms II sorts by
@@ -662,6 +662,8 @@ Easy → hard; ⭐ = must-do. Six worked in full, the rest as compact triggers.
 
 ### 🧩 Worked: 1. Kth Largest Element in an Array — LC 215 ⭐
 
+🔗 **[LeetCode 215 · Kth Largest Element in an Array](https://leetcode.com/problems/kth-largest-element-in-an-array/)** — *Medium*
+
 **Medium.** The canonical top-K, and the natural stage for the heap-vs-quickselect
 debate.
 
@@ -705,6 +707,8 @@ fun findKthLargest(nums: IntArray, k: Int): Int {
 
 ### 🧩 Worked: 2. Top K Frequent Elements — LC 347 ⭐
 
+🔗 **[LeetCode 347 · Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/)** — *Medium*
+
 **Medium.** Hashmap + heap, with a slick linear-time follow-up.
 
 - **Restate:** return the `k` values that occur most often.
@@ -735,6 +739,8 @@ fun topKFrequent(nums: IntArray, k: Int): IntArray {
   the natural first answer; the bucket is the "can you do better".
 
 ### 🧩 Worked: 3. Find Median from Data Stream — LC 295 ⭐
+
+🔗 **[LeetCode 295 · Find Median from Data Stream](https://leetcode.com/problems/find-median-from-data-stream/)** — *Hard*
 
 **Hard.** The two-heaps pattern in its purest form.
 
@@ -776,6 +782,8 @@ class MedianFinder {
 
 ### 🧩 Worked: 4. Merge k Sorted Lists — LC 23 ⭐
 
+🔗 **[LeetCode 23 · Merge k Sorted Lists](https://leetcode.com/problems/merge-k-sorted-lists/)** — *Hard*
+
 **Hard.** The k-way merge template; extremely common at Amazon/Microsoft.
 
 - **Restate:** merge `k` sorted linked lists into one sorted list.
@@ -807,6 +815,8 @@ fun mergeKLists(lists: Array<ListNode?>): ListNode? {
   *Divide-and-conquer* pairwise merging also hits `O(N log k)` with `O(1)` extra space.
 
 ### 🧩 Worked: 5. Meeting Rooms II — LC 253 ⭐
+
+🔗 **[LeetCode 253 · Meeting Rooms II](https://leetcode.com/problems/meeting-rooms-ii/)** — *Medium* · 🔒 Premium
 
 **Medium.** The archetypal "sort one dimension, heap the other".
 
@@ -849,6 +859,8 @@ fun minMeetingRooms(intervals: Array<IntArray>): Int {
 
 ### 🧩 Worked: 6. The Skyline Problem — LC 218
 
+🔗 **[LeetCode 218 · The Skyline Problem](https://leetcode.com/problems/the-skyline-problem/)** — *Hard*
+
 **Hard.** Event sweep + max-heap with lazy deletion — the chapter's capstone.
 
 - **Restate:** from building rectangles, produce the outer silhouette as points where
@@ -875,26 +887,46 @@ fun minMeetingRooms(intervals: Array<IntArray>): Int {
 
 | # | Problem | Diff | Trigger | Key insight | Complexity |
 |---|---------|------|---------|-------------|------------|
-| LC 1046 ⭐ | Last Stone Weight | Easy | "smash two heaviest repeatedly" | Max-heap; poll two, push the difference | `O(n log n)` |
+| LC 1046 ⭐ | [Last Stone Weight](https://leetcode.com/problems/last-stone-weight/) | Easy | "smash two heaviest repeatedly" | Max-heap; poll two, push the difference | `O(n log n)` |
 | LC 703 | Kth Largest in a Stream | Easy | "kth largest as data arrives" | Size-k min-heap kept across `add` calls | `O(log k)` per add |
 | LC 1337 | K Weakest Rows in a Matrix | Easy | "k smallest by a key" | Heap by `(strength, index)`, size k | `O(m·n)` |
-| LC 973 ⭐ | K Closest Points to Origin | Medium | "k nearest" | Size-k **max**-heap by squared distance (no `sqrt`) | `O(n log k)` |
-| LC 692 | Top K Frequent Words | Medium | "k frequent, ties by lexicographic" | Heap with a compound comparator (freq desc, word asc) | `O(n log k)` |
-| LC 451 | Sort Characters By Frequency | Medium | "reorder by frequency" | Count, then max-heap or bucket by count | `O(n)` |
-| LC 767 ⭐ | Reorganize String | Medium | "no two adjacent equal" | Max-heap by count; place, cool down the last used | `O(n log Σ)` |
-| LC 621 ⭐ | Task Scheduler | Medium | "cooldown between same tasks" | Max-heap sim, or closed-form on `maxCount` | `O(n)` |
-| LC 1167 | Minimum Cost to Connect Sticks | Medium | "repeatedly combine cheapest two" | Min-heap; fuse two smallest (Huffman) | `O(n log n)` |
+| LC 973 ⭐ | [K Closest Points to Origin](https://leetcode.com/problems/k-closest-points-to-origin/) | Medium | "k nearest" | Size-k **max**-heap by squared distance (no `sqrt`) | `O(n log k)` |
+| LC 692 | [Top K Frequent Words](https://leetcode.com/problems/top-k-frequent-words/) | Medium | "k frequent, ties by lexicographic" | Heap with a compound comparator (freq desc, word asc) | `O(n log k)` |
+| LC 451 | [Sort Characters By Frequency](https://leetcode.com/problems/sort-characters-by-frequency/) | Medium | "reorder by frequency" | Count, then max-heap or bucket by count | `O(n)` |
+| LC 767 ⭐ | [Reorganize String](https://leetcode.com/problems/reorganize-string/) | Medium | "no two adjacent equal" | Max-heap by count; place, cool down the last used | `O(n log Σ)` |
+| LC 621 ⭐ | [Task Scheduler](https://leetcode.com/problems/task-scheduler/) | Medium | "cooldown between same tasks" | Max-heap sim, or closed-form on `maxCount` | `O(n)` |
+| LC 1167 | [Minimum Cost to Connect Sticks](https://leetcode.com/problems/minimum-cost-to-connect-sticks/) | Medium | "repeatedly combine cheapest two" | Min-heap; fuse two smallest (Huffman) | `O(n log n)` |
 | LC 373 | K Pairs with Smallest Sums | Medium | "k smallest pair sums" | Heap of frontier `(i, j)`; expand neighbours | `O(k log k)` |
 | LC 378 ⭐ | Kth Smallest in a Sorted Matrix | Medium | "kth smallest, sorted rows/cols" | k-way merge heap, **or** binary search on value | `O(k log n)` / `O(n log R)` |
 | LC 632 | Smallest Range Covering K Lists | Hard | "range touching all k lists" | Min-heap of one-per-list; track min & running max | `O(N log k)` |
 | LC 502 | IPO | Hard | "budget, pick most profitable" | Sort by capital; max-heap by profit of affordable | `O(n log n)` |
-| LC 1834 | Single-Threaded CPU | Medium | "pick shortest available job" | Sort by enqueue; min-heap by `(dur, idx)`; advance time | `O(n log n)` |
-| LC 1642 | Furthest Building You Can Reach | Medium | "spend ladders/bricks on climbs" | Min-heap of the largest climbs to reserve for ladders | `O(n log k)` |
-| LC 480 | Sliding Window Median | Hard | "median over a moving window" | Two heaps + **lazy deletion**, or two multisets | `O(n log k)` |
-| LC 295 ⭐ | Find Median from Data Stream | Hard | "running median" | Two balanced heaps | `O(log n)` / `O(1)` |
-| LC 743 | Network Delay Time | Medium | "time for signal to reach all" | **Dijkstra** = min-heap by distance (bridge to [ch.14](14-graphs-advanced.md)) | `O(E log V)` |
-| LC 218 | The Skyline Problem | Hard | "silhouette of rectangles" | Event sweep + max-heap + lazy deletion | `O(n log n)` |
-| LC 23 ⭐ | Merge k Sorted Lists | Hard | "merge k sorted sequences" | Min-heap of the k fronts | `O(N log k)` |
+| LC 1834 | [Single-Threaded CPU](https://leetcode.com/problems/single-threaded-cpu/) | Medium | "pick shortest available job" | Sort by enqueue; min-heap by `(dur, idx)`; advance time | `O(n log n)` |
+| LC 1642 | [Furthest Building You Can Reach](https://leetcode.com/problems/furthest-building-you-can-reach/) | Medium | "spend ladders/bricks on climbs" | Min-heap of the largest climbs to reserve for ladders | `O(n log k)` |
+| LC 480 | [Sliding Window Median](https://leetcode.com/problems/sliding-window-median/) | Hard | "median over a moving window" | Two heaps + **lazy deletion**, or two multisets | `O(n log k)` |
+| LC 295 ⭐ | [Find Median from Data Stream](https://leetcode.com/problems/find-median-from-data-stream/) | Hard | "running median" | Two balanced heaps | `O(log n)` / `O(1)` |
+| LC 743 | [Network Delay Time](https://leetcode.com/problems/network-delay-time/) | Medium | "time for signal to reach all" | **Dijkstra** = min-heap by distance (bridge to [ch.14](14-graphs-advanced.md)) | `O(E log V)` |
+| LC 218 | [The Skyline Problem](https://leetcode.com/problems/the-skyline-problem/) | Hard | "silhouette of rectangles" | Event sweep + max-heap + lazy deletion | `O(n log n)` |
+| LC 23 ⭐ | [Merge k Sorted Lists](https://leetcode.com/problems/merge-k-sorted-lists/) | Hard | "merge k sorted sequences" | Min-heap of the k fronts | `O(N log k)` |
+
+---
+
+## 📚 References & further reading
+
+**Deep dives**
+- [Binary heap (Wikipedia)](https://en.wikipedia.org/wiki/Binary_heap) — the array layout, sift-up/down, and O(n) build-heap.
+- [Priority queue (Wikipedia)](https://en.wikipedia.org/wiki/Priority_queue) — the ADT and its heap / BST / bucket implementations.
+- [Heapsort (Wikipedia)](https://en.wikipedia.org/wiki/Heapsort) — in-place sorting built on the same sift primitives.
+- [Sedgewick · Priority queues](https://algs4.cs.princeton.edu/24pq/) — binary-heap code, indexed PQ, and the heapify proof.
+
+**Visualise it**
+- [VisuAlgo · Heap](https://visualgo.net/en/heap) — insert / extract plus linear-time build-heap.
+- [USFCA · Heap](https://www.cs.usfca.edu/~galles/visualization/Heap.html) — single-step sift operations.
+
+**Kotlin/JVM docs**
+- [Java · PriorityQueue](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html) — the only JVM heap; min-heap by default, `reverseOrder()` for max.
+
+**Practice**
+- [NeetCode · Heap / Priority Queue](https://neetcode.io/practice) — top-K, merge-K, and two-heap median patterns.
 
 ---
 

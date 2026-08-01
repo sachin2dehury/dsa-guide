@@ -787,6 +787,22 @@ name** if you have to switch languages.
 
 ---
 
+## 📚 References & further reading
+
+**Kotlin stdlib**
+- [Kotlin · Collections overview](https://kotlinlang.org/docs/collections-overview.html) — List / Set / Map and mutable vs read-only.
+- [Kotlin · Arrays](https://kotlinlang.org/docs/arrays.html) — primitive arrays vs `Array<T>` and the boxing trap.
+- [Kotlin · Numbers](https://kotlinlang.org/docs/numbers.html) — overflow, bit ops, and `Int`/`Long` conversions.
+- [Kotlin · ArrayDeque](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-array-deque/) — the one stack/queue/deque type.
+- [Kotlin · Idioms](https://kotlinlang.org/docs/idioms.html) — the terse patterns that save whiteboard time.
+
+**Java bridge (JVM)**
+- [Java · PriorityQueue](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html) — the JVM heap.
+- [Java · TreeMap](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeMap.html) — sorted map with `floorKey` / `ceilingKey` for ordered queries.
+- [Java · ArrayDeque](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) — the fast stack/queue you switch to under Java.
+
+---
+
 ### Navigation
 
 | ← Prev | Home | Next → |

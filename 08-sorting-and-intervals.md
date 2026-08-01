@@ -92,10 +92,10 @@ a final permutation the algorithm outputs.
 
 ```mermaid
 flowchart TD
-    R["a<b ?"] -->|yes| N1["b<c ?"]
-    R -->|no| N2["a<c ?"]
+    R["a &lt; b ?"] -->|yes| N1["b &lt; c ?"]
+    R -->|no| N2["a &lt; c ?"]
     N1 -->|yes| L1["a,b,c"]
-    N1 -->|no| N3["a<c ?"]
+    N1 -->|no| N3["a &lt; c ?"]
     N2 -->|yes| L2["b,a,c"]
     N2 -->|no| L3["b,c,a"]
     N3 -->|yes| L4["a,c,b"]
@@ -824,12 +824,12 @@ fun largestNumber(nums: IntArray): String {
 
 | Problem | LC | Comparator / key | The trick |
 |---------|----|------------------|-----------|
-| Sort Characters By Frequency | 451 | count desc, then char | Bucket by count or `sortedByDescending { freq[it] }` |
-| Top K Frequent Elements | 347 | frequency | **Bucket sort** by count (O(n)) or size-k heap |
-| Relative Sort Array | 1122 | custom rank map | Sort by `rank[x] ?: (BIG + x)` to append unknowns sorted |
-| Queue Reconstruction by Height | 406 | height desc, k asc | Sort then **insert at index k** |
-| H-Index | 274 | sort desc | Find largest `i` with `citations[i] >= i+1` |
-| Wiggle Sort II | 324 | median + 3-way | Quickselect median, then interleave from ends |
+| [Sort Characters By Frequency](https://leetcode.com/problems/sort-characters-by-frequency/) | 451 | count desc, then char | Bucket by count or `sortedByDescending { freq[it] }` |
+| [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | 347 | frequency | **Bucket sort** by count (O(n)) or size-k heap |
+| [Relative Sort Array](https://leetcode.com/problems/relative-sort-array/) | 1122 | custom rank map | Sort by `rank[x] ?: (BIG + x)` to append unknowns sorted |
+| [Queue Reconstruction by Height](https://leetcode.com/problems/queue-reconstruction-by-height/) | 406 | height desc, k asc | Sort then **insert at index k** |
+| [H-Index](https://leetcode.com/problems/h-index/) | 274 | sort desc | Find largest `i` with `citations[i] >= i+1` |
+| [Wiggle Sort II](https://leetcode.com/problems/wiggle-sort-ii/) | 324 | median + 3-way | Quickselect median, then interleave from ends |
 
 ---
 
@@ -1128,10 +1128,10 @@ fun carPooling(trips: Array<IntArray>, capacity: Int): Boolean {
 
 | Problem | LC | Event | Answer is |
 |---------|----|-------|-----------|
-| Meeting Rooms II | 253 | +1 start, −1 end | max running sum |
-| Car Pooling | 1094 | +num board, −num drop | any sum > capacity? |
+| [Meeting Rooms II](https://leetcode.com/problems/meeting-rooms-ii/) | 253 | +1 start, −1 end | max running sum |
+| [Car Pooling](https://leetcode.com/problems/car-pooling/) | 1094 | +num board, −num drop | any sum > capacity? |
 | Minimum Platforms | (GfG classic) | +1 arrival, −1 departure | max running sum |
-| The Skyline Problem | 218 | building edges | max-heap of active heights → key changes |
+| [The Skyline Problem](https://leetcode.com/problems/the-skyline-problem/) | 218 | building edges | max-heap of active heights → key changes |
 
 > 💡 **Ties matter.** Decide whether an interval that *ends* exactly when another
 > *starts* counts as overlapping. Convention: process **`−1` (end) before `+1`
@@ -1146,6 +1146,8 @@ fun carPooling(trips: Array<IntArray>, capacity: Int): Boolean {
 Order: easy → hard. ⭐ = must-do (high frequency in big-tech loops).
 
 ### 🧩 Worked: 1. Merge Intervals ⭐
+
+🔗 **[LeetCode 56 · Merge Intervals](https://leetcode.com/problems/merge-intervals/)** — *Medium*
 
 **Easy–Medium · the canonical "sort by start" problem — everything else is a variant.**
 
@@ -1165,6 +1167,8 @@ Order: easy → hard. ⭐ = must-do (high frequency in big-tech loops).
 
 ### 🧩 Worked: 2. Sort Colors (Dutch National Flag) ⭐
 
+🔗 **[LeetCode 75 · Sort Colors](https://leetcode.com/problems/sort-colors/)** — *Medium*
+
 **Medium · the one-pass in-place 3-way partition every interviewer loves.**
 
 - **Restate:** sort an array of `0/1/2` in place, one pass, O(1) space.
@@ -1182,6 +1186,8 @@ Order: easy → hard. ⭐ = must-do (high frequency in big-tech loops).
 ---
 
 ### 🧩 Worked: 3. Kth Largest Element in an Array ⭐
+
+🔗 **[LeetCode 215 · Kth Largest Element in an Array](https://leetcode.com/problems/kth-largest-element-in-an-array/)** — *Medium*
 
 **Medium · Quickselect — the average-O(n) selection every "top-k" question rests on.**
 
@@ -1209,6 +1215,8 @@ Order: easy → hard. ⭐ = must-do (high frequency in big-tech loops).
 ---
 
 ### 🧩 Worked: 4. Non-overlapping Intervals ⭐
+
+🔗 **[LeetCode 435 · Non-overlapping Intervals](https://leetcode.com/problems/non-overlapping-intervals/)** — *Medium*
 
 **Medium · the greedy "sort by END" archetype with a clean exchange-argument proof.**
 
@@ -1238,6 +1246,8 @@ Order: easy → hard. ⭐ = must-do (high frequency in big-tech loops).
 
 ### 🧩 Worked: 5. Meeting Rooms II ⭐
 
+🔗 **[LeetCode 253 · Meeting Rooms II](https://leetcode.com/problems/meeting-rooms-ii/)** — *Medium* · 🔒 Premium
+
 **Medium · peak-concurrency; the heap ↔ sweep-line duality is the teachable moment.**
 
 - **Restate:** minimum rooms so no two overlapping meetings share one.
@@ -1263,6 +1273,8 @@ Order: easy → hard. ⭐ = must-do (high frequency in big-tech loops).
 ---
 
 ### 🧩 Worked: 6. Count of Smaller Numbers After Self
+
+🔗 **[LeetCode 315 · Count of Smaller Numbers After Self](https://leetcode.com/problems/count-of-smaller-numbers-after-self/)** — *Hard*
 
 **Hard · merge sort's counting twist — the "sorting has a side effect" insight.**
 
@@ -1314,24 +1326,45 @@ fun countSmaller(nums: IntArray): List<Int> {
 
 | # | Problem | LC | Diff | Trigger | Key insight | Complexity |
 |---|---------|-----|------|---------|-------------|-----------|
-| 7 | Merge Sorted Array | 88 | Easy ⭐ | two sorted arrays, in place | Fill **from the back** to avoid overwrites | O(m+n) |
+| 88 | [Merge Sorted Array](https://leetcode.com/problems/merge-sorted-array/) | 88 | Easy ⭐ | two sorted arrays, in place | Fill **from the back** to avoid overwrites | O(m+n) |
 | 8 | Meeting Rooms I | 252 | Easy | can attend all? | Sort by start, check adjacent overlap | O(n log n) |
-| 9 | Sort Array By Parity | 905 | Easy | partition by predicate | Two-pointer in-place partition | O(n) |
-| 10 | Insert Interval | 57 | Med ⭐ | insert into sorted disjoint | Three phases: before / merge / after | O(n) |
-| 11 | Largest Number | 179 | Med ⭐ | arrange to max concatenation | Comparator `b+a` vs `a+b` (valid total order) | O(n log n) |
-| 12 | Top K Frequent Elements | 347 | Med ⭐ | "k most frequent" | **Bucket sort** by count, or size-k heap | O(n) |
-| 13 | Sort Characters By Frequency | 451 | Med | reorder by frequency | Count → bucket/sort by freq desc | O(n) |
-| 14 | Relative Sort Array | 1122 | Med | custom priority order | Sort by `rank[x]`, unknowns appended sorted | O(n log n) |
-| 15 | Queue Reconstruction by Height | 406 | Med | greedy placement | Sort height desc, `k` asc; **insert at index k** | O(n²) |
+| 905 | [Sort Array By Parity](https://leetcode.com/problems/sort-array-by-parity/) | 905 | Easy | partition by predicate | Two-pointer in-place partition | O(n) |
+| 57 | [Insert Interval](https://leetcode.com/problems/insert-interval/) | 57 | Med ⭐ | insert into sorted disjoint | Three phases: before / merge / after | O(n) |
+| 179 | [Largest Number](https://leetcode.com/problems/largest-number/) | 179 | Med ⭐ | arrange to max concatenation | Comparator `b+a` vs `a+b` (valid total order) | O(n log n) |
+| 347 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | 347 | Med ⭐ | "k most frequent" | **Bucket sort** by count, or size-k heap | O(n) |
+| 451 | [Sort Characters By Frequency](https://leetcode.com/problems/sort-characters-by-frequency/) | 451 | Med | reorder by frequency | Count → bucket/sort by freq desc | O(n) |
+| 1122 | [Relative Sort Array](https://leetcode.com/problems/relative-sort-array/) | 1122 | Med | custom priority order | Sort by `rank[x]`, unknowns appended sorted | O(n log n) |
+| 406 | [Queue Reconstruction by Height](https://leetcode.com/problems/queue-reconstruction-by-height/) | 406 | Med | greedy placement | Sort height desc, `k` asc; **insert at index k** | O(n²) |
 | 16 | Minimum Arrows to Burst Balloons | 452 | Med ⭐ | fewest points to stab all | Sort by end, greedy count non-overlaps | O(n log n) |
-| 17 | Car Pooling | 1094 | Med | capacity over time | Difference array of ±passengers, prefix sweep | O(n + range) |
-| 18 | Maximum Gap | 164 | Hard | max adjacent gap, O(n) | **Bucket sort**: gap straddles a bucket boundary | O(n) |
-| 19 | Reverse Pairs | 493 | Hard | count `a[i] > 2·a[j]` | Merge sort with an extra counting pass | O(n log n) |
-| 20 | The Skyline Problem | 218 | Hard | outline of overlapping buildings | Sweep edges + **max-heap** of active heights | O(n log n) |
+| 1094 | [Car Pooling](https://leetcode.com/problems/car-pooling/) | 1094 | Med | capacity over time | Difference array of ±passengers, prefix sweep | O(n + range) |
+| 164 | [Maximum Gap](https://leetcode.com/problems/maximum-gap/) | 164 | Hard | max adjacent gap, O(n) | **Bucket sort**: gap straddles a bucket boundary | O(n) |
+| 493 | [Reverse Pairs](https://leetcode.com/problems/reverse-pairs/) | 493 | Hard | count `a[i] > 2·a[j]` | Merge sort with an extra counting pass | O(n log n) |
+| 218 | [The Skyline Problem](https://leetcode.com/problems/the-skyline-problem/) | 218 | Hard | outline of overlapping buildings | Sweep edges + **max-heap** of active heights | O(n log n) |
 
 > ⭐ **Study order:** Merge Intervals → Sort Colors → Kth Largest → Non-overlapping →
 > Meeting Rooms II first. They cover *sort-by-start*, *3-way partition*, *quickselect*,
 > *sort-by-end greedy*, and *sweep/heap* — the five reusable engines of this chapter.
+
+---
+
+## 📚 References & further reading
+
+**Deep dives**
+- [Sorting algorithm (Wikipedia)](https://en.wikipedia.org/wiki/Sorting_algorithm) — stability, the comparison lower bound, and the family map.
+- [Timsort (Wikipedia)](https://en.wikipedia.org/wiki/Timsort) — the adaptive merge sort behind `Collections.sort` and Kotlin's `sortedBy`.
+- [Quicksort (Wikipedia)](https://en.wikipedia.org/wiki/Quicksort) — pivoting and the dual-pivot variant Java uses for primitives.
+- [Interval scheduling (Wikipedia)](https://en.wikipedia.org/wiki/Interval_scheduling) — the earliest-finish-time greedy proof for interval problems.
+
+**Visualise it**
+- [VisuAlgo · Sorting](https://visualgo.net/en/sorting) — race every comparison sort side by side.
+- [USFCA · Comparison sorting](https://www.cs.usfca.edu/~galles/visualization/ComparisonSort.html) — single-step merge / quick / heap sort.
+
+**Kotlin/JVM docs**
+- [Kotlin · Collection ordering](https://kotlinlang.org/docs/collection-ordering.html) — `sortedWith`, `compareBy`, `thenBy` for stable custom comparators.
+- [Java · Arrays.sort](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html) — primitive vs object sort guarantees (and why one is not stable).
+
+**Practice**
+- [NeetCode · Intervals](https://neetcode.io/practice) — the merge / insert / erase-interval pattern set.
 
 ---
 

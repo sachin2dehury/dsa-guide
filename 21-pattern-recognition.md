@@ -305,7 +305,7 @@ These are the tool pairs people mix up under pressure. Each row gives the distin
 | Repeated "have I seen x?" membership tests | **HashSet** | `O(n²) → O(n)` | `O(1)` membership | [05](05-hashing.md) |
 | Repeated string **prefix** matching against a word set | **Trie** | `O(N·L) → O(L)` per query | Share prefixes, walk once | [20](20-advanced-data-structures.md#-trie-prefix-tree) |
 | Re-summing/re-min over a **mutable** range | **BIT / segment tree** | `O(nq) → O(q log n)` | Log-time range ops on updates | [20](20-advanced-data-structures.md#-fenwick-tree-binary-indexed-tree) |
-| Enumerating all subsets of `n ≤ 20` naively | **Bitmask DP** | `O(n!) → O(2ⁿ·n)` | Reuse overlapping subset states | [17](17-dynamic-programming.md#family-7--bitmask-dp) |
+| Trying all orderings/permutations of `n ≤ 20` (e.g. TSP, assignment) | **Bitmask DP** | `O(n!) → O(2ⁿ·n)` | Reuse overlapping "set of visited items" states | [17](17-dynamic-programming.md#family-7--bitmask-dp) |
 | Finding kth element by full sort | **Quickselect** or **heap** | `O(n log n) → O(n)` avg / `O(n log k)` | You don't need everything ordered | [08](08-sorting-and-intervals.md#-quickselect--the-k-th-order-statistic-in-on) |
 | BFS/DFS re-run after every connectivity change | **Union-Find** | `O(V+E)` per query `→ O(α)` | Incremental connectivity | [20](20-advanced-data-structures.md#-union-find-disjoint-set-union) |
 
@@ -418,6 +418,22 @@ Active recall beats re-reading tables. For each statement below, **name the tool
 **Read it as one sentence:** *You don't beat interviews by memorising solutions — you beat them by reading the constraints and keywords as a language that names the tool, then checking that the tool is actually legal before you write a line; this chapter is that language, and every other chapter is its vocabulary.*
 
 **Where to go next:** drill the mappings against real problems in [22 · Study Plan and Problem Sets](22-study-plan-and-problem-sets.md), rehearse narrating the recognition out loud in [23 · Mock Interview Playbook](23-mock-interview-playbook.md), and keep [27 · Cheatsheet](27-cheatsheet.md) open for the condensed version of every table here.
+
+---
+
+## 📚 References & further reading
+
+**Deep dives**
+- [NeetCode Roadmap](https://neetcode.io/roadmap) — the dependency graph of patterns, in the order this chapter recommends learning them.
+- [Tech Interview Handbook · Algorithms cheatsheet](https://www.techinterviewhandbook.org/algorithms/study-cheatsheet/) — per-topic "when to use" cues that mirror the keyword→tool table.
+- [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf) — read from §3 on to see how constraints imply target complexity (free PDF).
+
+**Drill the mapping**
+- [USACO Guide](https://usaco.guide/) — modules organised by technique, training signal→tool recall.
+- [CP-Algorithms](https://cp-algorithms.com/) — browse by category to memorise which structure answers which query.
+
+**Practice**
+- [NeetCode · Practice](https://neetcode.io/practice) — filter by pattern and time yourself *naming the tool* before coding.
 
 ---
 

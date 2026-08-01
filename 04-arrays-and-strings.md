@@ -374,8 +374,8 @@ the identity **`rotate(A·B) = reverse(reverse(A)·reverse(B))`**... more precis
 ```mermaid
 flowchart TD
     S["[1 2 3 4 5 6 7], k=3"] --> A["reverse all → [7 6 5 4 3 2 1]"]
-    A --> B["reverse first k=3 → [5 6 7 | 4 3 2 1]"]
-    B --> C["reverse rest → [5 6 7 | 1 2 3 4]"]
+    A --> B["reverse first k=3 → [5 6 7] [4 3 2 1]"]
+    B --> C["reverse rest → [5 6 7] [1 2 3 4]"]
     C --> D["result [5 6 7 1 2 3 4] ✓"]
 ```
 
@@ -1156,6 +1156,8 @@ worked solutions for the six most instructive; the rest are triggers to drill.
 
 ### 🧩 Worked: 1. Two Sum ⭐
 
+🔗 **[LeetCode 1 · Two Sum](https://leetcode.com/problems/two-sum/)** — *Easy*
+
 **Easy** — the single most common warm-up in existence; sets up hashing.
 
 **Restate.** Given `nums` and a `target`, return the indices of the two numbers
@@ -1200,6 +1202,8 @@ map. 3Sum/4Sum build on this.
 ---
 
 ### 🧩 Worked: 2. Best Time to Buy and Sell Stock ⭐
+
+🔗 **[LeetCode 121 · Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/)** — *Easy*
 
 **Easy** — teaches the "track the best-so-far while sweeping" pattern behind
 Kadane.
@@ -1250,6 +1254,8 @@ At most k transactions (LC 188) → DP. With cooldown (LC 309) → state machine
 ---
 
 ### 🧩 Worked: 3. Product of Array Except Self ⭐
+
+🔗 **[LeetCode 238 · Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/)** — *Medium*
 
 **Medium** — the canonical "prefix *and* suffix" problem; and "no division".
 
@@ -1304,6 +1310,8 @@ exceed `Int` for large inputs; the problem constrains them to fit, but flag it.
 
 ### 🧩 Worked: 4. Maximum Subarray (Kadane) ⭐
 
+🔗 **[LeetCode 53 · Maximum Subarray](https://leetcode.com/problems/maximum-subarray/)** — *Medium*
+
 **Medium** — see the [full derivation above](#kadanes-algorithm). The interview
 gold is (a) recognising it as DP and (b) the all-negative seed.
 
@@ -1335,6 +1343,8 @@ guard. Return indices → track restart. Max **product** (LC 152) → keep min a
 ---
 
 ### 🧩 Worked: 5. Rotate Image ⭐
+
+🔗 **[LeetCode 48 · Rotate Image](https://leetcode.com/problems/rotate-image/)** — *Medium*
 
 **Medium** — the transpose+reflect proof is a favourite "explain why it works".
 
@@ -1377,6 +1387,8 @@ rows + reverse each row (or rotate 90° twice). Non-square → must allocate.
 ---
 
 ### 🧩 Worked: 6. Subarray Sum Equals K ⭐
+
+🔗 **[LeetCode 560 · Subarray Sum Equals K](https://leetcode.com/problems/subarray-sum-equals-k/)** — *Medium*
 
 **Medium** — the prefix-sum + hashmap pattern that generalises to dozens of
 problems and works with negatives.
@@ -1431,26 +1443,45 @@ Binary array, equal 0s/1s (LC 525) → map 0→−1, find sum-0 subarray.
 
 | # | Problem | Diff | Trigger | Key insight | Complexity |
 |---|---------|------|---------|-------------|------------|
-| ⭐ | Contains Duplicate (217) | Easy | "any repeats?" | hashset membership | O(n)/O(n) |
-| ⭐ | Valid Anagram (242) | Easy | "rearrangement?" | size-26 frequency vector equality | O(n)/O(1) |
-| ⭐ | Valid Palindrome (125) | Easy | "reads same both ways" | two pointers, skip non-alnum | O(n)/O(1) |
-| ⭐ | Move Zeroes (283) | Easy | "shift, keep order, in place" | write-pointer stable partition | O(n)/O(1) |
+| ⭐ | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) (217) | Easy | "any repeats?" | hashset membership | O(n)/O(n) |
+| ⭐ | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) (242) | Easy | "rearrangement?" | size-26 frequency vector equality | O(n)/O(1) |
+| ⭐ | [Valid Palindrome](https://leetcode.com/problems/valid-palindrome/) (125) | Easy | "reads same both ways" | two pointers, skip non-alnum | O(n)/O(1) |
+| ⭐ | [Move Zeroes](https://leetcode.com/problems/move-zeroes/) (283) | Easy | "shift, keep order, in place" | write-pointer stable partition | O(n)/O(1) |
 | ⭐ | Remove Duplicates Sorted Array (26) | Easy | "in place, sorted, unique" | write-pointer vs last kept | O(n)/O(1) |
-| ⭐ | Merge Sorted Array (88) | Easy | "merge in place into A" | fill from the **back** (biggest first) | O(m+n)/O(1) |
-| ⭐ | Rotate Array (189) | Medium | "cyclic shift, O(1) space" | three-reversal trick | O(n)/O(1) |
-| ⭐ | Sort Colors (75) | Medium | "3 values, one pass, in place" | Dutch-flag 3-way partition | O(n)/O(1) |
-| ⭐ | Group Anagrams (49) | Medium | "bucket rearrangements" | canonical key (sorted or 26-count) | O(nk)/O(nk) |
-| | Set Matrix Zeroes (73) | Medium | "zero rows/cols, O(1) space" | first row/col as marker flags | O(RC)/O(1) |
-| ⭐ | Maximum Product Subarray (152) | Medium | "contiguous product" | track running **max and min** (sign flips) | O(n)/O(1) |
+| ⭐ | [Merge Sorted Array](https://leetcode.com/problems/merge-sorted-array/) (88) | Easy | "merge in place into A" | fill from the **back** (biggest first) | O(m+n)/O(1) |
+| ⭐ | [Rotate Array](https://leetcode.com/problems/rotate-array/) (189) | Medium | "cyclic shift, O(1) space" | three-reversal trick | O(n)/O(1) |
+| ⭐ | [Sort Colors](https://leetcode.com/problems/sort-colors/) (75) | Medium | "3 values, one pass, in place" | Dutch-flag 3-way partition | O(n)/O(1) |
+| ⭐ | [Group Anagrams](https://leetcode.com/problems/group-anagrams/) (49) | Medium | "bucket rearrangements" | canonical key (sorted or 26-count) | O(nk)/O(nk) |
+| | [Set Matrix Zeroes](https://leetcode.com/problems/set-matrix-zeroes/) (73) | Medium | "zero rows/cols, O(1) space" | first row/col as marker flags | O(RC)/O(1) |
+| ⭐ | [Maximum Product Subarray](https://leetcode.com/problems/maximum-product-subarray/) (152) | Medium | "contiguous product" | track running **max and min** (sign flips) | O(n)/O(1) |
 | ⭐ | Find All Numbers Disappeared (448) | Easy | "1..n, find missing, O(1) space" | cyclic sort / sign marking | O(n)/O(1) |
-| ⭐ | Find the Duplicate Number (287) | Medium | "1..n, one dup, no mutate, O(1)" | Floyd cycle detection on value-graph | O(n)/O(1) |
-| | First Missing Positive (41) | Hard | "smallest absent positive, O(1)" | cyclic sort, ignore out-of-range | O(n)/O(1) |
+| ⭐ | [Find the Duplicate Number](https://leetcode.com/problems/find-the-duplicate-number/) (287) | Medium | "1..n, one dup, no mutate, O(1)" | Floyd cycle detection on value-graph | O(n)/O(1) |
+| | [First Missing Positive](https://leetcode.com/problems/first-missing-positive/) (41) | Hard | "smallest absent positive, O(1)" | cyclic sort, ignore out-of-range | O(n)/O(1) |
 
 > 💡 **Pattern radar.** Whenever you see **"in place / O(1) space"** on an array,
 > your first three guesses should be **write-pointer**, **two pointers**, or
 > **cyclic sort / sign-marking**. Whenever you see **"sum/count of subarrays"**,
 > guess **prefix sums** (+ hashmap if negatives). Whenever you see **"1..n"**, guess
 > **index-as-hash**.
+
+---
+
+## 📚 References & further reading
+
+**Deep dives**
+- [Maximum subarray problem (Wikipedia)](https://en.wikipedia.org/wiki/Maximum_subarray_problem) — Kadane's algorithm with the running-max DP derivation.
+- [Prefix sums (USACO Guide)](https://usaco.guide/silver/prefix-sums) — prefix-sum and difference-array patterns with worked problems.
+- [Dutch national flag problem (Wikipedia)](https://en.wikipedia.org/wiki/Dutch_national_flag_problem) — the three-way partition behind in-place "sort colours" scans.
+- [In-place algorithm (Wikipedia)](https://en.wikipedia.org/wiki/In-place_algorithm) — what an "O(1) extra space" claim actually permits.
+
+**Kotlin/JVM docs**
+- [Kotlin · Arrays](https://kotlinlang.org/docs/arrays.html) — `IntArray` vs `Array<Int>` and the boxing that quietly TLEs.
+- [Kotlin · Strings](https://kotlinlang.org/docs/strings.html) — `StringBuilder`, `toCharArray`, and the cost of immutability.
+- [Kotlin · Collection operations](https://kotlinlang.org/docs/collection-operations.html) — `windowed` / `chunked` / `fold` that compress array boilerplate.
+
+**Practice**
+- [NeetCode · Arrays & Hashing](https://neetcode.io/practice) — the canonical warm-up set mapped to LeetCode.
+- [CSES · Introductory Problems](https://cses.fi/problemset/) — clean array/string drills with no gimmicks.
 
 ---
 

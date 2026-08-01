@@ -396,11 +396,11 @@ Everything follows from it:
 
 | Problem | #states | work / state | Time | Space (naive → optimised) |
 |---|---|---|---|---|
-| House Robber | `n` | `O(1)` (2 choices) | `O(n)` | `O(n)` → `O(1)` |
+| [House Robber](https://leetcode.com/problems/house-robber/) | `n` | `O(1)` (2 choices) | `O(n)` | `O(n)` → `O(1)` |
 | 0/1 Knapsack | `n·W` | `O(1)` | `O(nW)` | `O(nW)` → `O(W)` |
-| Coin Change | `amount` | `O(coins)` | `O(amount·coins)` | `O(amount)` |
+| [Coin Change](https://leetcode.com/problems/coin-change/) | `amount` | `O(coins)` | `O(amount·coins)` | `O(amount)` |
 | LCS | `n·m` | `O(1)` | `O(nm)` | `O(nm)` → `O(min(n,m))` |
-| Edit Distance | `n·m` | `O(1)` | `O(nm)` | `O(nm)` → `O(m)` |
+| [Edit Distance](https://leetcode.com/problems/edit-distance/) | `n·m` | `O(1)` | `O(nm)` | `O(nm)` → `O(m)` |
 | Interval DP (MCM, Burst Balloons) | `n²` | `O(n)` (split point) | `O(n³)` | `O(n²)` |
 | Bitmask (TSP) | `2ⁿ·n` | `O(n)` | `O(2ⁿ·n²)` | `O(2ⁿ·n)` |
 | Digit DP | `digits·states·2` | `O(10)` | `O(digits·states·10)` | small |
@@ -2173,6 +2173,8 @@ hard; ⭐ marks the must-dos (heavy Blind 75 / NeetCode 150 overlap).
 
 ### 🧩 Worked: 1. Climbing Stairs (LC 70)
 
+🔗 **[LeetCode 70 · Climbing Stairs](https://leetcode.com/problems/climbing-stairs/)** — *Easy*
+
 **Easy · the "hello world" of DP — proves you can run the whole pipeline.**
 
 **Restate.** You climb `n` stairs, `1` or `2` at a time. How many distinct ways to
@@ -2209,6 +2211,8 @@ the ways with no overlap or omission. **Variants:** steps of size `1..k` (window
 sum); *Min Cost Climbing Stairs (746)*; *Fibonacci (509)* / *Tribonacci (1137)*.
 
 ### 🧩 Worked: 2. Coin Change (LC 322)
+
+🔗 **[LeetCode 322 · Coin Change](https://leetcode.com/problems/coin-change/)** — *Medium*
 
 **Medium · ⭐ the canonical unbounded-knapsack minimisation — extremely common.**
 
@@ -2256,6 +2260,8 @@ coins = squares; *Combination Sum IV (377)* counts ordered ways (outer amount).
 
 ### 🧩 Worked: 3. Longest Increasing Subsequence (LC 300)
 
+🔗 **[LeetCode 300 · Longest Increasing Subsequence](https://leetcode.com/problems/longest-increasing-subsequence/)** — *Medium*
+
 **Medium · ⭐ two algorithms, and the `O(n log n)` one is a senior signal.**
 
 **Restate.** Length of the longest strictly increasing subsequence.
@@ -2297,6 +2303,8 @@ the "ending at `i`" framing makes each state a clean extension of a smaller one;
 Chain (1048)*; *Maximum Length of Pair Chain (646)*.
 
 ### 🧩 Worked: 4. Unique Paths II (LC 63)
+
+🔗 **[LeetCode 63 · Unique Paths II](https://leetcode.com/problems/unique-paths-ii/)** — *Medium*
 
 **Medium · grid DP with a twist that catches people — obstacles.**
 
@@ -2345,6 +2353,8 @@ Sum (64)* (min instead of sum); *Cherry Pickup (741)* (two agents).
 
 ### 🧩 Worked: 5. Edit Distance (LC 72)
 
+🔗 **[LeetCode 72 · Edit Distance](https://leetcode.com/problems/edit-distance/)** — *Medium*
+
 **Hard · ⭐ the string-DP archetype; appears verbatim at Google/Amazon.**
 
 **Restate.** Minimum insert/delete/replace operations to turn `word1` into `word2`.
@@ -2391,6 +2401,8 @@ by one character, so the min over them is optimal by substructure. **Variants:**
 *One Edit Distance (161)*.
 
 ### 🧩 Worked: 6. Maximum Product Subarray (LC 152)
+
+🔗 **[LeetCode 152 · Maximum Product Subarray](https://leetcode.com/problems/maximum-product-subarray/)** — *Medium*
 
 **Medium · ⭐ the "carry two states" twist people miss.**
 
@@ -2446,68 +2458,68 @@ insight. `dp[i]` uses the "first `i`" convention throughout.
 
 | # | Problem | Diff | Trigger | Key insight | Complexity |
 |---|---------|------|---------|-------------|------------|
-| 70 | Climbing Stairs ⭐ | E | #ways, 1/2 steps | Fibonacci recurrence | O(n) / O(1) |
-| 746 | Min Cost Climbing Stairs | E | min cost, 1/2 steps | `cost[i]+min(dp[i-1],dp[i-2])` | O(n) / O(1) |
-| 198 | House Robber ⭐ | E→M | no two adjacent | `max(dp[i-1], nums[i]+dp[i-2])` | O(n) / O(1) |
+| 70 | [Climbing Stairs](https://leetcode.com/problems/climbing-stairs/) ⭐ | E | #ways, 1/2 steps | Fibonacci recurrence | O(n) / O(1) |
+| 746 | [Min Cost Climbing Stairs](https://leetcode.com/problems/min-cost-climbing-stairs/) | E | min cost, 1/2 steps | `cost[i]+min(dp[i-1],dp[i-2])` | O(n) / O(1) |
+| 198 | [House Robber](https://leetcode.com/problems/house-robber/) ⭐ | E→M | no two adjacent | `max(dp[i-1], nums[i]+dp[i-2])` | O(n) / O(1) |
 | 121 | Best Time to Buy/Sell Stock ⭐ | E | one transaction | min price so far, max spread | O(n) / O(1) |
-| 53 | Maximum Subarray ⭐ | M | max contiguous sum | Kadane: `nums[i]+max(0,dp[i-1])` | O(n) / O(1) |
-| 509 | Fibonacci Number | E | fib / tribonacci | rolling window | O(n) / O(1) |
+| 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) ⭐ | M | max contiguous sum | Kadane: `nums[i]+max(0,dp[i-1])` | O(n) / O(1) |
+| 509 | [Fibonacci Number](https://leetcode.com/problems/fibonacci-number/) | E | fib / tribonacci | rolling window | O(n) / O(1) |
 
 **Medium**
 
 | # | Problem | Diff | Trigger | Key insight | Complexity |
 |---|---------|------|---------|-------------|------------|
-| 322 | Coin Change ⭐ | M | fewest coins | unbounded knapsack, min | O(A·C) |
-| 518 | Coin Change II ⭐ | M | count combinations | **outer coin**, inner amount | O(A·C) |
-| 377 | Combination Sum IV | M | count ordered sums | **outer amount**, inner num | O(A·n) |
+| 322 | [Coin Change](https://leetcode.com/problems/coin-change/) ⭐ | M | fewest coins | unbounded knapsack, min | O(A·C) |
+| 518 | [Coin Change II](https://leetcode.com/problems/coin-change-ii/) ⭐ | M | count combinations | **outer coin**, inner amount | O(A·C) |
+| 377 | [Combination Sum IV](https://leetcode.com/problems/combination-sum-iv/) | M | count ordered sums | **outer amount**, inner num | O(A·n) |
 | 300 | Longest Increasing Subseq ⭐ | M | longest increasing subseq | patience + binary search | O(n log n) |
 | 673 | Number of LIS | M | count the LIS | carry `count[i]` beside `dp[i]` | O(n²) |
-| 91 | Decode Ways ⭐ | M | digit→letter decodings | 1-digit + 2-digit split; `'0'` traps | O(n) / O(1) |
-| 139 | Word Break ⭐ | M | segment into dict words | OR over cuts; cap by max word len | O(n·L) |
-| 152 | Maximum Product Subarray ⭐ | M | max contiguous product | track max **and** min ending here | O(n) / O(1) |
-| 62 | Unique Paths ⭐ | M | grid paths right/down | `dp[r][c]=up+left` | O(mn) / O(n) |
-| 64 | Minimum Path Sum ⭐ | M | min-cost grid path | `grid+min(up,left)` | O(mn) / O(n) |
-| 931 | Minimum Falling Path Sum | M | min falling path | 3 predecessors per cell | O(n²) |
-| 416 | Partition Equal Subset Sum ⭐ | M | split into equal halves | subset-sum to `total/2` (reverse loop) | O(n·S) |
-| 494 | Target Sum | M | assign `+`/`−` to hit target | reduce to subset-sum `P=(t+Σ)/2` | O(n·S) |
-| 1049 | Last Stone Weight II | M | smash to min residue | subset closest to `Σ/2` | O(n·S) |
-| 279 | Perfect Squares | M | fewest squares to `n` | unbounded knapsack, coins = squares | O(n√n) |
-| 5 | Longest Palindromic Substring ⭐ | M | longest palindrome substring | expand around 2n−1 centres | O(n²) / O(1) |
+| 91 | [Decode Ways](https://leetcode.com/problems/decode-ways/) ⭐ | M | digit→letter decodings | 1-digit + 2-digit split; `'0'` traps | O(n) / O(1) |
+| 139 | [Word Break](https://leetcode.com/problems/word-break/) ⭐ | M | segment into dict words | OR over cuts; cap by max word len | O(n·L) |
+| 152 | [Maximum Product Subarray](https://leetcode.com/problems/maximum-product-subarray/) ⭐ | M | max contiguous product | track max **and** min ending here | O(n) / O(1) |
+| 62 | [Unique Paths](https://leetcode.com/problems/unique-paths/) ⭐ | M | grid paths right/down | `dp[r][c]=up+left` | O(mn) / O(n) |
+| 64 | [Minimum Path Sum](https://leetcode.com/problems/minimum-path-sum/) ⭐ | M | min-cost grid path | `grid+min(up,left)` | O(mn) / O(n) |
+| 931 | [Minimum Falling Path Sum](https://leetcode.com/problems/minimum-falling-path-sum/) | M | min falling path | 3 predecessors per cell | O(n²) |
+| 416 | [Partition Equal Subset Sum](https://leetcode.com/problems/partition-equal-subset-sum/) ⭐ | M | split into equal halves | subset-sum to `total/2` (reverse loop) | O(n·S) |
+| 494 | [Target Sum](https://leetcode.com/problems/target-sum/) | M | assign `+`/`−` to hit target | reduce to subset-sum `P=(t+Σ)/2` | O(n·S) |
+| 1049 | [Last Stone Weight II](https://leetcode.com/problems/last-stone-weight-ii/) | M | smash to min residue | subset closest to `Σ/2` | O(n·S) |
+| 279 | [Perfect Squares](https://leetcode.com/problems/perfect-squares/) | M | fewest squares to `n` | unbounded knapsack, coins = squares | O(n√n) |
+| 5 | [Longest Palindromic Substring](https://leetcode.com/problems/longest-palindromic-substring/) ⭐ | M | longest palindrome substring | expand around 2n−1 centres | O(n²) / O(1) |
 | 516 | Longest Palindromic Subseq | M | longest palindrome subseq | `LCS(s, reverse(s))` | O(n²) |
-| 1143 | Longest Common Subsequence ⭐ | M | subsequence common to both | match → diagonal+1, else max | O(nm) |
+| 1143 | [Longest Common Subsequence](https://leetcode.com/problems/longest-common-subsequence/) ⭐ | M | subsequence common to both | match → diagonal+1, else max | O(nm) |
 | 718 | Max Length Repeated Subarray | M | longest common **substring** | reset to 0 on mismatch | O(nm) |
-| 213 | House Robber II | M | houses in a **circle** | max of two linear runs | O(n) / O(1) |
-| 337 | House Robber III | M | tree, no adjacent | return `(rob, skip)` tuple | O(n) |
-| 96 | Unique Binary Search Trees | M | count distinct BSTs | Catalan: `Σ dp[j]·dp[i-1-j]` | O(n²) |
-| 221 | Maximal Square ⭐ | M | largest all-1 square | `1+min(up,left,diag)` | O(mn) |
+| 213 | [House Robber II](https://leetcode.com/problems/house-robber-ii/) | M | houses in a **circle** | max of two linear runs | O(n) / O(1) |
+| 337 | [House Robber III](https://leetcode.com/problems/house-robber-iii/) | M | tree, no adjacent | return `(rob, skip)` tuple | O(n) |
+| 96 | [Unique Binary Search Trees](https://leetcode.com/problems/unique-binary-search-trees/) | M | count distinct BSTs | Catalan: `Σ dp[j]·dp[i-1-j]` | O(n²) |
+| 221 | [Maximal Square](https://leetcode.com/problems/maximal-square/) ⭐ | M | largest all-1 square | `1+min(up,left,diag)` | O(mn) |
 | 309 | Buy/Sell with Cooldown ⭐ | M | rest a day after selling | state machine; buy from `cash[i-2]` | O(n) / O(1) |
 | 714 | Buy/Sell with Fee | M | fee per transaction | subtract `fee` on sell | O(n) / O(1) |
-| 343 | Integer Break | M | max product of a partition | `max(j·(i-j), j·dp[i-j])` | O(n²) |
+| 343 | [Integer Break](https://leetcode.com/problems/integer-break/) | M | max product of a partition | `max(j·(i-j), j·dp[i-j])` | O(n²) |
 
 **Hard**
 
 | # | Problem | Diff | Trigger | Key insight | Complexity |
 |---|---------|------|---------|-------------|------------|
-| 72 | Edit Distance ⭐ | H | min edits between strings | 3 transitions: replace/delete/insert | O(nm) |
-| 10 | Regular Expression Matching ⭐ | H | regex with `.` and `*` | `*` = zero copies OR one-more-copy | O(nm) |
-| 44 | Wildcard Matching | H | `?` and `*` globbing | `*`: `dp[i][j-1] ∨ dp[i-1][j]` | O(nm) |
-| 115 | Distinct Subsequences | H | count B as subseq of A | `dp[i-1][j] + [match]dp[i-1][j-1]` | O(nm) |
-| 97 | Interleaving String | H | interleave A,B → C | step from the side matching `C` | O(nm) |
-| 132 | Palindrome Partitioning II | H | min palindrome cuts | `cut[i]=min(cut[j]+1)` over pal tails | O(n²) |
-| 312 | Burst Balloons ⭐ | H | burst for coins, neighbours merge | think **last** to burst; interval DP | O(n³) |
+| 72 | [Edit Distance](https://leetcode.com/problems/edit-distance/) ⭐ | H | min edits between strings | 3 transitions: replace/delete/insert | O(nm) |
+| 10 | [Regular Expression Matching](https://leetcode.com/problems/regular-expression-matching/) ⭐ | H | regex with `.` and `*` | `*` = zero copies OR one-more-copy | O(nm) |
+| 44 | [Wildcard Matching](https://leetcode.com/problems/wildcard-matching/) | H | `?` and `*` globbing | `*`: `dp[i][j-1] ∨ dp[i-1][j]` | O(nm) |
+| 115 | [Distinct Subsequences](https://leetcode.com/problems/distinct-subsequences/) | H | count B as subseq of A | `dp[i-1][j] + [match]dp[i-1][j-1]` | O(nm) |
+| 97 | [Interleaving String](https://leetcode.com/problems/interleaving-string/) | H | interleave A,B → C | step from the side matching `C` | O(nm) |
+| 132 | [Palindrome Partitioning II](https://leetcode.com/problems/palindrome-partitioning-ii/) | H | min palindrome cuts | `cut[i]=min(cut[j]+1)` over pal tails | O(n²) |
+| 312 | [Burst Balloons](https://leetcode.com/problems/burst-balloons/) ⭐ | H | burst for coins, neighbours merge | think **last** to burst; interval DP | O(n³) |
 | 1547 | Min Cost to Cut a Stick | H | order cuts to minimise cost | interval DP over cut positions | O(m³) |
-| 664 | Strange Printer | H | fewest print passes | merge equal chars; interval DP | O(n³) |
+| 664 | [Strange Printer](https://leetcode.com/problems/strange-printer/) | H | fewest print passes | merge equal chars; interval DP | O(n³) |
 | 123 | Buy/Sell Stock III | H | at most 2 transactions | `k`-dimension machine, `k=2` | O(n) |
 | 188 | Buy/Sell Stock IV ⭐ | H | at most `k` transactions | `k`-dim machine; degenerate if `k≥n/2` | O(nk) |
-| 354 | Russian Doll Envelopes ⭐ | H | nest by both dims | sort w↑,h↓ then LIS on heights | O(n log n) |
-| 174 | Dungeon Game ⭐ | H | min start HP, threshold ≥1 | define state at goal, iterate **backward** | O(mn) |
-| 741 | Cherry Pickup | H | collect both ways on a grid | two agents move in lock-step | O(n³) |
-| 968 | Binary Tree Cameras | H | fewest cameras covering tree | 3-state tree DP, push cameras up | O(n) |
-| 887 | Super Egg Drop | H | `k` eggs, `n` floors, min trials | `dp[k][m]` floors coverable in `m` moves | O(kn) |
+| 354 | [Russian Doll Envelopes](https://leetcode.com/problems/russian-doll-envelopes/) ⭐ | H | nest by both dims | sort w↑,h↓ then LIS on heights | O(n log n) |
+| 174 | [Dungeon Game](https://leetcode.com/problems/dungeon-game/) ⭐ | H | min start HP, threshold ≥1 | define state at goal, iterate **backward** | O(mn) |
+| 741 | [Cherry Pickup](https://leetcode.com/problems/cherry-pickup/) | H | collect both ways on a grid | two agents move in lock-step | O(n³) |
+| 968 | [Binary Tree Cameras](https://leetcode.com/problems/binary-tree-cameras/) | H | fewest cameras covering tree | 3-state tree DP, push cameras up | O(n) |
+| 887 | [Super Egg Drop](https://leetcode.com/problems/super-egg-drop/) | H | `k` eggs, `n` floors, min trials | `dp[k][m]` floors coverable in `m` moves | O(kn) |
 | 698 | Partition to K Equal Subsets | M→H | split into `k` equal groups | bitmask over used items | O(2ⁿ·n) |
-| 847 | Shortest Path Visiting All Nodes | H | visit every node, shortest | BFS over `(node, mask)` | O(2ⁿ·n²) |
-| 943 | Find the Shortest Superstring | H | shortest string containing all | bitmask DP + pairwise overlap | O(2ⁿ·n²) |
-| 546 | Remove Boxes | H | remove equal-colour runs | `dp[i][j][k]` — carry attached count | O(n⁴) |
+| 847 | [Shortest Path Visiting All Nodes](https://leetcode.com/problems/shortest-path-visiting-all-nodes/) | H | visit every node, shortest | BFS over `(node, mask)` | O(2ⁿ·n²) |
+| 943 | [Find the Shortest Superstring](https://leetcode.com/problems/find-the-shortest-superstring/) | H | shortest string containing all | bitmask DP + pairwise overlap | O(2ⁿ·n²) |
+| 546 | [Remove Boxes](https://leetcode.com/problems/remove-boxes/) | H | remove equal-colour runs | `dp[i][j][k]` — carry attached count | O(n⁴) |
 
 ### 🎤 How interviewers probe DP (typical follow-ups)
 
@@ -2526,6 +2538,25 @@ insight. `dp[i]` uses the "first `i`" convention throughout.
 two preconditions, (2) name the **family** from the trigger, (3) run the 5-step
 recipe, (4) write brute-force recursion, (5) add a memo, (6) tabulate and optimise
 space if pushed. That pipeline — not memorised solutions — is what passes the loop.
+
+---
+
+## 📚 References & further reading
+
+**Deep dives**
+- [Dynamic programming (Wikipedia)](https://en.wikipedia.org/wiki/Dynamic_programming) — optimal substructure and overlapping subproblems, defined.
+- [Memoization (Wikipedia)](https://en.wikipedia.org/wiki/Memoization) — the top-down cache that turns plain recursion into DP.
+- [Knapsack (CP-Algorithms)](https://cp-algorithms.com/dynamic_programming/knapsack.html) — 0/1 and unbounded with the rolling-array space trick.
+- [Longest increasing subsequence (CP-Algorithms)](https://cp-algorithms.com/sequences/longest_increasing_subsequence.html) — the `O(n log n)` patience-sorting upgrade.
+- [DP (USACO Guide · Gold)](https://usaco.guide/gold/intro-dp) — a structured ladder from 1-D DP to bitmask and tree DP.
+
+**Practice & drills**
+- [AtCoder · Educational DP Contest](https://atcoder.jp/contests/dp) — 26 problems, one per DP archetype; the standard rite of passage.
+- [NeetCode · 1-D & 2-D DP](https://neetcode.io/practice) — the interview-frequency DP set.
+- [Brilliant · Dynamic programming](https://brilliant.org/wiki/dynamic-programming/) — gentle intuition when the recurrences feel opaque.
+
+**Videos**
+- [MIT 6.006 · DP lectures](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/) — Erik Demaine's "five easy steps" framing.
 
 ---
 ### Navigation

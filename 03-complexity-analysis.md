@@ -305,7 +305,7 @@ Count the **leaves** of the decision tree, then multiply by the work per leaf:
 | All subsets of n items | 2 choices per item | **O(n · 2ⁿ)** — 2ⁿ subsets, O(n) to copy each |
 | All permutations of n items | n! orderings | **O(n · n!)** |
 | Combinations C(n, k) | C(n,k) leaves | **O(k · C(n,k))** |
-| N-Queens | n choices per row, heavily pruned | **O(n!)** upper bound; far better in practice |
+| [N-Queens](https://leetcode.com/problems/n-queens/) | n choices per row, heavily pruned | **O(n!)** upper bound; far better in practice |
 
 ⚠️ **Don't forget the copy cost.** `result.add(current.toList())` inside a backtracker
 is O(n) per solution, not O(1) — which is exactly why subsets is `n · 2ⁿ` and not
@@ -662,6 +662,24 @@ fun h(words: List<String>): Map<String, List<String>> =
 ➡️ Foundations done. Next: **[04 · Arrays & Strings](04-arrays-and-strings.md)** —
 or jump to **[21 · Pattern Recognition](21-pattern-recognition.md)** if you want the
 decision engine first.
+
+---
+
+## 📚 References & further reading
+
+**Deep dives**
+- [Big-O notation (Wikipedia)](https://en.wikipedia.org/wiki/Big_O_notation) — the formal O / Θ / Ω definitions behind the intuition used here.
+- [Master theorem (Wikipedia)](https://en.wikipedia.org/wiki/Master_theorem_(analysis_of_algorithms)) — closed-form solver for divide-and-conquer recurrences `T(n) = aT(n/b) + f(n)`.
+- [Amortized analysis (Wikipedia)](https://en.wikipedia.org/wiki/Amortized_analysis) — aggregate, accounting and potential methods behind every "O(1) amortised" claim.
+- [Best, worst and average case (Wikipedia)](https://en.wikipedia.org/wiki/Best,_worst_and_average_case) — the distinctions interviewers push on right after you state a bound.
+
+**Lectures & proofs**
+- [MIT 6.006 · Introduction to Algorithms](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/) — full lectures on computation models and asymptotic analysis.
+- [Sedgewick · Analysis of Algorithms](https://algs4.cs.princeton.edu/14analysis/) — the empirical doubling method for measuring order of growth in practice.
+- *CLRS*, ch. 3–4 — the canonical asymptotics + recurrence reference (the substitution method in full).
+
+**Quick reference**
+- [Big-O Cheat Sheet](https://www.bigocheatsheet.com/) — one-glance table of time/space for every structure in this guide.
 
 ---
 

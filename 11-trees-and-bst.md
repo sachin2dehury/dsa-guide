@@ -1085,6 +1085,8 @@ worked in full; the rest are compact triggers.
 
 ### 🧩 Worked: 1. Validate Binary Search Tree — LC 98 ⭐
 
+🔗 **[LeetCode 98 · Validate Binary Search Tree](https://leetcode.com/problems/validate-binary-search-tree/)** — *Medium*
+
 **Medium.** The canonical "do you *really* understand the BST property" filter.
 
 - **Restate:** decide whether a binary tree obeys the BST property at *every* node.
@@ -1129,6 +1131,8 @@ fun isValidBST(root: TreeNode?): Boolean {
 
 ### 🧩 Worked: 2. Kth Smallest Element in a BST — LC 230 ⭐
 
+🔗 **[LeetCode 230 · Kth Smallest Element in a BST](https://leetcode.com/problems/kth-smallest-element-in-a-bst/)** — *Medium*
+
 **Medium.** Cements "inorder(BST) = sorted" and the early-stop.
 
 - **Restate:** return the kth smallest key in a BST (1-indexed).
@@ -1167,6 +1171,8 @@ fun kthSmallest(root: TreeNode?, k: Int): Int {
 - **Variants:** kth *largest* → reverse inorder (right, root, left).
 
 ### 🧩 Worked: 3. Binary Tree Maximum Path Sum — LC 124 ⭐
+
+🔗 **[LeetCode 124 · Binary Tree Maximum Path Sum](https://leetcode.com/problems/binary-tree-maximum-path-sum/)** — *Hard*
 
 **Hard.** The definitive test of the [through-vs-return](#the-dfs-return-value-pattern)
 distinction.
@@ -1216,6 +1222,8 @@ fun maxPathSum(root: TreeNode?): Int {
 
 ### 🧩 Worked: 4. Lowest Common Ancestor of a Binary Tree — LC 236 ⭐
 
+🔗 **[LeetCode 236 · Lowest Common Ancestor of a Binary Tree](https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/)** — *Medium*
+
 **Medium.** The archetypal post-order "bubble a find upward".
 
 - **Restate:** given two nodes in a binary tree (no BST ordering, no parent
@@ -1253,6 +1261,8 @@ fun lowestCommonAncestor(root: TreeNode?, p: TreeNode?, q: TreeNode?): TreeNode?
   split.
 
 ### 🧩 Worked: 5. Serialize and Deserialize Binary Tree — LC 297 ⭐
+
+🔗 **[LeetCode 297 · Serialize and Deserialize Binary Tree](https://leetcode.com/problems/serialize-and-deserialize-binary-tree/)** — *Hard*
 
 **Hard** (mechanically easy once you see it). Tests encoding *structure*, not just
 values.
@@ -1299,6 +1309,8 @@ class Codec {
 
 ### 🧩 Worked: 6. Path Sum III — LC 437 ⭐
 
+🔗 **[LeetCode 437 · Path Sum III](https://leetcode.com/problems/path-sum-iii/)** — *Medium*
+
 **Medium.** The tree incarnation of "subarray sum equals k".
 
 - **Restate:** count downward paths (any start, any end, parent→child direction) whose
@@ -1340,14 +1352,14 @@ fun pathSum(root: TreeNode?, targetSum: Int): Int {
 
 | # | Problem | Diff | Trigger | Key insight | Complexity |
 |---|---------|------|---------|-------------|------------|
-| LC 104 ⭐ | Maximum Depth of Binary Tree | Easy | "depth / height" | `1 + max(depthL, depthR)`; counts **nodes** here | `O(n)` / `O(h)` |
-| LC 111 | Minimum Depth of Binary Tree | Easy | "min depth" | BFS (first leaf) beats DFS; a one-child node is **not** a leaf | `O(n)` |
-| LC 226 ⭐ | Invert Binary Tree | Easy | "mirror / flip" | Swap children at every node (any order) | `O(n)` |
-| LC 100 | Same Tree | Easy | "identical?" | Compare structure + value in lockstep | `O(n)` |
-| LC 101 ⭐ | Symmetric Tree | Easy | "mirror of itself" | Compare `(L.left, R.right)` and `(L.right, R.left)` | `O(n)` |
-| LC 112 ⭐ | Path Sum | Easy | "root-to-leaf == target" | Subtract down; test at a true leaf | `O(n)` |
-| LC 543 ⭐ | Diameter of Binary Tree | Easy | "longest path" | `best = max(leftH + rightH)`; return `1+max` | `O(n)` |
-| LC 110 ⭐ | Balanced Binary Tree | Easy | "height-balanced" | Height DFS with `-1` sentinel for early exit | `O(n)` |
+| LC 104 ⭐ | [Maximum Depth of Binary Tree](https://leetcode.com/problems/maximum-depth-of-binary-tree/) | Easy | "depth / height" | `1 + max(depthL, depthR)`; counts **nodes** here | `O(n)` / `O(h)` |
+| LC 111 | [Minimum Depth of Binary Tree](https://leetcode.com/problems/minimum-depth-of-binary-tree/) | Easy | "min depth" | BFS (first leaf) beats DFS; a one-child node is **not** a leaf | `O(n)` |
+| LC 226 ⭐ | [Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/) | Easy | "mirror / flip" | Swap children at every node (any order) | `O(n)` |
+| LC 100 | [Same Tree](https://leetcode.com/problems/same-tree/) | Easy | "identical?" | Compare structure + value in lockstep | `O(n)` |
+| LC 101 ⭐ | [Symmetric Tree](https://leetcode.com/problems/symmetric-tree/) | Easy | "mirror of itself" | Compare `(L.left, R.right)` and `(L.right, R.left)` | `O(n)` |
+| LC 112 ⭐ | [Path Sum](https://leetcode.com/problems/path-sum/) | Easy | "root-to-leaf == target" | Subtract down; test at a true leaf | `O(n)` |
+| LC 543 ⭐ | [Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree/) | Easy | "longest path" | `best = max(leftH + rightH)`; return `1+max` | `O(n)` |
+| LC 110 ⭐ | [Balanced Binary Tree](https://leetcode.com/problems/balanced-binary-tree/) | Easy | "height-balanced" | Height DFS with `-1` sentinel for early exit | `O(n)` |
 | LC 108 | Convert Sorted Array to BST | Easy | "sorted array → balanced BST" | Pick the **middle** as root, recurse halves | `O(n)` |
 | LC 235 ⭐ | LCA of a BST | Medium | "LCA" + BST | Descend until `p`, `q` split by value | `O(h)` |
 | LC 102 ⭐ | Level Order Traversal | Medium | "per level" | BFS with the **size snapshot** idiom | `O(n)` |
@@ -1355,22 +1367,40 @@ fun pathSum(root: TreeNode?, targetSum: Int): Int {
 | LC 199 ⭐ | Right Side View | Medium | "what you see from the right" | BFS; last node per level (or DFS right-first, depth-keyed) | `O(n)` |
 | LC 105 ⭐ | Build Tree (preorder + inorder) | Medium | "reconstruct from two orders" | Preorder gives roots; index-map splits inorder | `O(n)` |
 | LC 106 | Build Tree (postorder + inorder) | Medium | same | Consume postorder from the back; **right before left** | `O(n)` |
-| LC 114 | Flatten Binary Tree to Linked List | Medium | "flatten to preorder list" | Rewire right-pointers; Morris-style `O(1)` variant | `O(n)` |
+| LC 114 | [Flatten Binary Tree to Linked List](https://leetcode.com/problems/flatten-binary-tree-to-linked-list/) | Medium | "flatten to preorder list" | Rewire right-pointers; Morris-style `O(1)` variant | `O(n)` |
 | LC 116/117 | Populating Next Right Pointers | Medium | "connect same-level nodes" | BFS, or use existing `next` links for `O(1)` space | `O(n)` |
-| LC 129 | Sum Root to Leaf Numbers | Medium | "path spells a number" | Carry `cur*10 + val`; add at leaves | `O(n)` |
+| LC 129 | [Sum Root to Leaf Numbers](https://leetcode.com/problems/sum-root-to-leaf-numbers/) | Medium | "path spells a number" | Carry `cur*10 + val`; add at leaves | `O(n)` |
 | LC 1448 | Count Good Nodes | Medium | "no bigger ancestor" | Carry running **max** down the path | `O(n)` |
-| LC 662 | Maximum Width of Binary Tree | Medium | "widest level" | BFS with **index numbering** `2i`, `2i+1` | `O(n)` |
-| LC 222 | Count Complete Tree Nodes | Medium | "count nodes, complete tree" | Compare left/right spine heights → `O(log² n)` | `O(log² n)` |
+| LC 662 | [Maximum Width of Binary Tree](https://leetcode.com/problems/maximum-width-of-binary-tree/) | Medium | "widest level" | BFS with **index numbering** `2i`, `2i+1` | `O(n)` |
+| LC 222 | [Count Complete Tree Nodes](https://leetcode.com/problems/count-complete-tree-nodes/) | Medium | "count nodes, complete tree" | Compare left/right spine heights → `O(log² n)` | `O(log² n)` |
 | LC 230 ⭐ | Kth Smallest in a BST | Medium | "kth smallest" + BST | Inorder, stop at k | `O(h + k)` |
 | LC 98 ⭐ | Validate BST | Medium | "is it a BST" | `(low, high)` bounds or inorder-increasing | `O(n)` |
-| LC 450 | Delete Node in a BST | Medium | "delete a key" | Three cases; two-children → inorder successor | `O(h)` |
-| LC 99 | Recover Binary Search Tree | Medium | "two nodes swapped" | Inorder finds the 1–2 inversions; swap them | `O(n)`, `O(1)` Morris |
+| LC 450 | [Delete Node in a BST](https://leetcode.com/problems/delete-node-in-a-bst/) | Medium | "delete a key" | Three cases; two-children → inorder successor | `O(h)` |
+| LC 99 | [Recover Binary Search Tree](https://leetcode.com/problems/recover-binary-search-tree/) | Medium | "two nodes swapped" | Inorder finds the 1–2 inversions; swap them | `O(n)`, `O(1)` Morris |
 | LC 236 ⭐ | LCA of a Binary Tree | Medium | "LCA", general tree | Post-order; both sides non-null → this node | `O(n)` |
 | LC 863 | All Nodes Distance K | Medium | "distance k from a target" | Add parent pointers → BFS on the resulting graph | `O(n)` |
-| LC 337 | House Robber III | Medium | "no two adjacent on a tree" | DFS returns `(rob, skip)` pair | `O(n)` |
+| LC 337 | [House Robber III](https://leetcode.com/problems/house-robber-iii/) | Medium | "no two adjacent on a tree" | DFS returns `(rob, skip)` pair | `O(n)` |
 | LC 124 ⭐ | Max Path Sum | Hard | "max path any-to-any" | through vs return; clamp negatives | `O(n)` |
 | LC 297 ⭐ | Serialize/Deserialize | Hard | "encode a tree" | Preorder + null markers | `O(n)` |
 | LC 987 | Vertical Order Traversal | Hard | "group by column" | DFS/BFS keyed by `(col, row, val)`, then sort | `O(n log n)` |
+
+---
+
+## 📚 References & further reading
+
+**Deep dives**
+- [Binary search tree (Wikipedia)](https://en.wikipedia.org/wiki/Binary_search_tree) — the ordering invariant and why in-order yields sorted output.
+- [Tree traversal (Wikipedia)](https://en.wikipedia.org/wiki/Tree_traversal) — pre / in / post / level order, recursive and iterative.
+- [Self-balancing BST (Wikipedia)](https://en.wikipedia.org/wiki/Self-balancing_binary_search_tree) — why `O(log n)` needs balancing, framing red-black and AVL.
+- [Sedgewick · Binary search trees](https://algs4.cs.princeton.edu/32bst/) — full BST code, Hibbard deletion, and analysis.
+
+**Visualise it**
+- [VisuAlgo · BST / AVL](https://visualgo.net/en/bst) — watch inserts, deletes and rotations preserve the invariant.
+- [USFCA · Binary search tree](https://www.cs.usfca.edu/~galles/visualization/BST.html) — single-step traversals and deletions.
+
+**Practice**
+- [NeetCode · Trees](https://neetcode.io/practice) — DFS/BFS, BST validation, LCA and serialization.
+- [USACO Guide · Introduction to trees](https://usaco.guide/silver/intro-tree) — rooting, subtree sizes, and traversal problems.
 
 ---
 

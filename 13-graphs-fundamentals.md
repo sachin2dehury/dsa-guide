@@ -657,6 +657,8 @@ Easy → hard; ⭐ = must-do. Six worked in full; the rest as compact triggers.
 
 ### 🧩 Worked: 1. Number of Islands — LC 200 ⭐
 
+🔗 **[LeetCode 200 · Number of Islands](https://leetcode.com/problems/number-of-islands/)** — *Medium*
+
 **Medium.** The canonical grid-as-graph problem; expect it at Amazon/Microsoft.
 
 - **Restate:** count connected groups of `'1'` (land) cells in a grid, 4-directionally.
@@ -701,6 +703,8 @@ fun numIslands(grid: Array<CharArray>): Int {
   flips inland regions — start the flood from the **border** to find survivors.
 
 ### 🧩 Worked: 2. Rotting Oranges — LC 994 ⭐
+
+🔗 **[LeetCode 994 · Rotting Oranges](https://leetcode.com/problems/rotting-oranges/)** — *Medium*
 
 **Medium.** The multi-source BFS archetype.
 
@@ -751,6 +755,8 @@ fun orangesRotting(grid: Array<IntArray>): Int {
 
 ### 🧩 Worked: 3. Course Schedule — LC 207 ⭐
 
+🔗 **[LeetCode 207 · Course Schedule](https://leetcode.com/problems/course-schedule/)** — *Medium*
+
 **Medium.** Cycle detection / topological sort, phrased as prerequisites.
 
 - **Restate:** given course prerequisite pairs, decide whether all courses can be
@@ -792,6 +798,8 @@ fun canFinish(numCourses: Int, prerequisites: Array<IntArray>): Boolean {
 
 ### 🧩 Worked: 4. Clone Graph — LC 133 ⭐
 
+🔗 **[LeetCode 133 · Clone Graph](https://leetcode.com/problems/clone-graph/)** — *Medium*
+
 **Medium.** Traversal + a hashmap to break cycles — a pattern that recurs everywhere
 (deep copy, memoised graph DP).
 
@@ -830,6 +838,8 @@ fun cloneGraph(node: Node?): Node? {
   list; *Clone N-ary tree* / graph-with-weights follow identically.
 
 ### 🧩 Worked: 5. Word Ladder — LC 127 ⭐
+
+🔗 **[LeetCode 127 · Word Ladder](https://leetcode.com/problems/word-ladder/)** — *Hard*
 
 **Hard.** The definitive "hidden graph" + shortest-path (BFS) problem, with a
 bidirectional optimisation.
@@ -885,6 +895,8 @@ fun ladderLength(beginWord: String, endWord: String, wordList: List<String>): In
 
 ### 🧩 Worked: 6. Is Graph Bipartite? — LC 785 ⭐
 
+🔗 **[LeetCode 785 · Is Graph Bipartite?](https://leetcode.com/problems/is-graph-bipartite/)** — *Medium*
+
 **Medium.** Graph 2-colouring, and the odd-cycle characterisation made concrete.
 
 - **Restate:** decide whether an undirected graph's vertices can be split into two sets
@@ -926,36 +938,54 @@ fun isBipartite(graph: Array<IntArray>): Boolean {
 
 | # | Problem | Diff | Trigger | Key insight | Complexity |
 |---|---------|------|---------|-------------|------------|
-| LC 733 ⭐ | Flood Fill | Easy | "fill connected same-colour region" | DFS/BFS from the seed; guard against the new==old colour infinite loop | `O(mn)` |
-| LC 463 | Island Perimeter | Easy | "perimeter of a region" | Each land cell adds 4 minus 2 per land neighbour | `O(mn)` |
-| LC 1971 | Find if Path Exists in Graph | Easy | "are u and v connected?" | DFS/BFS reachability, or union-find | `O(V+E)` |
-| LC 841 | Keys and Rooms | Medium | "can you visit all rooms?" | DFS from room 0; reachable == all | `O(V+E)` |
-| LC 695 ⭐ | Max Area of Island | Medium | "largest region" | Flood returns its size; track the max | `O(mn)` |
-| LC 547 ⭐ | Number of Provinces | Medium | "friend circles / components" | Count DFS starts on the adjacency matrix (or union-find) | `O(V²)` |
-| LC 130 | Surrounded Regions | Medium | "capture regions not on the border" | Flood `O` from the **border**, flip the rest | `O(mn)` |
-| LC 417 ⭐ | Pacific Atlantic Water Flow | Medium | "reaches both oceans" | BFS/DFS **inward from each ocean**, intersect the reachable sets | `O(mn)` |
-| LC 542 ⭐ | 01 Matrix | Medium | "distance to nearest 0" | Multi-source BFS seeded from all 0s | `O(mn)` |
-| LC 286 | Walls and Gates | Medium | "distance to nearest gate" | Multi-source BFS from all gates | `O(mn)` |
-| LC 1091 | Shortest Path in Binary Matrix | Medium | "shortest 8-dir path" | BFS with `dirs8` | `O(mn)` |
-| LC 210 ⭐ | Course Schedule II | Medium | "valid ordering" | Kahn's; record the emit order | `O(V+E)` |
-| LC 802 | Find Eventual Safe States | Medium | "nodes on no cycle" | Reverse graph + Kahn's, or 3-colour DFS | `O(V+E)` |
-| LC 207 ⭐ | Course Schedule | Medium | "can finish / no cycle" | DAG test via Kahn's | `O(V+E)` |
-| LC 261 | Graph Valid Tree | Medium | "is it a tree" | Exactly `n−1` edges **and** connected | `O(V+E)` |
-| LC 684 | Redundant Connection | Medium | "edge that creates a cycle" | Union-find: first edge joining an existing set | `O(V α(V))` |
+| LC 733 ⭐ | [Flood Fill](https://leetcode.com/problems/flood-fill/) | Easy | "fill connected same-colour region" | DFS/BFS from the seed; guard against the new==old colour infinite loop | `O(mn)` |
+| LC 463 | [Island Perimeter](https://leetcode.com/problems/island-perimeter/) | Easy | "perimeter of a region" | Each land cell adds 4 minus 2 per land neighbour | `O(mn)` |
+| LC 1971 | [Find if Path Exists in Graph](https://leetcode.com/problems/find-if-path-exists-in-graph/) | Easy | "are u and v connected?" | DFS/BFS reachability, or union-find | `O(V+E)` |
+| LC 841 | [Keys and Rooms](https://leetcode.com/problems/keys-and-rooms/) | Medium | "can you visit all rooms?" | DFS from room 0; reachable == all | `O(V+E)` |
+| LC 695 ⭐ | [Max Area of Island](https://leetcode.com/problems/max-area-of-island/) | Medium | "largest region" | Flood returns its size; track the max | `O(mn)` |
+| LC 547 ⭐ | [Number of Provinces](https://leetcode.com/problems/number-of-provinces/) | Medium | "friend circles / components" | Count DFS starts on the adjacency matrix (or union-find) | `O(V²)` |
+| LC 130 | [Surrounded Regions](https://leetcode.com/problems/surrounded-regions/) | Medium | "capture regions not on the border" | Flood `O` from the **border**, flip the rest | `O(mn)` |
+| LC 417 ⭐ | [Pacific Atlantic Water Flow](https://leetcode.com/problems/pacific-atlantic-water-flow/) | Medium | "reaches both oceans" | BFS/DFS **inward from each ocean**, intersect the reachable sets | `O(mn)` |
+| LC 542 ⭐ | [01 Matrix](https://leetcode.com/problems/01-matrix/) | Medium | "distance to nearest 0" | Multi-source BFS seeded from all 0s | `O(mn)` |
+| LC 286 | [Walls and Gates](https://leetcode.com/problems/walls-and-gates/) | Medium | "distance to nearest gate" | Multi-source BFS from all gates | `O(mn)` |
+| LC 1091 | [Shortest Path in Binary Matrix](https://leetcode.com/problems/shortest-path-in-binary-matrix/) | Medium | "shortest 8-dir path" | BFS with `dirs8` | `O(mn)` |
+| LC 210 ⭐ | [Course Schedule II](https://leetcode.com/problems/course-schedule-ii/) | Medium | "valid ordering" | Kahn's; record the emit order | `O(V+E)` |
+| LC 802 | [Find Eventual Safe States](https://leetcode.com/problems/find-eventual-safe-states/) | Medium | "nodes on no cycle" | Reverse graph + Kahn's, or 3-colour DFS | `O(V+E)` |
+| LC 207 ⭐ | [Course Schedule](https://leetcode.com/problems/course-schedule/) | Medium | "can finish / no cycle" | DAG test via Kahn's | `O(V+E)` |
+| LC 261 | [Graph Valid Tree](https://leetcode.com/problems/graph-valid-tree/) | Medium | "is it a tree" | Exactly `n−1` edges **and** connected | `O(V+E)` |
+| LC 684 | [Redundant Connection](https://leetcode.com/problems/redundant-connection/) | Medium | "edge that creates a cycle" | Union-find: first edge joining an existing set | `O(V α(V))` |
 | LC 323 | Connected Components (undirected) | Medium | "how many components" | Count DFS starts, or union-find | `O(V+E)` |
-| LC 797 | All Paths From Source to Target | Medium | "list all paths in a DAG" | DFS enumerating paths (backtracking) | `O(2^V · V)` |
-| LC 785 ⭐ | Is Graph Bipartite? | Medium | "two sides, no internal edge" | 2-colour BFS/DFS; odd cycle fails | `O(V+E)` |
-| LC 886 | Possible Bipartition | Medium | "split people, keep enemies apart" | Build dislike graph → bipartite check | `O(V+E)` |
-| LC 133 ⭐ | Clone Graph | Medium | "deep copy a graph" | Traversal + `HashMap<orig, clone>` | `O(V+E)` |
-| LC 994 ⭐ | Rotting Oranges | Medium | "spread from many sources" | Multi-source BFS, level = minute | `O(mn)` |
-| LC 752 | Open the Lock | Medium | "fewest wheel turns" | BFS on 4-digit states, avoid deadends | `O(10⁴ · 8)` |
-| LC 433 | Minimum Genetic Mutation | Medium | "one base change at a time" | BFS on gene strings (Word Ladder clone) | `O(N·L·4)` |
-| LC 909 | Snakes and Ladders | Medium | "fewest dice rolls" | BFS on board squares with jump edges | `O(n²)` |
-| LC 1306 | Jump Game III | Medium | "reach a zero via ± jumps" | BFS/DFS reachability on index states | `O(n)` |
-| LC 127 ⭐ | Word Ladder | Hard | "shortest word transformation" | BFS; bidirectional to halve the exponent | `O(N·L·26)` |
-| LC 126 | Word Ladder II | Hard | "all shortest transformations" | BFS to layer, then DFS to rebuild paths | exponential paths |
-| LC 269 | Alien Dictionary | Hard | "letter order from sorted words" | Derive edges from adjacent words → topo sort | `O(total chars)` |
-| LC 773 | Sliding Puzzle | Hard | "fewest slides to solve" | BFS on board states (serialise the board) | `O(states)` |
+| LC 797 | [All Paths From Source to Target](https://leetcode.com/problems/all-paths-from-source-to-target/) | Medium | "list all paths in a DAG" | DFS enumerating paths (backtracking) | `O(2^V · V)` |
+| LC 785 ⭐ | [Is Graph Bipartite?](https://leetcode.com/problems/is-graph-bipartite/) | Medium | "two sides, no internal edge" | 2-colour BFS/DFS; odd cycle fails | `O(V+E)` |
+| LC 886 | [Possible Bipartition](https://leetcode.com/problems/possible-bipartition/) | Medium | "split people, keep enemies apart" | Build dislike graph → bipartite check | `O(V+E)` |
+| LC 133 ⭐ | [Clone Graph](https://leetcode.com/problems/clone-graph/) | Medium | "deep copy a graph" | Traversal + `HashMap<orig, clone>` | `O(V+E)` |
+| LC 994 ⭐ | [Rotting Oranges](https://leetcode.com/problems/rotting-oranges/) | Medium | "spread from many sources" | Multi-source BFS, level = minute | `O(mn)` |
+| LC 752 | [Open the Lock](https://leetcode.com/problems/open-the-lock/) | Medium | "fewest wheel turns" | BFS on 4-digit states, avoid deadends | `O(10⁴ · 8)` |
+| LC 433 | [Minimum Genetic Mutation](https://leetcode.com/problems/minimum-genetic-mutation/) | Medium | "one base change at a time" | BFS on gene strings (Word Ladder clone) | `O(N·L·4)` |
+| LC 909 | [Snakes and Ladders](https://leetcode.com/problems/snakes-and-ladders/) | Medium | "fewest dice rolls" | BFS on board squares with jump edges | `O(n²)` |
+| LC 1306 | [Jump Game III](https://leetcode.com/problems/jump-game-iii/) | Medium | "reach a zero via ± jumps" | BFS/DFS reachability on index states | `O(n)` |
+| LC 127 ⭐ | [Word Ladder](https://leetcode.com/problems/word-ladder/) | Hard | "shortest word transformation" | BFS; bidirectional to halve the exponent | `O(N·L·26)` |
+| LC 126 | [Word Ladder II](https://leetcode.com/problems/word-ladder-ii/) | Hard | "all shortest transformations" | BFS to layer, then DFS to rebuild paths | exponential paths |
+| LC 269 | [Alien Dictionary](https://leetcode.com/problems/alien-dictionary/) | Hard | "letter order from sorted words" | Derive edges from adjacent words → topo sort | `O(total chars)` |
+| LC 773 | [Sliding Puzzle](https://leetcode.com/problems/sliding-puzzle/) | Hard | "fewest slides to solve" | BFS on board states (serialise the board) | `O(states)` |
+
+---
+
+## 📚 References & further reading
+
+**Deep dives**
+- [Breadth-first search (CP-Algorithms)](https://cp-algorithms.com/graph/breadth-first-search.html) — BFS layers and shortest paths on unweighted graphs.
+- [Depth-first search (CP-Algorithms)](https://cp-algorithms.com/graph/depth-first-search.html) — edge classification and the DFS tree.
+- [Topological sorting (CP-Algorithms)](https://cp-algorithms.com/graph/topological-sort.html) — Kahn's and DFS-based orderings.
+- [Graph traversal (USACO Guide)](https://usaco.guide/silver/graph-traversal) — adjacency-list BFS/DFS with contest problems.
+
+**Visualise it**
+- [VisuAlgo · DFS/BFS](https://visualgo.net/en/dfsbfs) — traversal order animated on any graph you draw.
+- [USFCA · Connected components](https://www.cs.usfca.edu/~galles/visualization/ConnectedComponent.html) — flood-fill component labelling.
+
+**Practice**
+- [NeetCode · Graphs](https://neetcode.io/practice) — grid flood-fill, islands, and traversal patterns.
+- [CSES · Graph Algorithms](https://cses.fi/problemset/) — the definitive BFS/DFS/topo problem set.
 
 ---
 

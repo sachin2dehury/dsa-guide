@@ -1332,6 +1332,8 @@ full; the rest are triggers to drill.
 
 ### 🧩 Worked: 7. Reverse Integer ⭐
 
+🔗 **[LeetCode 7 · Reverse Integer](https://leetcode.com/problems/reverse-integer/)** — *Medium*
+
 **Easy** — the canonical "detect overflow before it happens" problem; almost every
 loop has a variant.
 
@@ -1384,6 +1386,8 @@ returning `0`. Palindrome Number (LC 9) — reverse half to avoid overflow entir
 
 ### 🧩 Worked: 168. Excel Sheet Column Title
 
+🔗 **[LeetCode 168 · Excel Sheet Column Title](https://leetcode.com/problems/excel-sheet-column-title/)** — *Easy*
+
 **Easy/Medium** — the cleanest example of a **bijective** number system; the `n--`
 is a favourite "explain the off-by-one" moment.
 
@@ -1431,6 +1435,8 @@ the bijective-base-26 rule; without it, `26` wrongly yields a `0` digit.
 ---
 
 ### 🧩 Worked: 204. Count Primes ⭐
+
+🔗 **[LeetCode 204 · Count Primes](https://leetcode.com/problems/count-primes/)** — *Medium*
 
 **Medium** — the reason to know the Sieve of Eratosthenes cold.
 
@@ -1488,6 +1494,8 @@ segmented sieve for a high range `[L, R]`.
 
 ### 🧩 Worked: 50. Pow(x, n) ⭐
 
+🔗 **[LeetCode 50 · Pow(x, n)](https://leetcode.com/problems/powx-n/)** — *Medium*
+
 **Medium** — binary exponentiation, plus the `Int.MIN_VALUE` overflow trap.
 
 **Restate.** Compute `x` raised to the integer power `n` (which may be negative).
@@ -1539,6 +1547,8 @@ recurrences.
 ---
 
 ### 🧩 Worked: 528. Random Pick with Weight ⭐
+
+🔗 **[LeetCode 528 · Random Pick with Weight](https://leetcode.com/problems/random-pick-with-weight/)** — *Medium*
 
 **Medium** — the marriage of prefix sums and binary search; a very common
 "design a sampler" question.
@@ -1598,6 +1608,8 @@ streams; Rand10 from Rand7 (LC 470) for rejection sampling.
 ---
 
 ### 🧩 Worked: 149. Max Points on a Line
+
+🔗 **[LeetCode 149 · Max Points on a Line](https://leetcode.com/problems/max-points-on-a-line/)** — *Hard*
 
 **Hard** — the classic "don't use floating-point slopes" lesson.
 
@@ -1667,20 +1679,20 @@ Check if three points are collinear — single cross product.
 
 | # | Problem | Diff | Trigger | Key insight | Complexity |
 |---|---------|------|---------|-------------|------------|
-| ⭐ | Palindrome Number (9) | Easy | "no string conversion" | reverse the back half; meet in the middle | O(log n)/O(1) |
-| ⭐ | Roman to Integer (13) | Easy | "roman numerals" | subtract when a symbol precedes a larger one | O(n)/O(1) |
-| ⭐ | Sqrt(x) (69) | Easy | "integer square root" | Newton `r = (r + x/r)/2` in `Long`, or binary search | O(log x)/O(1) |
-| ⭐ | Happy Number (202) | Easy | "sum of squares of digits repeats" | Floyd cycle detection on the digit-square map | O(log n)/O(1) |
+| ⭐ | [Palindrome Number](https://leetcode.com/problems/palindrome-number/) (9) | Easy | "no string conversion" | reverse the back half; meet in the middle | O(log n)/O(1) |
+| ⭐ | [Roman to Integer](https://leetcode.com/problems/roman-to-integer/) (13) | Easy | "roman numerals" | subtract when a symbol precedes a larger one | O(n)/O(1) |
+| ⭐ | [Sqrt(x)](https://leetcode.com/problems/sqrtx/) (69) | Easy | "integer square root" | Newton `r = (r + x/r)/2` in `Long`, or binary search | O(log x)/O(1) |
+| ⭐ | [Happy Number](https://leetcode.com/problems/happy-number/) (202) | Easy | "sum of squares of digits repeats" | Floyd cycle detection on the digit-square map | O(log n)/O(1) |
 | | GCD of Strings (1071) | Easy | "largest string dividing both" | exists iff `s1+s2 == s2+s1`; length `gcd(len1,len2)` | O(m+n)/O(1) |
-| | Factorial Trailing Zeroes (172) | Medium | "zeros at the end of n!" | count factors of 5: `n/5 + n/25 + …` (Legendre) | O(log₅ n)/O(1) |
-| ⭐ | Ugly Number II (264) | Medium | "n-th number with only 2,3,5 factors" | 3-pointer merge of ×2, ×3, ×5 streams | O(n)/O(n) |
-| | Perfect Squares (279) | Medium | "fewest squares summing to n" | BFS/DP; math: Legendre's four-square (answer 1–4) | O(n√n)/O(n) |
-| | Unique Binary Search Trees (96) | Medium | "count BST shapes on n keys" | Catalan `Cₙ`; sum over choice of root | O(n²)/O(n) |
-| | Fraction to Recurring Decimal (166) | Medium | "repeating decimal in ()" | long division; hashmap remainder→position to find the cycle | O(len)/O(len) |
-| | Multiply Strings (43) | Medium | "multiply big numbers as strings" | grade-school; digit `i·j` lands at `i+j`, carry | O(mn)/O(m+n) |
+| | [Factorial Trailing Zeroes](https://leetcode.com/problems/factorial-trailing-zeroes/) (172) | Medium | "zeros at the end of n!" | count factors of 5: `n/5 + n/25 + …` (Legendre) | O(log₅ n)/O(1) |
+| ⭐ | [Ugly Number II](https://leetcode.com/problems/ugly-number-ii/) (264) | Medium | "n-th number with only 2,3,5 factors" | 3-pointer merge of ×2, ×3, ×5 streams | O(n)/O(n) |
+| | [Perfect Squares](https://leetcode.com/problems/perfect-squares/) (279) | Medium | "fewest squares summing to n" | BFS/DP; math: Legendre's four-square (answer 1–4) | O(n√n)/O(n) |
+| | [Unique Binary Search Trees](https://leetcode.com/problems/unique-binary-search-trees/) (96) | Medium | "count BST shapes on n keys" | Catalan `Cₙ`; sum over choice of root | O(n²)/O(n) |
+| | [Fraction to Recurring Decimal](https://leetcode.com/problems/fraction-to-recurring-decimal/) (166) | Medium | "repeating decimal in ()" | long division; hashmap remainder→position to find the cycle | O(len)/O(len) |
+| | [Multiply Strings](https://leetcode.com/problems/multiply-strings/) (43) | Medium | "multiply big numbers as strings" | grade-school; digit `i·j` lands at `i+j`, carry | O(mn)/O(m+n) |
 | | Implement Rand10() from Rand7() (470) | Medium | "uniform 1..10 from uniform 1..7" | rejection sample `0..48`, keep `<40`; ~2.45 calls | O(1) expected/O(1) |
-| ⭐ | K Closest Points to Origin (973) | Medium | "k nearest to origin" | max-heap of size k on x²+y², or quickselect | O(n log k)/O(k) |
-| | Water and Jug Problem (365) | Medium | "measure z with jugs x, y" | reachable iff `z ≤ x+y` and `gcd(x,y) \| z` (Bézout) | O(log)/O(1) |
+| ⭐ | [K Closest Points to Origin](https://leetcode.com/problems/k-closest-points-to-origin/) (973) | Medium | "k nearest to origin" | max-heap of size k on x²+y², or quickselect | O(n log k)/O(k) |
+| | [Water and Jug Problem](https://leetcode.com/problems/water-and-jug-problem/) (365) | Medium | "measure z with jugs x, y" | reachable iff `z ≤ x+y` and `gcd(x,y) \| z` (Bézout) | O(log)/O(1) |
 
 > 💡 **Pattern radar.** See **"32-bit / overflow / reverse digits"** → guard against
 > `MAX/10` before multiplying. See **"modulo 1e9+7"** → reduce after every multiply,
@@ -1688,6 +1700,24 @@ Check if three points are collinear — single cross product.
 > (Pascal, Catalan, stars-and-bars). See **"expected / on average"** → linearity of
 > expectation. See **"collinear / turn / hull / points on a line"** → integer cross
 > products, never slopes. See **"largest/smallest common …"** → GCD/LCM.
+
+---
+
+## 📚 References & further reading
+
+**Deep dives**
+- [Euclidean algorithm (CP-Algorithms)](https://cp-algorithms.com/algebra/euclid-algorithm.html) — GCD and the extended version used for inverses.
+- [Sieve of Eratosthenes (CP-Algorithms)](https://cp-algorithms.com/algebra/sieve-of-eratosthenes.html) — prime generation with the linear-sieve upgrade.
+- [Modular inverse (CP-Algorithms)](https://cp-algorithms.com/algebra/module-inverse.html) — Fermat and extended-Euclid inverses for `MOD` arithmetic.
+- [Binary exponentiation (CP-Algorithms)](https://cp-algorithms.com/algebra/binary-exp.html) — `O(log n)` power, the workhorse of modular math.
+
+**Proofs & theory**
+- [Modular arithmetic (Wikipedia)](https://en.wikipedia.org/wiki/Modular_arithmetic) — congruences and why `%` must be kept non-negative.
+- [Fermat's little theorem (Wikipedia)](https://en.wikipedia.org/wiki/Fermat%27s_little_theorem) — the identity behind modular inverses.
+- [Chinese remainder theorem (Wikipedia)](https://en.wikipedia.org/wiki/Chinese_remainder_theorem) — recombining residues from coprime moduli.
+
+**Practice**
+- [CSES · Mathematics](https://cses.fi/problemset/) — the standard number-theory problem set.
 
 ---
 

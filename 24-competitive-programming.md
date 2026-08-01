@@ -546,6 +546,23 @@ verifies their own work with time to spare.
 
 ---
 
+## 📚 References & further reading
+
+**Learn the craft**
+- [Competitive Programmer's Handbook (Laaksonen)](https://cses.fi/book/book.pdf) — the free, canonical CP textbook.
+- [CP-Algorithms](https://cp-algorithms.com/) — implementation-ready writeups for every topic beyond interview DSA.
+- [Codeforces EDU](https://codeforces.com/edu/courses) — interactive courses (ITMO Academy) on binary search, segment trees, and more.
+
+**Practice ladders**
+- [CSES Problem Set](https://cses.fi/problemset/) — the structured 300-problem ladder toward ~1600 rating.
+- [AtCoder · Educational DP Contest](https://atcoder.jp/contests/dp) — the DP rite of passage.
+- [USACO Guide](https://usaco.guide/) — a Bronze→Platinum syllabus with problems and editorials.
+
+**Reference**
+- [MIT 6.046 · Design and Analysis of Algorithms](https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2015/) — advanced-algorithms lectures for the theory under CP topics.
+
+---
+
 ### Navigation
 
 | ← Prev | Home | Next → |

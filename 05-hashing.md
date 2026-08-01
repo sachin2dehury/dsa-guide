@@ -629,6 +629,8 @@ Ordered easy → hard. ⭐ = must-do. Six worked in full; the rest are triggers.
 
 ### 🧩 Worked: 1. Group Anagrams ⭐
 
+🔗 **[LeetCode 49 · Group Anagrams](https://leetcode.com/problems/group-anagrams/)** — *Medium*
+
 **Medium** — the canonical "group by a canonical key" problem.
 
 **Restate.** Partition a list of words so that words which are anagrams of each other
@@ -681,6 +683,8 @@ exactly the anagram classes.
 
 ### 🧩 Worked: 2. Top K Frequent Elements ⭐
 
+🔗 **[LeetCode 347 · Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/)** — *Medium*
+
 **Medium** — frequency map + selection; the "don't fully sort" insight.
 
 **Restate.** Return the `k` most frequent values in an array.
@@ -729,6 +733,8 @@ bucket sort is O(n):** frequencies are bounded by `n`, so bucketing avoids the
 ---
 
 ### 🧩 Worked: 3. Longest Consecutive Sequence ⭐
+
+🔗 **[LeetCode 128 · Longest Consecutive Sequence](https://leetcode.com/problems/longest-consecutive-sequence/)** — *Medium*
 
 **Medium** — the "O(n) with a hashset, not O(n log n) by sorting" classic.
 
@@ -784,6 +790,8 @@ sliding-window variant.
 
 ### 🧩 Worked: 4. 4Sum II ⭐
 
+🔗 **[LeetCode 454 · 4Sum II](https://leetcode.com/problems/4sum-ii/)** — *Medium*
+
 **Medium** — the "split into halves and hash the complement" trick that turns O(n⁴)
 into O(n²).
 
@@ -833,6 +841,8 @@ sums generalises this halving idea.
 ---
 
 ### 🧩 Worked: 5. LRU Cache ⭐
+
+🔗 **[LeetCode 146 · LRU Cache](https://leetcode.com/problems/lru-cache/)** — *Medium*
 
 **Medium** — the flagship "HashMap + ordering structure" design problem.
 
@@ -907,6 +917,8 @@ Thread-safe LRU → concurrency concerns.
 
 ### 🧩 Worked: 6. Repeated DNA Sequences (rolling hash) ⭐
 
+🔗 **[LeetCode 187 · Repeated DNA Sequences](https://leetcode.com/problems/repeated-dna-sequences/)** — *Medium*
+
 **Medium** — showcases rolling hash / a fixed-window seen-set.
 
 **Restate.** Return all length-10 substrings that appear **more than once** in a DNA
@@ -958,26 +970,47 @@ rolling hash.
 
 | # | Problem | Diff | Trigger | Key insight | Complexity |
 |---|---------|------|---------|-------------|------------|
-| ⭐ | Two Sum (1) | Easy | "pair sums to target, indices" | complement in an index map | O(n)/O(n) |
-| ⭐ | Contains Duplicate (217) | Easy | "any repeats?" | hashset `add` returns false on dup | O(n)/O(n) |
-| ⭐ | Valid Anagram (242) | Easy | "same letters rearranged" | size-26 count vectors equal | O(n)/O(1) |
+| ⭐ | [Two Sum](https://leetcode.com/problems/two-sum/) (1) | Easy | "pair sums to target, indices" | complement in an index map | O(n)/O(n) |
+| ⭐ | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) (217) | Easy | "any repeats?" | hashset `add` returns false on dup | O(n)/O(n) |
+| ⭐ | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) (242) | Easy | "same letters rearranged" | size-26 count vectors equal | O(n)/O(1) |
 | ⭐ | First Unique Character (387) | Easy | "first non-repeating char" | frequency pass, then index scan | O(n)/O(1) |
-| ⭐ | Group Anagrams (49) | Medium | "bucket rearrangements" | canonical key (sorted / 26-count) | O(nk)/O(nk) |
-| ⭐ | Top K Frequent Elements (347) | Medium | "k most common" | freq map + bucket sort / heap | O(n)/O(n) |
-| ⭐ | Subarray Sum Equals K (560) | Medium | "count subarrays sum = k, negatives" | prefix sum + freq map, seed {0:1} | O(n)/O(n) |
-| ⭐ | Longest Consecutive Sequence (128) | Medium | "consecutive run, O(n)" | hashset; only walk from run starts | O(n)/O(n) |
+| ⭐ | [Group Anagrams](https://leetcode.com/problems/group-anagrams/) (49) | Medium | "bucket rearrangements" | canonical key (sorted / 26-count) | O(nk)/O(nk) |
+| ⭐ | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) (347) | Medium | "k most common" | freq map + bucket sort / heap | O(n)/O(n) |
+| ⭐ | [Subarray Sum Equals K](https://leetcode.com/problems/subarray-sum-equals-k/) (560) | Medium | "count subarrays sum = k, negatives" | prefix sum + freq map, seed {0:1} | O(n)/O(n) |
+| ⭐ | [Longest Consecutive Sequence](https://leetcode.com/problems/longest-consecutive-sequence/) (128) | Medium | "consecutive run, O(n)" | hashset; only walk from run starts | O(n)/O(n) |
 | ⭐ | Longest Substring Without Repeating (3) | Medium | "no repeats window" | sliding window + last-seen map | O(n)/O(min(n,Σ)) |
-| ⭐ | 4Sum II (454) | Medium | "quadruple sum = 0, 4 arrays" | hash A+B sums, look up complements | O(n²)/O(n²) |
-| ⭐ | Insert Delete GetRandom O(1) (380) | Medium | "O(1) insert/delete/**random**" | array + value→index map, swap-remove | O(1)/O(n) |
-| ⭐ | LRU Cache (146) | Medium | "O(1) get/put, evict oldest" | hashmap + doubly linked list | O(1)/O(cap) |
-| | Design HashMap (706) | Easy | "build a map from scratch" | array of buckets + chaining | O(1) avg |
-| | LFU Cache (460) | Hard | "evict least **frequently** used" | freq buckets + linked lists + min-freq | O(1)/O(cap) |
+| ⭐ | [4Sum II](https://leetcode.com/problems/4sum-ii/) (454) | Medium | "quadruple sum = 0, 4 arrays" | hash A+B sums, look up complements | O(n²)/O(n²) |
+| ⭐ | [Insert Delete GetRandom O(1)](https://leetcode.com/problems/insert-delete-getrandom-o1/) (380) | Medium | "O(1) insert/delete/**random**" | array + value→index map, swap-remove | O(1)/O(n) |
+| ⭐ | [LRU Cache](https://leetcode.com/problems/lru-cache/) (146) | Medium | "O(1) get/put, evict oldest" | hashmap + doubly linked list | O(1)/O(cap) |
+| | [Design HashMap](https://leetcode.com/problems/design-hashmap/) (706) | Easy | "build a map from scratch" | array of buckets + chaining | O(1) avg |
+| | [LFU Cache](https://leetcode.com/problems/lfu-cache/) (460) | Hard | "evict least **frequently** used" | freq buckets + linked lists + min-freq | O(1)/O(cap) |
 
 > 💡 **Pattern radar.** "count / most frequent" → frequency map. "seen before?" →
 > hashset. "pair/complement to a target" → index map. "group like items" → canonical
 > key. "subarray/substring with a sum/target and negatives" → prefix + map. "O(1)
 > get/put with eviction or random" → hashmap + a second structure (linked list or
 > array). And if you need **order or range** — stop, use a `TreeMap` instead.
+
+---
+
+## 📚 References & further reading
+
+**Deep dives**
+- [Hash table (Wikipedia)](https://en.wikipedia.org/wiki/Hash_table) — load factor, open addressing vs chaining, and resizing.
+- [Sedgewick · Hash tables](https://algs4.cs.princeton.edu/34hash/) — the `hashCode` contract and collision resolution with full Java code.
+- [String hashing (CP-Algorithms)](https://cp-algorithms.com/string/string-hashing.html) — polynomial rolling hashes for O(1) substring comparison.
+- [Rolling hash (Wikipedia)](https://en.wikipedia.org/wiki/Rolling_hash) — the sliding-hash idea powering Rabin–Karp.
+
+**Visualise it**
+- [VisuAlgo · Hash Table](https://visualgo.net/en/hashtable) — watch probing and chaining resolve collisions step by step.
+- [USFCA · Open hashing](https://www.cs.usfca.edu/~galles/visualization/OpenHash.html) — a separate-chaining animation you can single-step.
+
+**Kotlin/JVM docs**
+- [Java · HashMap](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html) — the treeify threshold and the `equals` / `hashCode` contract you must honour.
+- [Kotlin · Map operations](https://kotlinlang.org/docs/map-operations.html) — `getOrPut`, `groupBy`, `withDefault` idioms that shrink counting code.
+
+**Practice**
+- [NeetCode · Arrays & Hashing](https://neetcode.io/practice) — the hashing-pattern problem set.
 
 ---
 

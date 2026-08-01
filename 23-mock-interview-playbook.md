@@ -716,6 +716,20 @@ optional accelerator: contests, speed, and the topic ladder beyond interview DSA
 
 ---
 
+## 📚 References & further reading
+
+**Coding-round craft**
+- [Tech Interview Handbook · study cheatsheet](https://www.techinterviewhandbook.org/algorithms/study-cheatsheet/) — clarify/test checklists that match the 45-minute clock.
+- [interviewing.io](https://interviewing.io/) — anonymous mock interviews with real engineers, plus recorded examples.
+- [Pramp](https://www.pramp.com/) — free peer-to-peer mocks for the talk-out-loud habit.
+
+**Behavioural & LP**
+- [Tech Interview Handbook · behavioural](https://www.techinterviewhandbook.org/behavioral-interview/) — STAR structuring for the stories interviewers score.
+- [STAR method (Wikipedia)](https://en.wikipedia.org/wiki/Situation,_task,_action,_result) — the situation-task-action-result frame in one page.
+- [Amazon Leadership Principles](https://www.amazon.jobs/content/en/our-workplace/leadership-principles) — the rubric Amazon behavioural rounds map to almost verbatim.
+
+---
+
 ### Navigation
 
 | ← Prev | Home | Next → |
