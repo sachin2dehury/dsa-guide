@@ -972,7 +972,7 @@ into disjoint sets with two near-O(1) operations: `find(x)` (which set?) and
 `union(a, b)` (merge two sets). It's the engine behind Kruskal and behind a whole
 family of *connectivity* problems. The full treatment — the `α(n)` inverse-Ackermann
 analysis, union-by-rank vs by-size, rollback/persistent DSU — lives in
-[20 · Advanced Data Structures](20-advanced-data-structures.md#union-find). Here is
+[20 · Advanced Data Structures](20-advanced-data-structures.md#-union-find-disjoint-set-union). Here is
 what you use operationally (the `DSU` class from [Kruskal](#kruskals-algorithm)):
 
 **With path compression + union by rank, `m` operations on `n` elements run in

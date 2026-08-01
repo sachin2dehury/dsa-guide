@@ -196,9 +196,9 @@ it as a *class selector, not a stopwatch*:
 | O(1) | 1 | instant |
 | O(log n) | ~20 | instant |
 | O(√n) | ~1 000 | instant |
-| O(n) | 10⁶ | ~1 ms – a few ms |
-| O(n log n) | ~2·10⁷ | tens of ms |
-| O(n²) | 10¹² | minutes → **TLE** |
+| O(n) | 10⁶ | ~10 ms |
+| O(n log n) | ~2·10⁷ | ~0.2 s |
+| O(n²) | 10¹² | ~3 hours → **TLE** |
 | O(2ⁿ) | > 10³⁰⁰⁰⁰⁰ | heat death of the universe |
 
 **Where the cliff sits for smaller `n`** (× = too slow, ✅ = fine within ~1 s):

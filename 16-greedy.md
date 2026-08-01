@@ -293,7 +293,7 @@ knapsack:
 Capacity **50**. Density-greedy takes A (10) then B (20) → weight 30, value 160,
 capacity left 20 can't fit C (30). But the optimum is **B + C** = weight 50, value
 **220**. Greedy is **wrong** for **0/1** knapsack → use
-[DP](17-dynamic-programming.md#0-1-knapsack).
+[DP](17-dynamic-programming.md#family-2--the-knapsack-family).
 
 ⚠️ **But density-greedy IS optimal for _fractional_ knapsack** — because you can
 take a *fraction* of the last item, there's never a wasted-capacity regret:

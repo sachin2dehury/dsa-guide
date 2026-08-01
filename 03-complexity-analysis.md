@@ -275,7 +275,7 @@ For `T(n) = a·T(n/b) + f(n)` with `a ≥ 1`, `b > 1`, compare `f(n)` against
 | Recurrence | log_b a | Case | Result | Example |
 |---|---|---|---|---|
 | `T(n) = 2T(n/2) + O(n)` | 1 | 2 | **O(n log n)** | Merge sort |
-| `T(n) = 2T(n/2) + O(1)` | 1 | 1 | **O(n)** | Tree traversal, heapify |
+| `T(n) = 2T(n/2) + O(1)` | 1 | 1 | **O(n)** | Tree traversal |
 | `T(n) = T(n/2) + O(1)` | 0 | 2 | **O(log n)** | Binary search |
 | `T(n) = T(n/2) + O(n)` | 0 | 3 | **O(n)** | Quickselect (best case) |
 | `T(n) = 2T(n/2) + O(n log n)` | 1 | — | **O(n log² n)** | *(gap case — Master Theorem doesn't apply)* |
@@ -483,7 +483,7 @@ intended solution.
 |---|---|---|---|---|---|---|
 | Array | O(1) | O(n) | O(n) | O(n) | O(n) | `IntArray`, `Array<T>` |
 | Dynamic array | O(1) | O(n) | O(1)* | O(n) | O(n) | `ArrayList`, `MutableList` |
-| Singly linked list | O(n) | O(n) | O(1)† | O(1)† | O(n) | custom `ListNode` |
+| Singly linked list | O(n) | O(n) | O(1)† | O(1)¶ | O(n) | custom `ListNode` |
 | Doubly linked list | O(n) | O(n) | O(1)† | O(1)† | O(n) | `LinkedList` |
 | Stack / Deque | O(1) ends | O(n) | O(1)* | O(1)* | O(n) | `ArrayDeque` |
 | Hash map / set | — | O(1) avg, O(n) worst‡ | O(1) avg | O(1) avg | O(n) | `HashMap`, `HashSet` |
@@ -497,7 +497,9 @@ intended solution.
 
 \* amortised · † given a pointer to the node · ‡ O(log n) worst in Java 8+ once a
 bucket treeifies · § idempotent operations only (min/max/gcd), no updates ·
-L = key length · α = inverse Ackermann (≤ 4 for any realistic n)
+¶ **singly**-linked delete is O(1) only at the head or given the *predecessor* —
+deleting an arbitrary node you hold a pointer to is O(n), because you must find
+the node before it · L = key length · α = inverse Ackermann (≤ 4 for any realistic n)
 
 ### Algorithms
 
@@ -669,7 +671,7 @@ decision engine first.
 
 **Deep dives**
 - [Big-O notation (Wikipedia)](https://en.wikipedia.org/wiki/Big_O_notation) — the formal O / Θ / Ω definitions behind the intuition used here.
-- [Master theorem (Wikipedia)](https://en.wikipedia.org/wiki/Master_theorem_(analysis_of_algorithms)) — closed-form solver for divide-and-conquer recurrences `T(n) = aT(n/b) + f(n)`.
+- [Master theorem (Wikipedia)](https://en.wikipedia.org/wiki/Master_theorem_%28analysis_of_algorithms%29) — closed-form solver for divide-and-conquer recurrences `T(n) = aT(n/b) + f(n)`.
 - [Amortized analysis (Wikipedia)](https://en.wikipedia.org/wiki/Amortized_analysis) — aggregate, accounting and potential methods behind every "O(1) amortised" claim.
 - [Best, worst and average case (Wikipedia)](https://en.wikipedia.org/wiki/Best,_worst_and_average_case) — the distinctions interviewers push on right after you state a bound.
 

@@ -1085,7 +1085,7 @@ the restore preserves the invariant for sibling starts.
 
 **Variants** — *Word Search II* (212, many words at once → **Trie**-prune shared
 prefixes so you scan the grid once; see
-[20 · Advanced Data Structures](20-advanced-data-structures.md#trie)); *Number of
+[20 · Advanced Data Structures](20-advanced-data-structures.md#-trie-prefix-tree)); *Number of
 Islands* (200, flood-fill, no undo needed since you *consume* land).
 
 ### 🧩 Worked: 6. N-Queens (51) ⭐
@@ -1198,7 +1198,7 @@ three prunes it times out; with them it's fast. This is the same
 ## 📚 References & further reading
 
 **Deep dives**
-- [Recursion (Wikipedia)](https://en.wikipedia.org/wiki/Recursion_(computer_science)) — base/recursive cases and the call-stack model.
+- [Recursion (Wikipedia)](https://en.wikipedia.org/wiki/Recursion_%28computer_science%29) — base/recursive cases and the call-stack model.
 - [Backtracking (Wikipedia)](https://en.wikipedia.org/wiki/Backtracking) — the prune-on-partial-solution search skeleton.
 - [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf) — §5 "Complete search" for permutation/subset generation (free PDF).
 

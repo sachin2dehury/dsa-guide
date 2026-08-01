@@ -942,8 +942,8 @@ fun dailyTemperatures(t: IntArray): IntArray {
 ## 📚 References & further reading
 
 **Deep dives**
-- [Stack (Wikipedia)](https://en.wikipedia.org/wiki/Stack_(abstract_data_type)) — LIFO semantics and the classic applications.
-- [Queue (Wikipedia)](https://en.wikipedia.org/wiki/Queue_(abstract_data_type)) — FIFO and circular-buffer implementations.
+- [Stack (Wikipedia)](https://en.wikipedia.org/wiki/Stack_%28abstract_data_type%29) — LIFO semantics and the classic applications.
+- [Queue (Wikipedia)](https://en.wikipedia.org/wiki/Queue_%28abstract_data_type%29) — FIFO and circular-buffer implementations.
 - [Minimum stack / minimum queue (CP-Algorithms)](https://cp-algorithms.com/data_structures/stack_queue_modification.html) — monotonic stack/deque for O(n) range extremes.
 - [Monotonic stacks (USACO Guide)](https://usaco.guide/gold/stacks) — the "next greater element" pattern with problems.
 

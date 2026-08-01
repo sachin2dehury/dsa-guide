@@ -103,7 +103,7 @@ taste.
 |----------|--------|---------|----------|
 | **Codeforces** | Short contests (2–3 h), Div 1/2/3/4 by rating | ~2–3 per week | The default. Huge problem bank, fast editorials, the standard rating |
 | **AtCoder** | ABC / ARC / AGC / AHC, clean problem statements | Weekly | Excellent problem quality; ABC is the best beginner on-ramp |
-| **CodeChef** | Starters + Cook-Off / Lunchtime style; star rating | Weekly | Good for a different problem pool; strong in India |
+| **CodeChef** | Weekly **Starters** (Div 1–4 run in parallel); star rating | Weekly | Good for a different problem pool; strong in India. ⚠️ Cook-Off and Lunchtime were retired in 2022 |
 | **LeetCode contests** | 4 problems, 90 min, own rating | Weekly + biweekly | **Closest to interview style**; least "CP-esoteric" |
 | **Meta Hacker Cup** | Online rounds → finals, annual | Yearly | A prestige individual contest; download-input format |
 | **ICPC** | Teams of 3, one computer, 5 h | Yearly (collegiate) | Students; teamwork + breadth |
