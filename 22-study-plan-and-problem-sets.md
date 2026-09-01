@@ -27,8 +27,8 @@
 Most people study DSA the way they crammed for exams: re-read the solution,
 nod, feel productive, forget it in a week. That feeling of fluency while
 *reading* is an illusion — cognitive scientists call it the **fluency trap**.
-Recognising a solution is a hundred times easier than *generating* it, and the
-interview only tests generation.
+Recognising a solution is far easier than *generating* it, and the interview tests
+generation.
 
 Everything in this section is one idea applied five ways: **learning happens at
 the moment of effortful retrieval, not at the moment of exposure.**
@@ -70,8 +70,8 @@ ways of deliberately making practice harder in the *right* way.
 > 💡 **Blocking vs interleaving is the sleeper.** Doing a big block of one topic
 > feels great — your accuracy climbs within the block because you already know
 > which tool to use. But the interview never tells you the topic. **Interleaving
-> tanks your in-session accuracy and roughly doubles your retained, transferable
-> skill.** Study in topic blocks early (to build the tool), then interleave
+> often lowers practice accuracy while improving later tool selection and transfer.**
+> Study in topic blocks early (to build the tool), then interleave
 > aggressively once you have 3–4 tools to confuse.
 
 ### The learning loop for a single problem
@@ -459,7 +459,7 @@ flowchart TD
   are interviewing. They tell you what a company trended on *recently* — useful
   for last-mile calibration, useless as a foundation.
 
-> ⚠️ **Do not chase all the lists.** They overlap ~70%. Finishing NeetCode 150
+> ⚠️ **Do not chase all the lists.** They overlap heavily. Finishing NeetCode 150
 > *properly* (every problem closed and re-implemented, logged, re-solved) beats
 > half-finishing three lists. **One list, done deeply, then mocks.**
 
@@ -479,7 +479,7 @@ to the chapter that teaches the pattern. Columns tell you *why each problem earn
 its place* — you are not collecting problems, you are collecting the distinct
 idea each one teaches.
 
-**⭐ marks the ~40–45 absolute must-dos.** If you can only do a subset, do the
+**⭐ marks roughly 70 must-dos in the current table.** If you can only do a subset, do the
 stars: they cover the highest-frequency shapes in real loops. Use real LeetCode
 numbers to find them; where you are unsure of a number, search the title.
 
@@ -696,7 +696,7 @@ the linked teaching chapter for the full invariant and template.
 | 417. [Pacific Atlantic Water Flow](https://leetcode.com/problems/pacific-atlantic-water-flow/) ⭐ | Medium | multi-source reverse | Search *from* the borders inward |
 | 130. [Surrounded Regions](https://leetcode.com/problems/surrounded-regions/) | Medium | border DFS | Mark-from-border then flip |
 | 994. [Rotting Oranges](https://leetcode.com/problems/rotting-oranges/) ⭐ | Medium | multi-source BFS | BFS "time" = wavefront distance |
-| 207. [Course Schedule](https://leetcode.com/problems/course-schedule/) ⭐ | Medium | cycle detect / topo | Cycle in a DAG = impossible ordering |
+| 207. [Course Schedule](https://leetcode.com/problems/course-schedule/) ⭐ | Medium | cycle detect / topo | A cycle in the directed prerequisite graph makes ordering impossible |
 | 210. [Course Schedule II](https://leetcode.com/problems/course-schedule-ii/) | Medium | topo sort | Kahn's algorithm produces the order |
 | 261. [Graph Valid Tree](https://leetcode.com/problems/graph-valid-tree/) | Medium | union-find / DFS | Tree = connected + `n−1` edges, no cycle |
 | 323. Connected Components | Medium | union-find | Counting components |
@@ -895,10 +895,9 @@ interviewing.io). The freeze fades with reps — every performer, athlete, and
 musician trains under performance conditions, and so must you.
 
 **"I forget it all after two weeks off."** You never actually encoded it — you
-recognised it. The forgetting curve is brutal for passively-acquired knowledge
-and nearly flat for actively-retrieved knowledge. The 3d/1w/1m re-solve schedule
-*is* the antidote; skipping it is why the knowledge evaporated. Trust the
-schedule and your retention transforms.
+recognised it. Passive familiarity fades quickly; active retrieval and spaced re-solving make
+memory more durable. The 3d/1w/1m schedule is a practical starting cadence, not a
+universal biological curve—adjust it using your solve log.
 
 ---
 
@@ -969,7 +968,7 @@ convert all this preparation into a hire in the 45 minutes that count.
 - [NeetCode Roadmap](https://neetcode.io/roadmap) — the pattern dependency graph for sequencing what you learn.
 - [Grind 75](https://techinterviewhandbook.org/grind75/) — a time-budgeted list generator (the successor to Blind 75).
 - [Tech Interview Handbook · study plan](https://www.techinterviewhandbook.org/coding-interview-study-plan/) — a three-month schedule aligned with this chapter's plans.
-- [CSES Problem Set](https://cses.fi/problemset/) — 300 problems that cover every core technique at least once.
+- [CSES Problem Set](https://cses.fi/problemset/) — hundreds of tasks covering core and advanced techniques.
 
 **Learning science**
 - [Anki](https://apps.ankiweb.net/) — spaced-repetition tool for the solve-log flashcards recommended here.

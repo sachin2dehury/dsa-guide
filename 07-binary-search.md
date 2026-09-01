@@ -110,9 +110,10 @@ predicate is true":
 // pred is monotone: false...false, true...true. Returns the FIRST index where
 // pred is true, or `hi` (the exclusive upper sentinel) if it's never true.
 fun firstTrue(loIncl: Int, hiExcl: Int, pred: (Int) -> Boolean): Int {
+    require(loIncl <= hiExcl) { "invalid half-open range" }
     var lo = loIncl; var hi = hiExcl        // search space [lo, hi)
     while (lo < hi) {
-        val mid = lo + (hi - lo) / 2        // floor; overflow-safe (see below)
+        val mid = (lo.toLong() + (hi.toLong() - lo.toLong()) / 2L).toInt()
         if (pred(mid)) hi = mid             // mid MIGHT be the answer → keep it
         else           lo = mid + 1         // mid is false → discard it
     }
@@ -138,9 +139,11 @@ fun firstTrue(loIncl: Int, hiExcl: Int, pred: (Int) -> Boolean): Int {
 
 Expected output: `3`, the first true index.
 
-Almost every binary-search problem is this template with a different `pred`:
-exact-search, lower/upper bound, "binary search on the answer", peak-finding — all
-below are derived from it, not memorised separately.
+Many binary-search problems are this template with a different `pred`: exact-search
+boundaries, lower/upper bound, and "binary search on the answer." Peak finding also
+halves a range, but its local slope rule does **not** require one globally monotone
+false→true predicate; it is a related half-elimination proof, not a direct
+`firstTrue` instance.
 
 **⏱️ Complexity.** **O(log n)** comparisons; each `pred` call is O(1) for value
 search, or O(n) for feasibility checks (so "BS on the answer" is O(n log range)).
@@ -406,8 +409,9 @@ Relying on the built-in for the *first* duplicate.
   (LC 34, worked below).
 - *"Kotlin's `binarySearch` returned −5 — what does that mean?"* → not found;
   insertion point is `4`.
-- *"Ceiling of x in a sorted array?"* → `lowerBound(x)`; floor → `lowerBound(x+1) −
-  1` or `upperBound(x) − 1`.
+- *"Ceiling of x in a sorted array?"* → `lowerBound(x)`; floor →
+  `upperBound(x) − 1`. Avoid `lowerBound(x + 1)` because `x + 1` overflows at
+  `Int.MAX_VALUE`.
 
 ---
 
@@ -470,9 +474,11 @@ search.
 
 ```kotlin
 fun minFeasible(loAns: Int, hiAns: Int, feasible: (Int) -> Boolean): Int {
+    require(loAns <= hiAns) { "empty answer range" }
+    require(feasible(hiAns)) { "no feasible answer in the supplied range" }
     var lo = loAns; var hi = hiAns          // range of POSSIBLE ANSWERS (values!)
     while (lo < hi) {
-        val mid = lo + (hi - lo) / 2
+        val mid = (lo.toLong() + (hi.toLong() - lo.toLong()) / 2L).toInt()
         if (feasible(mid)) hi = mid          // mid works → maybe smaller works too
         else               lo = mid + 1      // mid too small/infeasible → go bigger
     }
@@ -957,15 +963,17 @@ so an `while (hi - lo > eps)` loop can **stall** (the interval stops shrinking b
 machine precision) → infinite loop. A **fixed count** sidesteps this: each iteration
 halves the mathematical range. A `Double` keeps only about 15–16 decimal digits,
 so useful precision stops near that limit even if the formula suggests more.
-Using 80–100 fixed iterations safely reaches the `Double` limit and always
-terminates.
+For a modest, already-normalised interval, 80–100 iterations reaches useful
+`Double` precision. The initial interval below can span nearly the full finite
+`Double` exponent range, so it deliberately uses 600 iterations.
 
 ```kotlin
 // Square root as a real number, via binary search on the answer.
 fun sqrt(x: Double): Double {
-    require(x >= 0.0) { "square root needs x >= 0" }
+    require(x.isFinite() && x >= 0.0) { "square root needs a finite x >= 0" }
+    if (x == 0.0) return 0.0
     var lo = 0.0; var hi = maxOf(x, 1.0)          // for x<1, root is in [x, 1]
-    repeat(100) {                                  // fixed iterations: reaches Double precision
+    repeat(600) {                                  // handles very large and very tiny finite x
         val mid = (lo + hi) / 2
         if (mid * mid < x) lo = mid else hi = mid  // feasible predicate: mid² ≥ x
     }

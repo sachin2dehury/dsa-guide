@@ -153,9 +153,9 @@ so it can never fall behind, and ends at least as good.
 the greedy runner is at or ahead of the rival. If greedy leads at every checkpoint,
 greedy wins (or ties) the race — you never even need to see the finish.
 
-**🧠 Why it works — worked proof: minimise the number of platforms / cover with
-fewest points.** Take **Activity Selection** again but frame it as *"greedy stays
-ahead"* to see the second technique:
+**🧠 Why it works — worked proof: Activity Selection (maximise non-overlapping
+activities).** Take the problem again but frame it as *"greedy stays ahead"* to
+see the second technique:
 
 Let greedy pick activities `g₁, g₂, …` (by earliest finish) and let `o₁, o₂, …` be
 any valid selection (both sorted by finish time). 
@@ -190,7 +190,7 @@ flowchart LR
 | Shape | transform an optimum *into* greedy | show greedy's prefix ≥ any prefix |
 | Best for | "max set / min cost by sorting" | "greedy is never behind at step k" |
 | Feels like | proof by *swapping* | proof by *induction on progress* |
-| Classic | activity selection, Huffman, MST | activity selection, Dijkstra, interval covering |
+| Classic | activity selection, Huffman, MST | activity selection, Dijkstra (non-negative weights), interval covering |
 
 Both prove the *same* greedy correct — pick whichever is cleaner to *say* out loud.
 
@@ -204,10 +204,14 @@ deepest "why Kruskal works" reason.
 
 **🧠 Why it works** ⭐ — A **matroid** is a system of "independent sets" closed under
 the exchange property. **Forests of a graph form a matroid** (a set of edges is
-"independent" if it's acyclic). A theorem of matroid theory says: **the greedy
-algorithm — repeatedly take the cheapest element that keeps the set independent — is
-optimal on any matroid.** That is *exactly* Kruskal (take cheapest edge that
-doesn't form a cycle), and it's why the [cut
+"independent" if it's acyclic). The relevant theorem says: to obtain a
+**minimum-weight basis**, sort elements by increasing weight and repeatedly add an
+element that preserves independence **until a basis is complete**. Stopping at an
+arbitrary smaller independent set does not solve the basis objective.
+
+For a connected graph, the bases of the graphic matroid are spanning trees. Thus
+Kruskal takes the cheapest edge that does not form a cycle until it has `V-1`
+edges. This is why the [cut
 property](14-graphs-advanced.md#the-cut-property-why-we-can-safely-add-an-edge)
 holds.
 
@@ -249,7 +253,7 @@ flowchart TD
 | Proof | sorting puts candidates in useful order; another argument must prove what the scan does | exchange / stays-ahead argument required | recurrence correctness |
 | Cost | O(n log n), often followed by O(n) | usually O(n log n) (a sort) or O(n) | usually O(states × transitions) |
 | Fails when | "sort by biggest/smallest" is mistaken for a solution | a local choice can be *regretted* later | state is incomplete or recurrence omits a choice |
-| Example | merge intervals sorts by start, then merges | activity selection, Huffman, Dijkstra | 0/1 knapsack, edit distance, minimum coin change |
+| Example | merge intervals sorts by start, then merges | activity selection, Huffman, Dijkstra (non-negative weights) | 0/1 knapsack, edit distance, minimum coin change |
 
 **The decision heuristic** 💡 — ask: *"if I make the locally optimal choice now, could
 a different choice ever have led to a strictly better final answer?"*
@@ -368,23 +372,30 @@ exchange argument ("what order makes swapping-in the greedy pick provably safe?"
 
 | Sort by… | Problem family | Why that key |
 |----------|----------------|--------------|
-| **finish/end time** ↑ | interval scheduling, non-overlapping intervals, arrows | earliest finish leaves the most room for the rest |
+| **finish/end time** ↑ | activity selection, non-overlapping intervals | earliest finish leaves the most room for later intervals |
+| **right endpoint** ↑ | minimum arrows for closed balloon intervals | place an arrow at the earliest ending balloon; it also hits every currently overlapping balloon |
 | **start time** ↑ | merge intervals, meeting rooms (with a heap of end times) | process intervals in the order they open |
 | **value/weight ratio** ↓ | fractional knapsack | take the densest value first |
-| **deadline** ↑ | job sequencing with deadlines | urgent-first, fill latest free slot |
+| **profit** ↓ | unit-time job sequencing with deadlines | consider valuable jobs first; place each in its latest free slot before its deadline |
 | **(height ↓, k ↑)** | queue reconstruction by height (406) | taller people first; insert at index `k` |
 | **absolute value / magnitude** | some two-heap / k-largest problems | extremes dominate the objective |
-| **frequency** ↓ | task scheduler, Huffman (min-heap) | most frequent needs the most spacing |
+| **frequency** ↓ | task scheduler | most frequent tasks determine the spacing lower bound |
+| **frequency** ↑ (via min-heap) | Huffman coding | repeatedly merge the two least frequent nodes |
 | **the number's digits** (lexical) | remove k digits, largest number (monotonic stack) | build the optimal digit sequence left-to-right |
-| **difference / custom comparator** | boats to save people (two pointers after sort) | pair extremes to balance a constraint |
+| **weight** ↑ | boats to save people | two pointers expose the lightest possible partner for the heaviest person |
 
-⚠️ **Kotlin sorting notes.** `IntArray.sort()` is **dual-pivot quicksort** →
-`O(n²)` adversarial worst case, **not stable** (but stability is meaningless for
-primitives). `list.sortedBy { }` / `Array<T>.sortBy { }` on **objects** is
-**stable TimSort** `O(n log n)`. For a custom key use `compareBy { it.end }` or
-`compareByDescending`; for multi-key use `compareBy({ it.h }, { it.k })`. Watch
-**overflow** in comparators — never `a - b` on ints that can be large; use
-`a.compareTo(b)` / `Integer.compare`.
+⚠️ **Kotlin sorting notes.** Kotlin delegates primitive-array sorting to the
+target runtime. On Kotlin/JVM, the JDK currently uses an unstable primitive sort,
+but the exact algorithm, worst-case behaviour, and workspace are runtime/version
+details—do not build correctness on them. Report the usual **O(n log n)** sorting
+cost in interview analysis unless a stated platform guarantee requires more
+precision.
+
+`list.sortedBy { }` creates a new O(n) list. `Array<T>.sortBy { }` /
+`sortWith` on JVM uses a stable object sort and may require **O(n)** auxiliary
+storage. For a custom key use `compareBy { it.end }` or `compareByDescending`; for
+multi-key use `compareBy({ it.h }, { it.k })`. Watch overflow in comparators—never
+use `a - b` on large ints; use `a.compareTo(b)` / `Integer.compare`.
 
 ```kotlin
 // Multi-key sort: primary height DESC, secondary k ASC (queue reconstruction).
@@ -413,6 +424,10 @@ greedy choice. The invariant during the sweep:
 > smallest end (which, after sorting by end, is simply the next compatible one)
 > never blocks a later interval that a different choice could have kept.
 
+For **Non-overlapping Intervals (435)**, the problem explicitly allows touching:
+`[1,2]` and `[2,3]` do not overlap, so the test is `start >= lastEnd`. Do not copy
+that comparator into every interval problem; endpoint semantics differ below.
+
 ```mermaid
 flowchart LR
     A["Sort intervals by END time"] --> B["lastEnd = -inf, kept = 0"]
@@ -439,33 +454,49 @@ fun eraseOverlapIntervals(intervals: Array<IntArray>): Int {
 }
 ```
 
-**⏱️ Complexity** — **O(n log n)** (the sort dominates), **O(1)** extra. **Why:** one
-pass after sorting; each interval is kept or dropped once.
+**⏱️ Complexity** — **O(n log n)** (the sort dominates), with O(1) scan state.
+On Kotlin/JVM, sorting this object array may use **O(n)** auxiliary storage.
 
 **🎯 How to recognise it** — "maximum non-overlapping intervals", "minimum intervals
-to remove", "minimum arrows to burst balloons" (same sweep, keep by end), "can you
-attend all meetings" (overlap check).
+to remove", or "can you attend all meetings". Balloons and room/platform counts
+are related sweeps, but their objectives and tie rules are different.
 
 **🐛 Bugs & edge cases** — sorting by **start** instead of end (wrong for
-maximisation); the boundary case `start == lastEnd` — decide whether touching
-intervals overlap (usually **not**, so `>=` keeps them); empty input.
+maximisation); copying `>=` into a problem with closed endpoints; empty input.
 
 **🎤 How interviewers probe it** — *"Prove earliest-finish is optimal"* (exchange
 argument); *"What if you sort by start?"* (need a heap of ends → harder); *"Minimum
 meeting rooms?"* → different problem (sweep-line / heap of end times, LeetCode 253);
 *"Minimum arrows to burst balloons?"* (452 — keep by end, count groups).
 
-### Minimum arrows / minimum platforms — the same sweep
+### Related interval sweeps — different objectives and tie rules
 
-- **Minimum Number of Arrows to Burst Balloons (452):** sort by end; shoot an arrow
-  at each kept interval's end; overlapping balloons share the arrow. Answer = number
-  of groups = `kept`. Same code, different framing.
-- **Minimum Platforms / Meeting Rooms II (253):** sort **starts** and **ends**
-  separately; sweep merging them, `+1` platform on a start, `−1` on an end; the
-  running max is the answer. (This is a **sweep-line**, a greedy cousin.)
+| Problem | Endpoint/tie meaning | Decision |
+|---|---|---|
+| Non-overlap removals (435) | touching is allowed | keep when `start >= lastEnd` |
+| Balloons (452) | intervals are closed; an arrow at `x` hits both endpoints | reuse arrow while `start <= arrow`; new arrow only when `start > arrow` |
+| Meeting Rooms II (253) | treat meetings as `[start,end)`; an end at time `t` frees a room for a start at `t` | process end before equal start (`end <= start`) |
+| Minimum railway platforms | many statements say an arrival at the same time as a departure still needs another platform | process arrival before equal departure; verify the statement |
 
 ```kotlin
-// Meeting Rooms II — minimum simultaneous intervals (sweep-line).
+// Closed balloon intervals: one arrow at the earliest end hits every balloon whose start <= it.
+fun findMinArrowShots(points: Array<IntArray>): Int {
+    if (points.isEmpty()) return 0
+    points.sortBy { it[1] }
+    var arrows = 1
+    var arrow = points[0][1]
+    for (i in 1 until points.size) {
+        if (points[i][0] > arrow) {                   // equality still intersects the arrow
+            arrows++
+            arrow = points[i][1]
+        }
+    }
+    return arrows
+}
+```
+
+```kotlin
+// Meeting Rooms II: end == next start frees the room first.
 fun minMeetingRooms(intervals: Array<IntArray>): Int {
     val starts = intervals.map { it[0] }.sorted()
     val ends   = intervals.map { it[1] }.sorted()
@@ -475,6 +506,24 @@ fun minMeetingRooms(intervals: Array<IntArray>): Int {
         rooms++; maxRooms = maxOf(maxRooms, rooms)               // this meeting needs a room
     }
     return maxRooms
+}
+```
+
+```kotlin
+// Railway convention shown here: arrival == departure needs a second platform.
+fun minPlatforms(arrival: IntArray, departure: IntArray): Int {
+    require(arrival.size == departure.size)
+    if (arrival.isEmpty()) return 0
+    arrival.sort(); departure.sort()
+    var a = 0; var d = 0; var used = 0; var best = 0
+    while (a < arrival.size) {
+        if (arrival[a] <= departure[d]) {             // arrival wins an equal-time tie
+            used++; best = maxOf(best, used); a++
+        } else {
+            used--; d++
+        }
+    }
+    return best
 }
 ```
 
@@ -583,21 +632,23 @@ below). One pass computes `total = Σ(gas − cost)`.
 `start`), then **no station in `[start … i]` can be a valid start** — so set
 `start = i + 1` and reset `tank = 0`.
 
-**Why is the restart safe?** Suppose you started at `start` with `tank ≥ 0` at every
-station until `i`, where it went negative. Consider any candidate `s` in
-`(start, i]`. When you reached `s` from `start`, your `tank` was **≥ 0** (that's why
-you didn't restart earlier). Starting *fresh* at `s` gives you `tank = 0` there —
-i.e. **no more** fuel than you had arriving *with* a running total. Since even that
-extra head-start wasn't enough to get past `i`, starting at `s` with **less** fuel
-can't get past `i` either. So every `s ≤ i` fails; the earliest possible start is
-`i + 1`. ∎
+**Global-minimum-prefix proof.** Let `diff[i] = gas[i] - cost[i]` and
+`P[0]=0`, `P[i+1]=P[i]+diff[i]`. If total `P[n] < 0`, no start works. Otherwise,
+choose `start` immediately after a global minimum prefix value `P[start]`.
 
-**Why does `Σ gas ≥ Σ cost` guarantee `start` (the survivor) works?** The final
-`start` is the beginning of the **last** segment, which never went negative. All
-earlier segments each had a **negative** sum (that's why they restarted). Since the
-grand total is `≥ 0` and every earlier segment is `< 0`, the final segment's sum
-must be `≥ 0` — and being the last segment, driving from `start` accumulates a
-non-negative tank the whole way around. ∎
+- Before wrapping, fuel from `start` through position `j` is
+  `P[j+1]-P[start] ≥ 0` because `P[start]` is minimal.
+- After wrapping, fuel through an earlier position `j < start` is
+  `P[n]-P[start]+P[j+1] ≥ 0`: total is non-negative and
+  `P[j+1] ≥ P[start]`.
+
+So the station after a global minimum prefix completes the circuit.
+
+The restart scan finds such a station without storing `P`: while testing candidate
+`start`, `tank` equals `P[i+1]-P[start]`. If it becomes negative, `P[i+1]` is a
+new lower prefix, so the next candidate must be `i+1`. The final candidate is
+therefore positioned at a global minimum prefix; equal minimum ties need no
+restart. ∎
 
 ```mermaid
 flowchart LR
@@ -678,6 +729,7 @@ flowchart TD
 
 ```kotlin
 fun leastInterval(tasks: CharArray, n: Int): Int {
+    if (tasks.isEmpty()) return 0
     val freq = IntArray(26)
     for (t in tasks) freq[t - 'A']++
     val maxFreq = freq.max()
@@ -720,9 +772,10 @@ binding constraint, and the `max` picks whichever regime dominates.
 "minimum time to run all tasks", "rearrange so no two same are within k" (358 and
 767 are cousins).
 
-**🐛 Bugs & edge cases** — `n = 0` (answer is `tasks.size`); the `k` tie-count is
-essential (forgetting it undercounts the tail); the `max` with `tasks.size` handles
-the "plenty of distinct tasks" case.
+**🐛 Bugs & edge cases** — empty tasks (answer 0; guard before applying the
+formula); `n = 0` (answer is `tasks.size`); the `k` tie-count is essential
+(forgetting it undercounts the tail); the `max` with `tasks.size` handles the
+"plenty of distinct tasks" case.
 
 ---
 
@@ -784,6 +837,11 @@ sort by **height descending, then k ascending**; insert each person at index `k`
 Because taller people are placed first, inserting a shorter person at index `k`
 doesn't disturb the count of the taller ones already placed.
 
+The **`k` ascending tie-break for equal heights is required** because equal-height
+people count each other. Insert the person needing fewer equals ahead first. For
+example, `[7,0]` must be placed before `[7,1]`; reversing that order tries to put
+`[7,1]` at index 1 before any equal-height person exists.
+
 ```kotlin
 fun reconstructQueue(people: Array<IntArray>): Array<IntArray> {
     people.sortWith(compareByDescending<IntArray> { it[0] }.thenBy { it[1] })
@@ -799,8 +857,10 @@ fun reconstructQueue(people: Array<IntArray>): Array<IntArray> {
 | Greedy state | sorted: `[7,0],[7,1],[6,1],[5,0],[5,2],[4,4]`; insert at `k`: `[7,0]` → `[7,0;7,1]` → `[7,0;6,1;7,1]` → … |
 | Tempting wrong alternative | shortest-first insertion is unstable: adding a taller person later changes the number of taller people ahead of those already placed |
 
-**Why it works:** shorter insertions are invisible to taller people's `k` counts, so
-each person's `k` stays correct forever. **O(n²)** (list inserts).
+**Why it works:** equal-height people are made correct by `k`-ascending insertion;
+later shorter insertions are invisible to their taller-or-equal counts. Time is
+**O(n²)** from list insertion; sorting and the output list use **O(n)** auxiliary
+storage on Kotlin/JVM.
 
 ### Remove K Digits (402) — monotonic-stack greedy
 
@@ -835,10 +895,13 @@ precedes a smaller one yields the largest decrease — the greedy pop. **O(n)** 
 ### Huffman Coding — merge the two smallest (exchange proof)
 
 Build an optimal prefix code: repeatedly **merge the two lowest-frequency nodes** (a
-min-heap), assigning them the longest codewords. **Exchange-argument sketch:** in an
-optimal tree the two least-frequent symbols must be **sibling leaves at the greatest
-depth** — if they weren't, swapping them with whatever *is* deepest can't increase
-the weighted path length. Merging them first and recursing preserves optimality.
+min-heap), assigning them the longest codewords. **Exchange-argument sketch:** for
+the selected two minimum-frequency symbols, **there exists an optimal tree** in
+which they are sibling leaves at greatest depth. Starting from any optimal tree,
+swap those minimum-frequency symbols with deepest sibling leaves; weighted path
+length does not increase. Contracting that sibling pair gives a smaller optimal
+instance, so merging them first is safe. With ties, other optimal trees may pair
+different minimum-frequency symbols.
 
 ```kotlin
 import java.util.PriorityQueue
@@ -857,7 +920,7 @@ fun huffmanCost(freqs: IntArray): Long {           // total weighted code length
 |---|---|
 | Sample / output | frequencies `[5,9,12,13,16,45]` → minimum weighted code cost **224** |
 | Greedy state | merge `5+9=14` (cost 14), `12+13=25` (39), `14+16=30` (69), `25+30=55` (124), `45+55=100` (224) |
-| Tempting wrong alternative | merging large frequencies early pushes common symbols deeper and repeatedly charges their weight; the least frequent symbols are the safe deepest siblings |
+| Tempting wrong alternative | merging large frequencies early pushes common symbols deeper and repeatedly charges their weight; an optimal tree can instead place the selected least-frequent pair as deepest siblings |
 
 **O(n log n)** (heap operations). The greedy merge is optimal by the exchange
 argument above.
@@ -1069,10 +1132,10 @@ fun findContentChildren(g: IntArray, s: IntArray): Int {
 Result **1**. ✔
 
 **Complexity** — **O(n log n + m log m)** time. The two-pointer scan is O(1)
-space; Kotlin/JVM primitive-array sorting also uses recursion/sort workspace
-(typically O(log n + log m) stack). **Why (exchange):** giving the smallest
-sufficient cookie to the least-greedy child never wastes a large cookie that a
-greedier child needs — swap-safe.
+space; primitive-sort workspace and worst-case details depend on the Kotlin target
+and runtime version. **Why (exchange):** giving the smallest sufficient cookie to
+the least-greedy child never wastes a large cookie that a greedier child needs —
+swap-safe.
 
 **Correctness proof idea.** In any optimal assignment, consider the least-greedy
 unmatched child. If it is matched with a larger cookie while the greedy
@@ -1263,11 +1326,11 @@ fun canCompleteCircuit(gas: IntArray, cost: IntArray): Int {
 **Complexity** — **O(n)** / **O(1)**. **Why:** the restart argument proves skipped
 starts can't work, so one pass suffices.
 
-**Correctness proof idea.** If the tank from candidate `s` first becomes negative
-at `i`, then every `t` in `[s,i]` also fails by `i`: starting later removes a
-prefix whose cumulative sum was non-negative before the first failure. Hence all
-those starts may be discarded. A non-negative total guarantees the final
-candidate can absorb the wrapped prefix deficit.
+**Correctness proof idea.** With prefix sums of `gas[i]-cost[i]`, the algorithm's
+final `start` is immediately after the minimum prefix. Every rotated prefix from
+that start is non-negative: before wrapping it is a difference from the minimum;
+after wrapping it additionally includes the non-negative total sum. Therefore the
+tank never drops below zero.
 
 **Variants** — *Gas Station* with multiple tanks; general "circular running-sum
 feasibility" problems.
@@ -1304,6 +1367,7 @@ types tie for maximum; the tail must include `k`.
 
 ```kotlin
 fun leastInterval(tasks: CharArray, n: Int): Int {
+    if (tasks.isEmpty()) return 0
     val freq = IntArray(26); for (t in tasks) freq[t - 'A']++
     val maxFreq = freq.max(); val k = freq.count { it == maxFreq }
     return maxOf((maxFreq - 1) * (n + 1) + k, tasks.size)

@@ -133,8 +133,10 @@ Keeping `α` bounded keeps the average chain length bounded by a constant, which
 [amortisation argument as dynamic arrays](04-arrays-and-strings.md#dynamic-array-growth--amortised-o1-append)),
 so it amortises to O(1) per insert.
 
-> 💡 If you know the final size, presize: `HashMap(expectedSize / 0.75 + 1)` avoids
-> every resize. A common "optimise this hot loop" answer.
+> 💡 If you know the final size, presize with an integer capacity:
+> `val cap = (expectedSize / 0.75f).toInt() + 1`, then for example
+> `HashMap<String, Int>(cap)`. Passing `expectedSize / 0.75` directly produces a
+> `Double`, which is not a valid Kotlin constructor argument.
 
 **Resize state change.** With capacity `4` and threshold `4 × 0.75 = 3`, inserting
 the fourth entry crosses the threshold. The table grows to capacity `8`, then each
@@ -146,8 +148,8 @@ ordinary inserts happen between resizes.
 **🧠 Why worst case is O(n) — and how Java 8 softens it.** If *every* key hashes to
 the *same* bucket (a terrible hash, or an **adversarial** input crafted to
 collide), all `n` entries pile into one chain and lookup degrades to **O(n)** — a
-linear scan. Java 8 added a safety net: when a single bucket's chain length reaches
-**8** *and* the table capacity is **≥ 64**, that bucket converts ("treeifies") from
+linear scan. Java 8 added a safety net: when a bucket crosses the implementation's
+**treeification threshold** *and* the table capacity is **≥ 64**, that bucket converts ("treeifies") from
 a linked list into a **red-black tree**. (Below capacity 64 it resizes instead.)
 For mutually `Comparable` keys, this can reduce lookup in that bucket to O(log n).
 It is not an unconditional guarantee: if many non-`Comparable` keys also have the
@@ -468,10 +470,11 @@ fun hasDuplicate(a: IntArray): Boolean {
 
 // Index map + complement: Two Sum (LC 1) — see the arrays chapter for the full walk
 fun twoSum(nums: IntArray, target: Int): IntArray {
-    val idx = HashMap<Int, Int>()
+    val idx = HashMap<Long, Int>()
     for (i in nums.indices) {
-        idx[target - nums[i]]?.let { return intArrayOf(it, i) }
-        idx[nums[i]] = i
+        val x = nums[i].toLong()
+        idx[target.toLong() - x]?.let { return intArrayOf(it, i) }
+        idx[x] = i
     }
     return intArrayOf()
 }
@@ -754,9 +757,11 @@ sometimes see an otherwise-correct `HashMap` solution TLE on Codeforces but a
 
 **The fixes:**
 
-- **Randomise / salt the key.** XOR keys with a random 64-bit constant chosen at
-  runtime, or wrap in a custom key type with a salted `hashCode`. The adversary can't
-  precompute collisions against a seed they don't know.
+- **Use a secret keyed mixer over the original key.** Merely XORing every existing
+  hash with one salt does **not** break collisions: equal hashes remain equal after
+  the same XOR. For integer keys, mix the original bits with a non-linear
+  SplitMix-style function and a runtime seed. For arbitrary objects/strings, use a
+  proper keyed hash or choose the guaranteed `TreeMap` fallback.
 - **Use a `TreeMap`/`TreeSet`** — O(log n) guaranteed, immune to hash flooding
   (order-based, not hash-based).
 - **Custom hash for integer keys** (the "splitmix"/multiply-shift trick) when using
@@ -765,9 +770,10 @@ sometimes see an otherwise-correct `HashMap` solution TLE on Codeforces but a
 **Defence procedure.**
 
 1. If guaranteed worst-case time is required, use `TreeMap`/`TreeSet`.
-2. If expected O(1) is acceptable, choose a random secret salt when the program
+2. If expected O(1) is acceptable, choose a random secret seed when the program
    starts.
-3. Mix every key with the same salt on both `put` and `get`.
+3. Feed the **original key bits**, not only its already-colliding `hashCode`, through
+   a non-linear keyed mixer consistently on both `put` and `get`.
 4. Keep logical behaviour unchanged: inserting key `5` and then getting key `5`
    must still return the stored value.
 

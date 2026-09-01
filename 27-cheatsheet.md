@@ -147,7 +147,7 @@ access/search/insert/delete cleanly):
 
 | Structure | Build | Query | Update | Space | Use when |
 |---|---|---|---|---|---|
-| **Trie** | O(Σ·N) | O(L) | O(L) insert/delete | O(Σ·N) | prefix search, autocomplete, XOR |
+| **Trie** | O(total chars) | O(L) | O(L) insert/delete | O(Σ·N) | prefix search, autocomplete, XOR |
 | **Union-Find** | O(n) | O(α(n)) find | O(α(n)) union | O(n) | dynamic connectivity, MST, grouping |
 | **Segment tree** | O(n) | O(log n) | O(log n) point/range | O(n) | range aggregate + updates |
 | **Fenwick (BIT)** | O(n) | O(log n) prefix | O(log n) point | O(n) | prefix sums, tiny constant |
@@ -180,10 +180,13 @@ characters stored · **α** = inverse Ackermann (≤ 4 for any realistic n).
 | Heapsort | O(n log n) | O(n log n) | O(n log n) | O(1) | no recursion, not stable |
 | Counting sort | O(n + k) | O(n + k) | O(n + k) | O(k) | small integer range k |
 | Radix sort | O(d(n + b)) | O(d(n + b)) | O(d(n + b)) | O(n + b) | d digits, base b |
-| `IntArray.sort()` | O(n log n) | O(n log n) | O(n²)† | O(log n) | dual-pivot quicksort |
+| `IntArray.sort()` (JVM) | O(n log n) | O(n log n) | O(n log n) on current OpenJDK† | O(log n) typical | delegates to the JDK primitive-array sort |
 | `List.sorted()` | O(n) | O(n log n) | O(n log n) | O(n) | TimSort, stable |
 
-† Extremely rare; adversarial inputs only. For objects, TimSort's O(n log n) worst case holds.
+† Kotlin/JVM delegates primitive sorting to `java.util.Arrays.sort`. Current OpenJDK
+switches to heap sort when quicksort degeneration approaches quadratic behaviour. Other
+JVM/JDK implementations may differ, so verify the target runtime when a formal guarantee
+matters. Object sorting uses stable TimSort with O(n log n) worst-case time.
 
 ### Searching & selection
 
@@ -209,12 +212,12 @@ characters stored · **α** = inverse Ackermann (≤ 4 for any realistic n).
 | BFS / DFS | O(V + E) | O(V) | traversal, shortest path in **unweighted** graph |
 | Topological sort (Kahn / DFS) | O(V + E) | O(V) | DAG ordering, cycle detection |
 | Union-Find (per op) | O(α(V)) | O(V) | connectivity, cycle in undirected |
-| Dijkstra (binary heap) | O((V + E) log V) | O(V) | **non-negative** weights |
+| Dijkstra (lazy binary heap) | O((V + E) log V) | O(V + E) | non-negative weights; stale heap entries may remain |
 | 0-1 BFS (deque) | O(V + E) | O(V) | weights ∈ {0, 1} |
 | Bellman–Ford | O(V·E) | O(V) | negative edges, detects negative cycles |
 | Floyd–Warshall | O(V³) | O(V²) | all-pairs shortest paths |
 | Kruskal | O(E log E) | O(V) | MST via sorted edges + union-find |
-| Prim (heap) | O((V + E) log V) | O(V) | MST, dense-graph friendly |
+| Prim (heap) | O((V + E) log V) | O(V + E) | adjacency-list MST; good for sparse graphs |
 | SCC (Tarjan / Kosaraju) | O(V + E) | O(V) | strongly connected components |
 | Bipartite check | O(V + E) | O(V) | 2-colouring by BFS/DFS |
 
@@ -307,11 +310,12 @@ it as a *class selector, not a stopwatch*:
 | O(n²) | 10¹² | ~3 hours → **TLE** |
 | O(2ⁿ) | > 10³⁰⁰⁰⁰⁰ | heat death of the universe |
 
-**Where the cliff sits for smaller `n`** (× = too slow, ✅ = fine within ~1 s):
+**Where the cliff sits for smaller `n`** (illustrative only: × = too slow, ⚠️ =
+borderline/runtime-dependent, ✅ = usually comfortable):
 
 | n | O(n) | O(n log n) | O(n²) | O(n³) |
 |---|---|---|---|---|
-| 10³ | ✅ | ✅ | ✅ (10⁶) | ✅ (10⁹, borderline) |
+| 10³ | ✅ | ✅ | ✅ (10⁶) | ⚠️ (~10⁹; usually too slow) |
 | 10⁴ | ✅ | ✅ | ✅ (10⁸, borderline) | ✕ (10¹²) |
 | 10⁵ | ✅ | ✅ (~1.7·10⁶) | ✕ (10¹⁰) | ✕ |
 | 10⁶ | ✅ | ✅ (~2·10⁷) | ✕ (10¹²) | ✕ |
@@ -439,7 +443,7 @@ flowchart TD
 | Shortest path, weights 0/1 | 0-1 BFS | [14](14-graphs-advanced.md) |
 | Shortest path, negative edges | Bellman–Ford | [14](14-graphs-advanced.md) |
 | Connectivity, components, or MST | union-find · Kruskal/Prim | [20](20-advanced-data-structures.md) · [14](14-graphs-advanced.md) |
-| Ordering under dependencies, cycle in a DAG | topological sort | [13](13-graphs-fundamentals.md) |
+| Ordering under dependencies, cycle in a directed graph | topological sort | [13](13-graphs-fundamentals.md) |
 | Enumerate subsets/permutations/combinations | backtracking | [15](15-recursion-and-backtracking.md) |
 | Optimal value with overlapping subproblems | dynamic programming | [17](17-dynamic-programming.md) |
 | n ≤ 20 and "choose a subset optimally" | bitmask DP | [17](17-dynamic-programming.md) |
@@ -468,7 +472,7 @@ flowchart TD
 | Sorting & intervals | Sort first, then merge, schedule, or exploit the order. | [08 · Sorting & Intervals](08-sorting-and-intervals.md) |
 | Stacks, queues & monotonic | LIFO/FIFO discipline; monotonic stack/deque for extremes and next-greater. | [09 · Stacks, Queues & Monotonic Structures](09-stacks-and-queues.md) |
 | Linked lists | Dummy heads and fast/slow pointers make pointer surgery safe. | [10 · Linked Lists](10-linked-lists.md) |
-| Trees & BST | Recurse structurally; BST order gives O(log n) search and sorted traversal. | [11 · Trees & Binary Search Trees](11-trees-and-bst.md) |
+| Trees & BST | Recurse structurally; BST search is O(h): O(log n) balanced, O(n) worst. | [11 · Trees & Binary Search Trees](11-trees-and-bst.md) |
 | Heaps & priority queues | Keep the best k or the running min/max with a partial order. | [12 · Heaps & Priority Queues](12-heaps-and-priority-queues.md) |
 | Graphs — fundamentals | Model as nodes + edges; BFS/DFS/topo cover traversal and ordering. | [13 · Graphs — Fundamentals](13-graphs-fundamentals.md) |
 | Graphs — advanced | Weighted shortest paths and MST: Dijkstra, Bellman–Ford, Floyd, Kruskal, Prim. | [14 · Graphs — Shortest Paths, MST & Beyond](14-graphs-advanced.md) |
@@ -488,10 +492,10 @@ flowchart TD
 > wrong idea.
 
 - [ ] **1. Off-by-one.** `<` vs `<=`, `n` vs `n - 1`, inclusive vs exclusive ends. State which convention you're using and stick to it.
-- [ ] **2. Binary-search mid & bounds.** Use `(lo + hi) ushr 1`; keep `[lo, hi]` vs `[lo, hi)` consistent or you loop forever or skip the answer.
-- [ ] **3. Integer overflow.** `Int` sums/products wrap **silently**. Use `Long`, or `lo + (hi - lo) / 2` for a mid that can't overflow.
+- [ ] **2. Binary-search mid & bounds.** Use `lo + ((hi.toLong() - lo) / 2).toInt()` for wide signed bounds; keep `[lo, hi]` vs `[lo, hi)` consistent.
+- [ ] **3. Integer overflow.** `Int` sums/products wrap **silently**. Widen operands to `Long` *before* adding, subtracting, or multiplying.
 - [ ] **4. Integer division truncates toward zero.** `5 / 2 == 2`, `-5 / 2 == -2`. Round explicitly when you need a ceiling.
-- [ ] **5. Negative modulo.** Kotlin `%` can return a negative result. Use `((a % m) + m) % m` or `Math.floorMod(a, m)` for indices and hashes.
+- [ ] **5. Negative modulo.** For positive `m`, use `Math.floorMod(a, m)`, or `val r = a % m; if (r < 0) r + m else r`. Avoid adding `m` unconditionally because that addition can overflow.
 - [ ] **6. Mutating while iterating.** Modifying a collection inside its own `for` loop skips elements or throws. Iterate a copy, or collect changes and apply after.
 - [ ] **7. Forgetting to mark visited.** Mark a BFS node **when you enqueue it**, not when you dequeue it, or it enters the queue many times.
 - [ ] **8. Backtracking aliasing.** `results.add(path)` stores the live list — every result ends up empty/identical. Snapshot with `ArrayList(path)`.
@@ -545,7 +549,7 @@ flowchart LR
 
 - `PriorityQueue` is a **min-heap**; max-heap = `compareByDescending { it }`.
 - Use `ArrayDeque`, **never** `java.util.Stack`.
-- Negative `%` → fix with `((a % m) + m) % m`.
+- Negative `%` with positive `m` → use `Math.floorMod(a, m)`.
 - Sums overflow `Int` silently → use `Long`.
 - Build strings with `StringBuilder`, not `+=`.
 - 2-D array: `Array(n) { IntArray(m) }` — never share the inner row.

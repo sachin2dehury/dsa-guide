@@ -8,6 +8,7 @@
 **In this chapter:**
 [How to use this](#how-to-use-this-chapter) ·
 [Learner contract](#learner-contract-for-every-indexed-problem) ·
+[Statement differences](#when-the-linked-statement-and-guide-differ) ·
 [Question decoder](#question-decoding-card) ·
 [Resource-use contract](#resource-use-contract) ·
 [Worked index example](#worked-example-using-one-index-row) ·
@@ -67,6 +68,18 @@ Do not mark a row complete until the note, implementation, complexity, and at le
 failed-or-boundary test are recorded. If the linked chapter teaches a pattern rather than
 that exact problem, take its invariant and pitfalls—not its final answer—back to the
 authoritative statement.
+
+### When the linked statement and guide differ
+
+> **The current authoritative statement owns the contract; the guide owns the reusable
+> technique.** Never force the statement to match a remembered example or chapter summary.
+
+- [ ] Reconfirm the problem number/title and that the link opens the intended variant.
+- [ ] Copy no prose; rewrite the required return/output, failure case, ordering, and tie rule.
+- [ ] Replace your recorded constraints and guarantees with the statement's current values.
+- [ ] Recompute clues, baseline, target complexity, and template choice from those facts.
+- [ ] Record the correction and source in the solve log; if index metadata is wrong, keep
+      that correction separate from solution notes so the next review can update the row.
 
 ### Question-decoding card
 

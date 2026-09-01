@@ -133,7 +133,7 @@ overflow**. Fixes:
   [below](#head-vs-tail-recursion-and-kotlins-tailrec)).
 - Bound the depth by construction (balance, or recurse on the smaller half first).
 - Run the recursion on a thread created with a bigger stack:
-  `Thread(null, { solve() }, "big", 1 shl 26).apply { start(); join() }`.
+  `Thread(null, { solve() }, "big", 1L shl 26).apply { start(); join() }`.
 
 ```
 // Java note: same StackOverflowError, same ~10^4 default depth.
@@ -194,18 +194,19 @@ recursive call that **doesn't shrink the input** (e.g. `reverse(s)` instead of
 
 ## Proving termination
 
-**In one line** — A recursion terminates if you can point to a **measure** — a
-non-negative integer quantity — that **strictly decreases** on every recursive
-call; it can't decrease forever, so the base case is inevitably hit.
+**In one line** — A recursion terminates if you choose a **problem-specific
+measure** that strictly decreases in a **well-founded order** on every recursive
+call. Most interview measures are non-negative integers, but a lexicographic tuple
+such as `(remainingRows, remainingBudget)` can also work.
 
 **🌍 Real-world analogy** — A countdown timer. As long as every step subtracts at
 least one second and you can't go below zero, the alarm *must* eventually ring.
 
-**🧠 Why it works** ⭐ — This is the **well-ordering principle**: a strictly
-decreasing sequence of non-negative integers is finite. Pick a *variant*
-(a.k.a. *decreasing measure*) `μ(input) ∈ ℕ` such that for every recursive call
-`f(smaller)`, `μ(smaller) < μ(input)`. Since `μ` can't drop below 0 forever, the
-chain of calls is finite and ends at a base case.
+**🧠 Why it works** ⭐ — A well-founded order has no infinite descending chain.
+Choose a *variant* `μ(state)` that matches the actual problem and prove every
+recursive call makes `μ` smaller. For `μ ∈ ℕ`, this is the well-ordering
+principle: it cannot decrease below zero forever. The base case must cover the
+states where no further decrease is possible.
 
 | Recursion | Decreasing measure `μ` | Why it hits base |
 |-----------|------------------------|------------------|
@@ -216,10 +217,10 @@ chain of calls is finite and ends at a base case.
 | Fibonacci `fib(n)` | `n` | both calls use `< n` |
 | Euclid `gcd(a,b)` | `b` | `b → a mod b < b` |
 
-💡 If you **can't** name a decreasing measure, your recursion may not terminate —
-this is exactly the check to run when a solution stack-overflows. Backtracking
-terminates because the measure is *"number of positions still undecided"*, which
-drops by one at every level.
+💡 If you **can't** name the problem's decreasing measure, your recursion may not
+terminate. Different backtrackers use different measures: remaining positions for
+permutations/N-Queens, remaining word characters for Word Search, or remaining
+target for Combination Sum (which works only because candidates are positive).
 
 ---
 
@@ -294,13 +295,28 @@ jump back to the top. That's literally a `while` loop. This transformation
 (*tail-call optimisation*) turns O(n) stack into O(1) stack.
 
 ```kotlin
-// NOT tail recursive: the multiply `n * ...` happens AFTER the call returns.
-fun factHead(n: Long): Long =
-    if (n <= 1) 1 else n * factHead(n - 1)          // frame must wait to multiply
+import java.math.BigInteger
 
-// Tail recursive: the call is the last action; accumulate in a parameter.
-tailrec fun factTail(n: Long, acc: Long = 1): Long =
-    if (n <= 1) acc else factTail(n - 1, acc * n)   // nothing waits → compiler loops it
+// Long is exact only through 20!; reject negative or overflowing inputs.
+fun factHead(n: Int): Long {
+    require(n in 0..20)
+    return if (n <= 1) 1L else n.toLong() * factHead(n - 1)  // multiply waits after return
+}
+
+fun factTail(n: Int): Long {
+    require(n in 0..20)
+    tailrec fun loop(x: Int, acc: Long): Long =
+        if (x <= 1) acc else loop(x - 1, acc * x)    // final operation → compiler loops it
+    return loop(n, 1L)
+}
+
+// Use arbitrary precision when n may exceed 20.
+fun factorialBig(n: Int): BigInteger {
+    require(n >= 0)
+    var result = BigInteger.ONE
+    for (x in 2..n) result *= BigInteger.valueOf(x.toLong())
+    return result
+}
 ```
 
 **⚠️ `tailrec`'s limits** — the modifier only works when the recursive call is
@@ -518,15 +534,16 @@ flowchart TD
 **Two idioms — `used[]` array vs swap-in-place:**
 
 ```kotlin
-// (a) used[] array — preserves input order in each permutation's construction.
+// (a) used[] array — sort a copy so emitted distinct-value permutations are lexicographic.
 fun permute(nums: IntArray): List<List<Int>> {
+    val values = nums.sortedArray()
     val res = mutableListOf<List<Int>>(); val cur = mutableListOf<Int>()
-    val used = BooleanArray(nums.size)
+    val used = BooleanArray(values.size)
     fun backtrack() {
-        if (cur.size == nums.size) { res.add(cur.toList()); return }  // base: full length
-        for (i in nums.indices) {
+        if (cur.size == values.size) { res.add(cur.toList()); return }  // base: full length
+        for (i in values.indices) {
             if (used[i]) continue                    // skip already-placed elements
-            used[i] = true; cur.add(nums[i])         // choose
+            used[i] = true; cur.add(values[i])       // choose
             backtrack()                              // explore
             cur.removeAt(cur.size - 1); used[i] = false  // un-choose
         }
@@ -549,13 +566,12 @@ fun permuteSwap(nums: IntArray): List<List<Int>> {
 }
 ```
 
-⚠️ **Why the swap version's output order differs.** The `used[]` version emits
-permutations in strict **lexicographic-by-construction** order (it always scans
-indices `0..n-1`). The swap version fixes elements by swapping, which **disturbs
-the relative order** of the unfixed suffix, so its permutations come out in a
-different sequence. Both produce the same *set* of `n!` permutations — only the
-**order** differs. If the problem demands sorted output, use `used[]` (or sort the
-result).
+⚠️ **Why the swap version's output order differs.** The `used[]` version above
+sorts `values` first and then scans left-to-right, so distinct-value permutations
+are emitted in value-lexicographic order. Without that sort it would preserve only
+the input's index order, not numeric lexicographic order. The swap version
+disturbs the unfixed suffix, so its output order differs even if the input starts
+sorted. Both produce the same set of `n!` permutations.
 
 **⏱️ Complexity** — **O(n · n!)** time (`n!` permutations, O(n) to copy each),
 **O(n)** extra space.
@@ -635,20 +651,21 @@ and we're at `start = 1`, so the candidates for this position are `a[1]=2` and
 flowchart TD
     L["level, start=1, candidates: a(1)=2, a(2)=2"]
     L -->|"i=1: pick a(1)=2"| S1["subtree explores (..,2) then recurses into a(2)"]
-    L -->|"i=2: pick a(2)=2 (i>start, a(i)==a(i-1))"| S2["IDENTICAL subtree -> SKIP"]
+    L -->|"i=2: pick a(2)=2 (i>start, a(i)==a(i-1))"| S2["outputs already covered by first subtree -> SKIP"]
     style S2 fill:#fdd
 ```
 
 - Picking `a[1]=2` opens a subtree that will, deeper down, still consider `a[2]`.
-- Picking `a[2]=2` **at the same level** opens a subtree that is **identical** in
-  every generated result — same value chosen for this slot, same remaining pool
-  `{a[3..]}` — because the two `2`s are interchangeable. It's a pure mirror image.
+- Picking `a[2]=2` at the same level has a **smaller remaining suffix**
+  (`a[3..]`). Every value sequence it can produce is therefore already produced
+  by the `a[1]` branch, which chose the same value and still had access to
+  `a[2..]`. The later-equal subtree is **contained in** the first subtree; it is
+  not structurally identical because the first branch can additionally form
+  results such as `[2,2]`.
 
-So the second-and-later equal choices *at the same level* produce **exact
-duplicate** result sets. Skipping them (`i > start` ensures we skip only the 2nd,
-3rd, … copy, never the first) removes the duplication **without losing any distinct
-result**, because the very first copy's subtree already reaches every combination
-that uses a `2` in this slot.
+Skipping second-and-later equal sibling choices removes only already-covered
+outputs. The `i > start` guard skips them at this level while still allowing equal
+values at deeper levels.
 
 **Two subtleties that trip people up:**
 
@@ -679,7 +696,7 @@ as **all** other levels combined — so leaf work usually dominates the asymptot
 | [Subsets](https://leetcode.com/problems/subsets/) | `2ⁿ` subsets | O(n) to copy | **O(n · 2ⁿ)** |
 | [Permutations](https://leetcode.com/problems/permutations/) | `n!` permutations | O(n) to copy | **O(n · n!)** |
 | **Combinations** `C(n,k)` | `C(n,k)` | O(k) to copy | O(k · C(n,k)) |
-| [N-Queens](https://leetcode.com/problems/n-queens/) | ≤ `n!` (pruned far below) | O(n) to record | exponential, pruned |
+| [N-Queens](https://leetcode.com/problems/n-queens/) | ≤ `n!` (pruned far below) | O(n²) to materialise one board | search + O(S·n²) output for `S` boards |
 | [Generate Parentheses](https://leetcode.com/problems/generate-parentheses/) | `Cₙ` (Catalan) ≈ `4ⁿ/n^1.5` | O(n) | O(n · Cₙ) |
 
 ⚠️ **Why "O(n · 2ⁿ)" for subsets includes a factor of `n`.** There are `2ⁿ`
@@ -811,10 +828,12 @@ make the transition work O(n²). **This is the doorway to
 *exactly* "a backtracker plus a cache". When you spot repeated states, reach for
 the cache.
 
-⚠️ You **cannot** memoise a backtracker whose job is to **list all solutions**
-(subsets, permutations, N-Queens boards) — the output is inherently exponential and
-each path is distinct. Memoisation helps only when you need an **aggregate**
-(count, boolean, min/max), where distinct paths collapse to one cached value.
+⚠️ Memoisation usually cannot remove the output-size cost when the job is to
+**list all solutions**: an exponential number of subsets, permutations, or boards
+still has to be emitted. It can still help cache feasibility, counts, dead states,
+or reusable suffix structure when the state is path-independent. Aggregates
+(count, boolean, min/max) benefit most because many histories can collapse to one
+cached value.
 
 ---
 
@@ -964,8 +983,8 @@ fun subsetsWithDup(nums: IntArray): List<List<Int>> {
 Result: `[], [1], [1,2], [1,2,2], [2], [2,2]` — 6 distinct subsets, no repeats. ✔
 
 **Complexity** — **O(n · 2ⁿ)** time, **O(n)** space. **Why:** the first equal value
-at each level already spawns every distinct subset using that value in that slot;
-later copies are mirror images.
+at each level has the broadest remaining suffix; every output of a later-equal
+sibling branch is already contained in that first branch's outputs.
 
 **Correctness proof idea.** Every emitted path uses increasing indices, so it is a
 valid subset. Sorting groups equal choices; at one level, the first copy generates
@@ -1164,10 +1183,10 @@ fun generateParenthesis(n: Int): List<String> {
     fun backtrack(open: Int, close: Int) {
         if (sb.length == 2 * n) { res.add(sb.toString()); return }
         if (open < n) {                              // can we open another?
-            sb.append('('); backtrack(open + 1, close); sb.deleteCharAt(sb.length - 1)
+            sb.append('('); backtrack(open + 1, close); sb.deleteAt(sb.length - 1)
         }
         if (close < open) {                          // can we close one? (invariant)
-            sb.append(')'); backtrack(open, close + 1); sb.deleteCharAt(sb.length - 1)
+            sb.append(')'); backtrack(open, close + 1); sb.deleteAt(sb.length - 1)
         }
     }
     backtrack(0, 0); return res
@@ -1268,8 +1287,11 @@ exhausting all starts proves none exists.
 
 **Variants** — *Word Search II* (212, many words at once → **Trie**-prune shared
 prefixes so you scan the grid once; see
-[20 · Advanced Data Structures](20-advanced-data-structures.md#-trie-prefix-tree)); *Number of
-Islands* (200, flood-fill, no undo needed since you *consume* land).
+[20 · Advanced Data Structures](20-advanced-data-structures.md#-trie-prefix-tree)).
+If `D` is the total number of dictionary characters and `L` the maximum word
+length, the worst-case bound is **O(D + R·C·4·3^(L−1))**: O(D) builds the Trie,
+then grid DFS explores matching prefixes. *Number of Islands* (200) is a
+flood-fill with no undo because you consume land.
 
 ### 🧩 Worked: 6. N-Queens (51) ⭐
 
@@ -1349,10 +1371,11 @@ fun solveNQueens(n: Int): List<List<String>> {
 | 1,2,3 | `3,0,2` | each legal in turn | record `[1,3,0,2]` |
 | root siblings | continue | mirror branch survives | record `[2,0,3,1]` |
 
-**Complexity** — **O(n!)** worst case, far less after pruning; **O(n)** space for
-the boolean sets. **Why:** one-queen-per-row removes row conflicts structurally;
-the three boolean arrays reject column/diagonal conflicts in O(1), pruning most of
-the `n!` tree.
+**Complexity** — conventionally **O(n!)** search in the worst case, far less after
+pruning, plus **O(S·n²)** to materialise `S` returned boards (`n` strings of length
+`n` each). Auxiliary search space is **O(n)** excluding output. One-queen-per-row
+removes row conflicts structurally; the three boolean arrays reject
+column/diagonal conflicts in O(1).
 
 **Correctness proof idea.** Each level chooses exactly one queen for one row.
 Conflict arrays admit exactly placements that attack no earlier queen, so every
@@ -1386,11 +1409,11 @@ constraint-propagation idea with 27 conflict sets).
 | 22 | (covered above) | — | — | — | — |
 | 79 | (covered above) | — | — | — | — |
 | 37 | [Sudoku Solver](https://leetcode.com/problems/sudoku-solver/) ⭐ | Hard | fill 9×9 under constraints | backtrack empty cells; row/col/box sets; MRV pruning helps | exp, pruned |
-| 212 | [Word Search II](https://leetcode.com/problems/word-search-ii/) ⭐ | Hard | many words in a grid | **Trie** of words + grid DFS; prune when no Trie child | O(R·C·4·3^{L−1}) |
+| 212 | [Word Search II](https://leetcode.com/problems/word-search-ii/) ⭐ | Hard | many words in a grid | **Trie** of words + grid DFS; prune when no Trie child | O(D + R·C·4·3^{L−1}), `D` = dictionary chars |
 | 282 | [Expression Add Operators](https://leetcode.com/problems/expression-add-operators/) | Hard | insert +,−,× to reach target | backtrack operator slots; **carry the last operand** to undo × precedence | O(4ⁿ) |
 | 842 | [Split Array into Fibonacci Sequence](https://leetcode.com/problems/split-array-into-fibonacci-sequence/) | Med | split digits into Fibonacci-like | backtrack first two numbers; rest forced by `a+b`; overflow guard | O(n²) |
 | 473 | [Matchsticks to Square](https://leetcode.com/problems/matchsticks-to-square/) | Med | partition into 4 equal sides | backtrack sticks into 4 buckets; **sort desc + skip empty-bucket symmetry + skip dup bucket** | O(4ⁿ) |
-| 698 | [Partition to K Equal Sum Subsets](https://leetcode.com/problems/partition-to-k-equal-sum-subsets/) ⭐ | Hard | k equal-sum subsets | fill one bucket at a time; sort desc; `used` bitmask + memo; prune | O(k·2ⁿ) |
+| 698 | [Partition to K Equal Sum Subsets](https://leetcode.com/problems/partition-to-k-equal-sum-subsets/) ⭐ | Hard | k equal-sum subsets | fill one bucket at a time; sort desc; `used` bitmask + memo; prune | O(n·2ⁿ): each mask tries up to n next items |
 | 241 | [Different Ways to Add Parentheses](https://leetcode.com/problems/different-ways-to-add-parentheses/) | Med | all evaluations | **divide & conquer** at each operator; combine left×right | Catalan |
 | 932 | [Beautiful Array](https://leetcode.com/problems/beautiful-array/) | Med | construct index-constrained array | D&C: interleave odd-mapped and even-mapped halves | O(n log n) |
 | 51/52 | (covered above) | — | — | — | — |

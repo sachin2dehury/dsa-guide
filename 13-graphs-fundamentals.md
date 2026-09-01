@@ -48,10 +48,12 @@ From [ch.11](11-trees-and-bst.md#tree--acyclic-connected-graph): **a tree is a
 connected, acyclic, undirected graph with exactly `V − 1` edges.** Any two of those
 three properties imply the third. The key practical difference:
 
-> ⚠️ **Trees never need a `visited` set; general graphs almost always do.** In a tree
-> there is exactly one path between any two nodes, so a traversal can't loop back. A
-> graph can have cycles and multiple paths, so **without a `visited` set you loop
-> forever**. Adding that set is 90% of "porting" a tree traversal to a graph.
+> ⚠️ **Rooted child-pointer trees do not need a `visited` set; general graphs almost
+> always do.** A binary-tree node points only to its children, so traversal cannot
+> follow an edge back to its parent. An **undirected tree stored as an adjacency
+> list does point both ways**: pass `parent` into DFS or use `visited`, otherwise
+> the traversal immediately walks back along the same edge. General graphs also
+> have cycles and multiple paths, so forgetting this guard can loop forever.
 
 ```mermaid
 graph LR
@@ -92,11 +94,21 @@ neighbour is `intArrayOf(v, w)`.
 
 ### Adjacency matrix — for dense graphs & O(1) edge tests
 
-An `n × n` grid; `g[u][v] = 1` (or the weight) if the edge exists.
+An `n × n` grid. For an unweighted graph, a `BooleanArray` cleanly separates
+edge/no-edge. For weighted graphs, use `INF` (or nullable entries) for no edge so
+a legitimate zero-weight edge remains representable.
 
 ```kotlin
-val g = Array(n) { IntArray(n) }                  // 0 = no edge
-for ((u, v) in edges) { g[u][v] = 1; g[v][u] = 1 }   // drop the second for directed
+val hasEdge = Array(n) { BooleanArray(n) }
+for ((u, v) in edges) {
+    hasEdge[u][v] = true
+    hasEdge[v][u] = true                         // omit for directed
+}
+
+val inf = Long.MAX_VALUE / 4
+val weight = Array(n) { LongArray(n) { inf } }
+for (u in 0 until n) weight[u][u] = 0L
+// For each weighted edge (u, v, w): weight[u][v] = minOf(weight[u][v], w)
 ```
 
 ### Edge list — for Kruskal & pure edge iteration
@@ -113,7 +125,7 @@ weight — see [ch.14](14-graphs-advanced.md)).
 | **Is there an edge (u,v)?** | `O(deg u)` | **`O(1)`** | `O(E)` |
 | **Iterate neighbours of u** | **`O(deg u)`** | `O(V)` | `O(E)` |
 | **Add an edge** | `O(1)` | `O(1)` | `O(1)` |
-| **Add a vertex** | `O(1)` | `O(V²)` rebuild | `O(1)` |
+| **Add a vertex** | `O(V)` with the shown fixed `Array`; amortised `O(1)` with a dynamic outer `MutableList` | `O(V²)` rebuild | `O(1)` |
 
 ### 🎯 The decision rule
 
@@ -274,11 +286,11 @@ and run one ordinary BFS.
 
 ### 🧠 Why it's correct — the super-source
 
-Imagine a virtual **super-source** `S*` joined to every real source by a 0-weight
-edge. BFS from `S*` computes each cell's distance to the *nearest* source in one
-sweep. Seeding the queue with all sources at distance 0 is *exactly* that BFS with the
-first (super-source) layer already expanded — so it inherits BFS's shortest-path
-guarantee, for the price of one traversal instead of one-per-source.
+Imagine a virtual **super-source** `S*` joined to every real source by one ordinary
+unit edge. BFS from `S*` gives every real distance one extra step. Seeding all real
+sources directly at distance 0 is equivalent to skipping that first layer and
+subtracting the extra step. This is only a proof device—the implementation needs no
+zero-weight edges and remains ordinary BFS.
 
 ```kotlin
 // Rotting Oranges (LC 994): every rotten cell spreads at once.
@@ -1129,7 +1141,8 @@ fun ladderLength(beginWord: String, endWord: String, wordList: List<String>): In
     val visited = hashSetOf(beginWord)
     var steps = 1
     while (q.isNotEmpty()) {
-        for (n in 0 until q.size) {                 // one BFS level = one transformation
+        val levelSize = q.size
+        repeat(levelSize) {                         // one BFS level = one transformation
             val word = q.removeFirst()
             if (word == endWord) return steps
             val chars = word.toCharArray()
@@ -1236,7 +1249,7 @@ fun isBipartite(graph: Array<IntArray>): Boolean {
 | # | Problem | Diff | Trigger | Key insight | Complexity |
 |---|---------|------|---------|-------------|------------|
 | LC 733 ⭐ | [Flood Fill](https://leetcode.com/problems/flood-fill/) | Easy | "fill connected same-colour region" | DFS/BFS from the seed; guard against the new==old colour infinite loop | `O(mn)` |
-| LC 463 | [Island Perimeter](https://leetcode.com/problems/island-perimeter/) | Easy | "perimeter of a region" | Each land cell adds 4 minus 2 per land neighbour | `O(mn)` |
+| LC 463 | [Island Perimeter](https://leetcode.com/problems/island-perimeter/) | Easy | "perimeter of a region" | For each land cell, count its 4 sides touching water/bounds; or add 4 and inspect only right/down, subtracting 2 per shared edge | `O(mn)` |
 | LC 1971 | [Find if Path Exists in Graph](https://leetcode.com/problems/find-if-path-exists-in-graph/) | Easy | "are u and v connected?" | DFS/BFS reachability, or union-find | `O(V+E)` |
 | LC 841 | [Keys and Rooms](https://leetcode.com/problems/keys-and-rooms/) | Medium | "can you visit all rooms?" | DFS from room 0; reachable == all | `O(V+E)` |
 | LC 695 ⭐ | [Max Area of Island](https://leetcode.com/problems/max-area-of-island/) | Medium | "largest region" | Flood returns its size; track the max | `O(mn)` |
@@ -1261,7 +1274,7 @@ fun isBipartite(graph: Array<IntArray>): Boolean {
 | LC 433 | [Minimum Genetic Mutation](https://leetcode.com/problems/minimum-genetic-mutation/) | Medium | "one base change at a time" | BFS on gene strings (Word Ladder clone) | `O(N·L·4)` |
 | LC 909 | [Snakes and Ladders](https://leetcode.com/problems/snakes-and-ladders/) | Medium | "fewest dice rolls" | BFS on board squares with jump edges | `O(n²)` |
 | LC 1306 | [Jump Game III](https://leetcode.com/problems/jump-game-iii/) | Medium | "reach a zero via ± jumps" | BFS/DFS reachability on index states | `O(n)` |
-| LC 127 ⭐ | [Word Ladder](https://leetcode.com/problems/word-ladder/) | Hard | "shortest word transformation" | BFS; bidirectional to halve the exponent | `O(N·L·26)` |
+| LC 127 ⭐ | [Word Ladder](https://leetcode.com/problems/word-ladder/) | Hard | "shortest word transformation" | BFS; this `String(chars)` implementation builds/hashes every candidate | `O(N·26·L²)` character work |
 | LC 126 | [Word Ladder II](https://leetcode.com/problems/word-ladder-ii/) | Hard | "all shortest transformations" | BFS to layer, then DFS to rebuild paths | exponential paths |
 | LC 269 | [Alien Dictionary](https://leetcode.com/problems/alien-dictionary/) | Hard | "letter order from sorted words" | Derive edges from adjacent words → topo sort | `O(total chars)` |
 | LC 773 | [Sliding Puzzle](https://leetcode.com/problems/sliding-puzzle/) | Hard | "fewest slides to solve" | BFS on board states (serialise the board) | `O(states)` |

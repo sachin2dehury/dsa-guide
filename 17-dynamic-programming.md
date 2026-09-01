@@ -1,7 +1,9 @@
 # 17 · Dynamic Programming
 
 > **Dynamic programming is not a bag of tricks — it is a single, mechanical
-> method** for turning an exponential search into a polynomial table. This is the
+> method** for evaluating a state graph from smaller states. Its cost is the
+> number of states times the transition work per state; that may be polynomial,
+> pseudo-polynomial, or exponential. This is the
 > chapter that decides your Google/Meta/Amazon loop. People fail DP not because
 > the problems are hard but because they try to *recall* solutions instead of
 > *deriving* them. This chapter teaches the derivation so you can solve a problem
@@ -9,7 +11,7 @@
 
 **In this chapter:**
 [Decode the question](#decoding-a-dp-question) ·
-[The two preconditions](#the-two-preconditions) ·
+[Two diagnostic questions](#two-diagnostic-questions) ·
 [The universal 5-step recipe](#the-universal-5-step-recipe) ·
 [Top-down vs bottom-up](#top-down-vs-bottom-up-one-problem-four-forms) ·
 [How to find the state](#how-to-find-the-state) ·
@@ -89,16 +91,18 @@ Use this as a first-pass audit before reading the detailed sections.
 
 ---
 
-## The two preconditions
+## Two diagnostic questions
 
-DP applies to a problem **if and only if** it has *both* of these properties. If
-either is missing, DP is either wrong or pointless. Learn to test for both in the
-first two minutes of an interview.
+Treat these as **two diagnostic questions, not an if-and-only-if definition**.
+A valid DP needs a state whose answer can be composed from already-solved states.
+Repeated states make memoisation valuable, but repetition is not required:
+bottom-up DP on a DAG and post-order tree DP often evaluate each state exactly
+once.
 
-### Precondition 1 — Optimal substructure
+### Requirement 1 — a valid state recurrence
 
-**In one line.** The optimal answer to the whole problem can be built from optimal
-answers to *subproblems* of the same shape.
+**In one line.** The answer for a state can be built from answers to smaller
+states without needing history that the state forgot.
 
 Formally: if you fix one decision (the first step, the last item, the split
 point), the remaining problem is a smaller instance of the *same* problem, and the
@@ -115,42 +119,47 @@ optimum. Therefore the global optimum *must* be built from sub-optima. This is t
 same skeleton you use to justify greedy (see
 [16 · Greedy](16-greedy.md)), but DP does not need the *greedy
 choice* to be locally forced — it tries **all** first choices and takes the best.
+For counting or feasibility DP, replace “optimal” with “complete”: the recurrence
+must represent every valid smaller case exactly as intended.
 
-### Precondition 2 — Overlapping subproblems
+### Diagnostic 2 — do states overlap?
 
 **In one line.** A naive recursion solves the *same* subproblem many times.
 
 If you draw the recursion tree and the *same* argument tuple appears in more than
-one place, you have overlap — and a memo of size (number of distinct tuples) turns
-exponential recursion into polynomial. If every subproblem is distinct (as in
-merge sort, where each call sees a unique slice), there is **nothing to cache** and
-DP buys you nothing; that is plain divide-and-conquer.
+one place, you have overlap — and memoisation reduces work to “number of reachable
+states × transition work”. That result is **not necessarily polynomial**: bitmask
+DP still has exponentially many distinct states. If every state is reached once,
+memoisation adds no speedup, but a dependency-ordered computation may still be
+described and implemented as DP.
 
 ### One property without the other
 
 | Problem | Optimal substructure? | Overlapping subproblems? | Verdict |
 |---|---|---|---|
 | **Fibonacci** `f(n)=f(n-1)+f(n-2)` | trivially | ✅ `f(n-2)` computed twice | **DP** (or matrix power) |
-| **Merge sort** | ✅ sorted halves merge to sorted whole | ❌ each slice is unique | **Divide & conquer**, no memo helps |
-| **Longest *simple* path** in a general graph | ❌ optimal path through `v` may reuse a vertex the subpath needs | ✅ (states repeat) | **NOT DP** — NP-hard; substructure fails |
-| **Shortest path (DAG / non-negative)** | ✅ prefix of shortest path is shortest | ✅ | **DP** (Bellman-Ford / DAG DP) |
+| **Merge sort** | ✅ sorted halves merge to sorted whole | ❌ each slice is unique | Usually called **divide & conquer**; a memo adds nothing |
+| **DAG path problem** | ✅ topological predecessors determine each node | not required | **DP on a DAG**; each vertex may be evaluated once |
+| **Tree DP** | ✅ child summaries combine at the parent | not required | **DP on a tree**; post-order visits each node once |
+| **Longest simple path, state = vertex only** | ❌ visited vertices affect legal future moves | states collide incorrectly | **Invalid state**, not evidence that all DP is impossible |
+| **Longest simple path, state = `(mask, vertex)`** | ✅ mask records visited vertices | many subset states | Exact subset DP exists in `O(2ⁿ·n²)`, still exponential as expected for an NP-hard problem |
 | **0/1 Knapsack** | ✅ | ✅ `(i, capacity)` repeats | **DP** |
 
-💡 **The longest-simple-path row is the one to remember.** It *looks* like it
-should be DP, but it fails optimal substructure: a shortest sub-path can be
-extended safely, whereas the longest simple path to a node can force you to revisit
-a vertex, which the "no repeat" constraint forbids. **Substructure is a property
-you must argue, not assume.**
+💡 **The longest-simple-path distinction is the one to remember.** `dp[v]` is
+insufficient because two paths ending at `v` can have different visited sets and
+therefore different legal continuations. Adding `mask` repairs the state, but
+creates exponentially many states. “NP-hard” means no polynomial algorithm is
+known; it does not mean an exact exponential DP cannot exist.
 
-### How to *check* for both in an interview (out loud)
+### How to check the recurrence and state graph (out loud)
 
 1. **Substructure test.** Say: *"Suppose I fix the last decision — the last item I
    take, the last index I stop at, the last cut. Is the rest of the problem the
    same problem on a smaller input?"* If yes, and combining sub-answers is cheap,
    you have substructure.
-2. **Overlap test.** Sketch two levels of the recursion tree. Does any argument
-   tuple repeat? If yes, memoise. If you cannot make a subproblem repeat no matter
-   how you slice, it is not DP.
+2. **State-graph test.** Identify the states and dependency edges. If calls repeat,
+   memoise; if dependencies form a natural DAG/tree order, compute each state once
+   in that order. No repetition is required.
 3. **The tell.** Phrases like *"count the number of ways"*, *"minimum / maximum
    cost to..."*, *"is it possible to reach..."*, *"longest / shortest ...
    subsequence"*, plus **small, bounded parameters** (an index, a remaining
@@ -161,8 +170,8 @@ flowchart TD
     A["New problem"] --> B{"Fix the last<br/>decision — is the<br/>rest the SAME<br/>problem, smaller?"}
     B -- no --> C["Not DP.<br/>Try greedy / graph /<br/>divide-and-conquer"]
     B -- yes --> D{"Do subproblems<br/>REPEAT in the<br/>recursion tree?"}
-    D -- no --> E["Plain divide-and-conquer.<br/>Memo buys nothing"]
-    D -- yes --> F["DP.<br/>Apply the 5-step recipe"]
+    D -- no --> E["Memo buys nothing.<br/>Could still be tree / DAG DP<br/>or divide-and-conquer"]
+    D -- yes --> F["Memoise or tabulate.<br/>Apply the 5-step recipe"]
 ```
 
 ---
@@ -465,6 +474,11 @@ independent of the past** — this is exactly the Markov property.
 > **Space = (number of states you must keep) — often reducible with a rolling
 > window.**
 
+This is the operational definition to use. DP is not synonymous with polynomial
+time: TSP has exponentially many subset states, knapsack is pseudo-polynomial in
+capacity, and tree/DAG DP may be linear even though a naive traversal never
+repeats a state.
+
 Everything follows from it:
 
 | Problem | #states | work / state | Time | Space (naive → optimised) |
@@ -619,11 +633,12 @@ fun wordBreak(s: String, wordDict: List<String>): Boolean {
     return dp[n]
 }
 ```
-**⏱️** `O(n · L)` where `L = maxLen` (bounded window) and each `substring`/hash is
-`O(L)` → `O(n·L²)` worst case; naive is `O(n²)` cuts. **Trie/set optimisation:**
+**⏱️** The shown code tries at most `L = maxLen` cuts for each endpoint, and each
+`substring` creation/hash can cost `O(L)`, so its worst case is **`O(n·L²)`**
+time and `O(n + dictionary size)` space. **Trie/index optimisation:**
 storing words in a **trie** lets you extend one character at a time from `j`,
 finding all dictionary words starting at `j` in `O(reach)` and avoiding repeated
-`substring` allocation; the `maxLen` cap above is the poor-man's version. **Variant:**
+`substring` allocation, giving `O(nL)` character visits. **Variant:**
 *Word Break II (LC 140)* asks for **all** segmentations → memoised backtracking
 returning `List<String>`; beware exponential output.
 
@@ -1243,8 +1258,12 @@ fun lcsString(a: String, b: String): String {
     return sb.reverse().toString()
 }
 ```
-💡 **Reconstruction always needs the full table** — this is the one time you must
-*not* space-optimise. **Variant:** *Longest Common **Substring*** (contiguous) uses
+💡 **This simple backward walk needs the full table**, because each step compares
+neighbouring cells from earlier rows. That is the usual interview trade-off, not a
+universal lower bound: **Hirschberg's algorithm** reconstructs an LCS in
+`O(nm)` time and `O(min(n,m))` space by divide-and-conquer, and recomputing missing
+rows can trade extra time for less stored history. **Variant:** *Longest Common
+**Substring*** (contiguous) uses
 `dp[i][j] = if match 1+dp[i-1][j-1] else 0` (reset on mismatch), answer = table max;
 on arrays that is *Maximum Length of Repeated Subarray (LC 718)*. **Variant:**
 *Shortest Common Supersequence (LC 1092)* = `n + m − LCS` in length; reconstruct by
@@ -1428,12 +1447,14 @@ Mentioning it and then coding expand-around-centre is the ideal interview move.
 
 **Restate.** Longest palindromic **subsequence** (order preserved, gaps allowed).
 
-### 🧠 Why it equals `LCS(s, reverse(s))`
+### 🧠 Why its length equals `LCS(s, reverse(s))`
 
-A subsequence of `s` that reads the same forward and backward is exactly a
-subsequence common to `s` and its reverse. So the answer is `LCS(s, reverse(s))` —
-you already own the code. (There is also a direct range DP:
-`dp[i][j] = if s[i]==s[j] then 2 + dp[i+1][j-1] else max(dp[i+1][j], dp[i][j-1])`.)
+The **length theorem** is `LPSLength(s) = LCSLength(s, reverse(s))`: every
+palindromic subsequence appears in both strings, and the maximum lengths are equal.
+Do not strengthen this into the false claim that **every** common subsequence is
+palindromic. If the actual palindrome is required, the direct range DP gives the
+clearest reconstruction:
+`dp[i][j] = if s[i]==s[j] then 2 + dp[i+1][j-1] else max(dp[i+1][j], dp[i][j-1])`.
 
 ```kotlin
 fun longestPalindromeSubseq(s: String): Int =
@@ -1581,7 +1602,8 @@ Printer*). When "first move" tangles the subproblems, try **"last move"**.
   `s[k]==s[i]` you can "extend" the first print to cover `k`, merging cost:
   `dp[i][j] = min(dp[i][k-1] + dp[k+1][j])` over matching `k`. `O(n³)`.
 - **Remove Boxes (LC 546)** *(mention)* — needs a **third** state dimension `k` =
-  "number of same-coloured boxes already attached to the right of `i`", giving
+  "number of extra boxes equal to the right boundary colour `boxes[j]` already
+  attached immediately to the right of `j`", giving
   `dp[i][j][k]`. A notorious `O(n⁴)` hard; recognise that the extra dimension
   carries context the 2-D range cannot.
 - **Stone Game family (LC 877, 1140, ...).** Two players alternately take stones
@@ -1630,25 +1652,50 @@ integer, so ascending mask order respects "subset computed first"). (5)
 `min over i of ( dp[full][i] + dist[i][0] )`.
 
 ```kotlin
-fun tsp(dist: Array<IntArray>): Int {
+fun tsp(dist: Array<LongArray>): Long {
     val n = dist.size
+    require(n in 1..20) { "Held-Karp needs a small non-empty city set" }
+
+    val INF = Long.MAX_VALUE / 4
+    require(dist.all { row ->
+        row.size == n && row.all { edge -> edge >= 0L && edge <= INF }
+    })
+    if (n == 1) return 0L
+
     val FULL = (1 shl n) - 1
-    val INF = Int.MAX_VALUE / 2
-    val dp = Array(1 shl n) { IntArray(n) { INF } }
-    dp[1][0] = 0                                         // mask {0}, at city 0
+    val dp = Array(1 shl n) { LongArray(n) { INF } }
+    dp[1][0] = 0L                                        // mask {0}, at city 0
+
     for (mask in 1..FULL) for (i in 0 until n) {
-        if (dp[mask][i] == INF) continue
-        if ((mask shr i) and 1 == 0) continue           // i must be in mask
-        for (j in 0 until n) if ((mask shr j) and 1 == 0) {   // j not yet visited
+        val current = dp[mask][i]
+        if (current == INF) continue                      // never add to unreachable
+        if ((mask shr i) and 1 == 0) continue             // i must be in mask
+
+        for (j in 0 until n) if ((mask shr j) and 1 == 0) {
+            val edge = dist[i][j]
+            if (edge == INF) continue                       // missing edge
+            if (current > INF - edge) continue            // avoid overflowing/saturating
             val next = mask or (1 shl j)
-            dp[next][j] = minOf(dp[next][j], dp[mask][i] + dist[i][j])
+            dp[next][j] = minOf(dp[next][j], current + edge)
         }
     }
-    var ans = INF
-    for (i in 0 until n) ans = minOf(ans, dp[FULL][i] + dist[i][0])
-    return ans
+
+    var answer = INF
+    for (i in 0 until n) {
+        val path = dp[FULL][i]
+        val back = dist[i][0]
+        if (path != INF && back != INF && path <= INF - back)
+            answer = minOf(answer, path + back)
+    }
+    return answer
 }
 ```
+
+The contract uses non-negative distances below `INF`, with the value `INF`
+reserved to mean a missing edge. If the function returns `INF`, no representable
+tour was found.
+Skipping unreachable and unsafe additions is essential: `INF + edge` must never
+be allowed to wrap into an apparently cheap path.
 **⏱️** states `2ⁿ·n`, work `O(n)` → **`O(2ⁿ·n²)`** time, `O(2ⁿ·n)` space. This is
 *exponential but tractable* to `n ≈ 18` — far better than `O(n!)` brute force. Real
 LeetCode instances: *Shortest Path Visiting All Nodes (LC 847)* (BFS over
@@ -2095,9 +2142,10 @@ fun maxProfitCooldown(prices: IntArray): Int {
 transactions**, currently holding / not. A transaction is counted on **buy**. (2)
 `cash[t] = max(cash[t], hold[t] + p)`; `hold[t] = max(hold[t], cash[t-1] - p)` (the
 `t-1` is where a new transaction is "spent"). (3) all `cash = 0`, `hold = -∞`. (4)
-day outer, `t` inner (from high to low is unnecessary here since we read `t-1`
-cash which is a *different* array slot — but iterate `t` descending to be safe with
-1-D). (5) `cash[k]`.
+day outer, `t` **descending**. Descending is required for this in-place old-state
+recurrence: when updating `hold[t]`, `cash[t-1]` must still be yesterday's value.
+Alternatively copy/snapshot `oldCash` and `oldHold` arrays first; then any `t`
+order is correct because every transition reads only the snapshots. (5) `cash[k]`.
 
 ```kotlin
 fun maxProfitIV(k: Int, prices: IntArray): Int {
@@ -2108,6 +2156,7 @@ fun maxProfitIV(k: Int, prices: IntArray): Int {
     for (p in prices)
         for (t in k downTo 1) {                            // t descending
             cash[t] = maxOf(cash[t], hold[t] + p)          // sell (t-th txn)
+            // cash[t-1] is still from yesterday because smaller t is not updated yet.
             hold[t] = maxOf(hold[t], cash[t - 1] - p)      // buy → consumes one txn
         }
     return cash[k]
@@ -2153,9 +2202,10 @@ asked or if memory is genuinely tight.
 | Table dependency | Reduce to | Example |
 |---|---|---|
 | `dp[i]` reads `dp[i-1]`, `dp[i-2]` | **2 variables** | Fibonacci, House Robber |
-| `dp[i][j]` reads row `i-1` only | **1-D array** (`O(m)`) | LCS, Edit Distance, Knapsack |
-| `dp[i][j]` reads `i-1` **and same row** | 1-D + **careful loop direction** | 0/1 knapsack (reverse), unbounded (forward) |
-| `dp[i][j]` reads `i-1` and `j-1` diagonally | 1-D + **one saved corner** variable | Edit Distance, LCS |
+| previous-row up `dp[i-1][j]` + current-row left `dp[i][j-1]` | one array: `dp[j]` is old/up before writing; `dp[j-1]` is new/left | Unique Paths and similar grids |
+| previous-row up + current-row left + previous diagonal | one array + saved `prevDiag` | Edit Distance, LCS |
+| previous-row `dp[i-1][c]` and `dp[i-1][c-w]` | one array, capacity **descending** so `dp[c-w]` is still old | 0/1 knapsack |
+| current-row `dp[i][c-w]` for a reusable item | one array, capacity **ascending** so `dp[c-w]` is already new | unbounded knapsack |
 
 ### The two-variable / saved-corner trick (2-D → 1-D)
 
@@ -2184,12 +2234,12 @@ fun minDistance(a: String, b: String): Int {
 
 ### ⚠ When you CANNOT optimise space
 
-**If you must reconstruct the actual solution**, you generally need the whole table
-to walk backward through the decisions. Rolling arrays throw away exactly the
-history reconstruction needs. So: **value only → optimise; solution required → keep
-the full table** (or store parent pointers, which is the same memory order). Don't
-optimise prematurely and then get stuck when the follow-up asks "which items did you
-pick?"
+**If you use the simple backward walk**, you generally need the whole table (or
+parent pointers), because rolling arrays discard earlier decisions. That is the
+best default interview answer, but alternatives exist: Hirschberg reconstructs an
+LCS with linear space, and recomputation/checkpointing can exchange more time for
+less memory. So: **value only → roll aggressively; solution required → keep
+history unless you deliberately choose a reconstruction trade-off.**
 
 ---
 
@@ -2246,8 +2296,8 @@ DP is a hammer; not everything is a nail. Reach for something else when:
 | A **local greedy choice is provably optimal** (exchange argument holds) | **Greedy** — `O(n)` beats `O(n²)` DP. Jump Game, interval scheduling. See [16 · Greedy](16-greedy.md). |
 | The state space is **exponential and irreducible** (e.g. `n > 20` but you need subsets) | Approximation, meet-in-the-middle, branch & bound, or accept NP-hardness |
 | It is really **shortest path** with weights | Dijkstra / Bellman-Ford / BFS (a DAG-DP in disguise, but the graph tools are cleaner). See [13 · Graphs](13-graphs-fundamentals.md) & [14 · Graphs Advanced](14-graphs-advanced.md). |
-| Subproblems **don't overlap** | Divide & conquer (merge sort, quickselect) — no memo helps |
-| **Optimal substructure fails** (longest simple path) | It may be NP-hard; DP gives wrong answers |
+| Recursive partitions are independent (merge sort, quickselect) | Memoisation adds nothing; use divide & conquer. Tree/DAG DP can still evaluate each distinct state once even without repeated recursion. |
+| A proposed state loses needed history (for example, vertex-only longest simple path) | Enlarge the state if feasible. Exact `(visitedMask, vertex)` DP exists for small graphs but costs `O(2ⁿ·n²)`; no polynomial-size state is known in general. |
 | You need **all** solutions, not an optimum/count | Backtracking. See [15 · Backtracking](15-recursion-and-backtracking.md). |
 
 💡 **The greedy-vs-DP decision** is the one most often tested. If you can prove the
@@ -2670,7 +2720,7 @@ insight. `dp[i]` uses the "first `i`" convention throughout.
 | 300 | Longest Increasing Subseq ⭐ | M | longest increasing subseq | patience + binary search | O(n log n) |
 | 673 | Number of LIS | M | count the LIS | carry `count[i]` beside `dp[i]` | O(n²) |
 | 91 | [Decode Ways](https://leetcode.com/problems/decode-ways/) ⭐ | M | digit→letter decodings | 1-digit + 2-digit split; `'0'` traps | O(n) / O(1) |
-| 139 | [Word Break](https://leetcode.com/problems/word-break/) ⭐ | M | segment into dict words | OR over cuts; cap by max word len | O(n·L) |
+| 139 | [Word Break](https://leetcode.com/problems/word-break/) ⭐ | M | segment into dict words | OR over cuts; cap by max word len | O(n·L²) shown; O(nL) with trie/index scan |
 | 152 | [Maximum Product Subarray](https://leetcode.com/problems/maximum-product-subarray/) ⭐ | M | max contiguous product | track max **and** min ending here | O(n) / O(1) |
 | 62 | [Unique Paths](https://leetcode.com/problems/unique-paths/) ⭐ | M | grid paths right/down | `dp[r][c]=up+left` | O(mn) / O(n) |
 | 64 | [Minimum Path Sum](https://leetcode.com/problems/minimum-path-sum/) ⭐ | M | min-cost grid path | `grid+min(up,left)` | O(mn) / O(n) |

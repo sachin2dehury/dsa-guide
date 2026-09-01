@@ -86,10 +86,9 @@ flowchart TB
   raw speed.
 
 > 💡 **The honest summary:** CP is a *force multiplier* on skills you also build
-> through interview prep — it is not a shortcut and not a requirement. A
-> Codeforces Specialist/Expert has plenty of raw horsepower for any coding loop;
-> beyond that, CP's marginal returns to *interviewing* flatten fast, and
-> communication/design become the binding constraint.
+> through interview prep—it is not a shortcut and not a requirement. Once
+> standard timed problems feel routine, communication, verification, and design
+> may become more valuable interview practice than chasing a rating threshold.
 
 ---
 
@@ -112,25 +111,9 @@ taste.
 
 Codeforces splits many contests by division so you compete near your level. The
 eligibility, duration, and rated range can change by event; read the contest
-announcement. The commonly used rating tiers are:
-
-| Tier | Rating range | Colour |
-|------|--------------|--------|
-| Newbie | below 1200 | gray |
-| Pupil | 1200–1399 | green |
-| Specialist | 1400–1599 | cyan |
-| Expert | 1600–1899 | blue |
-| Candidate Master | 1900–2099 | purple |
-| Master | 2100–2299 | orange |
-| International Master | 2300–2399 | orange |
-| Grandmaster | 2400–2599 | red |
-| International Grandmaster | 2600–2999 | red |
-| Legendary Grandmaster | 3000+ | red (black first letter) |
-
-> 📊 **Calibration:** ratings are practice signals, not interview predictors.
-> Specialist/Expert usually means substantial timed-problem exposure, but a
-> lower-rated candidate may interview well and a higher-rated one may still need
-> communication, testing, and design practice.
+announcement. The site also assigns named/coloured rating tiers, but thresholds
+and contest eligibility are platform rules—not a reliable map from rating to a
+specific topic, interview level, or problem letter.
 
 ### AtCoder contest types
 
@@ -149,10 +132,11 @@ on a different scale from Codeforces — don't compare the numbers directly.
 **Google discontinued Code Jam, Kick Start, and Hash Code in 2023.** There is **no
 direct replacement** — the community absorbed the gap into existing platforms
 (Codeforces, AtCoder, LeetCode contests), with **Meta Hacker Cup** and **ICPC**
-remaining the prestige events, and the **Reply Code Challenge** filling some of
-the team/marathon niche Hash Code left. Google's old problem archive remains
-available on GitHub for practice. If a resource points you at Kick Start as a
-current contest, it's out of date.
+remaining well-known events. Team and heuristic contests change from year to
+year, so check each organiser's current schedule instead of treating a past
+event as Hash Code's replacement. Google's old problem archive remains available
+on GitHub for practice. If a resource points you at Kick Start as a current
+contest, it's out of date.
 
 ---
 
@@ -334,8 +318,8 @@ For the hashing pattern itself, see [05 · Hashing](05-hashing.md).
 |---------|-------|-----------------------|
 | **WA** (Wrong Answer) | Output differs on some test | Edge cases (n=0, n=1, all-same, negatives); integer **overflow** (use `Long`); a logic bug — **stress-test it** |
 | **TLE** (Time Limit Exceeded) | Too slow | Complexity too high; slow **I/O** (see [§4](#4-kotlin-for-cp)); an accidental O(n²); unnecessary allocation in a hot loop |
-| **MLE** (Memory Limit Exceeded) | Too much memory | Boxed collections (`List<Int>` vs `IntArray`); storing what you could stream; a memory leak in recursion depth |
-| **RE** (Runtime Error) | Crash | Array out of bounds; stack overflow from deep recursion; division by zero; null |
+| **MLE** (Memory Limit Exceeded) | Too much memory | Oversized DP tables; adjacency matrix for a sparse graph; boxed collections; retaining arrays from old test cases; buffering enormous output |
+| **RE** (Runtime Error) | Crash | Array out of bounds; `StackOverflowError` from deep recursion; division by zero; null |
 
 Use the verdict as a diagnosis, not permission to edit randomly:
 
@@ -583,9 +567,8 @@ ceremony; for a token-heavy contest it is part of the acceptance plan.
 ## 5. The CP topic ladder
 
 Beyond interview DSA lies a deep ladder of topics. You do **not** need most of
-these for interviews — this map is for the CP path. The "appears around" ratings
-are **rough and hedged**: exact difficulty varies wildly by problem, and strong
-contestants meet these ideas earlier.
+these for interviews—this map is for the CP path. Problem difficulty varies
+widely, so the table deliberately avoids mapping topics to exact ratings.
 
 Use this table as a **routing map**, not as teaching. Learn selection and proofs
 in the canonical chapters:
@@ -607,30 +590,30 @@ Kotlin Toolkit](25-kotlin-toolkit.md) and [26 · Templates](26-templates.md).
 For specialised CP-only topics without a dedicated chapter here, use
 [CP-Algorithms](https://cp-algorithms.com/) and the handbook in the references.
 
-| Area | Topic | One-line what-it-is | Appears around (Codeforces, ~hedged) |
-|------|-------|---------------------|--------------------------------------|
-| **Number theory** | Sieve of Eratosthenes | Precompute all primes up to n | ~1200+ |
-| | Modular arithmetic & modular inverse | Divide under a prime modulus via Fermat/ext-gcd | ~1500+ |
-| | CRT (Chinese Remainder Theorem) | Combine congruences with coprime moduli | ~1900+ |
-| **Combinatorics** | nCr with modular factorials | Fast binomials under a modulus | ~1500+ |
-| | Inclusion–exclusion | Count by adding/removing overlapping sets | ~1900+ |
-| **Advanced graphs** | Dijkstra / MST (Prim, Kruskal) | Shortest paths / minimum spanning tree | ~1600+ |
-| | SCC + condensation (Tarjan/Kosaraju) | Collapse strongly-connected components to a DAG | ~2000+ |
-| | Max flow / bipartite matching | Push flow through a network; match two sides | ~2100+ |
-| | 2-SAT | Solve boolean constraints via implication SCCs | ~2300+ |
-| **Advanced DP** | Bitmask DP | State is a subset encoded in an int | ~1900+ |
-| | Digit DP | Count numbers with digit constraints | ~2000+ |
-| | SOS DP (sum over subsets) | Aggregate over all subsets efficiently | ~2200+ |
-| | Divide-and-conquer / convex hull trick / Knuth | Optimisations that drop a DP's complexity | ~2400+ |
-| **Strings** | KMP / Z-function | Linear pattern matching / prefix structure | ~1600+ |
-| | Hashing (rolling / polynomial) | Compare substrings in O(1) after O(n) prep | ~1600+ |
-| | Suffix array / Aho–Corasick | Sorted suffixes / multi-pattern automaton | ~2200+ |
-| **Geometry** | Cross product, convex hull | Orientation tests; the outer boundary of points | ~1900+ |
-| | Line sweep | Process events sorted by a coordinate | ~2100+ |
-| **Game theory** | Sprague–Grundy / Nim | Grundy numbers decide impartial-game winners | ~1800+ |
-| **Range / offline** | Sqrt decomposition | Bucket the array to answer range queries | ~1900+ |
-| | Mo's algorithm | Reorder queries to move endpoints cheaply | ~2100+ |
-| **Persistent** | Persistent segment tree | Keep every historical version of the structure | ~2300+ |
+| Area | Topic | One-line what-it-is |
+|------|-------|---------------------|
+| **Number theory** | Sieve of Eratosthenes | Precompute all primes up to n |
+| | Modular arithmetic & modular inverse | Divide under a prime modulus via Fermat/ext-gcd |
+| | CRT (Chinese Remainder Theorem) | Combine congruences with coprime moduli |
+| **Combinatorics** | nCr with modular factorials | Fast binomials under a modulus |
+| | Inclusion–exclusion | Count by adding/removing overlapping sets |
+| **Advanced graphs** | Dijkstra / MST (Prim, Kruskal) | Shortest paths / minimum spanning tree |
+| | SCC + condensation (Tarjan/Kosaraju) | Collapse strongly-connected components to a DAG |
+| | Max flow / bipartite matching | Push flow through a network; match two sides |
+| | 2-SAT | Solve boolean constraints via implication SCCs |
+| **Advanced DP** | Bitmask DP | State is a subset encoded in an int |
+| | Digit DP | Count numbers with digit constraints |
+| | SOS DP (sum over subsets) | Aggregate over all subsets efficiently |
+| | Divide-and-conquer / convex hull trick / Knuth | Optimisations that drop a DP's complexity |
+| **Strings** | KMP / Z-function | Linear pattern matching / prefix structure |
+| | Hashing (rolling / polynomial) | Compare substrings in O(1) after O(n) prep |
+| | Suffix array / Aho–Corasick | Sorted suffixes / multi-pattern automaton |
+| **Geometry** | Cross product, convex hull | Orientation tests; the outer boundary of points |
+| | Line sweep | Process events sorted by a coordinate |
+| **Game theory** | Sprague–Grundy / Nim | Grundy numbers decide impartial-game winners |
+| **Range / offline** | Sqrt decomposition | Bucket the array to answer range queries |
+| | Mo's algorithm | Reorder queries to move endpoints cheaply |
+| **Persistent** | Persistent segment tree | Keep every historical version of the structure |
 
 Note how little of this appears in interviews: **KMP/Z, tries, Dijkstra/MST,
 union-find, and basic bitmask/interval DP** occasionally show up in *hard* loops;
@@ -645,27 +628,28 @@ number guarantees interview value.
 Improvement in CP is not mysterious. Two rules produce almost all of it:
 
 > 💡 **The two rules of climbing:**
-> 1. **Practise ~200 rating above your current level** — hard enough to stretch,
->    not so hard you stall. (This is deliberate practice, exactly as in
+> 1. **Practise slightly beyond your reliable solve range**—hard enough to need
+>    a new idea, not so hard that you cannot form a hypothesis. (This is
+>    deliberate practice, exactly as in
 >    [22 · Study Plan](22-study-plan-and-problem-sets.md#1-how-to-actually-learn-dsa).)
 > 2. **Upsolve every contest** — after each contest, solve the problems you
 >    *couldn't* during it. That's where the biggest gains hide (see [§7](#7-upsolving-and-stress-testing)).
 
 ```mermaid
 flowchart LR
-    A["Newbie<br/>&lt;1200"] --> B["Pupil<br/>1200-1399"]
-    B --> C["Specialist<br/>1400-1599"]
-    C --> D["Expert<br/>1600-1899"]
-    D --> E["Candidate Master<br/>1900-2099"]
+    A["Foundation<br/>implement correctly"] --> B["Core patterns<br/>recognise quickly"]
+    B --> C["Core algorithms<br/>prove + implement"]
+    C --> D["Advanced structures<br/>choose by constraints"]
+    D --> E["Specialised topics<br/>upsolve selectively"]
 ```
 
-| Band | What's blocking you | What to drill | Rough "solve up to" |
-|------|---------------------|---------------|---------------------|
-| **Newbie (<1200)** | Implementation speed and reading carefully | Basic loops, arrays, strings, simple math, ad-hoc; **just finish A/B fast and correctly** | Problems A–B of a Div 2/3 |
-| **Pupil (1200–1399)** | Standard techniques | Sorting, greedy, prefix sums, two pointers, basic binary search, simple number theory | up to C |
-| **Specialist (1400–1599)** | Core algorithms | Binary search on the answer, DSU/union-find, BFS/DFS, basic DP, sieve/gcd, fluency with collections | C–D |
-| **Expert (1600–1899)** | Data structures + richer DP | Segment tree / Fenwick, Dijkstra, knapsack & tree DP, combinatorics with modulus, intro bitmask DP | D–E |
-| **Candidate Master (1900–2099)** | Breadth + speed of hard ideas | Strings (KMP/Z/hashing), SCC, harder/constructive greedy, matrix exponentiation, intro flows, advanced DP | E–F |
+| Stage | What's blocking you | What to drill | Exit signal |
+|------|---------------------|---------------|-------------|
+| **Foundation** | Reading and implementation accuracy | Basic loops, arrays, strings, simple math, ad-hoc simulation | Finish straightforward tasks without avoidable WA |
+| **Core patterns** | Slow recognition | Sorting, greedy, prefix sums, two pointers, binary search, basic number theory | Explain the pattern and target cost before coding |
+| **Core algorithms** | Proof and implementation gaps | DSU, BFS/DFS, basic DP, sieve/gcd, collection fluency | Implement from memory and verify invariants |
+| **Advanced structures** | Choosing among tools | Fenwick/segment tree, Dijkstra, richer DP, combinatorics, bitmask DP | Match update/query constraints to the simplest structure |
+| **Specialised topics** | Breadth on unfamiliar tasks | String algorithms, SCC, flows, constructive ideas, advanced DP | Upsolve selectively and record reusable signals |
 
 For **interview purposes specifically**, rating is only a rough signal. Once
 standard medium problems feel routine, additional contest time may be less
@@ -843,7 +827,7 @@ that experience into visible interview signal.
 - [Codeforces EDU](https://codeforces.com/edu/courses) — interactive courses (ITMO Academy) on binary search, segment trees, and more.
 
 **Practice ladders**
-- [CSES Problem Set](https://cses.fi/problemset/) — the structured 300-problem ladder toward ~1600 rating.
+- [CSES Problem Set](https://cses.fi/problemset/) — hundreds of structured tasks across core and advanced topics.
 - [AtCoder · Educational DP Contest](https://atcoder.jp/contests/dp) — the DP rite of passage.
 - [USACO Guide](https://usaco.guide/) — a Bronze→Platinum syllabus with problems and editorials.
 

@@ -254,15 +254,32 @@ flowchart TD
     E --> B
 ```
 
-**Kotlin — iterative and `tailrec`.**
+**Kotlin — non-negative `Long` result when the magnitude fits.**
 
 ```kotlin
-tailrec fun gcd(a: Long, b: Long): Long = if (b == 0L) a else gcd(b, a % b)
-// `tailrec` compiles to a loop: no stack growth, safe for any input.
+fun gcd(a: Long, b: Long): Long {
+    require(a != Long.MIN_VALUE && b != Long.MIN_VALUE) {
+        "|Long.MIN_VALUE| does not fit in Long; use gcdExact"
+    }
+    var x = Math.abs(a)
+    var y = Math.abs(b)
+    while (y != 0L) {
+        val r = x % y
+        x = y
+        y = r
+    }
+    return x
+}
+
+fun gcdExact(a: Long, b: Long): java.math.BigInteger =
+    java.math.BigInteger.valueOf(a).abs()
+        .gcd(java.math.BigInteger.valueOf(b).abs())
 ```
 
-For negatives, take absolute values first (`gcd(|a|, |b|)`); `gcd(a, 0) = |a|`;
-`gcd(0, 0)` is conventionally `0`.
+The domain contract is explicit: signs do not affect the GCD;
+`gcd(a,0)=|a|`; and `gcd(0,0)=0` by convention. `Long.MIN_VALUE` is the one
+magnitude that cannot be returned as a non-negative `Long`, so the checked
+`Long` function rejects it and `gcdExact` handles it with `BigInteger`.
 
 ### LCM — divide *before* you multiply
 
@@ -270,12 +287,25 @@ For negatives, take absolute values first (`gcd(|a|, |b|)`); `gcd(a, 0) = |a|`;
 first can overflow. Dividing first keeps the intermediate small:
 
 ```kotlin
-fun lcm(a: Long, b: Long): Long = a / gcd(a, b) * b   // a/gcd is exact; then * b
+fun lcmChecked(a: Long, b: Long): Long {
+    if (a == 0L || b == 0L) return 0L
+    val product = Math.multiplyExact(a / gcd(a, b), b) // divide before multiply
+    if (product == Long.MIN_VALUE) throw ArithmeticException("LCM does not fit Long")
+    return Math.abs(product)
+}
+
+fun lcmExact(a: Long, b: Long): java.math.BigInteger {
+    if (a == 0L || b == 0L) return java.math.BigInteger.ZERO
+    val x = java.math.BigInteger.valueOf(a).abs()
+    val y = java.math.BigInteger.valueOf(b).abs()
+    return x.divide(x.gcd(y)).multiply(y)
+}
 ```
 
-> ⚠️ `a / gcd(a, b) * b` — **order matters**. `a * b / gcd` overflows for
-> `a, b ≈ 10⁹` (product ≈ 10¹⁸, borderline even for `Long`), while `a / gcd`
-> shrinks first. This "divide-first" habit shows up everywhere in this chapter.
+> ⚠️ **Order and domain both matter.** Divide before multiplying, return a
+> non-negative LCM, define `lcm(0,b)=0`, and still use `multiplyExact` because the
+> final LCM itself may exceed `Long`. Use `lcmExact` when arbitrary magnitude is
+> part of the contract.
 
 ### Extended Euclid & Bézout's identity
 
@@ -286,20 +316,28 @@ modular inverses (below) and behind a famous puzzle.
 ```kotlin
 // returns Triple(g, x, y) with a*x + b*y == g == gcd(a, b)
 fun extGcd(a: Long, b: Long): Triple<Long, Long, Long> {
+    require(a >= 0L && b >= 0L) {
+        "this compact version accepts non-negative inputs; normalize signs first"
+    }
     if (b == 0L) return Triple(a, 1L, 0L)             // a*1 + 0*0 == a
     val (g, x1, y1) = extGcd(b, a % b)
     return Triple(g, y1, x1 - (a / b) * y1)
 }
 ```
 
+This compact extended-Euclid version assumes the intermediate coefficients fit
+in `Long`; they can overflow for unrestricted inputs. Use `BigInteger` when exact
+coefficients over the full `Long` domain are required.
+
 **Why the back-substitution is right.** The recursive call guarantees
-`b·x1 + (a mod b)·y1 = g`. Substitute `a mod b = a − ⌊a/b⌋·b`:
+`b·x1 + (a mod b)·y1 = g`. For these non-negative inputs, let Kotlin's
+`q = a / b`; then `a % b = a − q·b`:
 
 ```
-b·x1 + (a − ⌊a/b⌋·b)·y1 = a·y1 + b·(x1 − ⌊a/b⌋·y1) = g
+b·x1 + (a − q·b)·y1 = a·y1 + b·(x1 − q·y1) = g
 ```
 
-so for `a·x + b·y = g` we read off `x = y1`, `y = x1 − ⌊a/b⌋·y1` — exactly the
+so for `a·x + b·y = g` we read off `x = y1`, `y = x1 − q·y1` — exactly the
 returned triple.
 
 **Bézout → the Water and Jug Problem (LC 365).** You have jugs of capacity `x` and
@@ -515,11 +553,14 @@ Modulo distributes over `+`, `−`, `×`:
 (a × b) mod m = ((a mod m) × (b mod m)) mod m
 ```
 
-The `+ m` in subtraction fixes Kotlin/Java's **truncated** modulo, where
-`(-7) % 3 == -1`, not `2`. Canonical non-negative residue:
+Kotlin/Java `%` is a signed remainder, so `(-7) % 3 == -1`, not `2`. Require a
+positive modulus and use `Math.floorMod` for the canonical residue:
 
 ```kotlin
-fun mod(a: Long, m: Long): Long = ((a % m) + m) % m   // always in [0, m)
+fun mod(a: Long, m: Long): Long {
+    require(m > 0) { "modulus must be positive" }
+    return Math.floorMod(a, m)                         // always in [0, m)
+}
 ```
 
 > ⚠️ **Modular multiplication overflow — the classic silent bug.** Two `Int`s near
@@ -528,9 +569,28 @@ fun mod(a: Long, m: Long): Long = ((a % m) + m) % m   // always in [0, m)
 > multiply**; never chain three multiplies without reducing.
 
 ```kotlin
-const val MOD = 1_000_000_007L
-fun mulmod(a: Long, b: Long): Long = a % MOD * (b % MOD) % MOD   // a,b already < MOD ⇒ < 10^18
+private const val MAX_SAFE_LONG_MOD = 3_037_000_500L
+
+fun mulMod(a: Long, b: Long, m: Long): Long {
+    require(m >= 1L && m <= MAX_SAFE_LONG_MOD) {
+        "(m-1)^2 must fit Long; use BigInteger for a larger modulus"
+    }
+    return mod(a, m) * mod(b, m) % m
+}
+
+fun mulModExact(a: Long, b: Long, m: Long): Long {
+    require(m > 0)
+    val bigM = java.math.BigInteger.valueOf(m)
+    return java.math.BigInteger.valueOf(a).mod(bigM)
+        .multiply(java.math.BigInteger.valueOf(b).mod(bigM))
+        .mod(bigM)
+        .longValueExact()
+}
 ```
+
+The common modulus `1_000_000_007` is below the safe bound. For larger positive
+`Long` moduli, use `BigInteger` (or a carefully written add-and-double
+multiplication) rather than allowing `Long` multiplication to wrap.
 
 ### Binary exponentiation (fast power)
 
@@ -552,9 +612,9 @@ flowchart TD
     A["result = 1, b = a, e = n"] --> B{"e > 0 ?"}
     B -->|no| C["answer is result"]
     B -->|yes| D{"lowest bit of e set ?"}
-    D -->|yes| E["result = result * b"]
+    D -->|yes| E["result = mulMod(result, b, mod)"]
     D -->|no| F["leave result"]
-    E --> G["b = b * b"]
+    E --> G["b = mulMod(b, b, mod)"]
     F --> G
     G --> H["e = e shr 1"]
     H --> B
@@ -562,12 +622,14 @@ flowchart TD
 
 ```kotlin
 fun power(base: Long, exp: Long, mod: Long): Long {
-    var result = 1L
-    var b = base % mod
+    require(exp >= 0) { "negative exponents need a modular inverse" }
+    require(mod >= 1L && mod <= MAX_SAFE_LONG_MOD)
+    var result = 1L % mod                         // mod == 1 correctly starts at 0
+    var b = Math.floorMod(base, mod)
     var e = exp
     while (e > 0) {
-        if ((e and 1L) == 1L) result = result * b % mod   // bit set → multiply in
-        b = b * b % mod                                    // square the base
+        if ((e and 1L) == 1L) result = mulMod(result, b, mod)
+        b = mulMod(b, b, mod)
         e = e shr 1                                        // next bit
     }
     return result
@@ -579,8 +641,8 @@ fun power(base: Long, exp: Long, mod: Long): Long {
 | Line | Meaning |
 |------|---------|
 | `(e and 1L) == 1L` | "is the current lowest bit of the exponent a 1?" |
-| `result = result * b % mod` | fold this power-of-two chunk into the answer |
-| `b = b * b % mod` | advance `b` from `a^(2^k)` to `a^(2^(k+1))` |
+| `result = mulMod(result, b, mod)` | fold this power-of-two chunk into the answer without unsafe multiplication |
+| `b = mulMod(b, b, mod)` | advance `b` from `a^(2^k)` to `a^(2^(k+1))` |
 | `e = e shr 1` | drop the bit we just processed |
 
 ### Modular inverse — dividing under a modulus
@@ -593,7 +655,12 @@ multiple of `m`, then `a^(m−1) ≡ 1 (mod m)`, so `a⁻¹ ≡ a^(m−2) (mod m
 power:
 
 ```kotlin
-fun modInverse(a: Long, mod: Long): Long = power(a, mod - 2, mod)  // mod must be PRIME
+fun modInverse(a: Long, mod: Long): Long {
+    require(mod > 1 && mod <= MAX_SAFE_LONG_MOD)
+    require(Math.floorMod(a, mod) != 0L) { "zero has no inverse" }
+    // Caller contract: mod is prime.
+    return power(a, mod - 2, mod)
+}
 ```
 
 **Extended Euclid — general, when `gcd(a, m) = 1`.** Works for **any** modulus (not
@@ -601,9 +668,11 @@ necessarily prime). Solve `a·x + m·y = 1`; then `x` is `a⁻¹`:
 
 ```kotlin
 fun modInverseGeneral(a: Long, m: Long): Long {
-    val (g, x, _) = extGcd(((a % m) + m) % m, m)
-    require(g == 1L) { "inverse exists only when gcd(a, m) == 1" }
-    return ((x % m) + m) % m
+    require(m > 1) { "modulus must be greater than 1" }
+    val bigM = java.math.BigInteger.valueOf(m)
+    return java.math.BigInteger.valueOf(a).mod(bigM)
+        .modInverse(bigM)                         // throws if gcd(a,m) != 1
+        .longValueExact()
 }
 ```
 
@@ -619,9 +688,10 @@ O(1) space.
 modulo", `nCr mod p`, "x^n mod m", "modular inverse". `Pow(x, n)` is the same engine
 without the modulus.
 
-**🐛 Bugs & edge cases.** Forgetting to reduce after each multiply (overflow);
-negative residues (`+ m` fix); using Fermat on a **composite** modulus; `base % mod`
-not applied when `base ≥ mod`; `0⁻¹` does not exist.
+**🐛 Bugs & edge cases.** `mod <= 0`; a negative exponent without an inverse;
+forgetting to reduce after each multiply; assuming reduced `Long` factors can
+always multiply safely; using Fermat on a **composite** modulus; and trying to
+invert zero.
 
 **🎤 How interviewers probe it.**
 - *"Compute `x^n mod m` fast."* — binary exponentiation.
@@ -645,29 +715,38 @@ not applied when `base ≥ mod`; `0⁻¹` does not exist.
 Factorials overflow almost immediately (`21!` blows past `Long`). Three safe
 techniques, pick by context:
 
-**1 — Pascal's triangle DP** (`C(i, j) = C(i−1, j) + C(i−1, j−1)`). Exact for small
-`n`, one row of memory:
+**1 — Pascal's triangle DP** (`C(i, j) = C(i−1, j) + C(i−1, j−1)`). This checked
+`Long` version is exact only while the answer fits:
 
 ```kotlin
 fun binomial(n: Int, r: Int): Long {
+    require(n >= 0)
     if (r < 0 || r > n) return 0
-    val c = LongArray(r + 1)
+    val rr = minOf(r, n - r)
+    val c = LongArray(rr + 1)
     c[0] = 1
     for (i in 1..n)
-        for (j in minOf(i, r) downTo 1)   // descend so each c[j] uses the OLD c[j-1]
-            c[j] += c[j - 1]
-    return c[r]
+        for (j in minOf(i, rr) downTo 1)  // descend so each c[j] uses the OLD c[j-1]
+            c[j] = Math.addExact(c[j], c[j - 1])
+    return c[rr]
 }
 ```
 
-**2 — Multiplicative formula, dividing as you go.** Multiply by the next numerator,
-immediately divide by the next denominator:
+**2 — Exact multiplicative formula with `BigInteger`.** Dividing each step is
+mathematically exact, but `result * numerator` can overflow `Long` **before** that
+division. `BigInteger` removes the unsafe intermediate:
 
 ```kotlin
-fun nCr(n: Int, rIn: Int): Long {
+fun nCr(n: Int, rIn: Int): java.math.BigInteger {
+    require(n >= 0)
+    if (rIn < 0 || rIn > n) return java.math.BigInteger.ZERO
     val r = minOf(rIn, n - rIn)           // symmetry: fewer multiplies
-    var result = 1L
-    for (i in 0 until r) result = result * (n - i) / (i + 1)
+    var result = java.math.BigInteger.ONE
+    for (i in 0 until r) {
+        result = result
+            .multiply(java.math.BigInteger.valueOf((n - i).toLong()))
+            .divide(java.math.BigInteger.valueOf((i + 1).toLong()))
+    }
     return result
 }
 ```
@@ -684,18 +763,32 @@ query in O(1):
 
 ```kotlin
 fun precomputeFactorials(n: Int, mod: Long): Pair<LongArray, LongArray> {
+    require(n >= 0)
+    require(mod >= 2L && mod <= MAX_SAFE_LONG_MOD && n.toLong() < mod) {
+        "caller must supply a prime mod with 0 <= n < mod"
+    }
     val fact = LongArray(n + 1); val inv = LongArray(n + 1)
     fact[0] = 1
-    for (i in 1..n) fact[i] = fact[i - 1] * i % mod
+    for (i in 1..n) fact[i] = mulMod(fact[i - 1], i.toLong(), mod)
     inv[n] = power(fact[n], mod - 2, mod)                 // Fermat inverse of n!
-    for (i in n downTo 1) inv[i - 1] = inv[i] * i % mod   // inv[i-1] = inv[i]*i
+    for (i in n downTo 1)
+        inv[i - 1] = mulMod(inv[i], i.toLong(), mod)
     return fact to inv
 }
 fun nCrMod(n: Int, r: Int, fact: LongArray, inv: LongArray, mod: Long): Long {
+    require(n >= 0 && n.toLong() < mod)
+    require(mod >= 2L && mod <= MAX_SAFE_LONG_MOD)
     if (r < 0 || r > n) return 0
-    return fact[n] * inv[r] % mod * inv[n - r] % mod
+    require(fact.size > n && inv.size > n)
+    return mulMod(mulMod(fact[n], inv[r], mod), inv[n - r], mod)
 }
 ```
+
+The factorial method requires a **prime** modulus and `0 <= n < mod`; otherwise
+`n!` may be `0 mod mod` and have no Fermat inverse. The code checks the numeric
+conditions, while primality remains an explicit caller guarantee. For composite
+moduli or `n >= mod`, use prime-factor methods, Lucas-style methods where
+applicable, or a problem-specific DP.
 
 ### The named counting tools
 
@@ -721,31 +814,38 @@ They count a startling number of structures — all isomorphic to "balanced thin
 - **Monotonic lattice paths** below the diagonal (Dyck paths).
 
 ```kotlin
-fun catalan(n: Int): Long {           // C_n via the convolution recurrence
-    val c = LongArray(n + 1)
-    c[0] = 1
+fun catalan(n: Int): java.math.BigInteger {
+    require(n >= 0)
+    val c = Array(n + 1) { java.math.BigInteger.ZERO }
+    c[0] = java.math.BigInteger.ONE
     for (i in 1..n)
         for (j in 0 until i)
-            c[i] += c[j] * c[i - 1 - j]
+            c[i] = c[i].add(c[j].multiply(c[i - 1 - j]))
     return c[n]
 }
 ```
+
+`Catalan(35)` is the last Catalan number that fits in signed `Long`; a `Long`
+implementation should require `n <= 35` and use checked add/multiply. Use the
+`BigInteger` version above for exact larger values, or compute modulo a stated
+modulus with safe modular multiplication.
 
 **Derangements** count permutations where nothing stays put — `!n`. Recurrence
 `!0 = 1, !1 = 0, !n = (n−1)(!(n−1) + !(n−2))`; equivalently `!n = n!·Σ (−1)ᵏ/k!`,
 so `!n / n! → 1/e ≈ 0.368` — roughly a third of all shuffles fix nothing.
 
-**⏱️ Complexity.** `nCr` multiplicative O(min(r, n−r)); Pascal O(n·r); factorial
-precompute O(n) then O(1) per query; Catalan by recurrence O(n²) (or O(n) via the
+**⏱️ Complexity.** `nCr` multiplicative O(min(r, n−r)) big-integer operations;
+Pascal O(n·r); factorial precompute O(n) then O(1) per query; Catalan by recurrence
+O(n²) big-integer operations (or O(n) via the
 `Cₙ = Cₙ₋₁·2(2n−1)/(n+1)` closed step).
 
 **🎯 How to recognise it.** "how many ways", "count arrangements", "number of BSTs",
 "balanced parentheses count", "distribute identical items", "no element in its
 place" → combinatorics; match the phrasing to the table above.
 
-**🐛 Bugs & edge cases.** `r > n` (answer `0`, not a crash); overflow if you build
-factorials without a modulus; Pascal ascending `j` (must descend to reuse the old
-row); forgetting `C(n, r) = C(n, n−r)` to cut work.
+**🐛 Bugs & edge cases.** Negative `n`; `r < 0` or `r > n` (answer `0`);
+overflow in both the final answer **and intermediate products**; Pascal ascending
+`j`; composite moduli; `n >= mod`; and forgetting `C(n,r)=C(n,n-r)`.
 
 **🎤 How interviewers probe it.**
 - *"`nCr` without overflow?"* — multiplicative divide-as-you-go, or mod inverse.
@@ -800,21 +900,34 @@ same telescoping gives every item a final probability of **`k/n`**.
 
 ```kotlin
 fun reservoirSample(stream: Iterator<Int>, k: Int): IntArray {
+    require(k >= 0)
+    if (k == 0) return IntArray(0)
+
     val reservoir = IntArray(k)
-    val rng = java.util.Random()
-    var i = 0
+    val rng = java.util.concurrent.ThreadLocalRandom.current()
+    var seen = 0L
+    var filled = 0
     while (stream.hasNext()) {
         val x = stream.next()
-        if (i < k) reservoir[i] = x                 // fill the reservoir first
-        else {
-            val j = rng.nextInt(i + 1)              // uniform in 0..i
-            if (j < k) reservoir[j] = x             // keep with prob k/(i+1)
+        check(seen < Long.MAX_VALUE) { "stream count exceeds Long" }
+        if (seen < k.toLong()) {
+            reservoir[seen.toInt()] = x
+            filled++
+        } else {
+            val j = rng.nextLong(seen + 1)           // uniform in [0, seen]
+            if (j < k.toLong()) reservoir[j.toInt()] = x
         }
-        i++
+        seen++
     }
-    return reservoir
+    return reservoir.copyOf(filled)                  // short stream returns all items
 }
 ```
+
+Contract details: `k` must be non-negative. If the stream contains fewer than
+`k` items, the result contains every item and has that shorter length; it does not
+return zero-filled fake samples. A `Long` count avoids the `i + 1` overflow that an
+`Int` counter can hit on a very long stream. Time is `O(n)`, memory is
+`O(min(k,n))`, and for `n >= k` every item is included with probability `k/n`.
 
 ### Random Pick with Weight (LC 528) — prefix sums + binary search
 
@@ -945,12 +1058,20 @@ fun isPalindrome(x: Int): Boolean {
 
 ```kotlin
 fun countDigits(n: Long): Int {
-    if (n == 0L) return 1
-    var x = Math.abs(n); var c = 0    // note: Math.abs(Long.MIN_VALUE) stays negative
-    while (x > 0) { x /= 10; c++ }
-    return c
+    var x = if (n > 0) -n else n      // stay non-positive; Long.MIN_VALUE is safe
+    var count = 1
+    while (x <= -10) {
+        x /= 10
+        count++
+    }
+    return count
 }
 ```
+
+Working in negative space avoids `Math.abs(Long.MIN_VALUE)`, which remains
+negative because `2^63` does not fit in signed `Long`. Examples:
+`countDigits(0)=1`, `countDigits(-42)=2`, and
+`countDigits(Long.MIN_VALUE)=19`.
 
 ### Digital root and the mod-9 proof
 
@@ -974,16 +1095,24 @@ Ordinary base-`b`: repeatedly take `n % b` (a digit) and `n /= b`, then reverse.
 
 ```kotlin
 fun toBase(value: Int, b: Int): String {
+    require(b in 2..36)
     if (value == 0) return "0"
     val digits = "0123456789abcdefghijklmnopqrstuvwxyz"
     val sb = StringBuilder()
-    var n = Math.abs(value)
     val neg = value < 0
-    while (n > 0) { sb.append(digits[n % b]); n /= b }
+    var n = if (neg) -value.toLong() else value.toLong() // widen before magnitude
+    while (n > 0) {
+        sb.append(digits[(n % b).toInt()])
+        n /= b
+    }
     if (neg) sb.append('-')
     return sb.reverse().toString()
 }
 ```
+
+The base is restricted to `2..36` because the digit alphabet has 36 symbols.
+Widening before negation makes `Int.MIN_VALUE` safe; `Math.abs(value)` would
+overflow while still in `Int`.
 
 **Excel Sheet Column Number (LC 171)** — a normal base-26 with `A = 1 … Z = 26`:
 
@@ -1169,11 +1298,21 @@ cover orientation, area, collinearity, and convex hull.
 
 ### Points, vectors and the cross product
 
-Represent points with `Long` coordinates — cross products of billion-scale inputs
-reach `~10¹⁸` and must not overflow.
+This implementation deliberately restricts each coordinate to
+`[-10⁹,10⁹]`. Coordinate differences then fit in `[-2·10⁹,2·10⁹]`, and the
+largest cross-product magnitude is at most `8·10¹⁸`, which fits `Long`. Arbitrary
+`Long` coordinates do **not** have that guarantee; use `BigInteger` or checked
+arithmetic for a wider domain.
 
 ```kotlin
-data class Point(val x: Long, val y: Long)
+private const val GEOMETRY_COORD_LIMIT = 1_000_000_000L
+
+data class Point(val x: Long, val y: Long) {
+    init {
+        require(x in -GEOMETRY_COORD_LIMIT..GEOMETRY_COORD_LIMIT)
+        require(y in -GEOMETRY_COORD_LIMIT..GEOMETRY_COORD_LIMIT)
+    }
+}
 
 // (B − A) × (C − A): twice the signed area of triangle ABC; sign = orientation.
 fun cross(a: Point, b: Point, c: Point): Long =
@@ -1200,8 +1339,9 @@ flowchart TD
 | `= 0` | straight | `A, B, C` are **collinear** |
 | `< 0` | right turn | `C` is to the **right**, CW |
 
-> ⚠️ **Coordinates up to `10⁹` make each product `~10¹⁸`.** That fits `Long` but
-> **obliterates `Int`.** Always compute cross products in `Long`.
+> ⚠️ With coordinates in `[-10⁹,10⁹]`, vector components reach `2·10⁹`, each
+> product can reach `4·10¹⁸`, and their difference can approach `8·10¹⁸`.
+> That fits `Long` but obliterates `Int`; wider coordinates need `BigInteger`.
 
 ### Collinearity, area and segment intersection
 
@@ -1223,11 +1363,18 @@ fun twiceSignedArea(pts: List<Point>): Long {
     val n = pts.size
     for (i in 0 until n) {
         val j = (i + 1) % n
-        sum += pts[i].x * pts[j].y - pts[j].x * pts[i].y
+        val forward = Math.multiplyExact(pts[i].x, pts[j].y)
+        val backward = Math.multiplyExact(pts[j].x, pts[i].y)
+        sum = Math.addExact(sum, Math.subtractExact(forward, backward))
     }
     return sum                       // area = abs(sum) / 2.0 ; sign encodes CW/CCW winding
 }
 ```
+
+The coordinate bound makes each edge term fit, but a polygon with many vertices
+can still have a total doubled area outside `Long`. `addExact` reports that case
+instead of wrapping. Use a `BigInteger` accumulator when the polygon-size/area
+contract does not guarantee a `Long` result.
 
 **Segment intersection.** The complete inclusive contract returns `true` for a
 proper crossing, an endpoint touch, or any collinear overlap. Let:
@@ -1373,21 +1520,33 @@ a **reduced integer pair** `(dx, dy)` divided by `gcd`, with a canonical sign:
 
 ```kotlin
 fun maxPoints(points: Array<IntArray>): Int {
+    require(points.all { p ->
+        p.size >= 2 &&
+        p[0].toLong() in -GEOMETRY_COORD_LIMIT..GEOMETRY_COORD_LIMIT &&
+        p[1].toLong() in -GEOMETRY_COORD_LIMIT..GEOMETRY_COORD_LIMIT
+    })
     val n = points.size
     if (n <= 2) return n
     var best = 1
     for (i in 0 until n) {
         val dir = HashMap<Pair<Int, Int>, Int>()          // reduced direction -> count on that line
+        var duplicates = 0
+        var bestDirection = 0
         for (j in i + 1 until n) {
             var dx = points[j][0] - points[i][0]
             var dy = points[j][1] - points[i][1]
+            if (dx == 0 && dy == 0) {
+                duplicates++
+                continue
+            }
             val g = gcdInt(Math.abs(dx), Math.abs(dy))
-            if (g != 0) { dx /= g; dy /= g }
+            dx /= g; dy /= g
             if (dx < 0 || (dx == 0 && dy < 0)) { dx = -dx; dy = -dy }   // canonical sign
-            val c = dir.getOrDefault(dx to dy, 1) + 1      // seed 1 (anchor i), +1 for j
+            val c = dir.getOrDefault(dx to dy, 0) + 1
             dir[dx to dy] = c
-            best = maxOf(best, c)
+            bestDirection = maxOf(bestDirection, c)
         }
+        best = maxOf(best, 1 + duplicates + bestDirection)
     }
     return best
 }
@@ -1409,7 +1568,10 @@ take the `k` smallest. Two standard routes, both in the
 
 ```kotlin
 private fun distanceSquared(p: IntArray): Long =
-    p[0].toLong() * p[0] + p[1].toLong() * p[1]
+    Math.addExact(
+        Math.multiplyExact(p[0].toLong(), p[0].toLong()),
+        Math.multiplyExact(p[1].toLong(), p[1].toLong())
+    )
 
 fun kClosest(points: Array<IntArray>, k: Int): Array<IntArray> {
     // max-heap of size k on squared distance: O(n log k), O(k) space
@@ -1420,6 +1582,11 @@ fun kClosest(points: Array<IntArray>, k: Int): Array<IntArray> {
     return Array(k) { pq.poll() }
 }
 ```
+
+The helper uses checked multiplication/addition: it supports every point whose
+squared distance fits `Long` and throws instead of wrapping otherwise. Use
+`BigInteger` distance keys if the coordinate contract permits a larger exact
+result.
 
 A **quickselect** partition on squared distance gives O(n) average time — the
 optimal answer when `k` is close to `n`. See
@@ -1459,13 +1626,17 @@ A short section that saves whole submissions.
 
   ```kotlin
   fun almostEqual(a: Double, b: Double, eps: Double = 1e-9): Boolean {
+      require(eps >= 0.0 && eps.isFinite())
+      if (a == b) return true                         // includes equal infinities
+      if (!a.isFinite() || !b.isFinite()) return false // NaN or unequal infinities
       val scale = maxOf(1.0, Math.abs(a), Math.abs(b))
       return Math.abs(a - b) <= eps * scale
   }
   ```
 
-  Exact sentinels such as `Double.POSITIVE_INFINITY` may still be compared
-  directly; also decide explicitly how `NaN` should behave.
+  This contract returns `true` for equal finite values and equal infinities,
+  `false` for every comparison involving `NaN`, and `false` for opposite or
+  finite-vs-infinite values.
 - **Prefer exact integer arithmetic.** Cross products, `gcd`-reduced slopes, and
   rational comparisons `a/b vs c/d` → `a*d vs c*b` (mind sign & overflow) keep
   geometry and number theory **exact**. Reach for `Double` only when the problem is
@@ -1805,21 +1976,33 @@ Count directions in a hashmap → O(n²). Crucially, use **integer** reduced dir
 
 ```kotlin
 fun maxPoints(points: Array<IntArray>): Int {
+    require(points.all { p ->
+        p.size >= 2 &&
+        p[0].toLong() in -GEOMETRY_COORD_LIMIT..GEOMETRY_COORD_LIMIT &&
+        p[1].toLong() in -GEOMETRY_COORD_LIMIT..GEOMETRY_COORD_LIMIT
+    })
     val n = points.size
     if (n <= 2) return n
     var best = 1
     for (i in 0 until n) {
         val dir = HashMap<Pair<Int, Int>, Int>()
+        var duplicates = 0
+        var bestDirection = 0
         for (j in i + 1 until n) {
             var dx = points[j][0] - points[i][0]
             var dy = points[j][1] - points[i][1]
+            if (dx == 0 && dy == 0) {
+                duplicates++
+                continue
+            }
             val g = gcdInt(Math.abs(dx), Math.abs(dy))
-            if (g != 0) { dx /= g; dy /= g }
+            dx /= g; dy /= g
             if (dx < 0 || (dx == 0 && dy < 0)) { dx = -dx; dy = -dy }
-            val c = dir.getOrDefault(dx to dy, 1) + 1
+            val c = dir.getOrDefault(dx to dy, 0) + 1
             dir[dx to dy] = c
-            best = maxOf(best, c)
+            bestDirection = maxOf(bestDirection, c)
         }
+        best = maxOf(best, 1 + duplicates + bestDirection)
     }
     return best
 }

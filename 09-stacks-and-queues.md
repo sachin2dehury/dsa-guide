@@ -237,14 +237,16 @@ Use an **`in`** stack for pushes and an **`out`** stack for pops; pour `in → o
 #### 🧠 Why it works — the accounting (amortised) argument
 Pushing onto a stack then popping it **reverses** order — do it twice and you get FIFO.
 The subtlety is cost. A single `dequeue` can trigger a full transfer of `k` elements,
-looking O(n). But **each element is moved at most three times total across its whole
-life**: pushed onto `in` once, moved `in → out` once, popped from `out` once. Summed
-over `m` operations that's ≤ `3m` unit steps → **amortised O(1) per operation.**
+looking O(n). But **each element performs at most four primitive stack operations**
+across its whole life: push onto `in`, pop from `in`, push onto `out`, and final pop
+from `out`. Summed over `m` queue operations this is still O(m) total work →
+**amortised O(1) per operation.**
 
-Formally, use a **potential** `Φ = size(in)`. A `push` does O(1) real work and raises
-`Φ` by 1 → amortised O(1). A `dequeue` that transfers `k` elements does O(k) real work
-but drops `Φ` by `k`, so amortised cost is `O(k) − k = O(1)`. The expensive transfer is
-"pre-paid" by the cheap pushes.
+Formally, use potential **`Φ = 2 · size(in)`**. A push has real cost 1 and raises
+potential by 2, so its amortised cost is 3. A dequeue that transfers `k` elements
+has real cost `2k + 1` (pop/push each transferred item, then pop the answer) and
+drops potential by `2k`, so its amortised cost is 1. A dequeue from a non-empty
+`out` stack also costs 1. The expensive transfer is pre-paid by earlier pushes.
 
 ```mermaid
 flowchart LR
@@ -306,15 +308,16 @@ the pile. Remove tags and the note updates instantly — you never re-scan the p
 
 ### 🧠 Why it works — two encodings
 
-**Encoding A — pair each value with the running min (O(n) extra):** every entry stores
+**Encoding A — pair each value with the running min (O(n) extra metadata):** every entry stores
 `(value, minSoFar)`. Because the min at any depth was frozen when that element was
 pushed, popping restores the previous min for free. Dead simple, always correct.
 
-**Encoding B — the arithmetic trick (O(1) extra space):** keep a single `min`. When
+**Encoding B — the arithmetic trick (O(1) extra metadata):** keep a single `min`. When
 pushing `x < min`, push an **encoded** value `2x − min` (which is `< x < min`) and set
 `min = x`. On pop, if the popped encoded value `< min`, you know it *was* a
 new-minimum marker, so the value returned is `min` and you **restore `min = 2·min −
-encoded`**. Clever, O(1) space, but the encoding can **overflow** — use `Long`.
+encoded`**. Clever, O(1) metadata beyond the required stack entries, but the
+encoding can **overflow** — use `Long`. Both designs still store O(n) entries in total.
 
 ```kotlin
 // LC 155 — Min Stack, Encoding A (clear, interview-safe)
@@ -330,11 +333,11 @@ class MinStack {
 }
 ```
 
-| Encoding | Extra space | Risk | When to use |
+| Encoding | Extra metadata beyond O(n) stack storage | Risk | When to use |
 |----------|-------------|------|-------------|
 | A: pair (value, min) | O(n) | none | **default** — clearest, always correct |
 | A′: second "min stack" (push when ≤ min) | ≤ O(n) | tie handling (`<=` not `<`) | slightly less memory with many non-mins |
-| B: arithmetic `2x − min` | **O(1)** | **overflow** → use `Long` | when the interviewer pushes on space |
+| B: arithmetic `2x − min` | **O(1)** | **overflow** → use `Long` | when the interviewer pushes on metadata |
 
 > 🐛 **Edge case for A′:** push onto the min-stack when the new value is `<=` the
 > current min (not `<`), or duplicate minima break on pop.
@@ -516,8 +519,8 @@ The four canonical queries map to a *direction* and a *pop rule*:
 
 ```mermaid
 flowchart TD
-    Q["What do you need for each element?"] --> A["Next GREATER →<br/>decreasing stack<br/>pop while top < a[i]"]
-    Q --> B["Next SMALLER →<br/>increasing stack<br/>pop while top > a[i]"]
+    Q["What do you need for each element?"] --> A["Next GREATER →<br/>non-increasing stack<br/>pop while top < a[i]"]
+    Q --> B["Next SMALLER →<br/>non-decreasing stack<br/>pop while top > a[i]"]
     Q --> C["Prev GREATER →<br/>decreasing stack<br/>pop while top ≤ a[i], then top is answer"]
     Q --> D["Prev SMALLER →<br/>increasing stack<br/>pop while top ≥ a[i], then top is answer"]
 ```
@@ -526,8 +529,8 @@ flowchart TD
 
 | You want, for each `x` | Stack (bottom→top) | While pushing `i`, pop while | Answer is computed… |
 |------------------------|--------------------|------------------------------|---------------------|
-| **Next greater** | strictly decreasing | `a[top] < a[i]` | …**on pop**: popped's next-greater = `a[i]` |
-| **Next smaller** | strictly increasing | `a[top] > a[i]` | …**on pop**: popped's next-smaller = `a[i]` |
+| **Next greater** | non-increasing (equals may remain) | `a[top] < a[i]` | …**on pop**: popped's next-greater = `a[i]` |
+| **Next smaller** | non-decreasing (equals may remain) | `a[top] > a[i]` | …**on pop**: popped's next-smaller = `a[i]` |
 | **Previous greater** | strictly decreasing | `a[top] ≤ a[i]` | …**on push**: new top (after popping) = prev-greater of `a[i]` |
 | **Previous smaller** | strictly increasing | `a[top] ≥ a[i]` | …**on push**: new top (after popping) = prev-smaller of `a[i]` |
 
@@ -568,7 +571,7 @@ fun nextGreater(a: IntArray): IntArray {
 ### 🧩 Largest Rectangle in Histogram — the hard one, explained properly
 
 #### In one line
-The biggest rectangle under a bar chart, in O(n), using a monotonic **increasing**
+The biggest rectangle under a bar chart, in O(n), using a monotonic **non-decreasing**
 stack of indices plus a **sentinel** to flush.
 
 #### 🧠 Why it works — and the careful width derivation
@@ -578,13 +581,17 @@ both boundaries at the moment we pop.
 
 When we reach index `i` with `a[i]` **shorter** than the stack top, the top bar can't
 extend any further right — index `i` is its **right boundary (exclusive)**. Pop it as
-`h = a[popped]`. The **left boundary (exclusive)** is the *new* stack top (the previous
-bar shorter than `h`). Therefore:
+`h = a[popped]`. With the code below, the new stack top is the nearest earlier bar
+whose height is `≤ h`; everything between it and `i` is `≥ h`. Therefore:
 
 - If the stack is **empty** after popping → `h` extends all the way to index 0, so
   **`width = i`**.
 - Otherwise → **`width = i − stack.top − 1`** (everything strictly between the new top
   and `i` is `≥ h`).
+
+Equal heights form a plateau because the loop pops only on `>`. A later equal bar
+may first receive a narrower candidate, but the earliest surviving equal bar
+eventually receives the full plateau width, so the maximum area is still found.
 
 The **sentinel trick**: process a virtual bar of height `0` at index `n`. Because `0`
 is shorter than everything, it forces the stack to fully drain, measuring every bar
@@ -1071,7 +1078,7 @@ the correct FIFO order. Waiting until `out` is empty is what gives amortised
 | 844 | [Backspace String Compare](https://leetcode.com/problems/backspace-string-compare/) | 844 | Easy | `#` deletes previous | Build via stack, or two-pointer from back | O(n) |
 | 496 | [Next Greater Element I](https://leetcode.com/problems/next-greater-element-i/) | 496 | Easy ⭐ | next greater, mapped subset | Monotonic stack on nums2 + hashmap | O(n+m) |
 | 150 | [Evaluate Reverse Polish Notation](https://leetcode.com/problems/evaluate-reverse-polish-notation/) | 150 | Med ⭐ | postfix arithmetic | Push operands, pop two per operator | O(n) |
-| 394 | [Decode String](https://leetcode.com/problems/decode-string/) | 394 | Med ⭐ | nested `k[...]` repetition | Two stacks (count, string); fold on `]` | O(output) |
+| 394 | [Decode String](https://leetcode.com/problems/decode-string/) | 394 | Med ⭐ | nested `k[...]` repetition | Two stacks (count, string); fold on `]` | O(input + output) |
 | 735 | [Asteroid Collision](https://leetcode.com/problems/asteroid-collision/) | 735 | Med | signed collisions | Stack; negative collides with positive tops | O(n) |
 | 71 | [Simplify Path](https://leetcode.com/problems/simplify-path/) | 71 | Med | canonical Unix path | Split on `/`; `..` pops, `.`/`""` skip | O(n) |
 | 402 | [Remove K Digits](https://leetcode.com/problems/remove-k-digits/) | 402 | Med ⭐ | smallest after removing k | **Monotonic increasing** stack, greedy pop | O(n) |

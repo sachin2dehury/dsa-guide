@@ -364,7 +364,8 @@ fun postorderTwoStacks(root: TreeNode?): List<Int> {
 ```
 
 **(b) Single-stack with `lastVisited`** — the one interviewers prefer because it uses
-`O(h)` space, not `2·O(h)`. The trick: when you peek a node whose **right child
+`O(h)` space instead of the two-stack method's `O(n)`: the second stack above
+eventually holds every node. The trick: when you peek a node whose **right child
 exists and was not the node you just finished**, you must go right first; otherwise
 both subtrees are done, so emit and pop.
 
@@ -504,6 +505,38 @@ fun levelOrder(root: TreeNode?): List<List<Int>> {
 - **🐛 Bugs:** forgetting the size snapshot and reading `q.size` *inside* the loop
   after you have already enqueued children — that mixes two levels together. Capture
   it **once**, before the `repeat`.
+
+**Maximum width with virtual indices** (LC 662) counts the null-shaped gaps between
+the leftmost and rightmost real nodes. Use `Long` indices, and subtract the first
+index of each level **before** creating child indices. Normalising keeps the same
+relative gaps without letting indices grow exponentially on a deep sparse tree.
+
+```kotlin
+fun widthOfBinaryTree(root: TreeNode?): Int {
+    if (root == null) return 0
+    val q = ArrayDeque<Pair<TreeNode, Long>>()
+    q.addLast(root to 0L)
+    var best = 0L
+
+    while (q.isNotEmpty()) {
+        val size = q.size
+        val base = q.first().second                 // normalise this level near zero
+        var first = 0L
+        var last = 0L
+
+        repeat(size) { indexInLevel ->
+            val (node, rawIndex) = q.removeFirst()
+            val index = rawIndex - base
+            if (indexInLevel == 0) first = index
+            last = index
+            node.left?.let { q.addLast(it to 2L * index) }
+            node.right?.let { q.addLast(it to (2L * index + 1L)) }
+        }
+        best = maxOf(best, last - first + 1L)
+    }
+    return best.toInt()                            // problem guarantee: answer fits Int
+}
+```
 
 ### 🎤 How interviewers probe traversals
 
@@ -1023,13 +1056,19 @@ fun searchBST(root: TreeNode?, target: Int): TreeNode? {
 
 fun insertIntoBST(root: TreeNode?, value: Int): TreeNode? {
     if (root == null) return TreeNode(value)       // fell off the tree → new leaf here
-    if (value < root.`val`) root.left = insertIntoBST(root.left, value)
-    else root.right = insertIntoBST(root.right, value)
+    when {
+        value < root.`val` -> root.left = insertIntoBST(root.left, value)
+        value > root.`val` -> root.right = insertIntoBST(root.right, value)
+        else -> return root                         // strict BST: duplicate already exists
+    }
     return root
 }
 ```
 
 New keys always land as a **leaf** — you never reshuffle existing nodes on insert.
+This version follows the chapter's **strict BST** contract and leaves the tree
+unchanged when the key already exists. If a problem permits duplicates, choose and
+document one policy, such as "equal keys go right," in every operation.
 
 ### Delete — the three cases (LC 450)
 
@@ -1398,8 +1437,8 @@ distinction.
   storing every downward path sum also explodes. The same postorder skeleton solves
   diameter by changing "sum" to "edge count".
 - **Correctness invariant:** `gain(node)` returns the best sum of a path that starts
-  at `node` and extends down at most one child; `best` is the best complete path whose
-  highest node has already been processed.
+  at `node` and extends down at most one child. After processing node `u`, `best`
+  includes the best path whose highest node is each processed node, including `u`.
 
 ```kotlin
 fun maxPathSum(root: TreeNode?): Int {
@@ -1432,9 +1471,10 @@ fun maxPathSum(root: TreeNode?): Int {
   Answer **42** = `15 + 20 + 7`, a path that bends through `20` and is therefore never
   returned upward. That is the crux.
 
-- **Complexity:** `O(n)` time, `O(h)` space. **Why it works:** every path has a unique
-  **highest** node; we evaluate each path exactly once, at that node, as its
-  through-value.
+- **Complexity:** `O(n)` time, `O(h)` space. **Why it works:** for every node `u`, the
+  through-value is the **best** path whose highest node is `u`. Taking the maximum of
+  those `n` candidates covers the optimal path; the algorithm does not enumerate
+  every possible path individually.
 - **Variants:** *Diameter* (543) is the same shape counting edges; *House Robber III*
   (337) returns a `(rob, skip)` pair instead of a single gain.
 
@@ -1634,7 +1674,7 @@ fun pathSum(root: TreeNode?, targetSum: Int): Int {
 | LC 116/117 | Populating Next Right Pointers | Medium | "connect same-level nodes" | BFS, or use existing `next` links for `O(1)` space | `O(n)` |
 | LC 129 | [Sum Root to Leaf Numbers](https://leetcode.com/problems/sum-root-to-leaf-numbers/) | Medium | "path spells a number" | Carry `cur*10 + val`; add at leaves | `O(n)` |
 | LC 1448 | Count Good Nodes | Medium | "no bigger ancestor" | Carry running **max** down the path | `O(n)` |
-| LC 662 | [Maximum Width of Binary Tree](https://leetcode.com/problems/maximum-width-of-binary-tree/) | Medium | "widest level" | BFS with **index numbering** `2i`, `2i+1` | `O(n)` |
+| LC 662 | [Maximum Width of Binary Tree](https://leetcode.com/problems/maximum-width-of-binary-tree/) | Medium | "widest level" | BFS with `Long` indices; normalise by the first index each level before `2i`, `2i+1` | `O(n)` |
 | LC 222 | [Count Complete Tree Nodes](https://leetcode.com/problems/count-complete-tree-nodes/) | Medium | "count nodes, complete tree" | Compare left/right spine heights → `O(log² n)` | `O(log² n)` |
 | LC 230 ⭐ | Kth Smallest in a BST | Medium | "kth smallest" + BST | Inorder, stop at k | `O(h + k)` |
 | LC 98 ⭐ | Validate BST | Medium | "is it a BST" | `(low, high)` bounds or inorder-increasing | `O(n)` |

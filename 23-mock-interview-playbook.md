@@ -727,41 +727,25 @@ flowchart LR
 
 ## 8. Company by company
 
-The coding *content* is broadly the same everywhere; the **emphasis, loop shape,
-and what earns the offer differ**. Below is a hedged summary of recently reported
-patterns — cross-reference [01](01-interview-landscape.md) for the landscape
-view, and confirm the current loop with your recruiter.
+Do not memorise a fixed loop from this playbook. [01 · The Interview
+Landscape](01-interview-landscape.md) owns the company-process profiles; your
+recruiter owns the current process for your role, level, location, and team.
 
-| Company | Typical loop shape | Question style | Weights most | Prepare *differently* by… |
-|---------|--------------------|----------------|--------------|---------------------------|
-| **Google** | Phone screen(s) + 4–5 onsite: 2–3 coding, system design (L4+), Googleyness | Medium–hard algorithmic, depth of reasoning, follow-ups that push further | **Reasoning & GCA**; clean problem-solving; committee reads written feedback | Practising *deep* problems and narrating your reasoning; expect "can you do better?" repeatedly. Depth > speed |
-| **Meta** | Recruiter + phone screen + onsite: 2 coding ("Ninja"), 1 system/product design (E5+), 1 behavioural ("Jedi") | **Speed** — often *two* questions in a ~35–40 min coding round; medium-heavy | **Throughput** — solve fast, clean, and correct under time | Drilling for *speed*: two mediums in 40 min. Know the Blind/NeetCode canon cold. Practise the tight clock |
-| **Amazon** | OA (2 problems) + phone screen + loop: 2 coding, system design, behavioural, **Bar Raiser** | Medium DSA + **Leadership Principles woven into every round** | **LPs graded everywhere**; correctness; Bar Raiser bar | Preparing ~1–2 STAR stories per LP as rigorously as coding. Every round is partly behavioural |
-| **Microsoft** | OA (new grad) + screen + loop: 2–3 coding, system design, behavioural, **"As Appropriate" (AA)** senior round | Practical medium DSA, sometimes design-flavoured; "growth mindset" | Balanced coding + collaboration; the AA round is a values/leadership check | Being ready to discuss your résumé projects deeply; the AA round blends technical + behavioural |
-| **Apple** | Team-dependent; screen + 4–6 rounds, often more team-specific | Varies widely by team; solid DSA + **domain/role depth**; real-world variations | **Team fit + depth** in the team's domain | Researching the *specific team*; loops are less standardised. Expect practical, applied problems |
-| **Netflix** | Fewer, senior-heavy rounds; high bar; strong culture emphasis | Practical, senior-level; less LeetCode-puzzle, more real engineering judgement | **Seniority, judgement, culture fit** ("keeper test" culture) | Preparing for *senior* signal and culture-memo alignment, not puzzle grinding. Mostly hires experienced engineers |
+Use company information only to change **how you practise**:
 
-### Shorter notes — Uber / Atlassian / Stripe-style, and Indian product companies
+| Emphasis to confirm | Preparation delta |
+|---|---|
+| Faster coding rounds | Rehearse shorter clarify/plan windows without dropping narration or testing |
+| Deeper algorithm follow-ups | Practise proving complexity, handling changed constraints, and comparing alternatives |
+| Practical/editor-based coding | Work in a real IDE and practise reading, debugging, and extending existing code |
+| Leadership/values evaluation | Prepare concrete STAR stories with your actions, trade-offs, and measured results |
+| Role or domain depth | Review the team's domain and be ready to explain relevant project decisions |
 
-- **Uber / Atlassian / Stripe and similar** — expect **practical, applied**
-  coding over abstract puzzles. Stripe is known for *integration-style* /
-  real-world API tasks and debugging in a real editor; Atlassian often includes a
-  values round and practical problems; Uber leans standard DSA + system design.
-  Prepare by practising in a **real IDE on realistic tasks**, not just LeetCode
-  whiteboarding.
-- **Indian product companies** (e.g. Flipkart, Swiggy, Zomato, Razorpay, Zoho,
-  Atlassian/Google/Microsoft India orgs, plus well-funded startups) — loops are
-  broadly **DSA-heavy**, frequently with an **online assessment** first, often on
-  HackerRank/HackerEarth/Codewars-style platforms. Expect strong emphasis on
-  **data structures, and sometimes low-level design (LLD / OOP design)** rounds,
-  plus core CS fundamentals (OS, DBMS, networks) for newer grads. Machine-coding
-  rounds (build a working mini-app in 90–120 min) are common at product startups.
-  Prepare with the same core set *plus* LLD practice and a fundamentals refresh.
-
-> ⚠️ **Every cell above is a generalisation with real variance.** Levels change
-> the loop (system design usually starts at mid-level); teams within a company
-> differ; and all of these processes get revised. Treat this as a *prior* to
-> refine with your recruiter and recent, dated candidate reports — not as gospel.
+**Meta-specific caveat:** the process is recruiter-dependent. As of **September
+2026**, Meta's official preparation guide describes **typically 4–6
+conversations** spanning coding, design, and behavioural evaluation; it does not
+establish a universal “design starts at E5” cutoff. Confirm the exact mix and
+timing for your loop.
 
 ---
 
@@ -852,9 +836,10 @@ otherwise-prepared candidates. Practise the *environment*, not just the problems
   correct Kotlin in a **plain text editor** so you're not lost without IDE
   crutches. Know your standard-library APIs from memory.
 - **Screen-share etiquette.** Close everything else. Silence notifications. If you
-  need to look something up, *say so* — *"I'm going to check the exact signature
-  of `PriorityQueue`'s constructor"* — rather than silently alt-tabbing, which
-  looks like cheating.
+  want to open external documentation, **ask permission first**: *"May I check
+  the official Kotlin documentation for the exact `PriorityQueue` signature?"*
+  Narrating that you are opening a page is not permission. If the interviewer
+  says no, state the API assumption you are making and continue without browsing.
 - **Keep a scratch area.** Reserve the top of the editor (or a side pane) for
   your examples, the approach, and your dry-run table. Structure signals
   organised thinking and keeps *you* oriented.

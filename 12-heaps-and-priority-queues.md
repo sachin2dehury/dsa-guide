@@ -253,19 +253,20 @@ that heapify**—it works, but costs `O(n log n)` instead of `O(n)`.
 ### 🧠 Why it works — the summation
 
 The insight: **most nodes are near the bottom, where sift-down is cheap.** A node at
-**height `h`** (leaves are height 0) does `O(h)` work, and a heap of `n` nodes has at
-most `⌈n / 2^(h+1)⌉` nodes at height `h`. Summing the work:
+**height `h`** (leaves are height 0) does `O(h)` work. The number of nodes at that
+height is `O(n / 2^(h+1))`; this asymptotic bound safely absorbs the final partial
+level and integer rounding. Summing the work:
 
 ```
 Total  =  Σ (nodes at height h) · O(h)
-       ≤  Σ_{h=0}^{log n}  (n / 2^(h+1)) · h
-       =  (n / 2) · Σ_{h=0}^{∞}  h / 2^h
+       =  Σ_{h=0}^{log n} O(n / 2^(h+1)) · O(h)
+       =  O(n) · Σ_{h=0}^{∞} h / 2^(h+1)
 ```
 
-The tail sum `Σ_{h≥0} h / 2^h` **converges to 2** (it is `x/(1−x)²` at `x = ½`). So:
+The tail sum `Σ_{h≥0} h / 2^(h+1)` **converges to 1**. Therefore:
 
 ```
-Total  ≤  (n / 2) · 2  =  n     →     O(n)
+Total  =  O(n) · 1  =  O(n)
 ```
 
 The intuition in one line: **half the nodes are leaves and do zero work; a quarter
@@ -337,14 +338,21 @@ val heapOfN = PriorityQueue<Node>(compareByDescending { it.cost })     // custom
 
 ```kotlin
 // Lazy-deletion skeleton (used for decrease-key-free Dijkstra):
-val pq = PriorityQueue<IntArray>(compareBy { it[1] })    // (node, dist)
-pq.offer(intArrayOf(src, 0))
+data class State(val node: Int, val distance: Long)
+
+val dist = LongArray(adj.size) { Long.MAX_VALUE }
+val pq = PriorityQueue<State>(compareBy { it.distance })
+dist[src] = 0L
+pq.offer(State(src, 0L))
 while (pq.isNotEmpty()) {
     val (u, d) = pq.poll()
-    if (d > dist[u]) continue                            // ← STALE entry, skip it
-    for ((v, w) in adj[u]) if (d + w < dist[v]) {
-        dist[v] = d + w
-        pq.offer(intArrayOf(v, dist[v]))                 // push a fresh, better entry
+    if (d != dist[u]) continue                           // stale entry, skip it
+    for ((v, w) in adj[u]) {
+        val nextDistance = d + w.toLong()                // keep the addition in Long
+        if (nextDistance < dist[v]) {
+            dist[v] = nextDistance
+            pq.offer(State(v, nextDistance))             // fresh, better entry
+        }
     }
 }
 ```
@@ -499,9 +507,12 @@ class MedianFinder {
 If the median is over a **sliding window**, elements must **leave** the heaps as the
 window advances — and heaps have no efficient arbitrary delete (edge #1 above). Two
 fixes: **lazy deletion** (a `HashMap<value, pendingRemovals>`, purge stale tops before
-reading) with a running size correction, or **two `TreeSet`/multisets** balanced the
-same way, which support `O(log k)` removal directly. This is a genuinely harder
-problem — flag the deletion issue explicitly in an interview.
+reading) with a running size correction; **two `TreeSet<Pair<value,index>>`**
+structures, where the unique index preserves duplicate values; or two
+`TreeMap<value,count>` multisets. The ordered-set/map variants support `O(log k)`
+removal directly. A plain `TreeSet<Int>` is wrong because equal window values would
+collapse into one entry. This is a genuinely harder problem — flag the deletion
+issue explicitly in an interview.
 
 ---
 
@@ -585,15 +596,17 @@ A heap turns many greedy strategies into clean code: *"always process the most u
 / most frequent / cheapest thing next"* is exactly a `poll`.
 
 **Meeting Rooms II** (LC 253) — minimum rooms to host all meetings. Sort by start;
-keep a **min-heap of end times** (each entry = one busy room). For each meeting, if the
-earliest-ending room is free by its start, reuse it; else open a new one. The heap size
-is the peak concurrency = the answer.
+keep a **min-heap of room-availability times** (one entry per room allocated so far).
+For each meeting, if the earliest available room is free by its start, remove that
+old end time and reuse the room; otherwise allocate a new room. Then insert this
+meeting's end. The heap size is the number of rooms allocated, which only grows when
+all existing rooms are busy, so it equals the peak concurrency.
 
 ```kotlin
 fun minMeetingRooms(intervals: Array<IntArray>): Int {
     if (intervals.isEmpty()) return 0
     intervals.sortBy { it[0] }                            // by start time
-    val ends = PriorityQueue<Int>()                       // min-heap of room end times
+    val ends = PriorityQueue<Int>()                       // one latest end per allocated room
     for (iv in intervals) {
         if (ends.isNotEmpty() && ends.peek() <= iv[0]) ends.poll()   // a room freed up
         ends.offer(iv[1])                                 // occupy a room until iv end
@@ -899,8 +912,9 @@ class MedianFinder {
 
 - **Complexity:** `addNum` `O(log n)`, `findMedian` `O(1)`, space `O(n)`. **Why it
   works:** the [balance invariant](#two-heaps-for-a-running-median).
-- **Variant:** *Sliding Window Median* (480) — elements must leave; use lazy deletion
-  or two multisets.
+- **Variant:** *Sliding Window Median* (480) — elements must leave; use lazy deletion,
+  two `TreeSet<(value,index)>` sets, or `TreeMap<value,count>` multisets so duplicates
+  remain distinct.
 
 ### 🧩 Worked: 4. Merge k Sorted Lists — LC 23 ⭐
 
@@ -960,15 +974,16 @@ fun mergeKLists(lists: Array<ListNode?>): ListNode? {
   input may be empty and can be reordered; output is peak simultaneous demand.
 - **Extracted clues:** "minimum rooms / resources", "maximum overlap of intervals".
 - **Brute force:** for each meeting count how many others overlap it → `O(n²)`.
-- **Key insight:** sort by **start**; a **min-heap of end times** models busy rooms —
-  reuse the earliest-freeing room when possible, else open a new one. Peak heap size =
-  answer.
+- **Key insight:** sort by **start**; a **min-heap of room-availability times**
+  identifies the earliest reusable room. Replace that room's old end time when it
+  is free; otherwise add a new room. Heap size = rooms allocated = peak demand.
 - **Alternatives / trade-offs:** sorting starts and ends separately gives a compact
   two-pointer sweep with the same asymptotics; a `TreeMap` event sweep is useful when
   coordinates are aggregated; the heap most directly models room reuse.
-- **Correctness invariant:** before assigning a meeting, the heap root is the
-  earliest end among allocated rooms; if it exceeds the new start, no allocated room
-  is free, otherwise reusing it is always safe.
+- **Correctness invariant:** before assigning a meeting, the heap stores one latest
+  end time for every room allocated so far, and its root is the earliest availability.
+  If the root exceeds the new start, every allocated room is busy and a new room is
+  necessary; otherwise replacing that root safely reuses a room.
 
 ```kotlin
 fun minMeetingRooms(intervals: Array<IntArray>): Int {
@@ -1047,9 +1062,9 @@ fun minMeetingRooms(intervals: Array<IntArray>): Int {
 |---|---------|------|---------|-------------|------------|
 | LC 1046 ⭐ | [Last Stone Weight](https://leetcode.com/problems/last-stone-weight/) | Easy | "smash two heaviest repeatedly" | Max-heap; poll two, push the difference | `O(n log n)` |
 | LC 703 | Kth Largest in a Stream | Easy | "kth largest as data arrives" | Size-k min-heap kept across `add` calls | `O(log k)` per add |
-| LC 1337 | K Weakest Rows in a Matrix | Easy | "k smallest by a key" | Heap by `(strength, index)`, size k | `O(m·n)` |
+| LC 1337 | K Weakest Rows in a Matrix | Easy | "k smallest by a key" | Count each row, then size-k heap by `(strength, index)` | `O(mn + m log k)`; binary-count variant `O(m log n + m log k)` |
 | LC 973 ⭐ | [K Closest Points to Origin](https://leetcode.com/problems/k-closest-points-to-origin/) | Medium | "k nearest" | Size-k **max**-heap by squared distance (no `sqrt`) | `O(n log k)` |
-| LC 692 | [Top K Frequent Words](https://leetcode.com/problems/top-k-frequent-words/) | Medium | "k frequent, ties by lexicographic" | Heap with a compound comparator (freq desc, word asc) | `O(n log k)` |
+| LC 692 | [Top K Frequent Words](https://leetcode.com/problems/top-k-frequent-words/) | Medium | "k frequent, ties by lexicographic" | Size-k heap keeps the **worst** at root: frequency asc, word desc; reverse the drain | `O(n log k)` |
 | LC 451 | [Sort Characters By Frequency](https://leetcode.com/problems/sort-characters-by-frequency/) | Medium | "reorder by frequency" | Count, then max-heap or bucket by count | `O(n)` |
 | LC 767 ⭐ | [Reorganize String](https://leetcode.com/problems/reorganize-string/) | Medium | "no two adjacent equal" | Max-heap by count; place, cool down the last used | `O(n log Σ)` |
 | LC 621 ⭐ | [Task Scheduler](https://leetcode.com/problems/task-scheduler/) | Medium | "cooldown between same tasks" | Max-heap sim, or closed-form on `maxCount` | `O(n)` |
@@ -1060,7 +1075,7 @@ fun minMeetingRooms(intervals: Array<IntArray>): Int {
 | LC 502 | IPO | Hard | "budget, pick most profitable" | Sort by capital; max-heap by profit of affordable | `O(n log n)` |
 | LC 1834 | [Single-Threaded CPU](https://leetcode.com/problems/single-threaded-cpu/) | Medium | "pick shortest available job" | Sort by enqueue; min-heap by `(dur, idx)`; advance time | `O(n log n)` |
 | LC 1642 | [Furthest Building You Can Reach](https://leetcode.com/problems/furthest-building-you-can-reach/) | Medium | "spend ladders/bricks on climbs" | Min-heap of the largest climbs to reserve for ladders | `O(n log k)` |
-| LC 480 | [Sliding Window Median](https://leetcode.com/problems/sliding-window-median/) | Hard | "median over a moving window" | Two heaps + **lazy deletion**, or two multisets | `O(n log k)` |
+| LC 480 | [Sliding Window Median](https://leetcode.com/problems/sliding-window-median/) | Hard | "median over a moving window" | Two heaps + lazy deletion, `(value,index)` TreeSets, or `TreeMap` multisets | `O(n log k)` |
 | LC 295 ⭐ | [Find Median from Data Stream](https://leetcode.com/problems/find-median-from-data-stream/) | Hard | "running median" | Two balanced heaps | `O(log n)` / `O(1)` |
 | LC 743 | [Network Delay Time](https://leetcode.com/problems/network-delay-time/) | Medium | "time for signal to reach all" | **Dijkstra** = min-heap by distance (bridge to [ch.14](14-graphs-advanced.md)) | `O(E log V)` |
 | LC 218 | [The Skyline Problem](https://leetcode.com/problems/the-skyline-problem/) | Hard | "silhouette of rectangles" | Event sweep + max-heap + lazy deletion | `O(n log n)` |

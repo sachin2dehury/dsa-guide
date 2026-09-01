@@ -148,9 +148,11 @@ flowchart TD
     N1 -->|yes| L1["a,b,c"]
     N1 -->|no| N3["a &lt; c ?"]
     N2 -->|yes| L2["b,a,c"]
-    N2 -->|no| L3["b,c,a"]
+    N2 -->|no| N4["b &lt; c ?"]
     N3 -->|yes| L4["a,c,b"]
     N3 -->|no| L5["c,a,b"]
+    N4 -->|yes| L3["b,c,a"]
+    N4 -->|no| L6["c,b,a"]
 ```
 
 > 🤔 **In plain English**
@@ -333,7 +335,7 @@ fun countInversions(a: IntArray): Long {
     var count = 0L
     fun sort(lo: Int, hi: Int, buf: IntArray) {
         if (hi - lo <= 1) return
-        val mid = (lo + hi) / 2
+        val mid = lo + (hi - lo) / 2
         sort(lo, mid, buf); sort(mid, hi, buf)
         var i = lo; var j = mid; var k = lo
         while (i < mid && j < hi) {
@@ -415,7 +417,8 @@ fun quickSort(a: IntArray, lo: Int = 0, hi: Int = a.size - 1) {
 }
 
 private fun partition(a: IntArray, lo: Int, hi: Int): Int {
-    val r = lo + Random.nextInt(hi - lo + 1)   // RANDOM pivot → kills adversarial O(n²)
+    val r = lo + kotlin.random.Random.nextInt(hi - lo + 1)
+    // Randomization avoids deterministic fixed-pivot bad orderings; O(n²) remains possible.
     a.swap(r, hi)
     val pivot = a[hi]
     var i = lo                                  // a[lo..i) are all ≤ pivot
@@ -556,6 +559,11 @@ a counting sort costing `O(n + k)`. For fixed-width integers (say 32-bit, proces
 four 8-bit digits: `d = 4`, `k = 256`), `d` and `k` are **constants**, so radix sort
 is **O(n)**.
 
+For signed Kotlin `Int`s, raw byte order is unsigned and would place negative
+values after positives. Transform each key with `x xor Int.MIN_VALUE` (flip the
+sign bit) and sort the transformed bits as unsigned, or explicitly restrict the
+radix implementation to non-negative integers.
+
 **When it beats a comparison sort:** large `n`, keys of bounded width. Comparison sort
 is `O(n log n)`; radix is `O(d·n)`. In the pure model radix wins once `log n > d` —
 with `d = 4` that is merely `n > 2⁴ = 16`, which shows how crude the model is once
@@ -624,22 +632,39 @@ Partition puts the pivot at its final rank `p` in O(n). Then:
 With a random pivot the expected recursion **shrinks the problem by a constant factor**
 each step, so the expected work is a *geometric* series:
 `E[T(n)] = O(n) + O(n/2) + O(n/4) + … = O(n)` — **not** O(n log n), because there's no
-second branch. Worst case is still O(n²) (unlucky pivots), but random pivots make that
-negligible.
+second branch. Worst case is still O(n²) under unlucky pivots. A two-way Lomuto partition also
+degrades deterministically on all-equal input, so the implementation below uses a
+**three-way partition**: smaller than, equal to, and greater than the pivot.
 
 ```kotlin
 // LC 215 — Kth Largest Element in an Array (k-th largest = (n-k)-th smallest, 0-based)
 fun findKthLargest(nums: IntArray, k: Int): Int {
+    require(k in 1..nums.size)
     val target = nums.size - k                       // index we want in sorted order
     var lo = 0; var hi = nums.size - 1
     while (true) {
-        val p = partition(nums, lo, hi)              // random-pivot Lomuto from above
+        val equal = partition3(nums, lo, hi)
         when {
-            p == target -> return nums[p]
-            p < target  -> lo = p + 1                // answer is to the right
-            else        -> hi = p - 1                // answer is to the left
+            target < equal.first -> hi = equal.first - 1
+            target > equal.last  -> lo = equal.last + 1
+            else                 -> return nums[target]
         }
     }
+}
+
+private fun partition3(a: IntArray, lo: Int, hi: Int): IntRange {
+    val pivot = a[lo + kotlin.random.Random.nextInt(hi - lo + 1)]
+    var lt = lo
+    var i = lo
+    var gt = hi
+    while (i <= gt) {
+        when {
+            a[i] < pivot -> a.swap(lt++, i++)
+            a[i] > pivot -> a.swap(i, gt--)
+            else -> i++
+        }
+    }
+    return lt..gt
 }
 ```
 
@@ -684,27 +709,27 @@ flowchart LR
     A -->|"unstable sort by number"| C["(1,'d') (1,'b') (3,'c') (3,'a')<br/>equal keys reordered!"]
 ```
 
-### ⚠ The Kotlin/JVM trap you must know
+### ⚠ The Kotlin/JVM detail you must know
 
 | API | Underlying algorithm | Stable? | Worst case |
 |-----|---------------------|---------|-----------|
-| `IntArray.sort()` / `LongArray` etc. | **Dual-pivot quicksort** | ❌ (irrelevant for primitives) | ⚠️ **O(n²)** adversarial |
+| `IntArray.sort()` / `LongArray` etc. | Primitive-array sort; implementation is runtime-version-specific | ❌ (irrelevant for primitives) | Check the target runtime; modern implementations may include worst-case guards |
 | `Array<T>.sort()` / `sortWith` | **TimSort** | ✅ | **O(n log n)** guaranteed |
 | `List.sortedBy` / `sortedWith` / `MutableList.sortWith` | **TimSort** | ✅ | **O(n log n)** guaranteed |
-| `Arrays.sort(int[])` (Java) | Dual-pivot quicksort | ❌ | ⚠️ O(n²) |
+| `Arrays.sort(int[])` (Java) | Primitive-array sort; JDK-version-specific hybrid | ❌ | Do not infer the exact bound from the word “quicksort” alone |
 | `Collections.sort` / `Arrays.sort(Object[])` (Java) | TimSort | ✅ | O(n log n) |
 
 > ⚠️ **The two facts that bite:**
-> 1. **`IntArray.sort()` is dual-pivot quicksort** — no stability *and* a theoretical
->    **O(n²) adversarial** worst case (a crafted input can force quadratic). If an
->    interviewer says "guaranteed O(n log n)", primitive `sort()` is *not* it.
+> 1. **Primitive sorts are not stable**, and their exact hybrid/fallback strategy
+>    depends on the JDK version. State the API's observable guarantees; do not claim
+>    an adversarial bound from an older implementation without checking the runtime.
 > 2. **Object sorts are TimSort** — stable and O(n log n) guaranteed. So
 >    `sortedBy` / `sortedWith` on `Array<T>` / `List<T>` are safe and stable.
 >
-> 💡 **Escape hatch:** if you fear adversarial input on primitives, box into
-> `Array<Int>` (→ TimSort) or shuffle before `IntArray.sort()` to defeat the
-> adversary. On LeetCode this almost never matters, but it's a real Google-style
-> gotcha.
+> 💡 Do not box a large primitive array merely out of fear of an old quicksort
+> worst case—boxing adds substantial memory and allocation cost. If a problem
+> explicitly requires a guaranteed algorithm, implement/choose one under that
+> contract and state the trade-off.
 
 ### Idiomatic Kotlin multi-key sorting
 
@@ -732,8 +757,9 @@ subtracting** — they call `compareValues` internally, so **no overflow**. Use 
 ### 🧠 Why it works — and why it explodes
 A comparator must define a **strict total order**: it must be *consistent*
 (`compare(a,b)` and `compare(b,a)` disagree in sign) and **transitive** (`a<b` and
-`b<c` ⟹ `a<c`). TimSort **verifies** this at runtime; if your comparator lies, it
-throws:
+`b<c` ⟹ `a<c`). TimSort may detect some violations and throw, but detection is
+not guaranteed; an invalid comparator may instead produce an incorrect or
+unpredictable order:
 
 ```
 java.lang.IllegalArgumentException: Comparison method violates its general contract!
@@ -1037,10 +1063,13 @@ fun eraseOverlapIntervals(intervals: Array<IntArray>): Int {
 #### 🧠 Why it works — two equivalent lenses on Meeting Rooms II
 The answer is the **peak concurrency**. Two standard formulations:
 
-**(a) Min-heap of end times.** Sort meetings by start. Keep a min-heap of the end
-times of ongoing meetings. For each meeting, if the earliest end (`heap.peek()`) is
-`≤` this start, that room freed up → reuse it (`poll`). Push this meeting's end. The
-heap size is the number of simultaneous rooms; its **maximum** is the answer.
+**(a) Min-heap of room-availability times.** Sort meetings by start. Keep one latest
+end time per room allocated so far. For each meeting, if the earliest availability
+(`heap.peek()`) is `≤` this start, reuse that room (`poll` then push the new end);
+otherwise allocate another room. Because heap size grows only when every allocated
+room is busy, its final size equals the peak number of rooms required. It may still
+contain availability times for rooms that are idle *now*, so it is not literally the
+set of ongoing meetings.
 
 **(b) Sweep line / difference array.** A start is a `+1` event, an end is a `−1`
 event. Sort all events by time (ties: process `−1` **before** `+1` so a meeting ending
@@ -1080,7 +1109,7 @@ fun minMeetingRoomsSweep(intervals: Array<IntArray>): Int {
 }
 ```
 
-**⏱️** Both O(n log n). Heap size / running sum peak = rooms. The heap version
+**⏱️** Both O(n log n). Allocated heap size / running-sum peak = rooms. The heap version
 cross-links to **[12 · Heaps](12-heaps-and-priority-queues.md)**.
 
 ---
@@ -1436,7 +1465,7 @@ inversion count.
 | # | Problem | LC | Diff | Trigger | Key insight | Complexity |
 |---|---------|-----|------|---------|-------------|-----------|
 | 88 | [Merge Sorted Array](https://leetcode.com/problems/merge-sorted-array/) | 88 | Easy ⭐ | two sorted arrays, in place | Fill **from the back** to avoid overwrites | O(m+n) |
-| 8 | Meeting Rooms I | 252 | Easy | can attend all? | Sort by start, check adjacent overlap | O(n log n) |
+| 252 | Meeting Rooms I | 252 | Easy | can attend all? | Sort by start, check adjacent overlap | O(n log n) |
 | 905 | [Sort Array By Parity](https://leetcode.com/problems/sort-array-by-parity/) | 905 | Easy | partition by predicate | Two-pointer in-place partition | O(n) |
 | 57 | [Insert Interval](https://leetcode.com/problems/insert-interval/) | 57 | Med ⭐ | insert into sorted disjoint | Three phases: before / merge / after | O(n) |
 | 179 | [Largest Number](https://leetcode.com/problems/largest-number/) | 179 | Med ⭐ | arrange to max concatenation | Comparator `b+a` vs `a+b` (valid total order) | O(n log n) |
@@ -1444,7 +1473,7 @@ inversion count.
 | 451 | [Sort Characters By Frequency](https://leetcode.com/problems/sort-characters-by-frequency/) | 451 | Med | reorder by frequency | Count → bucket/sort by freq desc | O(n) |
 | 1122 | [Relative Sort Array](https://leetcode.com/problems/relative-sort-array/) | 1122 | Med | custom priority order | Sort by `rank[x]`, unknowns appended sorted | O(n log n) |
 | 406 | [Queue Reconstruction by Height](https://leetcode.com/problems/queue-reconstruction-by-height/) | 406 | Med | greedy placement | Sort height desc, `k` asc; **insert at index k** | O(n²) |
-| 16 | Minimum Arrows to Burst Balloons | 452 | Med ⭐ | fewest points to stab all | Sort by end, greedy count non-overlaps | O(n log n) |
+| 452 | Minimum Arrows to Burst Balloons | 452 | Med ⭐ | fewest points to stab all | Sort by end, greedy count non-overlaps | O(n log n) |
 | 1094 | [Car Pooling](https://leetcode.com/problems/car-pooling/) | 1094 | Med | capacity over time | Difference array of ±passengers, prefix sweep | O(n + range) |
 | 164 | [Maximum Gap](https://leetcode.com/problems/maximum-gap/) | 164 | Hard | max adjacent gap, O(n) | **Bucket sort**: gap straddles a bucket boundary | O(n) |
 | 493 | [Reverse Pairs](https://leetcode.com/problems/reverse-pairs/) | 493 | Hard | count `a[i] > 2·a[j]` | Merge sort with an extra counting pass | O(n log n) |

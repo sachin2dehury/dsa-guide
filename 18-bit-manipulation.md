@@ -75,8 +75,13 @@ bug before code does.
 
 ### How integers are actually stored
 
-**In one line.** An `Int` is 32 fixed slots, each holding a `0` or `1`; the value
-is the weighted sum of the slots that are `1`.
+**In one line.** An `Int` is 32 fixed slots. For a **non-negative** value, bit `i`
+has weight `2^i`. For a signed two's-complement `Int`, bits `0..30` keep those
+positive weights and bit 31 has weight **`-2^31`**.
+
+If `bᵢ` is bit `i`, the signed value is
+`-b₃₁·2³¹ + Σ(i=0..30) bᵢ·2ⁱ`. Do not sum all 32 positions as positive powers
+unless you explicitly mean the unsigned `UInt` interpretation.
 
 **🌍 Real-world analogy.** A row of 32 light switches with printed price tags:
 `…, 8, 4, 2, 1`. The number is the total of the tags under the switches that are
@@ -177,8 +182,10 @@ Notes that bite:
 - **`inv()` is a call, not an operator**: write `x.inv()`, never `~x` or `inv x`.
 - **`shr` sign-extends** (fills the vacated top bits with copies of the sign bit),
   matching Java `>>`. **`ushr` zero-fills**, matching Java `>>>`. Use `ushr` when
-  the `Int` is really a bag of 32 bits (e.g. reversing bits, hashing), and `shr`
-  when it is a signed number you are dividing by a power of two.
+  the `Int` is really a bag of 32 bits (e.g. reversing bits, hashing). For
+  non-negative values, `x shr k` equals `x / 2^k`; for negative values it rounds
+  toward negative infinity, unlike Kotlin integer division, which truncates
+  toward zero (`-3 shr 1 == -2`, but `-3 / 2 == -1`).
 - **There is no unsigned *left* shift.** `shl` is the only left shift — a left
   shift fills from the right with zeros regardless of sign, so no distinction is
   needed.
@@ -256,7 +263,7 @@ Read the columns as *tools*, because that is how you pick one at the whiteboard:
 | `xor` | **toggle / compare** — output 1 where the two *differ* | flip a bit, find differences, cancel duplicates |
 | `inv()` | **complement** — flip every bit | build "all bits except these", form negatives |
 | `shl` | **× 2ⁿ / build masks** — slide left, zero-fill | `1 shl i` = a mask with only bit `i` set; multiply by powers of two |
-| `shr` | **÷ 2ⁿ (signed)** — slide right, sign-extend | floor-divide a signed number by a power of two |
+| `shr` | arithmetic right shift — slide right, sign-extend | divide a **non-negative** value by `2ⁿ`; for negatives it rounds down, not toward zero |
 | `ushr` | **÷ 2ⁿ (unsigned) / iterate bits** — slide right, zero-fill | walk 32 bits, average without overflow |
 
 **💡 The mask mental model.** A *mask* is an `Int` you build to select bits. `and`
@@ -615,7 +622,7 @@ difference = `xor`. You compare two whole key rings in one comparison.
 | Set operation | Bitmask | Note |
 |---------------|---------|------|
 | empty set | `0` | |
-| universe of `n` items | `(1 shl n) - 1` | all-ones of width `n` (mind precedence!) |
+| universe of `n` items | `(1 shl n) - 1` for `n in 0..30`; `Int.MAX_VALUE` for 31; `-1` for 32 | full-width and sign-bit-width masks are explicit special cases |
 | add element `i` | `s or (1 shl i)` | |
 | remove element `i` | `s and (1 shl i).inv()` | |
 | test membership | `(s shr i) and 1 == 1` | |
@@ -633,6 +640,7 @@ its binary digits say which elements are in. So iterating subsets is just counti
 
 ```kotlin
 val n = 3
+require(n in 0..30)                  // IntRange needs a positive exclusive bound
 for (mask in 0 until (1 shl n)) {     // 0,1,2,...,7  — parentheses required!
     val chosen = buildList {
         for (i in 0 until n) if ((mask shr i) and 1 == 1) add(i)
@@ -645,14 +653,33 @@ for (mask in 0 until (1 shl n)) {     // 0,1,2,...,7  — parentheses required!
 the standard solution to **Subsets (LC 78)** and any "try every combination when
 `n ≤ ~20`" problem.
 
+`IntRange` cannot express the exclusive upper bound `2³¹`. If a larger mask scan
+is genuinely required, use a `Long` counter:
+
+```kotlin
+require(n in 0..62)
+var mask = 0L
+val limit = 1L shl n
+while (mask < limit) {
+    // process mask
+    mask++
+}
+```
+
+The all-32-bit `Int` universe is `-1`; the 31-low-bit universe is
+`Int.MAX_VALUE`. For `Long`, use `Long.MAX_VALUE` for 63 low bits and `-1L` for
+all 64. Those masks are useful for set operations, but enumerating all `2³²` or
+`2⁶⁴` subsets is not practical.
+
 ### Enumerating submasks of a mask
 
 Sometimes you need every subset **of a specific set** `mask` (not the full
-universe). The idiom `sub = (sub - 1) and mask` walks them in descending order:
+universe). The idiom `sub = (sub - 1) and mask` walks them in the standard
+submask order:
 
 ```kotlin
 var sub = mask
-while (sub > 0) {
+while (sub != 0) {
     // ... use sub (a non-empty submask of mask) ...
     sub = (sub - 1) and mask
 }
@@ -661,7 +688,7 @@ while (sub > 0) {
 
 ```mermaid
 flowchart TD
-    A["sub = mask"] --> B{"sub greater than 0?"}
+    A["sub = mask"] --> B{"sub != 0?"}
     B -- yes --> C["process submask sub"]
     C --> D["sub = (sub - 1) and mask"]
     D --> B
@@ -670,7 +697,9 @@ flowchart TD
 
 **🧠 Why it works.** `sub - 1` borrows through the low zero bits; `and mask`
 snaps the result back onto the bits `mask` actually owns, skipping the positions
-that aren't in `mask`. Every submask is visited exactly once, largest to smallest.
+that aren't in `mask`. Every submask is visited exactly once. If `mask` is
+non-negative (does not use bit 31), the numeric values decrease; with the sign bit
+set, do **not** describe the sequence as signed descending order.
 
 **⏱️ Complexity.** Summed over all masks of an `n`-set, submask enumeration is
 `O(3ⁿ)` total (each element is independently in: `mask` only, `sub` too, or
@@ -1022,7 +1051,7 @@ for every fully worked problem before the implementation details.
 | Sum of Two Integers | `a=-1, b=1` → `0` | fixed-width two's-complement addition; arithmetic operators are forbidden | XOR partial sum + shifted AND carry | increment/decrement is linear and still needs banned arithmetic; a ripple-carry simulation per bit is more verbose |
 | Reverse Bits | `0x00000003` → `0xC0000000` | exactly 32 raw bits, not a signed numeric reversal | repeat 32 times with `ushr` | string conversion mishandles width/sign and allocates; byte lookup is faster for many calls |
 | Maximum Pair XOR | `[3,10,5,25,2,8]` → `28` | inputs are non-negative; the highest differing bit dominates all lower bits | MSB-first binary trie | pair enumeration is `O(n²)`; a prefix-set greedy has the same `O(31n)` time with different constants |
-| Divide Two Integers | `43, 5` → `8`; `-43,5` → `-8` | truncate toward zero; banned operators; `MIN/-1` is the only overflow | widen magnitudes to `Long`, subtract doubled chunks | repeated subtraction is linear in quotient; a fixed high-to-low bit scan improves the shown nested loop from `O(log² n)` to `O(log n)` |
+| Divide Two Integers | `43, 5` → `8`; `-43,5` → `-8` | divisor must be non-zero; truncate toward zero; `MIN/-1` is the only result overflow | widen magnitudes to `Long`, subtract doubled chunks | repeated subtraction is linear in quotient; a fixed high-to-low bit scan improves the shown nested loop from `O(log² n)` to `O(log n)` |
 
 **Audit invariant.** Every solution below states what the evolving integer means:
 an XOR of seen values, a count for a smaller mask, unresolved carries, consumed
@@ -1338,13 +1367,15 @@ subtraction accelerated by **doubling the divisor via left shifts**.
 which is up to ~2·10⁹ subtractions. Too slow.
 
 **Key insight.** Subtract the **largest shifted multiple** `divisor shl k` that
-still fits, add `1 shl k` to the quotient, and repeat — this is long division in
-base 2, so `O(log dividend)` steps. **⚠️ The overflow landmine:**
+still fits, add `1 shl k` to the quotient, and repeat. This is binary long
+division, but the shown code restarts its doubling search after every subtraction,
+so its worst case is `O(log² |dividend|)`. **⚠️ The overflow landmine:**
 `Int.MIN_VALUE / -1 = 2³¹` doesn't fit in an `Int`; special-case it. Also
 `abs(Int.MIN_VALUE)` overflows, so do the arithmetic in `Long`.
 
 ```kotlin
 fun divide(dividend: Int, divisor: Int): Int {
+    require(divisor != 0) { "division by zero" }
     if (dividend == Int.MIN_VALUE && divisor == -1) return Int.MAX_VALUE  // the one true overflow
 
     val negative = (dividend < 0) xor (divisor < 0)          // result sign

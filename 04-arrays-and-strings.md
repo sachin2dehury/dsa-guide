@@ -105,17 +105,18 @@ fundamental array trade-off:
 
 ### Dynamic array growth & amortised O(1) append
 
-A fixed array can't grow. A **dynamic array** (`ArrayList`, Kotlin `MutableList`,
-C++ `vector`, Python `list`) wraps a fixed array plus a `size`. When it fills, it
-allocates a **bigger** backing array and copies everything over.
+A fixed array can't grow. A **dynamic array** (`ArrayList`, C++ `vector`, Python
+`list`) wraps a fixed array plus a `size`. Kotlin's `MutableList` is an interface;
+`mutableListOf()` commonly returns a JVM `ArrayList`, but other implementations
+need not be array-backed. When an array-backed list fills, it allocates a **bigger**
+backing array and copies everything over.
 
 **🧠 Why doubling gives amortised O(1) — the proof.** Naively a resize is O(n)
 (copy everything), so append looks O(n). But if we **double** capacity on each
-resize, resizes get rarer exponentially. Insert `n` elements starting from
-capacity 1. Resizes happen at sizes 1, 2, 4, 8, …, up to `n`, copying
-`1 + 2 + 4 + … + n` elements total. That geometric sum is `≤ 2n`. So `n` appends
-cost `n` (the writes) `+ 2n` (all the copies) `= 3n` work `→` **O(1) amortised per
-append.**
+resize, resizes get rarer exponentially. In the simple **doubling model**, insert
+`n` elements starting from capacity 1. Copies occur at old capacities
+`1, 2, 4, 8, …`, each `< n`; their sum is `< 2n`. So `n` writes plus all resize
+copies still cost `O(n)` total → **O(1) amortised per append.**
 
 > 💡 The key is the **geometric** series. If you grew by a *constant* (say +10
 > each time) instead, resizes at 10, 20, 30, … copy `10 + 20 + … + n ≈ n²/20`
@@ -215,9 +216,11 @@ val grid = Array(rows) { IntArray(cols) }  // 2D: array of primitive rows ✅
 
 ### `ArrayList`, `String`, `StringBuilder`, `CharArray`, substring cost
 
-- **`ArrayList` = Kotlin `MutableList` default.** `mutableListOf()` gives you a
-  `java.util.ArrayList`. Doubling growth, O(1) amortised append, O(n) middle
-  insert — everything above applies.
+- **`ArrayList` is the usual Kotlin mutable-list implementation.**
+  `mutableListOf()` on the JVM gives you a `java.util.ArrayList`. It grows by
+  roughly 1.5× rather than doubling, but growth is still geometric: O(1)
+  amortised append and O(n) middle insert. `MutableList` itself is only an
+  interface, so do not assume every implementation has these constants.
 - **`String` is immutable.** Backed by a private `char[]` (or byte[] + coder since
   Java 9's *compact strings*). Every "modification" (`+`, `replace`, `uppercase`)
   allocates a **new** string. Concatenating in a loop with `+` is the classic
@@ -491,7 +494,7 @@ cycle bookkeeping is easier to get wrong.
 fun rotate(nums: IntArray, k: Int) {
     val n = nums.size
     if (n == 0) return
-    val shift = ((k % n) + n) % n            // normalise: handles k > n and k < 0
+    val shift = Math.floorMod(k, n)           // normalise safely for positive n
     if (shift == 0) return
     reverse(nums, 0, n - 1)
     reverse(nums, 0, shift - 1)
@@ -601,9 +604,9 @@ earlier boundary and must not create an empty subarray.
 
 ```kotlin
 // Subarray Sum Equals K (LC 560): count subarrays with sum == k.
-fun subarraySum(nums: IntArray, k: Int): Int {
+fun subarraySum(nums: IntArray, k: Int): Long {
     val seen = HashMap<Long, Int>().apply { put(0L, 1) }  // empty prefix
-    var running = 0L; var count = 0
+    var running = 0L; var count = 0L
     for (x in nums) {
         running += x
         count += seen.getOrDefault(running - k, 0)  // earlier prefixes = running-k
@@ -755,16 +758,18 @@ point". LC 1109 (Corporate Flight Bookings), LC 1094 (Car Pooling), LC 370
 
 ### Row-major indexing & index ↔ (r, c)
 
-**In one line.** A 2D grid is stored as one long 1D array, row after row; the map
-between `(r, c)` and a flat index is pure arithmetic.
+**In one line.** A truly flat row-major grid uses one `IntArray(R*C)`; Kotlin's
+common `Array<IntArray>` representation instead uses separately allocated rows.
+The same `(r,c)` ↔ flat-index arithmetic still describes the **logical** order.
 
-**🧠 Why it works.** In **row-major** order, element `(r, c)` of an `R × C` matrix
-sits at flat index `r * C + c` — you skip `r` whole rows of width `C`, then `c`
-into the current row. Inverting: `r = idx / C`, `c = idx % C`. This is the exact
-same `base + i × size` idea, nested. It matters for two reasons: (1) **cache
-locality** — iterating rows-then-columns walks memory sequentially (fast), while
-columns-then-rows jumps by `C` each step (cache-hostile); (2) it lets you **binary
-search a sorted matrix as if it were one sorted array** (see
+**🧠 Why it works.** In a flat **row-major** allocation, element `(r, c)` of an
+`R × C` matrix sits at physical offset `r * C + c` — skip `r` whole rows, then
+move `c` positions. Inverting: `r = idx / C`, `c = idx % C`. With
+`Array<IntArray>`, that number is a logical position rather than one physical
+address because each row is a separate object. Row-first iteration is still
+usually cache-friendlier because each `IntArray` row is contiguous; a flat
+`IntArray(R*C)` gives the strongest locality guarantee. The mapping also lets you
+**binary search a logically sorted matrix as if it were one sorted array** (see
 [search 2D matrix](07-binary-search.md#search-in-a-2d-matrix)).
 
 ```kotlin
@@ -1135,8 +1140,9 @@ fun isPalindrome(s: String): Boolean {
 ```
 
 > ⚠️ For **Unicode** or full ASCII, 26 slots is wrong — use `IntArray(128)` for
-> ASCII or a `HashMap<Char, Int>` for arbitrary code points. State your alphabet
-> assumption out loud.
+> ASCII. Kotlin `Char` is one UTF-16 code unit, not always one Unicode character;
+> for arbitrary code points, iterate `s.codePoints()` and count the resulting
+> `Int` values in a `HashMap<Int, Int>`. State your alphabet assumption out loud.
 
 ### Expand-around-centre for palindromic substrings
 
@@ -1357,8 +1363,8 @@ sort, but it destroys signs and cannot represent “seen” by negating zero.
 
 | Technique | Encodes "seen" as | Restores array? | Extra space |
 |-----------|-------------------|-----------------|-------------|
-| Cyclic sort | element sitting at its home index | yes (it's sorted) | O(1) |
-| Sign marking | negative value at that index | yes (take abs) | O(1) |
+| Cyclic sort | element sitting at its home index | **No**—values are rearranged and original order is lost | O(1) |
+| Sign marking | negative value at that index | Only after a separate O(n) `abs` cleanup; shown code does not restore | O(1) |
 
 **⏱️ Complexity.** Both **O(n)** time, **O(1)** extra space. The naive hashset
 approach is O(n) time but O(n) space — these tricks remove the space.
@@ -1401,7 +1407,9 @@ bites in three classic places:
    array" — 10⁵ elements each up to 10⁹ overflow `Int` (~2.1×10⁹) instantly. **Use
    `Long`.**
 2. **Midpoint in binary search.** `(lo + hi) / 2` overflows when `lo + hi >
-   Int.MAX_VALUE`. Use `lo + (hi - lo) / 2` or `(lo + hi) ushr 1` — see
+   Int.MAX_VALUE`. For ordinary non-negative array indices,
+   `lo + (hi - lo) / 2` or `(lo + hi) ushr 1` is safe. If endpoints may span the
+   full signed `Int` range, widen before subtracting — see
    [binary search](07-binary-search.md#overflow-safe-midpoint).
 3. **Products.** `a * b` overflows far sooner than sums (two 10⁵ values overflow).
    Cast to `Long` *before* multiplying: `a.toLong() * b`, not `(a * b).toLong()`
@@ -1413,8 +1421,8 @@ val bad: Long = (a * b).toLong()
 // ✅ widen a first → the whole multiply is in Long
 val good: Long = a.toLong() * b
 
-// Overflow-safe midpoint (see the binary-search chapter):
-val mid = lo + (hi - lo) / 2
+// Safe even when signed Int endpoints are far apart:
+val mid = (lo.toLong() + (hi.toLong() - lo.toLong()) / 2L).toInt()
 ```
 
 **🧠 Why `Long` isn't a free default.** `Long` is 64-bit — it doubles memory in
@@ -1834,9 +1842,9 @@ prefixes equal `running − k` using a frequency map seeded with `{0: 1}`.
 4. Record the current prefix for future endpoints.
 
 ```kotlin
-fun subarraySum(nums: IntArray, k: Int): Int {
+fun subarraySum(nums: IntArray, k: Int): Long {
     val freq = HashMap<Long, Int>().apply { put(0L, 1) }
-    var running = 0L; var count = 0
+    var running = 0L; var count = 0L
     for (x in nums) {
         running += x
         count += freq.getOrDefault(running - k, 0)
@@ -1885,7 +1893,7 @@ Binary array, equal 0s/1s (LC 525) → map 0→−1, find sum-0 subarray.
 | ⭐ | [Merge Sorted Array](https://leetcode.com/problems/merge-sorted-array/) (88) | Easy | "merge in place into A" | fill from the **back** (biggest first) | O(m+n)/O(1) |
 | ⭐ | [Rotate Array](https://leetcode.com/problems/rotate-array/) (189) | Medium | "cyclic shift, O(1) space" | three-reversal trick | O(n)/O(1) |
 | ⭐ | [Sort Colors](https://leetcode.com/problems/sort-colors/) (75) | Medium | "3 values, one pass, in place" | Dutch-flag 3-way partition | O(n)/O(1) |
-| ⭐ | [Group Anagrams](https://leetcode.com/problems/group-anagrams/) (49) | Medium | "bucket rearrangements" | canonical key (sorted or 26-count) | O(nk)/O(nk) |
+| ⭐ | [Group Anagrams](https://leetcode.com/problems/group-anagrams/) (49) | Medium | "bucket rearrangements" | sorted key: O(n·k log k); fixed-26 count key: O(n·k) | O(nk) stored characters/keys |
 | | [Set Matrix Zeroes](https://leetcode.com/problems/set-matrix-zeroes/) (73) | Medium | "zero rows/cols, O(1) space" | first row/col as marker flags | O(RC)/O(1) |
 | ⭐ | [Maximum Product Subarray](https://leetcode.com/problems/maximum-product-subarray/) (152) | Medium | "contiguous product" | track running **max and min** (sign flips) | O(n)/O(1) |
 | ⭐ | Find All Numbers Disappeared (448) | Easy | "1..n, find missing, O(1) space" | cyclic sort / sign marking | O(n)/O(1) |

@@ -250,7 +250,7 @@ while `a.contentEquals(b)` compares elements.
 
 | You want | Kotlin | Java equivalent |
 |---|---|---|
-| Immutable list | `listOf(1, 2, 3)` | `List.of(...)` |
+| Read-only list | `listOf(1, 2, 3)` | `List.of(...)` |
 | Growable list | `mutableListOf<Int>()` / `ArrayList()` | `new ArrayList<>()` |
 | Build then freeze | `buildList { add(1); add(2) }` | manual |
 | Fixed-value list | `MutableList(n) { 0 }` | manual |
@@ -264,6 +264,8 @@ while `a.contentEquals(b)` compares elements.
 > `ArrayList` and `LinkedHashMap`, but do not make correctness depend on an
 > implementation detail. Use `ArrayList()`, `HashMap()`, or `LinkedHashMap()`
 > explicitly when capacity or iteration order is part of the decision.
+> `listOf` returns a read-only `List` interface, not a promise of deep
+> immutability: contained objects can still be mutable.
 
 ### Map power-tools (this is where interviews are won)
 
@@ -714,8 +716,8 @@ the selected string data; repeated slicing can have the same problem. Use
 | `append(x)` | add to end (any type) | `append` |
 | `insert(i, x)` | insert at index | `insert` |
 | `reverse()` | reverse in place | `reverse` |
-| `deleteCharAt(i)` | remove one char | `deleteCharAt` |
-| `setCharAt(i, c)` | overwrite one char | `setCharAt` |
+| `deleteAt(i)` | remove one char | `deleteCharAt` |
+| `sb[i] = c` / `sb.set(i, c)` | overwrite one char | `setCharAt` |
 | `sb[i]` | read char at `i` | `charAt(i)` |
 | `length` | current length | `length()` |
 | `toString()` | materialise the `String` | `toString()` |
@@ -724,9 +726,10 @@ the selected string data; repeated slicing can have the same problem. Use
 val sb = StringBuilder()
 sb.append('a')                    // "a"
 sb.append('b').append('c')        // "abc"
-sb.deleteCharAt(1)                // "ac"
-sb.insert(1, 'B')                 // "aBc"
-sb.toString()                     // "aBc"
+sb.deleteAt(1)                    // "ac"
+sb[1] = 'C'                       // "aC"
+sb.insert(1, 'B')                 // "aBC"
+sb.toString()                     // "aBC"
 ```
 
 Appending is amortized O(1) per small item; materialising `toString()` is O(n).
@@ -851,8 +854,10 @@ negate array values as a "visited" marker.
 `x % m` and `x` can be negative, you get a negative index → crash or wrong bucket.
 
 ```kotlin
-val r = ((x % m) + m) % m     // ✅ always in 0 until m
-val r2 = Math.floorMod(x, m)  // ✅ same result, clearer intent (Int and Long overloads)
+require(m > 0)
+val rem = x % m
+val r = if (rem < 0) rem + m else rem // one safe adjustment because |rem| < m
+val r2 = Math.floorMod(x, m)           // same result; clearest intent
 ```
 
 For `x = -7`, `m = 3`, both safe forms produce `2`. The modulus must be nonzero;
@@ -1120,14 +1125,15 @@ name** if you have to switch languages.
 | Max-heap | `PriorityQueue<Int>(compareByDescending { it })` | `offer(x)` | `poll()` | `peek()` | `PriorityQueue<>(reverseOrder())` |
 | Hash map | `HashMap<Int, Int>()` | `m[k] = v` | `m.remove(k)` | `m[k]` | `HashMap<>` |
 | Hash set | `HashSet<Int>()` | `add(x)` | `remove(x)` | `contains(x)` | `HashSet<>` |
-| Sorted map | `TreeMap<Int, Int>()` | `m[k] = v` | `pollFirstEntry()` | `firstKey`/`floorKey` | `TreeMap<>` |
-| Sorted set | `TreeSet<Int>()` | `add(x)` | `pollFirst()` | `first`/`floor`/`ceiling` | `TreeSet<>` |
-| String builder | `StringBuilder()` | `append(x)` | `deleteCharAt(i)` | `sb[i]` | `StringBuilder` |
+| Sorted map | `TreeMap<Int, Int>()` | `m[k] = v` | `pollFirstEntry()` | `firstKey()` / `floorKey(x)` | `TreeMap<>` |
+| Sorted set | `TreeSet<Int>()` | `add(x)` | `pollFirst()` | `first()` / `floor(x)` / `ceiling(x)` | `TreeSet<>` |
+| String builder | `StringBuilder()` | `append(x)` | `deleteAt(i)` | `sb[i]` / `sb[i] = c` | `StringBuilder` |
 
 **The five that most often go wrong under pressure:**
 
 1. **Max-heap** = `PriorityQueue<Int>(compareByDescending { it })` (default is *min*).
-2. **Negative modulo** → `((x % m) + m) % m` or `Math.floorMod(x, m)`.
+2. **Negative modulo with `m > 0`** → `Math.floorMod(x, m)`, or add `m` once
+   only when `x % m` is negative.
 3. **Bit ops are words**: `and`, `or`, `xor`, `shl`, `ushr`, `inv()` — not `& | ^ << >>> ~`.
 4. **`ArrayDeque` not `Stack`**; know which verb-set (`addLast/removeLast` vs `push/pop`).
 5. **`IntArray` not `Array<Int>`** for numbers; **`StringBuilder` not `+`** in loops.

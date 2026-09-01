@@ -163,6 +163,7 @@ graph TD
 class TrieNode {
     val children = arrayOfNulls<TrieNode>(26)   // index = c - 'a'
     var isEnd = false
+    var word: String? = null                    // optional payload for Word Search II
 }
 
 class Trie {
@@ -256,7 +257,15 @@ The base trie is a spine. These variants are the same spine with one twist each 
 ```kotlin
 class WordDictionary {
     private val root = TrieNode()
-    fun addWord(word: String) { /* identical to Trie.insert */ }
+    fun addWord(word: String) {
+        var node = root
+        for (ch in word) {
+            val i = ch - 'a'
+            if (node.children[i] == null) node.children[i] = TrieNode()
+            node = node.children[i]!!
+        }
+        node.isEnd = true
+    }
 
     fun search(word: String): Boolean = dfs(word, 0, root)
 
@@ -283,8 +292,24 @@ class WordDictionary {
 2. **Null out the terminal after collecting a word, and prune dead leaf nodes** — once a word is found and its node has no children, remove it so later DFS branches abandon that path immediately.
 
 ```kotlin
+fun buildWordTrie(words: Array<String>): TrieNode {
+    val root = TrieNode()
+    for (word in words) {
+        var node = root
+        for (ch in word) {
+            val i = ch - 'a'
+            if (node.children[i] == null) node.children[i] = TrieNode()
+            node = node.children[i]!!
+        }
+        node.isEnd = true
+        node.word = word
+    }
+    return root
+}
+
 fun findWords(board: Array<CharArray>, words: Array<String>): List<String> {
-    val root = buildTrie(words)                    // node.word = full string at terminals
+    if (board.isEmpty() || board[0].isEmpty()) return emptyList()
+    val root = buildWordTrie(words)                // word payload lives at terminals
     val res = mutableListOf<String>()
     val m = board.size; val n = board[0].size
     fun dfs(r: Int, c: Int, node: TrieNode) {
@@ -298,7 +323,9 @@ fun findWords(board: Array<CharArray>, words: Array<String>): List<String> {
         if (c > 0) dfs(r, c - 1, nxt)
         if (c + 1 < n) dfs(r, c + 1, nxt)
         board[r][c] = ch                            // restore (backtrack)
-        // Optional prune: if nxt has no children and no word, detach from parent.
+        if (nxt.word == null && nxt.children.all { it == null }) {
+            node.children[ch - 'a'] = null          // dead prefix: prune permanently
+        }
     }
     for (r in 0 until m) for (c in 0 until n) dfs(r, c, root)
     return res
@@ -311,7 +338,11 @@ fun findWords(board: Array<CharArray>, words: Array<String>): List<String> {
 
 **Design Search Autocomplete (LC 642, premium).** A trie where each terminal stores a **frequency/hot-degree**. On each typed character you descend, then collect the **top-3 completions** in the current subtree (a small heap over the subtree's terminals, or cached top-3 per node). Typing `#` commits the sentence and bumps its count. This is a design-round favourite because it forces you to combine trie descent with a bounded heap.
 
-**Map Sum Pairs (LC 677).** `insert(key, val)` then `sum(prefix)` = total of all values whose key starts with `prefix`. Store a value at terminals; `sum` descends to the prefix node and sums the subtree (or maintain a running `prefixSum` per node on insert for `O(L)` queries).
+**Map Sum Pairs (LC 677).** `insert(key, val)` then `sum(prefix)` = total of all
+values whose key starts with `prefix`. Storing values only at terminals makes a
+query `O(L + subtree size)`. For `O(L)` insert and query, keep the previous value
+of every full key and add `newValue - oldValue` to a running `prefixSum` at each
+node along that key's path.
 
 ### 🔢 Binary trie — maximum XOR of two numbers (LC 421)
 
@@ -993,7 +1024,7 @@ up[k][v] = up[k-1][ up[k-1][v] ]      // 2^k up = 2^(k-1) up, then 2^(k-1) up ag
 
 ```kotlin
 class TreeAncestor(n: Int, parent: IntArray) {
-    private val LOG = 32 - Integer.numberOfLeadingZeros(maxOf(1, n - 1))
+    private val LOG = 32 - Integer.numberOfLeadingZeros(maxOf(1, n))
     private val up = Array(LOG) { IntArray(n) { -1 } }
 
     init {
@@ -1008,7 +1039,10 @@ class TreeAncestor(n: Int, parent: IntArray) {
         var v = node; var rem = k
         var b = 0
         while (v != -1 && rem > 0) {                      // consume set bits of k
-            if (rem and 1 == 1) v = up[b][v]
+            if (rem and 1 == 1) {
+                if (b >= LOG) return -1
+                v = up[b][v]
+            }
             rem = rem shr 1; b++
         }
         return v
@@ -1254,7 +1288,9 @@ tm.firstKey()     // 2
 
 - *"Book a meeting only if it doesn't overlap."* (**Google, My Calendar I, LC 729**) — `floorKey`/`ceilingKey` on interval starts to find the neighbours that could clash.
 - *"Assign the seat maximising distance to the nearest person."* (Exam Room, LC 855) — a `TreeSet` of occupied seats; scan gaps between consecutive elements.
-- *"Any two elements within value `t` and index `k`?"* (Contains Duplicate III, LC 220) — a `TreeSet` window of the last `k` elements, `ceiling(x − t) ≤ x + t`.
+- *"Any two elements within value `t` and index `k`?"* (Contains Duplicate III,
+  LC 220) — use a `TreeSet<Long>` window and widen before computing
+  `ceiling(x − t) ≤ x + t`.
 - *"Why not a hash map?"* — because you need *order/nearest*, which hashing destroys.
 
 **Is this worth learning for my target company?** **Yes — high ROI, broadly useful.** `TreeMap`/`TreeSet` are the pragmatic stand-in for a balanced BST and show up across **Google, Amazon, Meta, Microsoft** (calendar/interval/stream problems). You don't implement the tree — you just need fluent command of the navigation methods above. Learn the method table cold; it converts several "hard" problems into ten-line solutions.
@@ -1267,7 +1303,17 @@ tm.firstKey()     // 2
 
 **Data Stream as Disjoint Intervals (LC 352).** A `TreeMap<start, end>` of merged intervals; each `addNum(x)` uses `floorKey`/`ceilingKey` to find and merge adjacent/overlapping intervals in `O(log n)`.
 
-**Contains Duplicate III (LC 220).** Maintain a `TreeSet` window of the last `k` indices' values; for each new `x`, query `ceiling(x − t)` and test `≤ x + t`. `O(n log k)`. (A bucket approach gives `O(n)` — mention it as the follow-up.)
+**Contains Duplicate III (LC 220).** Maintain a `TreeSet<Long>` window of the last
+`k` indices' values. For each new `Int` value `x`, widen first:
+
+```kotlin
+val value = x.toLong()
+val candidate = window.ceiling(value - t.toLong())
+if (candidate != null && candidate <= value + t.toLong()) return true
+```
+
+This avoids `Int` overflow near either endpoint. The ordered-window solution is
+`O(n log k)`; a bucket approach gives expected `O(n)` and is a useful follow-up.
 
 ---
 ## 🪜 Skip List and Balanced BSTs
@@ -1746,7 +1792,7 @@ fun countSmaller(nums: IntArray): List<Int> {
 | 212 | [Word Search II](https://leetcode.com/problems/word-search-ii/) ⭐ | Hard | grid + many words | One trie, one grid DFS; prune found leaves | `O(cells·4^L)` bounded by trie |
 | 648 | [Replace Words](https://leetcode.com/problems/replace-words/) | Med | dictionary roots | Trie; stop at shortest `isEnd` root | `O(total chars)` |
 | 720 | [Longest Word in Dictionary](https://leetcode.com/problems/longest-word-in-dictionary/) | Med | "every prefix is a word" | Trie; DFS only `isEnd` children | `O(total chars)` |
-| 677 | [Map Sum Pairs](https://leetcode.com/problems/map-sum-pairs/) | Med | prefix sum of values | Trie storing values; sum subtree | `O(L)` |
+| 677 | [Map Sum Pairs](https://leetcode.com/problems/map-sum-pairs/) | Med | prefix sum of values | Store a running aggregate at each prefix; update by `new-old` | `O(L)` |
 | 684 | [Redundant Connection](https://leetcode.com/problems/redundant-connection/) ⭐ | Med | "find the extra edge" | DSU; first `union` returning false | `O(n·α)` |
 | 685 | [Redundant Connection II](https://leetcode.com/problems/redundant-connection-ii/) | Hard | directed + extra edge | Two-candidate case analysis | `O(n·α)` |
 | 721 | [Accounts Merge](https://leetcode.com/problems/accounts-merge/) ⭐ | Med | "merge by shared email" | DSU over emails, group by root | `O(NK·α + sort)` |

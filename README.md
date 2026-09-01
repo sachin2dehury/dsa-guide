@@ -7,8 +7,8 @@ Netflix** and other top product companies — plus competitive programming.
 This is not a template dump. Every technique here comes with the **invariant that
 makes it correct**, the **signals that tell you to reach for it**, the **bugs that
 kill it**, and the **follow-up questions interviewers actually ask**. Every chapter
-ends with **12–20 curated problems** — several fully worked from brute force to
-optimal, with dry-run tables.
+ends with **12 or more curated problems**; broad chapters have larger sets. Several
+are fully worked from brute force to optimal, with dry-run tables.
 
 > **New here?** Start with **[00 · How to Use This Guide](00-how-to-use-this-guide.md)**,
 > then **[02 · The Problem-Solving Framework](02-problem-solving-framework.md)**.
@@ -31,17 +31,21 @@ verify** format:
 
 ```mermaid
 flowchart TD
-    S["Start: 00 How to learn"] --> F["Foundations: 01–03<br/>landscape · framework · complexity"]
+    S["Start: 00 How to learn"] --> R["22 Study plan<br/>driver from week one"]
+    R --> F["Foundations: 01–03<br/>landscape · framework · complexity"]
     F --> C["Core tools: 04–12<br/>arrays · hashing · pointers · trees · heaps"]
-    C --> G["Graph tools: 13–14"]
-    C --> A["Algorithmic tools: 15–20<br/>backtracking · greedy · DP · bits · advanced DS"]
+    C --> G["Graph fundamentals: 13"]
+    C --> A["Algorithmic tools: 15–19 + core 20<br/>backtracking · DP · bits · trie · union-find"]
     G --> P["Synthesis: 21<br/>pattern recognition"]
     A --> P
-    P --> R["Repetition: 22<br/>study plans + solve log"]
-    R --> M["Delivery: 23<br/>mock interview playbook"]
+    G -.-> O["Target-dependent<br/>14 advanced graphs<br/>specialist parts of 20"]
+    A -.-> O
+    P --> M["Delivery: 23<br/>mock interview playbook"]
     M --> K["Kotlin fluency: 25–27<br/>toolkit · templates · cheatsheet"]
     K --> V{"Can you solve an unseen<br/>problem and explain why?"}
-    V -->|Not yet| P
+    R -.->|"weekly problems + reviews"| C
+    R -.->|"weekly problems + reviews"| P
+    V -->|Not yet| R
     V -->|Yes| X["Interview-ready baseline"]
 ```
 
@@ -143,9 +147,9 @@ the weekly steps, problem sets, review schedule, and exit checkpoints.
 
 | You are… | Read this |
 |---|---|
-| **Rusty, ~3 months out** | 00 → 01 → 02 → 03, then Part 1 → Part 2 → Part 3, with [22 · Study Plan](22-study-plan-and-problem-sets.md) driving the schedule |
+| **Rusty, ~3 months out** | Start [22 · Study Plan](22-study-plan-and-problem-sets.md) in week one while reading 00 → 01 → 02 → 03, then learn 04–13, 15–19, and the core parts of 20 as the schedule calls for them. Add 14 and specialist parts of 20 only when the target role or problem set needs them. |
 | **4 weeks out** | [02](02-problem-solving-framework.md) + [03](03-complexity-analysis.md) → [21](21-pattern-recognition.md) twice → the ⭐ problems in [22](22-study-plan-and-problem-sets.md) → [23](23-mock-interview-playbook.md) + mocks |
-| **Fine at mediums, dying on hards** | [17 · DP](17-dynamic-programming.md), [14 · Advanced Graphs](14-graphs-advanced.md), [20 · Advanced DS](20-advanced-data-structures.md), and every **Why it works** section |
+| **Fine at mediums, dying on hards** | Use [21 · Pattern Recognition](21-pattern-recognition.md) and your [solve log](22-study-plan-and-problem-sets.md) to identify the gap. Prioritise [17 · DP](17-dynamic-programming.md); add [14 · Advanced Graphs](14-graphs-advanced.md) or specialist [20 · Advanced DS](20-advanced-data-structures.md) only when your targets require them. |
 | **Interviewing tomorrow** | [27 · Cheatsheet](27-cheatsheet.md) → [26 · Templates](26-templates.md) → [23 · Playbook](23-mock-interview-playbook.md). Then sleep. |
 | **Looking for problems to solve** | [28 · Master Problem Index](28-resources-and-links.md) — all 322 problems, linked, filterable by chapter and difficulty |
 | **Doing contests / OAs** | [24 · Competitive Programming](24-competitive-programming.md) + [25 · Kotlin Toolkit](25-kotlin-toolkit.md) fast-IO section |
@@ -179,17 +183,26 @@ the [worked example in chapter 01](01-interview-landscape.md#worked-question-dec
 window movement may be wrong. [Chapter 21](21-pattern-recognition.md) teaches the
 legality checks and confusable alternatives.
 
-### Constraints tell you the answer
+### Suggestive complexity heuristics
 
-| n | Target | Reach for |
-|---|--------|-----------|
-| ≤ 12 | O(n!) | [Backtracking](15-recursion-and-backtracking.md) |
-| ≤ 22 | O(2ⁿ) | [Subsets](15-recursion-and-backtracking.md), [bitmask DP](17-dynamic-programming.md) |
-| ≤ 100 | O(n³) | [Floyd–Warshall](14-graphs-advanced.md), [interval DP](17-dynamic-programming.md) |
-| ≤ 5,000 | O(n²) | [2-D DP](17-dynamic-programming.md) |
-| ≤ 10⁵ | **O(n log n)** | [Sort](08-sorting-and-intervals.md) · [heap](12-heaps-and-priority-queues.md) · [binary search](07-binary-search.md) |
-| ≤ 10⁶ | **O(n)** | [Two pointers](06-two-pointers-and-sliding-window.md) · [prefix sums](04-arrays-and-strings.md) · [hashing](05-hashing.md) |
-| ≥ 10⁹ | O(log n) | [Binary search on the answer](07-binary-search.md) · [math](19-math-and-number-theory.md) |
+These are starting points, not laws. Here `n` means the number of materialised
+items or states the algorithm may process. Constants, pruning, repeated test cases,
+and the work inside each state can move the practical boundary.
+
+| Approximate materialised size | Sometimes plausible target | Reach for |
+|---|---|---|
+| `n` below about 10 | `O(n!)` can be plausible when each permutation is cheap | [Permutation backtracking](15-recursion-and-backtracking.md) |
+| `n` around 10–12 | `O(n!)` only with very cheap branches and strong pruning/symmetry | [Pruned backtracking](15-recursion-and-backtracking.md); otherwise seek a smaller state space |
+| `n ≤ 22` | `O(2ⁿ)` | [Subsets](15-recursion-and-backtracking.md), [bitmask DP](17-dynamic-programming.md) |
+| `n ≤ 100` | `O(n³)` | [Floyd–Warshall](14-graphs-advanced.md), [interval DP](17-dynamic-programming.md) |
+| `n ≤ 5,000` | `O(n²)` | [2-D DP](17-dynamic-programming.md) |
+| `n ≤ 10⁵` | `O(n log n)` | [Sort](08-sorting-and-intervals.md) · [heap](12-heaps-and-priority-queues.md) · [binary search](07-binary-search.md) |
+| `n ≤ 10⁶` | `O(n)` | [Two pointers](06-two-pointers-and-sliding-window.md) · [prefix sums](04-arrays-and-strings.md) · [hashing](05-hashing.md) |
+| Huge **numeric/search range**, but compact input | `O(log range)` | [Binary search on the answer](07-binary-search.md) · [math](19-math-and-number-theory.md) |
+
+A bound such as `answer ∈ [0, 10⁹]` may invite logarithmic search over the
+**answer range**. It does not mean an algorithm can read one billion materialised
+input items in `O(log n)`.
 
 ### Keywords tell you the tool
 
@@ -234,7 +247,7 @@ to look:
 | 🎯 **How to recognise it** | The literal phrases and constraints that trigger this tool |
 | 🐛 **Bugs & edge cases** | The specific mistakes people make here |
 | 🎤 **How interviewers probe it** | The realistic follow-ups, with answers |
-| 📋 **Problem set** | 12–20 problems — several fully worked (brute force → insight → code → dry run → variants), the rest as a trigger/insight table |
+| 📋 **Problem set** | 12 or more problems; broad chapters have larger sets. Several are fully worked (brute force → insight → code → dry run → variants), with the rest in a trigger/insight table |
 
 ---
 

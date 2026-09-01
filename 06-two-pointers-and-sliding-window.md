@@ -198,10 +198,10 @@ fun threeSum(nums: IntArray): List<List<Int>> {
         if (nums[i] > 0) break                                // sorted: no positive triple sums to 0
         var lo = i + 1; var hi = nums.size - 1
         while (lo < hi) {
-            val s = nums[i] + nums[lo] + nums[hi]
+            val s = nums[i].toLong() + nums[lo].toLong() + nums[hi].toLong()
             when {
-                s < 0 -> lo++
-                s > 0 -> hi--
+                s < 0L -> lo++
+                s > 0L -> hi--
                 else -> {
                     res.add(listOf(nums[i], nums[lo], nums[hi]))
                     lo++; hi--
@@ -707,6 +707,7 @@ The **at-most-k-distinct** shape is the workhorse; internalise it, because the
 ```kotlin
 // Longest substring with at most k distinct chars (LC 340).
 fun atMostKDistinctLongest(s: String, k: Int): Int {
+    require(k >= 0) { "k must be non-negative" }
     val count = HashMap<Char, Int>()
     var left = 0; var best = 0
     for (right in s.indices) {
@@ -1098,10 +1099,10 @@ fun threeSum(nums: IntArray): List<List<Int>> {
         if (i > 0 && nums[i] == nums[i - 1]) continue
         var lo = i + 1; var hi = nums.size - 1
         while (lo < hi) {
-            val s = nums[i] + nums[lo] + nums[hi]
+            val s = nums[i].toLong() + nums[lo].toLong() + nums[hi].toLong()
             when {
-                s < 0 -> lo++
-                s > 0 -> hi--
+                s < 0L -> lo++
+                s > 0L -> hi--
                 else -> {
                     res.add(listOf(nums[i], nums[lo], nums[hi]))
                     lo++; hi--
@@ -1132,9 +1133,9 @@ values stops duplicate triplets.
 | i | a[i] | lo,hi sweep | triplets |
 |---|------|-------------|----------|
 | 0 | −4 | needs 4; max pair 1+2=3 | none |
-| 1 | −1 | −1+ (−1..2): (−1,0,1)? sum0 ✓; (−1,2)? −1+... | [−1,−1,2], [−1,0,1] |
+| 1 | −1 | `lo=2(-1), hi=5(2)` → sum 0; emit. Then `lo=3(0), hi=4(1)` → sum 0; emit | [−1,−1,2], [−1,0,1] |
 | 2 | −1 | dup of i=1 → skip | — |
-| 3 | 0 | 0+1+? no | none |
+| 3 | 0 | only pair `1+2` is positive; move `hi`, then stop | none |
 
 Answer `[[-1,-1,2], [-1,0,1]]`. ✓
 

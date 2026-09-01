@@ -158,7 +158,8 @@ complexity. Then say you'll improve it.
 | Find a pair/triple with a property | Nested loops over all pairs/triples |
 | Find the best subarray/substring | All O(n²) start/end pairs, evaluate each |
 | Find the best subset/arrangement | Enumerate all 2ⁿ subsets or n! orderings (recursion) |
-| Find a path/reachability | Explore every path from the source (DFS) |
+| Test reachability | Run DFS/BFS with a `visited` set; each reachable vertex/edge is processed once |
+| List every valid path | Backtrack through all paths; output size may be exponential |
 | Find a minimum/maximum value X | Try every candidate X and test feasibility |
 | Answer q queries | Answer each query independently from scratch |
 
@@ -284,7 +285,7 @@ sentences naming *why* the shortcut is safe.
 | **Binary search on answer** | "Feasibility is monotone: if capacity `c` works, every `c' > c` also works. So the feasible set is a suffix and I can binary search its boundary." |
 | **Greedy** | "Exchange argument: given any optimal solution, I can swap in my greedy choice without making it worse — so a greedy-optimal solution exists." |
 | **DP** | "The optimal solution for `i` uses an optimal solution for a smaller index — optimal substructure — and the same subproblems recur, so memoising is both correct and efficient." |
-| **BFS shortest path** | "BFS visits nodes in non-decreasing distance order, so the first time I reach a node is via a shortest path." |
+| **BFS shortest path** | "In an unweighted graph, or when every edge has equal cost, BFS visits nodes in non-decreasing distance order, so the first time I reach a node is via a shortest path." |
 | **Dijkstra** | "With non-negative weights, once a node is popped with the smallest tentative distance, no later path can improve it." |
 | **Monotonic stack** | "The stack holds indices with strictly increasing values; anything popped has just found its answer and can never be an answer for anything later." |
 | **Heap for top-k** | "The min-heap's root is the smallest of the current best k; anything smaller than it can never be in the final k." |
@@ -688,9 +689,10 @@ a positive signal. Silently guessing and hoping is not.
 ### R — Realise the code
 
 ```kotlin
-fun shipWithinDays(weights: IntArray, days: Int): Int {
-    var lo = weights.max()          // can't be smaller than the heaviest package
-    var hi = weights.sum()          // one day: carry everything
+fun shipWithinDays(weights: IntArray, days: Int): Long {
+    require(weights.isNotEmpty() && weights.all { it > 0 } && days > 0)
+    var lo = weights.max().toLong()          // can't be smaller than the heaviest package
+    var hi = weights.sumOf { it.toLong() }   // one day: carry everything
 
     while (lo < hi) {               // converge on the FIRST feasible capacity
         val mid = lo + (hi - lo) / 2   // overflow-safe midpoint
@@ -700,16 +702,16 @@ fun shipWithinDays(weights: IntArray, days: Int): Int {
     return lo                       // lo == hi == smallest feasible capacity
 }
 
-private fun canShip(weights: IntArray, days: Int, capacity: Int): Boolean {
+private fun canShip(weights: IntArray, days: Int, capacity: Long): Boolean {
     var daysUsed = 1
-    var load = 0
+    var load = 0L
     for (w in weights) {
-        if (load + w > capacity) {  // start a new day
+        if (load + w.toLong() > capacity) {  // start a new day
             daysUsed++
-            load = 0
+            load = 0L
             if (daysUsed > days) return false   // early exit
         }
-        load += w
+        load += w.toLong()
     }
     return true
 }

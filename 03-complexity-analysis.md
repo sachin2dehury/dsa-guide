@@ -434,16 +434,19 @@ expensive operation that is *paid for* by many cheap ones.
 
 ### The canonical proof: dynamic array append
 
-A growable array (`ArrayList`, Kotlin `MutableList`) doubles its capacity when full.
-The doubling copy is O(n). So is `add()` O(n)?
+Use a hypothetical growable array that **doubles** its capacity when full. The
+doubling copy is O(n). So is `add()` O(n)? Java/Kotlin JVM `ArrayList` actually
+grows by roughly 1.5×, but that is still geometric and has the same amortised proof.
+`MutableList` itself is an interface; this section is specifically about an
+array-backed implementation such as `ArrayList`.
 
 **No — it's amortised O(1).** Here's the aggregate argument:
 
-Starting from capacity 1, inserting n elements triggers resizes at sizes
-1, 2, 4, 8, …, up to n. The total copy work is:
+Starting from capacity 1, inserting `n` elements triggers copies of the old
+capacities `1, 2, 4, 8, …`, each strictly smaller than `n`. The total copy work is:
 
 ```
-1 + 2 + 4 + 8 + … + n  =  2n − 1  <  2n
+1 + 2 + 4 + 8 + … + largest old capacity < n  <  2n
 ```
 
 That's a geometric series, so **total work for n appends is O(n)**, giving
@@ -485,8 +488,8 @@ Charge each cheap operation slightly more than it costs and save the surplus as
 **Two-stack queue** ([09 · Stacks & Queues](09-stacks-and-queues.md)): `push` onto
 stack A; `pop` moves everything from A to B when B is empty, then pops from B. A
 single `pop` can be O(n) — but **each element is moved from A to B at most once in
-its lifetime**. Charge 3 units at push (one to push to A, one to eventually pop from
-A, one to push to B); every operation is then paid for. **O(1) amortised.**
+its lifetime**. Charge 4 units at push: push to A, later pop from A, push to B, and
+the final pop from B. Every unit of work is then prepaid. **O(1) amortised.**
 
 ### Where amortised bounds show up
 
@@ -603,7 +606,7 @@ scan is even cheaper if extra memory and average-case hashing are acceptable.
 | n ≤ 10⁵ | **O(n log n)** | [Sort](08-sorting-and-intervals.md), [heap](12-heaps-and-priority-queues.md), [binary search](07-binary-search.md), [segment tree](20-advanced-data-structures.md), [Dijkstra](14-graphs-advanced.md) |
 | n ≤ 10⁶ | **O(n)** or O(n log n) | [Two pointers](06-two-pointers-and-sliding-window.md), [prefix sums](04-arrays-and-strings.md), counting, [hashing](05-hashing.md), sieve |
 | n ≤ 10⁷–10⁸ | O(n) with a small constant | Single tight pass, `IntArray` only, no boxing |
-| n ≥ 10⁹, or n given as a *value* not a size | O(log n) or O(1) | [Binary search on the answer](07-binary-search.md), math/closed form, matrix exponentiation |
+| Huge numeric/search range supplied compactly—not 10⁹ materialized items | O(log range) or O(1) | [Binary search on the answer](07-binary-search.md), math/closed form, matrix exponentiation |
 
 **Other coded messages in constraints:**
 
@@ -614,8 +617,8 @@ scan is even cheaper if extra memory and average-case hashing are acceptable.
 | "lowercase English letters" | A 26-slot array beats a HashMap; or a 26-bit bitmask ([18](18-bit-manipulation.md)) |
 | "the array is sorted" | [Two pointers](06-two-pointers-and-sliding-window.md) or [binary search](07-binary-search.md) — the sortedness is *given* for a reason |
 | "in-place" / "O(1) extra space" | Pointer manipulation, XOR, index marking, in-place reversal |
-| "return any valid answer" | Greedy is likely viable — uniqueness isn't required |
-| "the graph may contain cycles" | You need a visited set; consider [topological sort](13-graphs-fundamentals.md) |
+| "return any valid answer" | No tie-breaking/optimisation may be needed, but greedy still requires a proof; backtracking may still be necessary |
+| "the graph may contain cycles" | Use visited/visiting state for traversal or cycle detection; topological sorting applies only after establishing a DAG (or to detect that no order exists) |
 | "weights can be negative" | Not Dijkstra → [Bellman–Ford](14-graphs-advanced.md) |
 | "stream" / "you cannot store all input" | [Heap](12-heaps-and-priority-queues.md), reservoir sampling, or a sketch structure |
 | very large `k` but small `n` | The answer likely cycles — find the period |
@@ -737,7 +740,7 @@ the node before it · L = key length · α = inverse Ackermann (≤ 4 for any re
 | Linear search | O(n) | O(1) | |
 | [Binary search](07-binary-search.md) | O(log n) | O(1) | Requires sorted / monotone |
 | [Merge sort](08-sorting-and-intervals.md) | O(n log n) | O(n) | Stable, guaranteed |
-| Quicksort | O(n log n) avg, **O(n²) worst** | O(log n) | Unstable, in place |
+| Quicksort | O(n log n) avg, **O(n²) worst** | O(log n) expected, O(n) worst | O(log n) worst only with smaller-side recursion + larger-side iteration |
 | Heapsort | O(n log n) | O(1) | Unstable |
 | Counting sort | O(n + k) | O(k) | Small integer range only |
 | Radix sort | O(d(n + k)) | O(n + k) | Fixed-width keys |
@@ -745,11 +748,11 @@ the node before it · L = key length · α = inverse Ackermann (≤ 4 for any re
 | Heapify (build heap) | **O(n)** | O(1) | Not O(n log n) — see §6 |
 | [BFS / DFS](13-graphs-fundamentals.md) | O(V + E) | O(V) | |
 | [Topological sort](13-graphs-fundamentals.md) | O(V + E) | O(V) | DAG only |
-| [Dijkstra](14-graphs-advanced.md) (binary heap) | O((V + E) log V) | O(V) | Non-negative weights |
+| [Dijkstra](14-graphs-advanced.md) (lazy binary heap) | O((V + E) log V) | O(V + E) | Non-negative weights; stale heap entries |
 | Bellman–Ford | O(V·E) | O(V) | Handles negative edges |
 | Floyd–Warshall | O(V³) | O(V²) | All pairs |
 | Kruskal | O(E log E) | O(V) | Sort + union-find |
-| Prim (heap) | O(E log V) | O(V) | |
+| Prim (lazy heap) | O(E log V) | O(V + E) | Stale/candidate heap entries |
 | [KMP](20-advanced-data-structures.md) | O(n + m) | O(m) | String matching |
 | [Sieve of Eratosthenes](19-math-and-number-theory.md) | O(n log log n) | O(n) | |
 | Fast exponentiation | O(log n) | O(1) | |
@@ -800,8 +803,8 @@ Analyse each. Answers below — cover them first.
 // A
 fun a(n: Int): Int {
     var count = 0
-    var i = 1
-    while (i < n) { count++; i *= 2 }
+    var i = 1L
+    while (i < n.toLong()) { count++; i *= 2 }
     return count
 }
 
@@ -866,7 +869,7 @@ fun h(words: List<String>): Map<String, List<String>> =
 | **A** | O(log n) | O(1) | `i` doubles each step → log₂ n iterations |
 | **B** | O(n²) | O(1) | n + (n−1) + … + 1 = n(n+1)/2 |
 | **C** | **O(n³)** | O(n³) | O(n²) substrings × O(n) to build each. ⚠️ The classic trap — the body isn't O(1). Total output size is also Θ(n³) characters |
-| **D** | O(n) avg | O(n) | One pass, O(1) average hash ops. Worst case O(n²) with adversarial hashing |
+| **D** | O(n) avg | O(n) | One pass, O(1) average hash ops. For the shown current-JVM `HashSet<Int>`, treeified collision bins give a pessimistic O(n log n) total; an abstract chained hash table can degrade to O(n²) |
 | **E** | **O(n)** | O(1) | `left` never resets — it advances at most n times *in total*, so the nested while is amortised O(1) |
 | **F** | O(φⁿ) ≈ O(1.618ⁿ) | O(n) | Exponential tree; space is the O(n) recursion depth. Memoise → O(n)/O(n) |
 | **G** | O(R·C) | O(R·C) | Each cell visited once by the scan and once by a flood fill; space is the recursion stack in the worst case (all land) |

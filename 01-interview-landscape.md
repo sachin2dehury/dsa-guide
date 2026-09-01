@@ -10,6 +10,8 @@
 > assembled from public company guidance and recurring candidate reports—not a
 > promise about your loop. **Your recruiter is the authoritative source**: ask for
 > the exact rounds, allowed languages, platform, timing, and evaluation focus.
+> Company-specific notes with official links were rechecked in **September 2026**;
+> they can still change after that date.
 
 **In this chapter:**
 [The generic loop](#1-the-generic-loop) ·
@@ -26,30 +28,29 @@
 
 ## 1. The generic loop
 
-Almost every big-tech process is a variation on this shape:
+Many processes contain some of these stages, but the order and mix are
+role-dependent:
 
 ```mermaid
 flowchart LR
-    A["Recruiter<br/>screen"] --> B["Online assessment<br/>(optional)"]
-    B --> C["Technical<br/>phone screen<br/>1–2 rounds"]
-    C --> D["Onsite / virtual loop<br/>4–5 rounds"]
-    D --> E["Hiring committee /<br/>debrief"]
-    E --> F["Team match<br/>+ offer"]
+    A["Application or<br/>recruiter conversation"] --> B["Role-specific assessment<br/>(optional)"]
+    B --> C["Interview conversations<br/>mix varies by role"]
+    C --> D["Decision or<br/>panel debrief"]
+    D --> E["Team placement / offer<br/>when applicable"]
 ```
 
-A typical **onsite loop** contains:
+A software-engineering process may draw from these components:
 
-| Round | Count | What it is |
-|-------|-------|-----------|
-| **Coding / DSA** | 2–3 | The subject of this guide |
-| **System design** | 0–2 | Usually from mid-level (L4/E4/SDE-II) upward |
-| **Behavioural / values** | 1 | Googleyness, LPs, Meta values, etc. |
-| **Domain / deep-dive** | 0–1 | Language, systems, ML, mobile, security — role-dependent |
+| Possible component | What it may assess | What to confirm |
+|---|---|---|
+| **Coding / DSA** | Problem solving, implementation, testing | Number, duration, language, editor, and allowed tools |
+| **System or product design** | Trade-offs, scale, interfaces, judgement | Expected scope and role level |
+| **Behavioural / values** | Past evidence, collaboration, decisions | Competencies or values named in recruiter material |
+| **Domain / deep-dive** | Mobile, ML, security, language, or another specialty | Topics and depth for this exact role |
 
-> 💡 **The debrief matters more than any single round.** Most of these companies do
-> *not* let one interviewer decide. A committee reads written feedback, which is why
-> **legible reasoning** beats a silently-correct answer: the interviewer has to be
-> able to *write down* what you did well.
+> 💡 When interviewers submit written feedback or join a debrief, legible reasoning
+> is easier to evaluate than a silently produced answer. Ask your recruiter how the
+> decision process works instead of assuming a committee model.
 
 Use this model in three steps:
 
@@ -68,8 +69,9 @@ diagram as if every box were guaranteed.
 
 ## 2. The four scoring axes
 
-Rubric names differ, but almost every big-tech coding interview is scored on
-roughly these four axes. Understanding them tells you where to spend effort.
+A useful coding-practice rubric uses these four axes. Several employer guides use
+similar categories, but names and weights vary. Understanding the axes tells you
+what evidence to practise showing.
 
 | Axis | The question being answered | How you win it |
 |------|------------------------------|----------------|
@@ -78,8 +80,8 @@ roughly these four axes. Understanding them tells you where to spend effort.
 | **Verification** | Do you find your own bugs? | Dry-run on a real example, out loud, *before* being asked |
 | **Communication** | Could a colleague follow your reasoning? | Narrate continuously; check in before coding; state complexity unprompted |
 
-Two of these four are not about algorithms at all. Candidates routinely lose offers
-on **verification** and **communication** while writing correct code.
+Two of these four are not about algorithms at all. A correct solution can still be
+hard to evaluate when **verification** and **communication** are missing.
 
 ```mermaid
 flowchart TD
@@ -93,14 +95,14 @@ flowchart TD
     E --> E1["Narrate · check in ·<br/>respond to hints"]
 ```
 
-### The hire/no-hire signal, in plain terms
+### Practice signals, not employer labels
 
 | Signal | What it looks like |
 |--------|--------------------|
-| **Strong hire** | Optimal approach with a *justification*, clean code first try, self-caught bug, handled the follow-up, talked the whole time |
-| **Hire** | Optimal or near-optimal, minor bugs found with a small nudge, clear communication |
-| **Leaning no** | Needed multiple hints, code compiled-in-spirit but buggy, could not state complexity confidently |
-| **No hire** | Silent, jumped to code, wrong approach not recovered, could not test |
+| **Very strong evidence** | Efficient approach with a justification, complete code, self-caught bug, useful follow-up discussion, clear narration |
+| **Solid evidence** | Correct or near-correct approach, minor recovery with a nudge, understandable communication |
+| **Weak evidence** | Several hints needed, incomplete or buggy code, uncertain complexity |
+| **Insufficient evidence** | Silent jump to code, unrecovered wrong approach, no meaningful verification |
 
 ⚠️ Notice that **"needed hints"** is not automatically fatal — *how* you take a hint
 is itself a signal. Incorporating a hint gracefully and quickly reads as
@@ -219,11 +221,11 @@ question styles, and tools. Recalibrate from recruiter guidance.
 
 | | |
 |---|---|
-| **Loop** | Phone screen(s), then typically 4–5 onsite rounds: 2–3 coding, 1 behavioural ("Googleyness & Leadership"), plus system design at senior levels |
-| **Question style** | Algorithmically deep, often with a "clean" mathematical core; frequent multi-part follow-ups that escalate |
-| **What they weight** | **General Cognitive Ability** — how you approach a *novel* problem. Google explicitly evaluates structured problem decomposition, generating and comparing multiple approaches, and adapting under feedback |
-| **Distinctive** | Hiring-committee review of written packets; strong emphasis on *why* your solution is correct; follow-ups often push the constraint (now n = 10⁹, now it's a stream, now do it in O(1) space) |
-| **Prepare differently** | Practise **proofs and invariants**, not just templates. Practise the escalating follow-up: after solving, immediately ask yourself "what if the input were 1000× bigger / arrived as a stream / had to support updates?" |
+| **Loop** | The mix can include coding, behavioural, design, or role-specific conversations; confirm it with the recruiter |
+| **Question style** | For algorithmic coding rounds, prepare for decomposition, comparison of approaches, and follow-up changes to constraints |
+| **What they weight** | Clear reasoning on unfamiliar work, correct implementation, and adaptation to feedback |
+| **Distinctive** | Follow-ups may change the problem—for example, a compact input but an answer range up to `10⁹`, a stream, or an `O(1)`-space requirement |
+| **Prepare differently** | Practise **proofs and invariants**, then re-decode each follow-up instead of patching the first solution blindly |
 
 > Google's rubric language around GCA is about **learning agility** — solving
 > something you have *not* rehearsed. That is precisely why this guide makes
@@ -234,38 +236,38 @@ question styles, and tools. Recalibrate from recruiter guidance.
 
 | | |
 |---|---|
-| **Loop** | May include a timed online assessment, technical screen, coding rounds, system/product architecture for some levels, and a behavioural round |
-| **Question style** | A commonly reported practice shape is **two medium problems in roughly 35–40 minutes of coding time**; do not assume your scheduled round uses it |
-| **What they weight** | **Speed and fluency** are commonly emphasised. Practise reaching a working, clean solution quickly while narrating the decisions that matter |
-| **Distinctive** | If your recruiter confirms a two-question round, a slow start is expensive and tempo becomes part of the test. Some loops may use AI-assisted formats; verify whether yours does and what tools are allowed |
-| **Prepare differently** | Timed drills: **two mediums in 35 minutes**, out loud, in a plain editor. Optimise your "time to first correct line". Know the common problem families cold |
+| **Loop** | Meta's [official SWE full-loop guide](https://d3no4ktch0fdq4.cloudfront.net/public/course/files/Meta_SWE_full_loop_guide.pdf), checked September 2026, describes **4–6 conversations** across coding, design, and behavioural areas; the recruiter confirms the exact mix |
+| **Question style** | Coding details, timing, and topic guidance are role-specific. Use the current preparation material sent for your interview |
+| **What they weight** | Clear problem solving, coding, and communication within the confirmed format |
+| **Distinctive** | The published guide explicitly directs candidates to their recruiter for the number and type of conversations |
+| **Prepare differently** | Practise the exact confirmed format. Do not treat rumours such as "Meta never asks DP" as universal; follow current role-specific recruiter material |
 
 ### 🟠 Amazon
 
 | | |
 |---|---|
-| **Loop** | Online assessment (coding + work-simulation/behavioural), then 4–5 rounds including coding, system design (SDE-II+), and a **Bar Raiser** |
-| **Question style** | Practical, medium-difficulty DSA. Less exotic than Google; more emphasis on getting it done cleanly |
-| **What they weight** | **Leadership Principles, in every round — including coding rounds.** Expect LP questions bolted onto technical interviews, and expect your technical *decisions* to be probed through an LP lens ("why did you choose readability over performance there?") |
-| **Distinctive** | A **Bar Raiser** may provide independent calibration outside the hiring team. Exact decision mechanics vary; behavioural evidence remains important alongside technical performance |
-| **Prepare differently** | Build a **story bank** of 8+ STAR stories mapped to the LPs *before* you start grinding LeetCode. Budget ~30% of your prep here. See [23 · Interview Playbook](23-mock-interview-playbook.md) |
+| **Loop** | For SDE II, Amazon's [official OA preparation page](https://amazon.jobs/content/en/how-we-hire/sde-ii-oa-prep), checked September 2026, lists Coding, System Design, and Work Styles sections, plus an optional survey. Other roles can differ |
+| **Question style** | Expect the component-specific instructions in the invitation to control; do not assume an OA is coding-only |
+| **What they weight** | The SDE II material frames the assessment as a view of coding, systems thinking, and preferred ways of working |
+| **Distinctive** | One assessment may combine technical and work-style components with different response formats |
+| **Prepare differently** | Confirm every component, then prepare coding, design, and concise STAR examples as applicable. See [23 · Interview Playbook](23-mock-interview-playbook.md) |
 
 ### 🟩 Microsoft
 
 | | |
 |---|---|
-| **Loop** | Phone screen(s), then 4–5 rounds, often ending with an "as-appropriate" round with a senior leader |
-| **Question style** | Balanced: real DSA, but with more weight on **practical, maintainable code** and on discussing your reasoning than on exotic algorithms |
-| **What they weight** | Correctness and clarity, collaboration, receptiveness to feedback. Interviewers commonly probe *how you'd extend or maintain* the code |
-| **Distinctive** | Team-specific variation is large; some orgs are design-heavy, some are close to Google in algorithmic depth |
-| **Prepare differently** | Practise explaining trade-offs and writing code you'd be happy to code-review. Don't neglect the "tell me about a project" depth-of-ownership questions |
+| **Loop** | [Microsoft Careers guidance](https://careers.microsoft.com/v2/global/en/hiring-tips), checked September 2026, says next steps vary by role and that most interviews include **2–4 conversations** with potential teammates and cross-functional colleagues |
+| **Question style** | Some roles ask candidates to write code; others may request portfolios or different work samples |
+| **What they weight** | Evidence that matches the role, including examples from past work, approaches to role tasks, problem solving, and collaboration |
+| **Distinctive** | The official guidance centres the role's requirements rather than one universal engineering loop |
+| **Prepare differently** | Use the job description and recruiter instructions to choose between coding, domain, portfolio, and experience preparation |
 
 ### 🍎 Apple
 
 | | |
 |---|---|
-| **Loop** | Highly **team-dependent** — Apple's process varies more than any other big-tech company. Typically a screen plus 4–6 rounds, often including a domain deep-dive |
-| **Question style** | DSA plus substantial **domain and language depth** (memory, concurrency, systems, or the specific platform of the team) |
+| **Loop** | Highly **team- and role-dependent**; confirm whether the process includes coding, design, or a domain deep-dive |
+| **Question style** | Some roles combine DSA with **domain and language depth** such as memory, concurrency, systems, or a specific platform |
 | **What they weight** | Depth in the area you claim expertise in; practical engineering judgement |
 | **Prepare differently** | Prepare your **résumé depth** as seriously as your algorithms. Expect to defend technical choices on past projects in detail |
 
@@ -282,40 +284,43 @@ question styles, and tools. Recalibrate from recruiter guidance.
 
 | Company/type | Shape | Note |
 |---|---|---|
-| **Uber, Lyft, DoorDash, Stripe** | DSA + practical coding; Stripe is notably **implementation-heavy** (build a working thing, multi-stage, real API-ish) | Stripe rewards clean incremental engineering more than puzzle insight |
-| **Atlassian** | DSA + a strong values round; practical problems | Values round is genuinely weighted |
+| **Implementation-heavy product roles** | May combine DSA with multi-stage practical coding or API-shaped tasks | Confirm whether the output is an algorithm, working program, or code change |
+| **Values-led processes** | May combine technical work with structured behavioural evidence | Prepare examples for the competencies named in the role material |
 | **Databricks, Snowflake, quant/HFT** | Deeper algorithmic + performance/systems focus | Quant shops go far deeper into math/probability — see [19 · Math](19-math-and-number-theory.md) |
-| **Top Indian product cos** (Flipkart, Swiggy, Zomato, Razorpay, PhonePe, Zeta, Sprinklr, Arcesium, Media.net) | Usually an online round with 2–3 timed problems, then 2–3 DSA rounds, then design + hiring-manager | These are frequently **harder and more CP-flavoured** at the online-round stage than FAANG onsites. [24 · Competitive Programming](24-competitive-programming.md) genuinely helps here |
-| **Service companies / mass hiring** | Aptitude + basic DSA + one project round | Much lower algorithmic bar; optimise for breadth and speed |
+| **Product roles using competitive OAs** | May emphasise fast implementation and hidden tests before interviews | Use [24 · Competitive Programming](24-competitive-programming.md) when the invitation confirms this format |
+| **High-volume hiring** | May include aptitude, basic coding, projects, or role checks | Follow the invitation instead of assuming a lower or higher algorithmic bar |
 
 ---
 
 ## 4. Levels change everything
 
+The labels below are rough examples, not equivalent ranks across companies. Read
+the job description and recruiter material before inferring the interview mix.
+
 | Level | Google | Meta | Amazon | What changes |
 |-------|--------|------|--------|--------------|
-| **Entry** | L3 | E3 | SDE-I | Almost pure DSA; little or no system design |
-| **Mid** | L4 | E4 | SDE-II | DSA + 1 system design; scope/ownership stories start to matter |
-| **Senior** | L5 | E5 | SDE-III | 1–2 system design; DSA bar stays but weight shifts; behavioural becomes about influence |
-| **Staff+** | L6+ | E6+ | Principal | Design and org-level impact dominate; coding rounds become a hygiene check |
+| **Entry** | L3 | E3 | SDE-I | Fundamentals and learning potential often matter; the round mix still varies |
+| **Mid** | L4 | E4 | SDE-II | Coding may be joined by design, ownership, or domain evaluation |
+| **Senior** | L5 | E5 | SDE-III | Architecture, judgement, and influence usually carry more weight |
+| **Staff+** | L6+ | E6+ | Principal | Cross-team design and organisational impact often become central |
 
-> 💡 **Implication for prep**: at entry/mid level, DSA *is* the interview — this guide
-> is ~80% of your preparation. At senior level, DSA becomes a gate you must not
-> fail rather than the thing that gets you hired; budget accordingly.
+> 💡 **Implication for prep:** do not allocate time from a generic percentage.
+> List the confirmed rounds for the exact role, then divide practice by their
+> importance and by your current weaknesses.
 
 ---
 
 ## 5. What topics actually show up
 
-Rough weighting of **coding rounds** across big-tech loops. Treat this as a
-priority order for your study time, not as a precise measurement.
+This is a default study order for general SWE coding preparation, not a measured
+frequency distribution. Recruiter materials and role-specific guides override it.
 
 | Tier | Topics | Why |
 |------|--------|-----|
-| **🔥 Tier 1 — appears constantly** | [Arrays & strings](04-arrays-and-strings.md), [hashing](05-hashing.md), [two pointers & sliding window](06-two-pointers-and-sliding-window.md), [binary search](07-binary-search.md), [trees & BST](11-trees-and-bst.md), [graphs BFS/DFS](13-graphs-fundamentals.md), [heaps](12-heaps-and-priority-queues.md), [sorting & intervals](08-sorting-and-intervals.md) | These are the load-bearing 80%. Being weak in any one of them is a real risk |
-| **⚡ Tier 2 — very common** | [Dynamic programming](17-dynamic-programming.md), [recursion & backtracking](15-recursion-and-backtracking.md), [monotonic stack](09-stacks-and-queues.md), [greedy](16-greedy.md), [linked lists](10-linked-lists.md), [tries & union-find](20-advanced-data-structures.md) | DP is the classic "medium→hard" separator; tries and union-find punch above their weight |
-| **📘 Tier 3 — occasional** | [Advanced graphs](14-graphs-advanced.md) (Dijkstra, topological sort, MST), [bit manipulation](18-bit-manipulation.md), [math & combinatorics](19-math-and-number-theory.md), design-a-data-structure (LRU/LFU) | Dijkstra and topological sort are the two most likely of these |
-| **🧪 Tier 4 — rare in SWE loops** | [Segment/Fenwick trees](20-advanced-data-structures.md), [max-flow](14-graphs-advanced.md), [advanced string structures](20-advanced-data-structures.md), [offline range-query techniques](20-advanced-data-structures.md), [heavy number theory](19-math-and-number-theory.md) | Mostly competitive programming; occasionally specialist interviews. Learn *after* Tiers 1–3, not before |
+| **🔥 Core first** | [Arrays & strings](04-arrays-and-strings.md), [hashing](05-hashing.md), [two pointers & sliding window](06-two-pointers-and-sliding-window.md), [binary search](07-binary-search.md), [trees & BST](11-trees-and-bst.md), [graphs BFS/DFS](13-graphs-fundamentals.md), [heaps](12-heaps-and-priority-queues.md), [sorting & intervals](08-sorting-and-intervals.md) | These patterns support many coding questions; fix weak foundations first |
+| **⚡ Learn next** | [Dynamic programming](17-dynamic-programming.md), [recursion & backtracking](15-recursion-and-backtracking.md), [monotonic stack](09-stacks-and-queues.md), [greedy](16-greedy.md), [linked lists](10-linked-lists.md), [tries & union-find](20-advanced-data-structures.md) | Add after the core or earlier when the target material calls for them |
+| **📘 Target-dependent** | [Dijkstra and MST](14-graphs-advanced.md), [topological sort](13-graphs-fundamentals.md), [bit manipulation](18-bit-manipulation.md), [math & combinatorics](19-math-and-number-theory.md), [LRU/LFU design](20-advanced-data-structures.md) | Prioritise from recruiter guidance, role domain, and observed practice gaps |
+| **🧪 Specialist** | [Segment/Fenwick trees](20-advanced-data-structures.md), [max-flow](14-graphs-advanced.md), [advanced string structures](20-advanced-data-structures.md), [offline range-query techniques](20-advanced-data-structures.md), [heavy number theory](19-math-and-number-theory.md) | Mostly useful for competitive programming or specialist targets; defer unless needed |
 
 > ⚠️ **Do not start with DP.** It feels like the "serious" topic, but a candidate who
 > is shaky on hashing and two pointers will fail far more interviews than one who is
@@ -325,19 +330,22 @@ priority order for your study time, not as a precise measurement.
 
 ## 6. Online assessments and AI-assisted rounds
 
-**Online assessments (OAs)** are a common first technical filter, and they are a
-*different game* from an onsite when present:
+An OA may combine coding, design, work-style, writing, or other components. Before
+preparing, confirm **components, scoring, result visibility, resubmission rules,
+proctoring, timing, and allowed tools**. The comparison below describes only a
+**coding-only OA segment**:
 
-| Onsite coding round | Online assessment |
+| Interactive coding round | Coding-only OA segment |
 |---|---|
-| A human gives hints | No hints |
-| Partial credit for approach | Usually pass/fail on hidden tests |
-| ~35 min, one or two problems | Often 70–90 min, 2–4 problems |
-| Communication is scored | Nothing is scored but the tests |
-| Medium difficulty | Often harder, more CP-flavoured, with tight time limits |
+| A human may clarify or give hints | Usually no live clarification |
+| Reasoning and code may both be evaluated | Automated tests may dominate, but scoring varies |
+| Timing and question count come from the invitation | Timing and question count come from the invitation |
+| You can explain assumptions | You must encode assumptions correctly or follow the provided specification |
+| Feedback can be conversational | Result visibility and resubmission rules vary |
 
-**Implications:** for OAs you need raw speed, edge-case discipline, and comfort
-reading constraints to infer the intended complexity ([21 · Pattern
+**Implications:** for a coding-only OA segment you need implementation speed,
+edge-case discipline, and comfort reading constraints to infer the intended
+complexity ([21 · Pattern
 Recognition](21-pattern-recognition.md) has that table). Contest practice —
 LeetCode weeklies, Codeforces Div. 3/4 — is directly useful here in a way it is not
 for onsites. See [24 · Competitive Programming](24-competitive-programming.md).
@@ -390,15 +398,12 @@ contract is in [23 · Interview Playbook](23-mock-interview-playbook.md).
 
 ```mermaid
 flowchart TD
-    A["Target company"] --> B{"Which axis do they<br/>weight hardest?"}
-    B -->|Google| C["Depth of reasoning<br/>→ drill 'why it works',<br/>escalating follow-ups"]
-    B -->|Meta| D["Speed & fluency<br/>→ timed 2-in-35-min drills,<br/>narrate constantly"]
-    B -->|Amazon| E["Leadership Principles<br/>→ 8+ STAR stories,<br/>30% of prep time"]
-    B -->|Microsoft/Apple| F["Practical judgement<br/>→ clean maintainable code,<br/>résumé depth"]
-    C --> G["Everyone: Tier 1 topics<br/>+ verification + communication"]
-    D --> G
-    E --> G
-    F --> G
+    A["Recruiter + role material"] --> B["Build the confirmed<br/>round/component map"]
+    B --> C["Keep the universal core<br/>problem solving · code<br/>verification · communication"]
+    B --> D["Add the role overlay<br/>design · domain · work style<br/>or work sample"]
+    C --> E["Choose matching<br/>practice modes"]
+    D --> E
+    E --> F["Recheck when the<br/>schedule or instructions change"]
 ```
 
 **The universal core — do this regardless of target:**
@@ -418,8 +423,8 @@ flowchart TD
 | If you're targeting… | Add this |
 |---|---|
 | Google | [Proof/invariant fluency](02-problem-solving-framework.md); escalating-constraint follow-ups; occasional Tier 3–4 exposure |
-| Meta | Strict timeboxing and narrated drills from [23 · Interview Playbook](23-mock-interview-playbook.md) |
-| Amazon | An LP/STAR story bank and code-to-behaviour transitions from [chapter 23](23-mock-interview-playbook.md) |
+| Meta | Use the confirmed coding/design/behavioural mix; practise narrated coding with [23 · Interview Playbook](23-mock-interview-playbook.md) when included |
+| Amazon | Prepare the confirmed OA or interview components; use [chapter 23](23-mock-interview-playbook.md) for coding and STAR evidence |
 | Microsoft/Apple | Maintainable [Kotlin](25-kotlin-toolkit.md) plus deep, honest résumé preparation from [chapter 23](23-mock-interview-playbook.md) |
 | Indian product cos | [Contest/OA practice](24-competitive-programming.md) for faster raw implementation |
 | Quant / HFT | [19 · Math](19-math-and-number-theory.md) probability & expectation, plus performance-aware coding |
@@ -437,7 +442,7 @@ and role-specific preparation material rather than guessing from this table.
 |---|---|---|
 | One interactive coding problem | 45-minute narrated solve with clarification and follow-ups | Correct approach, complete code, self-run tests |
 | Two short interactive problems | Two-medium timed set with a strict transition point | Both solutions explained and implemented without silent rushing |
-| Online assessment | Plain editor, hidden-test mindset, full input parsing | Correct submission under the real time limit |
+| Coding-only OA segment | Plain editor, hidden-test mindset, full input parsing | Correct submission under the confirmed time and scoring rules |
 | [Debugging / implementation round](23-mock-interview-playbook.md) | Read unfamiliar code, reproduce failure, patch surgically | Explain root cause and verify regression cases |
 | AI-assisted round, if confirmed | Prompt, inspect, test, and revise generated code | You can defend every line and catch a seeded error |
 | Domain or résumé deep-dive | Trace one project decision from requirements to trade-offs and outcome | Specific evidence, not rehearsed slogans |

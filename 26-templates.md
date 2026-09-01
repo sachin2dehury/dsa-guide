@@ -44,7 +44,7 @@ A few conventions used throughout:
 |---|---|---|
 | Deque / stack / queue | `kotlin.collections.ArrayDeque` (`addLast` / `removeLast` / `removeFirst`) | One import-free type for all three; see [25 · Kotlin Toolkit](25-kotlin-toolkit.md). |
 | Heap | `java.util.PriorityQueue` | The only heap on the JVM; min-heap by default. |
-| Mid-point | `(lo + hi) ushr 1` or `lo + (hi - lo) / 2` | Never `(lo + hi) / 2` — it overflows. |
+| Mid-point | `lo + ((hi.toLong() - lo) / 2).toInt()` | The widened difference also works when signed `Int` bounds span most of the domain. |
 | Range in binary search | half-open `[lo, hi)` for bounds | Makes `lowerBound` / `upperBound` symmetric. |
 | List node payload | `value` | LeetCode names it `` `val` `` (a Kotlin keyword — you must backtick it). |
 | Sentinel for "no answer" | `-1`, or a value outside the valid domain | Never reuse `0` if `0` is a legal answer. |
@@ -196,7 +196,7 @@ the last column for the full what/when/why, proof, worked examples, pitfalls, an
 | 9 | [Graphs](#9-graphs) | [Adjacency list](#build-an-adjacency-list) · [BFS path](#bfs-shortest-path) · [Multi-source](#multi-source-bfs) · [DFS](#dfs-recursive-and-iterative) · [Grid](#grid-traversal) · [Topo Kahn](#topological-sort-with-kahn) · [Topo DFS](#topological-sort-with-dfs) · [Cycle directed](#cycle-detection-in-a-directed-graph) · [Cycle undirected](#cycle-detection-in-an-undirected-graph) · [Dijkstra](#dijkstra) · [0-1 BFS](#0-1-bfs) · [Bellman-Ford](#bellman-ford) · [Floyd-Warshall](#floyd-warshall) · [Kruskal](#kruskal) · [Prim](#prim) · [Bipartite](#bipartite-check) | [13 · Fundamentals](13-graphs-fundamentals.md) · [14 · Advanced](14-graphs-advanced.md) |
 | 10 | [Union-Find](#10-union-find) | [Path compression + union by size](#union-find-with-path-compression-and-union-by-size) | [20 · Advanced Data Structures](20-advanced-data-structures.md) |
 | 11 | [Backtracking](#11-backtracking) | [Universal](#the-universal-template) · [Subsets](#subsets) · [Permutations](#permutations) · [Combinations](#combinations) · [Dedup](#duplicate-skipping) · [N-Queens](#n-queens) · [Word search](#grid-word-search) | [15 · Recursion & Backtracking](15-recursion-and-backtracking.md) |
-| 12 | [Dynamic programming](#12-dynamic-programming) | [Memo](#top-down-memoisation) · [1-D](#1-d-tabulation) · [0/1 knapsack](#zero-one-knapsack) · [Unbounded](#unbounded-knapsack) · [LCS](#longest-common-subsequence) · [Edit distance](#edit-distance) · [LIS](#longest-increasing-subsequence) · [Interval](#interval-dp) · [Bitmask](#bitmask-dp) · [Digit](#digit-dp) | [17 · Dynamic Programming](17-dynamic-programming.md) |
+| 12 | [Dynamic programming](#12-dynamic-programming) | [Coin change](#coin-change-bottom-up-preferred) · [1-D](#1-d-tabulation) · [0/1 knapsack](#zero-one-knapsack) · [Unbounded](#unbounded-knapsack) · [LCS](#longest-common-subsequence) · [Edit distance](#edit-distance) · [LIS](#longest-increasing-subsequence) · [Interval](#interval-dp) · [Bitmask](#bitmask-dp) · [Digit](#digit-dp) | [17 · Dynamic Programming](17-dynamic-programming.md) |
 | 13 | [Trie](#13-trie) | [Prefix trie](#prefix-trie) · [Binary trie](#binary-trie-for-maximum-xor) | [20 · Advanced Data Structures](20-advanced-data-structures.md) |
 | 14 | [Range queries](#14-range-query-structures) | [Segment tree](#iterative-segment-tree-point-update-range-sum) · [Lazy segment tree](#lazy-segment-tree-range-add-range-sum) · [Fenwick](#fenwick-tree-binary-indexed-tree) · [Sparse table](#sparse-table-immutable-range-minimum) | [20 · Advanced Data Structures](20-advanced-data-structures.md) |
 | 15 | [Strings](#15-string-algorithms) | [KMP](#kmp-prefix-function-and-search) · [Rabin-Karp](#rabin-karp-rolling-hash) · [Manacher](#manacher-longest-palindromic-substring) · [Expand around centre](#expand-around-centre) | [04 · Arrays & Strings](04-arrays-and-strings.md) |
@@ -219,7 +219,7 @@ fun binarySearch(a: IntArray, target: Int): Int {
     var lo = 0
     var hi = a.size - 1
     while (lo <= hi) {                 // closed range [lo, hi]
-        val mid = (lo + hi) ushr 1     // never (lo + hi) / 2 — overflow
+        val mid = lo + ((hi.toLong() - lo) / 2).toInt()
         when {
             a[mid] == target -> return mid
             a[mid] < target  -> lo = mid + 1
@@ -243,7 +243,7 @@ fun lowerBound(a: IntArray, target: Int): Int {
     var lo = 0
     var hi = a.size                    // half-open [lo, hi)
     while (lo < hi) {
-        val mid = (lo + hi) ushr 1
+        val mid = lo + ((hi.toLong() - lo) / 2).toInt()
         if (a[mid] < target) lo = mid + 1 else hi = mid
     }
     return lo
@@ -264,7 +264,7 @@ fun upperBound(a: IntArray, target: Int): Int {
     var lo = 0
     var hi = a.size
     while (lo < hi) {
-        val mid = (lo + hi) ushr 1
+        val mid = lo + ((hi.toLong() - lo) / 2).toInt()
         if (a[mid] <= target) lo = mid + 1 else hi = mid
     }
     return lo
@@ -284,10 +284,11 @@ divisor", "minimum days".
 // Smallest x in [lo, hi] with feasible(x) == true. Requires feasible to be monotonic
 // (false ... false true ... true) and feasible(hi) == true.
 fun minFeasible(lo0: Int, hi0: Int, feasible: (Int) -> Boolean): Int {
+    require(lo0 <= hi0 && feasible(hi0)) { "need a non-empty range with a feasible upper bound" }
     var lo = lo0
     var hi = hi0
     while (lo < hi) {
-        val mid = lo + (hi - lo) / 2   // floor; safe for wide ranges
+        val mid = lo + ((hi.toLong() - lo) / 2).toInt()
         if (feasible(mid)) hi = mid else lo = mid + 1
     }
     return lo
@@ -320,11 +321,11 @@ valid-palindrome.
 
 ```kotlin
 // Two indices whose values sum to target in a SORTED array, or [-1, -1].
-fun twoSumSorted(a: IntArray, target: Int): IntArray {
+fun twoSumSorted(a: IntArray, target: Long): IntArray {
     var i = 0
     var j = a.size - 1
     while (i < j) {
-        val sum = a[i] + a[j]
+        val sum = a[i].toLong() + a[j].toLong()
         when {
             sum == target -> return intArrayOf(i, j)
             sum < target  -> i++
@@ -365,13 +366,14 @@ fun removeDuplicates(a: IntArray): Int {
 elements, averages, fixed-length anagrams.
 
 ```kotlin
-// Max sum of any k consecutive elements. Assumes a.size >= k >= 1.
+// Max sum of any k consecutive elements.
 fun maxSumWindow(a: IntArray, k: Int): Long {
+    require(k in 1..a.size) { "k must be in 1..a.size" }
     var sum = 0L
     for (i in 0 until k) sum += a[i]
     var best = sum
     for (i in k until a.size) {
-        sum += a[i] - a[i - k]         // slide: add entering, drop leaving
+        sum += a[i].toLong() - a[i - k].toLong()
         best = maxOf(best, sum)
     }
     return best
@@ -558,7 +560,7 @@ holds indices whose values are decreasing; the front is always the window max.
 ```kotlin
 // Maximum of every window of length k.
 fun maxSlidingWindow(a: IntArray, k: Int): IntArray {
-    if (a.isEmpty() || k == 0) return IntArray(0)
+    require(k in 1..a.size) { "k must be in 1..a.size" }
     val n = a.size
     val res = IntArray(n - k + 1)
     val dq = ArrayDeque<Int>()             // indices; a[dq] decreasing front -> back
@@ -640,6 +642,7 @@ private val rng = Random()
 
 // k is 1-based. Rearranges `a` and returns the k-th smallest value.
 fun quickselect(a: IntArray, k: Int): Int {
+    require(a.isNotEmpty() && k in 1..a.size) { "need non-empty input and k in 1..a.size" }
     var lo = 0
     var hi = a.size - 1
     val target = k - 1
@@ -912,7 +915,7 @@ fun morrisInorder(root: TreeNode?): List<Int> {
             res.add(cur.value)
             cur = cur.right
         } else {
-            var pred = left
+            var pred: TreeNode = left
             while (pred.right != null && pred.right !== cur) pred = pred.right!!
             if (pred.right == null) {
                 pred.right = cur          // thread and descend left
@@ -1001,18 +1004,20 @@ size k; it costs O(n log k) instead of O(n log n).
 ```kotlin
 import java.util.PriorityQueue
 
-// The k largest values. Keep a size-k MIN-heap: the smallest kept is on top to be evicted.
+// The k largest values in descending order.
+// Keep a size-k MIN-heap: the smallest kept is on top to be evicted.
 fun topKLargest(a: IntArray, k: Int): List<Int> {
+    require(k in 1..a.size) { "k must be in 1..a.size" }
     val heap = PriorityQueue<Int>()        // min-heap
     for (x in a) {
         heap.offer(x)
         if (heap.size > k) heap.poll()     // drop the smallest
     }
-    return heap.toList()
+    return heap.toList().sortedDescending()
 }
 ```
 
-⏱️ **O(n log k)** time, O(k) space.
+⏱️ **O(n log k + k log k)** time including the final ordering, O(k) space.
 
 ### Two-heap running median
 
@@ -1032,9 +1037,11 @@ class MedianFinder {
         if (high.size > low.size) low.offer(high.poll())  // rebalance so low >= high
     }
 
-    fun findMedian(): Double =
-        if (low.size > high.size) low.peek().toDouble()
-        else (low.peek() + high.peek()) / 2.0
+    fun findMedian(): Double {
+        require(low.isNotEmpty()) { "median is undefined for an empty stream" }
+        return if (low.size > high.size) low.peek().toDouble()
+        else (low.peek().toLong() + high.peek().toLong()) / 2.0
+    }
 }
 ```
 
@@ -1132,23 +1139,37 @@ fun bfsDistances(adj: Array<MutableList<Int>>, source: Int): IntArray {
 
 ### Multi-source BFS
 
-🎯 **Use when:** distance from the **nearest** of many sources — rotting oranges, walls-and-gates,
-nearest 0. Seed the queue with **all** sources at distance 0.
+🎯 **Use when:** distance from the **nearest** of many sources — rotting oranges,
+walls-and-gates, nearest 0. Seed the queue with **all** sources at distance 0 and supply the
+cell rule; the BFS must not silently walk through blocked cells.
 
 ```kotlin
-fun multiSourceBfs(grid: Array<IntArray>, sources: List<IntArray>): Array<IntArray> {
+fun multiSourceBfs(
+    grid: Array<IntArray>,
+    sources: List<IntArray>,
+    canEnter: (cellValue: Int) -> Boolean
+): Array<IntArray> {
+    require(grid.isNotEmpty() && grid[0].isNotEmpty()) { "grid must be non-empty" }
     val rows = grid.size
     val cols = grid[0].size
+    require(grid.all { it.size == cols }) { "grid must be rectangular" }
     val dist = Array(rows) { IntArray(cols) { -1 } }
     val queue = ArrayDeque<IntArray>()
-    for (s in sources) { dist[s[0]][s[1]] = 0; queue.addLast(s) }
+    for (s in sources) {
+        require(s.size >= 2 && s[0] in 0 until rows && s[1] in 0 until cols)
+        if (canEnter(grid[s[0]][s[1]]) && dist[s[0]][s[1]] == -1) {
+            dist[s[0]][s[1]] = 0
+            queue.addLast(intArrayOf(s[0], s[1]))
+        }
+    }
     val dirs = arrayOf(intArrayOf(1, 0), intArrayOf(-1, 0), intArrayOf(0, 1), intArrayOf(0, -1))
     while (queue.isNotEmpty()) {
         val cell = queue.removeFirst()
         val r = cell[0]; val c = cell[1]
         for (d in dirs) {
             val nr = r + d[0]; val nc = c + d[1]
-            if (nr in 0 until rows && nc in 0 until cols && dist[nr][nc] == -1) {
+            if (nr in 0 until rows && nc in 0 until cols &&
+                dist[nr][nc] == -1 && canEnter(grid[nr][nc])) {
                 dist[nr][nc] = dist[r][c] + 1
                 queue.addLast(intArrayOf(nr, nc))
             }
@@ -1200,7 +1221,9 @@ val dirs8 = arrayOf(
 
 // Count islands by flooding each unvisited land cell.
 fun numIslands(grid: Array<CharArray>): Int {
+    if (grid.isEmpty() || grid[0].isEmpty()) return 0
     val rows = grid.size; val cols = grid[0].size
+    require(grid.all { it.size == cols }) { "grid must be rectangular" }
     var count = 0
     fun flood(r: Int, c: Int) {
         if (r !in 0 until rows || c !in 0 until cols || grid[r][c] != '1') return
@@ -1337,7 +1360,8 @@ fun dijkstra(n: Int, adj: Array<MutableList<IntArray>>, source: Int): LongArray 
 }
 ```
 
-⏱️ **O(E log V)**.
+⏱️ **O((V + E) log V)** time. Lazy deletion can retain stale entries, so auxiliary space
+is **O(V + E)** in the worst case.
 
 ### 0-1 BFS
 
@@ -1417,8 +1441,9 @@ fun floydWarshall(dist: Array<LongArray>) {
 🎯 **Use when:** **minimum spanning tree** via sorted edges + Union-Find (see [§10](#10-union-find)).
 
 ```kotlin
-// edges: intArrayOf(u, v, w). Returns the total MST weight.
+// edges: intArrayOf(u, v, w). Returns the total MST weight; rejects disconnected graphs.
 fun kruskal(n: Int, edges: Array<IntArray>): Long {
+    require(n > 0) { "MST requires at least one vertex" }
     edges.sortBy { it[2] }                    // by weight ascending
     val dsu = UnionFind(n)
     var total = 0L
@@ -1429,6 +1454,7 @@ fun kruskal(n: Int, edges: Array<IntArray>): Long {
             if (++used == n - 1) break
         }
     }
+    require(used == n - 1) { "graph is disconnected" }
     return total
 }
 ```
@@ -1437,12 +1463,14 @@ fun kruskal(n: Int, edges: Array<IntArray>): Long {
 
 ### Prim
 
-🎯 **Use when:** MST on a **dense** graph or from an adjacency list; grow the tree via a heap.
+🎯 **Use when:** MST from an adjacency list, especially for a **sparse** graph; grow the
+tree via a heap. For a dense adjacency matrix, the simple O(V²) Prim variant is often better.
 
 ```kotlin
 import java.util.PriorityQueue
 
 fun prim(n: Int, adj: Array<MutableList<IntArray>>): Long {
+    require(n > 0) { "MST requires at least one vertex" }
     val visited = BooleanArray(n)
     val pq = PriorityQueue<IntArray>(compareBy { it[1] })  // (node, edgeWeight)
     pq.offer(intArrayOf(0, 0))
@@ -1457,11 +1485,12 @@ fun prim(n: Int, adj: Array<MutableList<IntArray>>): Long {
         count++
         for (e in adj[u]) if (!visited[e[0]]) pq.offer(intArrayOf(e[0], e[1]))
     }
+    require(count == n) { "graph is disconnected" }
     return total
 }
 ```
 
-⏱️ **O(E log V)**.
+⏱️ **O((V + E) log V)** with an adjacency list and binary heap.
 
 ### Bipartite check
 
@@ -1628,6 +1657,7 @@ no longer reach size k.
 
 ```kotlin
 fun combinations(n: Int, k: Int): List<List<Int>> {
+    require(n >= 0 && k in 0..n) { "need n >= 0 and k in 0..n" }
     val res = ArrayList<List<Int>>()
     val path = ArrayList<Int>()
     fun backtrack(start: Int) {
@@ -1706,7 +1736,10 @@ fun totalNQueens(n: Int): Int {
 
 ```kotlin
 fun wordSearch(board: Array<CharArray>, word: String): Boolean {
+    if (word.isEmpty()) return true
+    if (board.isEmpty() || board[0].isEmpty()) return false
     val rows = board.size; val cols = board[0].size
+    require(board.all { it.size == cols }) { "board must be rectangular" }
     fun dfs(r: Int, c: Int, k: Int): Boolean {
         if (k == word.length) return true
         if (r !in 0 until rows || c !in 0 until cols || board[r][c] != word[k]) return false
@@ -1739,33 +1772,31 @@ flowchart LR
     C["Unbounded knapsack:<br/>iterate capacity UP"] --> D["item reusable any number of times"]
 ```
 
-### Top-down memoisation
+### Coin change: bottom-up (preferred)
 
-🎯 **Use when:** you can state the recurrence but the table order is awkward. ⚠️ Choose a
-memo sentinel that **cannot collide** with a real answer — here `-2` means "uncomputed"
-while `-1` is a legitimate "impossible".
+🎯 **Use when:** you need the fewest positive-denomination coins for a non-negative amount.
+A top-down version expresses the recurrence neatly, but its recursion depth can reach
+`amount / minCoin` and overflow the JVM stack. Prefer this bottom-up copy-paste form.
 
 ```kotlin
 // Fewest coins to make `amount`, or -1 if impossible.
 fun coinChange(coins: IntArray, amount: Int): Int {
-    val memo = IntArray(amount + 1) { -2 }        // -2 uncomputed, -1 impossible, >=0 answer
-    fun dp(rem: Int): Int {
-        if (rem == 0) return 0
-        if (rem < 0) return -1
-        if (memo[rem] != -2) return memo[rem]
-        var best = Int.MAX_VALUE
+    require(amount >= 0) { "amount must be non-negative" }
+    require(amount < Int.MAX_VALUE) { "amount is too large for an indexed DP table" }
+    require(coins.all { it > 0 }) { "coin denominations must be positive" }
+    val unreachable = Int.MAX_VALUE / 2
+    val dp = IntArray(amount + 1) { unreachable }
+    dp[0] = 0
+    for (value in 1..amount) {
         for (c in coins) {
-            val sub = dp(rem - c)
-            if (sub >= 0 && sub + 1 < best) best = sub + 1
+            if (c <= value) dp[value] = minOf(dp[value], dp[value - c] + 1)
         }
-        memo[rem] = if (best == Int.MAX_VALUE) -1 else best
-        return memo[rem]
     }
-    return dp(amount)
+    return if (dp[amount] == unreachable) -1 else dp[amount]
 }
 ```
 
-⏱️ **O(amount · coins)**.
+⏱️ **O(amount · coins)** time, O(amount) space.
 
 ### 1-D tabulation
 
@@ -1918,16 +1949,26 @@ fun intervalDp(n: Int, cost: (Int, Int, Int) -> Int): Int {
 assignment, Hamiltonian paths.
 
 ```kotlin
-// Minimum-cost Hamiltonian cycle from node 0 (TSP). dist is a full n x n matrix.
-fun tsp(dist: Array<IntArray>): Int {
+// Minimum-cost Hamiltonian cycle from node 0. dist is a full non-negative n x n matrix.
+fun tsp(dist: Array<LongArray>): Long {
     val n = dist.size
-    val INF = Int.MAX_VALUE / 2            // /2 so INF + edge never overflows
-    val dp = Array(1 shl n) { IntArray(n) { INF } }
-    dp[1][0] = 0                            // only node 0 visited, sitting at 0
-    for (mask in 1 until (1 shl n)) {
+    require(n in 1..20) { "need 1 <= n <= 20 for an Int bitmask and feasible memory" }
+    require(dist.all { it.size == n }) { "dist must be square" }
+    val inf = Long.MAX_VALUE / 4
+    val maxEdge = dist.maxOf { row ->
+        require(row.all { it >= 0 }) { "this template requires non-negative costs" }
+        row.maxOrNull()!!
+    }
+    require(maxEdge <= (inf - 1) / n) { "path costs are too large for the safe INF bound" }
+    if (n == 1) return 0L
+
+    val stateCount = 1 shl n
+    val dp = Array(stateCount) { LongArray(n) { inf } }
+    dp[1][0] = 0L                          // only node 0 visited, sitting at 0
+    for (mask in 1 until stateCount) {
         if ((mask and 1) == 0) continue      // must include the start
         for (u in 0 until n) {
-            if ((mask and (1 shl u)) == 0 || dp[mask][u] == INF) continue
+            if ((mask and (1 shl u)) == 0 || dp[mask][u] == inf) continue
             for (v in 0 until n) {
                 if ((mask and (1 shl v)) != 0) continue
                 val nmask = mask or (1 shl v)
@@ -1936,14 +1977,14 @@ fun tsp(dist: Array<IntArray>): Int {
             }
         }
     }
-    val full = (1 shl n) - 1
-    var ans = INF
+    val full = stateCount - 1
+    var ans = inf
     for (u in 0 until n) ans = minOf(ans, dp[full][u] + dist[u][0])
     return ans
 }
 ```
 
-⏱️ **O(2ⁿ · n²)**.
+⏱️ **O(2ⁿ · n²)** time, **O(2ⁿ · n)** space.
 
 ### Digit DP
 
@@ -2025,17 +2066,20 @@ class Trie {
 
 ### Binary trie for maximum XOR
 
-🎯 **Use when:** maximise `a xor b` over a set, or answer max-XOR queries. Store numbers bit
-by bit from the most significant bit; greedily walk toward the opposite bit.
+🎯 **Use when:** maximise `a xor b` over a set of **non-negative `Int` values**, or answer
+max-XOR queries. Bits 30 down to 0 avoid signed-bit ordering; greedily walk toward the
+opposite bit.
 
 ```kotlin
-class MaxXorTrie(private val bits: Int = 31) {
+class MaxXorTrie {
     private val next = ArrayList<IntArray>()        // next[node][bit] = child index or -1
+    private var size = 0
     init { next.add(intArrayOf(-1, -1)) }           // node 0 is the root
 
     fun insert(value: Int) {
+        require(value >= 0) { "this template accepts non-negative Int values only" }
         var node = 0
-        for (b in bits downTo 0) {
+        for (b in 30 downTo 0) {
             val bit = (value shr b) and 1
             if (next[node][bit] == -1) {
                 next.add(intArrayOf(-1, -1))
@@ -2043,13 +2087,16 @@ class MaxXorTrie(private val bits: Int = 31) {
             }
             node = next[node][bit]
         }
+        size++
     }
 
     // Largest XOR of `value` with any inserted number.
     fun maxXor(value: Int): Int {
+        require(value >= 0) { "this template accepts non-negative Int values only" }
+        require(size > 0) { "insert at least one value before querying" }
         var node = 0
         var result = 0
-        for (b in bits downTo 0) {
+        for (b in 30 downTo 0) {
             val bit = (value shr b) and 1
             val want = bit xor 1                     // prefer the opposite bit
             if (next[node][want] != -1) {
@@ -2173,21 +2220,30 @@ class LazySegmentTree(private val n: Int) {
 
 ```kotlin
 class Fenwick(private val n: Int) {
+    init {
+        require(n > 0) { "Fenwick size must be positive" }
+    }
+
     private val tree = LongArray(n + 1)
 
     fun update(index: Int, delta: Long) {       // add delta at 1-based index
+        require(index in 1..n) { "update index must be in 1..n" }
         var i = index
         while (i <= n) { tree[i] += delta; i += i and (-i) }
     }
 
     fun prefixSum(index: Int): Long {           // sum of [1, index]
+        require(index in 0..n) { "prefix index must be in 0..n" }
         var i = index
         var sum = 0L
         while (i > 0) { sum += tree[i]; i -= i and (-i) }
         return sum
     }
 
-    fun rangeSum(l: Int, r: Int): Long = prefixSum(r) - prefixSum(l - 1)
+    fun rangeSum(l: Int, r: Int): Long {
+        require(l in 1..r && r <= n) { "range must satisfy 1 <= l <= r <= n" }
+        return prefixSum(r) - prefixSum(l - 1)
+    }
 }
 ```
 
@@ -2303,26 +2359,28 @@ fun rabinKarp(text: String, pattern: String): List<Int> {
 ### Manacher (longest palindromic substring)
 
 🎯 **Use when:** the O(n) longest-palindrome length is required. Interleave a separator so
-even and odd palindromes share one code path; sentinels `^` and `$` remove bounds checks.
+even and odd palindromes share one code path. This version uses an `IntArray` separator
+outside the `Char.code` range plus explicit bounds, so every input character is safe.
 
 ```kotlin
 fun longestPalindrome(s: String): String {
     if (s.isEmpty()) return ""
-    // Build ^#a#b#c#$ using char appends (avoids Kotlin '$' template ambiguity).
-    val t = StringBuilder()
-    t.append('^')
-    for (ch in s) { t.append('#'); t.append(ch) }
-    t.append('#'); t.append('$')
-    val str = t.toString()
-    val p = IntArray(str.length)
+    val transformed = IntArray(2 * s.length + 1) { i ->
+        if (i % 2 == 0) -1 else s[i / 2].code
+    }
+    val p = IntArray(transformed.size)
     var center = 0; var right = 0
-    for (i in 1 until str.length - 1) {
-        if (i < right) p[i] = minOf(right - i, p[2 * center - i])
-        while (str[i + p[i] + 1] == str[i - p[i] - 1]) p[i]++
+    for (i in transformed.indices) {
+        val mirror = 2 * center - i
+        if (i < right && mirror >= 0) p[i] = minOf(right - i, p[mirror])
+        while (i - p[i] - 1 >= 0 && i + p[i] + 1 < transformed.size &&
+            transformed[i - p[i] - 1] == transformed[i + p[i] + 1]) {
+            p[i]++
+        }
         if (i + p[i] > right) { center = i; right = i + p[i] }
     }
     var maxLen = 0; var centerIndex = 0
-    for (i in 1 until str.length - 1) if (p[i] > maxLen) { maxLen = p[i]; centerIndex = i }
+    for (i in p.indices) if (p[i] > maxLen) { maxLen = p[i]; centerIndex = i }
     val start = (centerIndex - maxLen) / 2
     return s.substring(start, start + maxLen)
 }
@@ -2365,10 +2423,18 @@ fun countPalindromes(s: String): Int {
 Euclidean recursion a loop with no stack growth.
 
 ```kotlin
-tailrec fun gcd(a: Long, b: Long): Long = if (b == 0L) a else gcd(b, a % b)
+tailrec fun gcd(a: Long, b: Long): Long {
+    require(a >= 0 && b >= 0) { "gcd inputs must be non-negative" }
+    return if (b == 0L) a else gcd(b, a % b)
+}
 
-// Divide before multiply to avoid overflow.
-fun lcm(a: Long, b: Long): Long = a / gcd(a, b) * b
+fun lcm(a: Long, b: Long): Long {
+    require(a >= 0 && b >= 0) { "lcm inputs must be non-negative" }
+    if (a == 0L || b == 0L) return 0L
+    val scaled = a / gcd(a, b)             // divide before multiply
+    require(scaled <= Long.MAX_VALUE / b) { "lcm overflows Long" }
+    return scaled * b
+}
 ```
 
 ⏱️ **O(log(min(a, b)))**.
@@ -2382,8 +2448,12 @@ unambiguously.
 
 ```kotlin
 fun power(base: Long, exp: Long, mod: Long): Long {
-    var result = 1L
-    var b = base % mod
+    require(exp >= 0) { "exponent must be non-negative" }
+    require(mod in 1..3_037_000_500L) {
+        "mod must be positive and small enough for Long multiplication"
+    }
+    var result = 1L % mod
+    var b = Math.floorMod(base, mod)
     var e = exp
     while (e > 0) {
         if ((e and 1L) == 1L) result = result * b % mod
@@ -2399,10 +2469,15 @@ fun power(base: Long, exp: Long, mod: Long): Long {
 ### Modular inverse (Fermat)
 
 🎯 **Use when:** divide under a **prime** modulus — combinatorics mod p. Fermat's little
-theorem gives `a⁻¹ ≡ a^(p-2) (mod p)`.
+theorem gives `a⁻¹ ≡ a^(p-2) (mod p)`. The residue must be non-zero.
 
 ```kotlin
-fun modInverse(a: Long, prime: Long): Long = power(a, prime - 2, prime)
+fun modInverse(a: Long, prime: Long): Long {
+    require(prime > 1) { "prime modulus must be greater than 1" }
+    val residue = Math.floorMod(a, prime)
+    require(residue != 0L) { "zero has no modular inverse" }
+    return power(residue, prime - 2, prime)       // caller guarantees prime is prime
+}
 ```
 
 ⏱️ **O(log p)**.
@@ -2432,21 +2507,30 @@ fun sieve(n: Int): List<Int> {
 ### nCr mod p
 
 🎯 **Use when:** binomial coefficients under a prime modulus. Precompute factorials and
-inverse factorials once, then each query is **O(1)**.
+inverse factorials once, then each query is **O(1)**. This Fermat-based table requires
+`0 <= maxN < mod`; queries require `0 <= n <= maxN`.
 
 ```kotlin
-class Binomial(maxN: Int, private val mod: Long = 1_000_000_007L) {
-    private val fact = LongArray(maxN + 1)
-    private val invFact = LongArray(maxN + 1)
+class Binomial(private val maxN: Int, private val mod: Long = 1_000_000_007L) {
+    private val fact: LongArray
+    private val invFact: LongArray
 
     init {
+        require(maxN >= 0) { "maxN must be non-negative" }
+        require(maxN < Int.MAX_VALUE) { "maxN is too large for an indexed table" }
+        require(mod in 2..3_037_000_500L && maxN.toLong() < mod) {
+            "need 0 <= maxN < prime modulus with safe Long multiplication"
+        }
+        fact = LongArray(maxN + 1)
+        invFact = LongArray(maxN + 1)
         fact[0] = 1
         for (i in 1..maxN) fact[i] = fact[i - 1] * i % mod
-        invFact[maxN] = power(fact[maxN], mod - 2, mod)          // Fermat inverse
+        invFact[maxN] = modInverse(fact[maxN], mod)
         for (i in maxN downTo 1) invFact[i - 1] = invFact[i] * i % mod
     }
 
     fun nCr(n: Int, r: Int): Long {
+        require(n in 0..maxN) { "n must be in 0..maxN" }
         if (r < 0 || r > n) return 0
         return fact[n] * invFact[r] % mod * invFact[n - r] % mod
     }
@@ -2586,23 +2670,60 @@ class RandomizedSet {
 
 ### Fast IO for contests
 
-🎯 **Use when:** competitive judges with 10⁵–10⁶ lines of input where `readLine()` per token
-or `println` per line would TLE. Buffer input, batch output, flush once. ⚠️ `in` is a Kotlin
-keyword, so escape `System.\`in\``.
+🎯 **Use when:** competitive judges with 10⁵–10⁶ tokens where `readLine()` per token or
+`println` per line would TLE. A byte scanner treats every whitespace character alike, so a
+token may appear on any physical line. Batch output and flush once.
 
 ```kotlin
-import java.io.BufferedReader
-import java.io.InputStreamReader
-import java.util.StringTokenizer
+import java.io.BufferedInputStream
+
+private class FastScanner {
+    private val input = BufferedInputStream(System.`in`)
+    private val buffer = ByteArray(1 shl 16)
+    private var length = 0
+    private var pointer = 0
+
+    private fun readByte(): Int {
+        if (pointer >= length) {
+            length = input.read(buffer)
+            pointer = 0
+            if (length <= 0) return -1
+        }
+        return buffer[pointer++].toInt()
+    }
+
+    fun nextLong(): Long {
+        var c = readByte()
+        while (c <= 32) {
+            if (c == -1) throw NoSuchElementException("unexpected end of input")
+            c = readByte()
+        }
+        var sign = 1
+        if (c == '-'.code) { sign = -1; c = readByte() }
+        require(c in '0'.code..'9'.code) { "expected an integer token" }
+        var value = 0L
+        while (c in '0'.code..'9'.code) {
+            value = value * 10 + (c - '0'.code)
+            c = readByte()
+        }
+        return if (sign == 1) value else -value
+    }
+
+    fun nextInt(): Int {
+        val value = nextLong()
+        require(value in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong())
+        return value.toInt()
+    }
+}
 
 fun main() {
-    val br = BufferedReader(InputStreamReader(System.`in`))
+    val fs = FastScanner()
     val sb = StringBuilder()
 
-    val n = br.readLine().trim().toInt()
-    val st = StringTokenizer(br.readLine())        // many ints on one line
+    val n = fs.nextInt()
+    require(n >= 0)
     var sum = 0L
-    repeat(n) { sum += st.nextToken().toLong() }
+    repeat(n) { sum += fs.nextLong() }             // tokens may cross line boundaries
 
     sb.append(sum).append('\n')
     print(sb)                                       // single flush at the end

@@ -19,6 +19,7 @@
 [Palindrome](#-palindrome-linked-list-in-o1-space) ·
 [Intersection](#-intersection-of-two-lists) ·
 [Copy with random pointer](#-copy-list-with-random-pointer) ·
+[Add two numbers, reorder, flatten](#-add-two-numbers-reorder-flatten) ·
 [LRU cache](#-lru-cache--doubly-linked-list--hashmap) ·
 [Sort a list](#-sort-a-linked-list--bottom-up-merge-sort) ·
 [Problem set](#-problem-set--linked-lists)
@@ -278,6 +279,11 @@ fun reverseKGroup(head: ListNode?, k: Int): ListNode? {
 }
 ```
 
+**⏱️ Complexity:** `O(n)` time and `O(n/k)` recursive call-stack space—`O(n)` in
+the extreme case `k=1`. The pointer rewiring itself is in place, but this recursive
+version is **not O(1) auxiliary space**. Use an iterative dummy-head/group-boundary
+version when constant extra space or deep-input safety is required.
+
 **Reverse a sublist between positions `left..right`** (LC 92) uses a dummy head, walks
 `prev` to just before `left`, then **head-inserts** each following node to flip the
 segment in place. Getting the four boundary links right (before-left, the two ends of
@@ -332,16 +338,16 @@ flowchart LR
     M -->|"b"| E
 ```
 
-When they meet:
+When they meet, fast may have completed **one or more** extra laps:
 - `slow` has travelled `F + a`.
-- `fast` has travelled `F + a + C` (it did one extra full loop) `= F + a + (a + b)`.
-- `fast = 2 · slow` ⟹ `F + 2a + b = 2(F + a) = 2F + 2a` ⟹ **`b = F`**.
+- `fast` has travelled `F + a + kC` for some integer `k ≥ 1`.
+- `fast = 2 · slow` ⟹ `F + a + kC = 2(F + a)` ⟹
+  `F = kC - a = (k-1)C + b`.
 
-So the distance from the **head to the entrance** (`F`) equals the distance from the
-**meeting point to the entrance** (`b`). Therefore: reset `slow` to `head`, keep `fast`
-at the meeting point, and advance **both one step at a time** — after exactly `F`
-steps, `slow` reaches the entrance and `fast` (travelling `b = F`) reaches it too. They
-**collide at the entrance**. ∎
+Walking `F` steps from the meeting point therefore means walking `b` steps to the
+entrance plus `(k-1)` complete cycles, ending at the entrance. Reset `slow` to
+`head`, keep `fast` at the meeting point, and advance both one step at a time:
+after `F` steps they **collide at the entrance**. ∎
 
 ```kotlin
 // LC 142 — Linked List Cycle II (return the node where the cycle begins, or null)
@@ -353,7 +359,7 @@ fun detectCycle(head: ListNode?): ListNode? {
         if (slow === fast) {                     // meeting inside the cycle
             var p = head
             while (p !== slow) { p = p?.next; slow = slow?.next }
-            return p                             // the entrance (F == b)
+            return p                             // entrance because F ≡ b (mod cycle length)
         }
     }
     return null                                  // fast hit null → no cycle
@@ -508,26 +514,44 @@ a palindrome. Because reversal is in place, no extra array is needed.
 ```kotlin
 // LC 234 — Palindrome Linked List, O(1) extra space
 fun isPalindrome(head: ListNode?): Boolean {
+    if (head?.next == null) return true
+    fun reverse(start: ListNode?): ListNode? {
+        var prev: ListNode? = null
+        var cur = start
+        while (cur != null) {
+            val next = cur.next
+            cur.next = prev
+            prev = cur
+            cur = next
+        }
+        return prev
+    }
+
     // 1) find the middle (end of first half)
     var slow = head; var fast = head
-    while (fast?.next != null) { slow = slow?.next; fast = fast.next?.next }
+    while (fast?.next?.next != null) {
+        slow = slow?.next
+        fast = fast.next?.next
+    }
     // 2) reverse the second half
-    var prev: ListNode? = null; var cur = slow
-    while (cur != null) { val nx = cur.next; cur.next = prev; prev = cur; cur = nx }
+    val firstHalfEnd = slow!!
+    val secondHead = reverse(firstHalfEnd.next)
     // 3) compare halves
-    var a = head; var b = prev; var ok = true
+    var a = head; var b = secondHead; var ok = true
     while (b != null) {
         if (a!!.`val` != b.`val`) { ok = false; break }
         a = a.next; b = b.next
     }
-    // 4) (optional) restore the list by reversing the second half back
+    // 4) restore the original links before returning
+    firstHalfEnd.next = reverse(secondHead)
     return ok
 }
 ```
 
 > 🎤 **The real follow-up:** *"Your solution mutates the input — is that acceptable?"*
-> Honest answer: mutating is fine if you **restore** the list before returning (step 4),
-> which many interviewers require. If mutation is forbidden outright, fall back to O(n)
+> Honest answer: temporary mutation is fine if you **restore** the list before
+> returning (step 4), which this implementation does. If mutation is forbidden
+> outright, fall back to O(n)
 > space (copy values to an array, two-pointer check). Naming this trade-off unprompted
 > scores points.
 
@@ -540,11 +564,13 @@ Two pointers, each walking **its own list then the other**, meet at the intersec
 or at `null` together if there is none.
 
 ### 🧠 Why it works — why the switch terminates
-Let list A have length `p + c` and B have `q + c`, where `c` is the shared tail. Pointer
-`pA` walks A then B; `pB` walks B then A. Both traverse **exactly `p + q + c`** nodes
-before reaching the intersection, so after the switch they are **aligned** and collide
-there. If the lists don't intersect (`c = 0`), both reach `null` after `p + q` steps
-simultaneously → the loop ends. No length pre-computation needed.
+Let list A have length `m = p + c` and B have `n = q + c`, where `c` is the shared
+tail. Pointer `pA` walks A then B; `pB` walks B then A. Switching heads cancels the
+prefix-length difference: each pointer is allowed to traverse the same combined
+path length `m + n`. They may meet earlier (for example, when the heads are already
+the same), but no later than the second pass they are aligned at the intersection.
+If there is no intersection, both reach `null` together. No length pre-computation
+is needed.
 
 ```mermaid
 flowchart LR
@@ -564,7 +590,8 @@ fun getIntersectionNode(headA: ListNode?, headB: ListNode?): ListNode? {
 }
 ```
 
-**⏱️** O(p + q) time, O(1) space. Use **`!==`** (identity), never `!=` (value equality).
+**⏱️** O(m + n) time, O(1) space, where `m` and `n` are the full list lengths.
+Use **`!==`** (identity), never `!=` (value equality).
 
 ---
 
@@ -948,7 +975,7 @@ Order: easy → hard. ⭐ = must-do.
 
 🔗 **[LeetCode 142 · Linked List Cycle II](https://leetcode.com/problems/linked-list-cycle-ii/)** — *Medium*
 
-**Medium · Floyd's algorithm and the `F == b` proof — a genuine reasoning test.**
+**Medium · Floyd's algorithm and the `F ≡ b (mod C)` proof — a genuine reasoning test.**
 
 - **Restate:** return the node where a cycle begins, or null.
 - **Expected answer:** the actual entrance **node reference**, not its value or
@@ -956,7 +983,7 @@ Order: easy → hard. ⭐ = must-do.
 - **Trigger:** "cycle", "loop", "does it terminate", "where does the loop start".
 - **Brute force:** a `HashSet` of visited nodes; first repeat is the entrance — O(n)
   time / **O(n) space**.
-- **Key insight:** fast/slow meet inside the loop; because `F == b`, resetting one
+- **Key insight:** fast/slow meet inside the loop; because `F ≡ b (mod C)`, resetting one
   pointer to the head and stepping both by one lands them on the entrance — **O(1)
   space**.
 - **Solution / proof / complexity:** see
@@ -1045,6 +1072,19 @@ skips `4`. Result `1→2→3→5`.
 - **Solution / complexity:** see
   [LRU Cache](#-lru-cache--doubly-linked-list--hashmap). O(1) all ops, O(capacity)
   space.
+
+**Operation trace, capacity = 2** (`MRU → LRU`):
+
+| Operation | Return | Recency order | Map keys | Eviction |
+|---|---:|---|---|---|
+| `put(1,1)` | — | `1` | `{1}` | — |
+| `put(2,2)` | — | `2 → 1` | `{1,2}` | — |
+| `get(1)` | `1` | `1 → 2` | `{1,2}` | — |
+| `put(3,3)` | — | `3 → 1` | `{1,3}` | key `2` |
+| `get(2)` | `-1` | `3 → 1` | `{1,3}` | — |
+
+The map finds a node; unlink + push-front updates recency; overflow removes the
+node before the dummy tail from **both** the list and map.
 - **Variants:** **LFU Cache** (460 → [advanced structures](20-advanced-data-structures.md)),
   the `LinkedHashMap` one-liner, **Design Browser History** (1472).
 
@@ -1081,7 +1121,7 @@ skips `4`. Result `1→2→3→5`.
 | 141 | [Linked List Cycle](https://leetcode.com/problems/linked-list-cycle/) | 141 | Easy ⭐ | "has a loop?" | Fast/slow meet ⇔ cycle | O(n)/O(1) |
 | 83 | [Remove Duplicates from Sorted List](https://leetcode.com/problems/remove-duplicates-from-sorted-list/) | 83 | Easy | sorted dedupe (keep one) | Skip `cur.next` when equal | O(n)/O(1) |
 | 234 | [Palindrome Linked List](https://leetcode.com/problems/palindrome-linked-list/) | 234 | Easy ⭐ | "is it a palindrome?" | Middle → reverse half → compare | O(n)/O(1) |
-| 160 | [Intersection of Two Linked Lists](https://leetcode.com/problems/intersection-of-two-linked-lists/) | 160 | Easy ⭐ | "where do they merge?" | Two-pointer list switch; `p+q+c` aligns | O(p+q)/O(1) |
+| 160 | [Intersection of Two Linked Lists](https://leetcode.com/problems/intersection-of-two-linked-lists/) | 160 | Easy ⭐ | "where do they merge?" | Two-pointer list switch cancels length difference | O(m+n)/O(1) |
 | 2 | [Add Two Numbers](https://leetcode.com/problems/add-two-numbers/) | 2 | Med ⭐ | digit lists, reversed | Add head-to-head with carry + dummy | O(max) |
 | 328 | [Odd Even Linked List](https://leetcode.com/problems/odd-even-linked-list/) | 328 | Med | regroup by index parity | Weave odd & even chains, reconnect | O(n)/O(1) |
 | 82 | [Remove Duplicates from Sorted List II](https://leetcode.com/problems/remove-duplicates-from-sorted-list-ii/) | 82 | Med | remove *all* dup runs | Dummy head; splice entire runs | O(n)/O(1) |
@@ -1089,7 +1129,7 @@ skips `4`. Result `1→2→3→5`.
 | 61 | [Rotate List](https://leetcode.com/problems/rotate-list/) | 61 | Med | rotate right by k | Ring up, break at `len − k%len` | O(n)/O(1) |
 | 143 | [Reorder List](https://leetcode.com/problems/reorder-list/) | 143 | Med ⭐ | L0→Ln→L1→… interleave | Middle → reverse half → merge alternately | O(n)/O(1) |
 | 148 | [Sort List](https://leetcode.com/problems/sort-list/) | 148 | Med ⭐ | "sort in O(n log n), O(1) space" | **Bottom-up merge sort** | O(n log n)/O(1) |
-| 25 | [Reverse Nodes in k-Group](https://leetcode.com/problems/reverse-nodes-in-k-group/) | 25 | Hard ⭐ | reverse in blocks of k | Bounded reverse + recurse on the rest | O(n)/O(1) |
+| 25 | [Reverse Nodes in k-Group](https://leetcode.com/problems/reverse-nodes-in-k-group/) | 25 | Hard ⭐ | reverse in blocks of k | Shown bounded reverse + recursion; iterative variant saves stack | O(n)/O(n/k) shown |
 | 23 | [Merge k Sorted Lists](https://leetcode.com/problems/merge-k-sorted-lists/) | 23 | Hard ⭐ | k ordered lists | Min-heap or D&C pairwise merge | O(N log k) |
 
 > ⭐ **Study order:** Reverse List → Middle & Cycle (fast/slow) → Merge Two → Remove

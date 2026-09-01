@@ -64,7 +64,7 @@ flowchart TD
     B -->|No| C["You memorised solutions,<br/>not patterns"]
     B -->|Yes| D{"Can you explain WHY it's correct?"}
     D -->|No| E["A proof follow-up<br/>will expose the gap"]
-    D -->|Yes| F{"Can you do it while talking,<br/>in 35 minutes, with no IDE?"}
+    D -->|Yes| F{"Can you do it while talking,<br/>inside the required time and tools?"}
     F -->|No| G["You'll fail on delivery,<br/>not on knowledge"]
     F -->|Yes| H["Ready"]
 ```
@@ -256,7 +256,7 @@ techniques and know where to look.
 | 🎯 **How to recognise it** | The literal phrases and constraints that should trigger this tool |
 | 🐛 **Bugs & edge cases** | The specific mistakes people make on this technique |
 | 🎤 **How interviewers probe it** | The realistic follow-up questions, with answers |
-| 📋 **Problem set** | 12–20 problems: 5–6 fully worked (brute force → insight → code → dry run), the rest as a trigger/insight table |
+| 📋 **Problem set** | 12 or more problems; broad chapters have larger sets. Several are fully worked (brute force → insight → code → dry run), with the rest in a trigger/insight table |
 
 ### The three "spine" chapters
 
@@ -282,18 +282,28 @@ inside it. Follow one of these paths.
 
 ```mermaid
 flowchart TD
-    S["00–03<br/>Foundations"] --> T1["04 Arrays · 05 Hashing<br/>06 Two Pointers · 07 Binary Search"]
+    S["00 Orientation"] --> P["22 Study plan<br/>start in week one"]
+    P --> F["01–03<br/>landscape · framework · complexity"]
+    F --> T1["04 Arrays · 05 Hashing<br/>06 Two Pointers · 07 Binary Search"]
     T1 --> T2["08 Sorting · 09 Stacks<br/>10 Linked Lists"]
     T2 --> T3["11 Trees · 12 Heaps"]
-    T3 --> T4["13 Graphs · 14 Advanced Graphs"]
+    T3 --> T4["13 Graph Fundamentals"]
     T4 --> T5["15 Recursion · 16 Greedy"]
     T5 --> T6["17 Dynamic Programming"]
-    T6 --> T7["18 Bits · 19 Math · 20 Advanced DS"]
+    T6 --> T7["18 Bits · 19 Math<br/>20 Trie · Union-Find"]
     T7 --> R["21 Patterns · 23 Playbook<br/>+ mock interviews"]
+    T4 -.-> O["Optional by target<br/>14 Advanced Graphs<br/>specialist parts of 20"]
+    T7 -.-> O
+    P -.->|"weekly problems + reviews"| T1
+    P -.->|"weekly problems + reviews"| R
 ```
 
-Read [22 · Study Plan](22-study-plan-and-problem-sets.md) for the week-by-week
-version with problem targets.
+Use [22 · Study Plan](22-study-plan-and-problem-sets.md) from week one; it chooses
+the weekly problems and review dates while the chapter sequence supplies the
+teaching. Learn the core trie and Union-Find material in
+[20 · Advanced Data Structures](20-advanced-data-structures.md), but treat
+[14 · Advanced Graphs](14-graphs-advanced.md) and specialist parts of chapter 20
+as target-dependent rather than default prerequisites.
 
 ### Path B — "I have 4 weeks"
 
@@ -307,11 +317,13 @@ version with problem targets.
 
 ### Path C — "I can solve mediums, hards destroy me"
 
-Go straight to [17 · Dynamic Programming](17-dynamic-programming.md),
-[14 · Advanced Graphs](14-graphs-advanced.md),
-[20 · Advanced Data Structures](20-advanced-data-structures.md), and the
-**Why it works** sections everywhere. Hards are usually a *composition* of two
-familiar tools plus one non-obvious observation — the composition is the skill.
+Start with [17 · Dynamic Programming](17-dynamic-programming.md) and use
+[21 · Pattern Recognition](21-pattern-recognition.md) plus your
+[solve log](22-study-plan-and-problem-sets.md) to find the actual gap. Add
+[14 · Advanced Graphs](14-graphs-advanced.md) or specialist
+[20 · Advanced Data Structures](20-advanced-data-structures.md) only when your
+target questions point there. Hards are usually a *composition* of familiar tools
+plus one non-obvious observation—the composition is the skill.
 
 ### Path D — "I have an interview tomorrow"
 
