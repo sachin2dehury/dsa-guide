@@ -10,6 +10,7 @@
 > greedy problems before you write a line.
 
 **In this chapter:**
+[Question-decoding card](#question-decoding-card) ·
 [When is greedy correct?](#when-is-greedy-correct) ·
 [Exchange argument](#proof-technique-1-the-exchange-argument) ·
 [Greedy stays ahead](#proof-technique-2-greedy-stays-ahead) ·
@@ -25,6 +26,25 @@
 [Problem set](#-problem-set--greedy)
 
 ---
+
+## Question-decoding card
+
+Greedy is not triggered by "minimum" or "maximum" alone. Decode the choice, the
+source of irreversibility, and the proof obligation before writing the one-pass
+code.
+
+| Choice model | Expected answer | Guarantees to extract | Constraint signals | Legality preconditions | Target complexity | First candidate |
+|---|---|---|---|---|---|---|
+| Select maximum compatible intervals / remove minimum conflicts | count, selected set, or removals | touching endpoints allowed? open/closed intervals? | large `n`; sorting affordable, subset search not | earliest-finish exchange must preserve compatibility | O(n log n) | sort by end + sweep |
+| Match two ordered populations under a threshold | maximum pairs/assignments | one-use items; monotone `small` can satisfy `small` | two arrays, pairwise feasibility rule | smallest-feasible match must be exchange-safe | O(n log n + m log m) | sort + two pointers |
+| Extend a reachable frontier | reachability or minimum number of layers/jumps | destination guaranteed reachable? moves only forward? | linear-time expectation; O(n²) DP is too slow | every index in the current layer must be scanned before committing the next boundary | O(n) | farthest-frontier greedy |
+| Maintain a running resource and choose a restart/cut | feasible start or minimum resets | total conservation; circular sequence | one pass, O(1) state | discarded starts must be provably impossible, not merely currently bad | O(n) | prefix-deficit / restart greedy |
+| Schedule repeated labels under separation constraints | minimum length or explicit schedule | unit task lengths? identical cooldown? | small alphabet but large task count | frequency formula needs uniform cooldown and unit duration | O(n) or O(n log σ) | max-frequency skeleton / heap |
+| Make lexicographically/numerically smallest sequence by deletions | resulting sequence/string | fixed number of removals; order must stay | linear target | local inversion removal must dominate keeping the larger prefix | O(n) | monotonic stack |
+| Choose items with capacity/budget | maximum value or minimum cost | divisible or 0/1? repeated states? | pseudo-polynomial budget often signals DP | density greedy is legal for fractional, generally illegal for 0/1 | O(n log n) fractional; O(n·budget) DP | counterexample test, then greedy or DP |
+
+> **Decode in this order:** local choice → what future options it destroys → proof
+> or counterexample → sort/state design → complexity.
 
 ## When is greedy correct?
 
@@ -219,16 +239,17 @@ flowchart TD
     B -->|"No: must compare choices"| D["DP - explore all choices, memoise"]
 ```
 
-**Greedy vs DP — the decision table:**
+**Greedy vs DP vs sorting — the decision table:**
 
-| | **Greedy** | **Dynamic Programming** |
-|---|-----------|--------------------------|
-| Choice | commit to the locally best, never undo | try **all** choices, keep the best |
-| Needs | greedy-choice **+** optimal substructure | optimal substructure **+** overlapping subproblems |
-| Proof | exchange / stays-ahead argument required | recurrence correctness |
-| Cost | usually O(n log n) (a sort) or O(n) | usually O(states × transitions) |
-| Fails when | a local choice can be *regretted* later | (rarely wrong, but slower/heavier) |
-| Example | activity selection, Huffman, Dijkstra | 0/1 knapsack, edit distance, coin change (min coins) |
+| | **Sorting only** | **Greedy** | **Dynamic Programming** |
+|---|---|---|---|
+| What it is | a preprocessing/order operation, not an optimisation proof | commit to the locally best, never undo | try **all** relevant choices, keep the best |
+| State | reordered input; no decision invariant by itself | compact frontier/resource/last accepted choice | table/cache keyed by complete subproblem state |
+| Needs | comparator consistent with the desired traversal | greedy-choice **+** optimal substructure | optimal substructure **+** overlapping subproblems |
+| Proof | sorting puts candidates in useful order; another argument must prove what the scan does | exchange / stays-ahead argument required | recurrence correctness |
+| Cost | O(n log n), often followed by O(n) | usually O(n log n) (a sort) or O(n) | usually O(states × transitions) |
+| Fails when | "sort by biggest/smallest" is mistaken for a solution | a local choice can be *regretted* later | state is incomplete or recurrence omits a choice |
+| Example | merge intervals sorts by start, then merges | activity selection, Huffman, Dijkstra | 0/1 knapsack, edit distance, minimum coin change |
 
 **The decision heuristic** 💡 — ask: *"if I make the locally optimal choice now, could
 a different choice ever have led to a strictly better final answer?"*
@@ -240,6 +261,24 @@ a different choice ever have led to a strictly better final answer?"*
 The tell for DP is *"I must compare the outcomes of taking vs not taking this
 item"* — e.g. 0/1 knapsack, where a heavy-but-valuable item might or might not be
 worth its weight, and you can't know without comparing both worlds.
+
+```mermaid
+flowchart TD
+    A["Propose local rule<br/>for example: earliest finish / largest coin"] --> B["Sort or choose a data structure<br/>to expose that local candidate"]
+    B --> C{"Can any optimal solution be<br/>exchanged to take this candidate?"}
+    C -->|Yes| G["Greedy is legal<br/>record invariant and commit"]
+    C -->|No / unclear| D{"Can a tiny counterexample<br/>make the local pick regretful?"}
+    D -->|Yes| DP["Use DP/search<br/>state compares competing futures"]
+    D -->|No example yet| P{"Can greedy be shown to<br/>stay ahead at every prefix?"}
+    P -->|Yes| G
+    P -->|No| DP
+    G --> S["Dry-run decision state<br/>and state complexity"]
+    DP --> R["Write recurrence + base cases<br/>and state complexity"]
+```
+
+**Sorting is an enabler, not a verdict.** Both correct activity selection and
+incorrect 0/1-knapsack-by-density begin with a sort. The difference is not the
+presence of sorting; it is whether the subsequent irreversible choice has a proof.
 
 ---
 
@@ -700,12 +739,19 @@ neighbour; take the **max** at each position so both constraints hold.
 
 ```kotlin
 fun candy(ratings: IntArray): Int {
+    if (ratings.isEmpty()) return 0
     val n = ratings.size; val c = IntArray(n) { 1 }
     for (i in 1 until n) if (ratings[i] > ratings[i-1]) c[i] = c[i-1] + 1       // L→R
     for (i in n-2 downTo 0) if (ratings[i] > ratings[i+1]) c[i] = maxOf(c[i], c[i+1]+1)  // R→L
     return c.sum()
 }
 ```
+
+| Beginner checkpoint | Answer |
+|---|---|
+| Sample / output | `ratings=[1,0,2]` → **5** candies |
+| Greedy state | start `[1,1,1]`; left pass → `[1,1,2]`; right pass raises index 0 → `[2,1,2]`; sum `5` |
+| Tempting wrong alternative | one left-to-right pass leaves `[1,1,2]`, violating `rating[0] > rating[1]`; one direction cannot see both neighbour constraints |
 
 **Why two passes:** each pass enforces **one** neighbour constraint; the `max`
 merges them. A single pass can't see both sides. **O(n)** / **O(n)**.
@@ -747,6 +793,12 @@ fun reconstructQueue(people: Array<IntArray>): Array<IntArray> {
 }
 ```
 
+| Beginner checkpoint | Answer |
+|---|---|
+| Sample / output | `[[7,0],[4,4],[7,1],[5,0],[6,1],[5,2]]` → `[[5,0],[7,0],[5,2],[6,1],[4,4],[7,1]]` |
+| Greedy state | sorted: `[7,0],[7,1],[6,1],[5,0],[5,2],[4,4]`; insert at `k`: `[7,0]` → `[7,0;7,1]` → `[7,0;6,1;7,1]` → … |
+| Tempting wrong alternative | shortest-first insertion is unstable: adding a taller person later changes the number of taller people ahead of those already placed |
+
 **Why it works:** shorter insertions are invisible to taller people's `k` counts, so
 each person's `k` stays correct forever. **O(n²)** (list inserts).
 
@@ -769,6 +821,12 @@ fun removeKdigits(num: String, k: Int): String {
     return if (s.isEmpty()) "0" else s
 }
 ```
+
+| Beginner checkpoint | Answer |
+|---|---|
+| Sample / output | `num="1432219"`, `k=3` → **`"1219"`** |
+| Greedy state | stack/rem: `[1]/3`, `[1,4]/3`, incoming `3` pops `4` → `[1,3]/2`, incoming `2` pops `3` → `[1,2]/1`, later incoming `1` pops one `2` → `[1,2,1]/0`, then append `9` |
+| Tempting wrong alternative | deleting the three numerically largest digits (`4,3,9`) yields `1221`; position matters, so remove a large **earlier** digit when a smaller successor proves it is dominated |
 
 **Why it works:** a higher-order digit weighs more, so removing a big digit that
 precedes a smaller one yields the largest decrease — the greedy pop. **O(n)** /
@@ -795,6 +853,12 @@ fun huffmanCost(freqs: IntArray): Long {           // total weighted code length
 }
 ```
 
+| Beginner checkpoint | Answer |
+|---|---|
+| Sample / output | frequencies `[5,9,12,13,16,45]` → minimum weighted code cost **224** |
+| Greedy state | merge `5+9=14` (cost 14), `12+13=25` (39), `14+16=30` (69), `25+30=55` (124), `45+55=100` (224) |
+| Tempting wrong alternative | merging large frequencies early pushes common symbols deeper and repeatedly charges their weight; the least frequent symbols are the safe deepest siblings |
+
 **O(n log n)** (heap operations). The greedy merge is optimal by the exchange
 argument above.
 
@@ -814,6 +878,12 @@ fun numRescueBoats(people: IntArray, limit: Int): Int {
     return boats
 }
 ```
+
+| Beginner checkpoint | Answer |
+|---|---|
+| Sample / output | `people=[3,2,2,1]`, `limit=3` → **3 boats** |
+| Greedy state | sorted `[1,2,2,3]`; `3` cannot pair with `1` → alone; pair `2+1`; final `2` alone |
+| Tempting wrong alternative | pairing the two lightest first can waste partners: `[1,1,2,2]`, limit `3` takes 3 boats that way, but pairing each `2` with a `1` takes 2 |
 
 **Why it works (exchange):** the heaviest person must travel; pairing them with the
 lightest compatible person is never worse than pairing with anyone heavier.
@@ -841,6 +911,12 @@ fun isNStraightHand(hand: IntArray, groupSize: Int): Boolean {
 }
 ```
 
+| Beginner checkpoint | Answer |
+|---|---|
+| Sample / output | `hand=[1,2,3,6,2,3,4,7,8]`, `groupSize=3` → **`true`** |
+| Greedy state | counts start at `1`; consume `[1,2,3]`, then smallest is `2` → consume `[2,3,4]`, then consume `[6,7,8]`; map becomes empty |
+| Tempting wrong alternative | starting at an arbitrary card can trap a valid hand: for `[1,2,3,4,5,6]`, size 3, consuming `[2,3,4]` first leaves `[1,5,6]`; smallest-first gives `[1,2,3]` and `[4,5,6]` |
+
 **Why it works:** the smallest card can only ever be the **lowest** element of its
 group, so its group is forced. **O(n log n)**.
 
@@ -861,6 +937,17 @@ fun minimumDeletions(s: String): Int {
     return deletions
 }
 ```
+
+| Beginner checkpoint | Answer |
+|---|---|
+| Sample / output | `"aababbab"` → **2 deletions** |
+| Greedy/DP state | `(bCount,deletions)` after each char: `a:(0,0)`, `a:(0,0)`, `b:(1,0)`, `a:(1,1)`, `b:(2,1)`, `b:(3,1)`, `a:(3,2)`, `b:(4,2)` |
+| Tempting wrong alternative | always deleting the current `a` fails on `"baaaa"` (4 vs 1); always deleting prior `b`s fails on `"bbbba"` (4 vs 1). The `min` keeps both futures compressed into one state |
+
+**Why it works.** After a prefix, `deletions` is the cheapest way to balance that
+prefix. A new `a` creates exactly two complete choices: delete this `a`
+(`deletions+1`) or keep it and delete every preceding `b` (`bCount`). Taking the
+minimum is a one-state DP, **O(n)** time and **O(1)** space.
 
 ---
 
@@ -884,6 +971,11 @@ Two recurring "greedy plus a helper structure" shapes worth a pointer each:
 
 💡 Both combos share a signature: a **greedy verifier** that runs in one pass, wrapped
 in a structure (heap or binary search) that feeds it candidates in the right order.
+
+| Combo | Compact sample → output | Greedy state | Tempting wrong alternative |
+|---|---|---|---|
+| **Greedy + heap (IPO 502)** | `k=2`, capital `0`, profits `[1,2,3]`, required capital `[0,1,1]` → final capital **4** | sort by required capital; push every newly affordable profit; max-heap chooses `1`, then `3` | choosing merely the lowest-capital project after several are affordable can take profit `2` instead of `3` |
+| **Greedy verifier + binary search (Ship Packages 1011)** | weights `[1,2,3,1,1]`, `days=4` → minimum capacity **3** | for capacity `C`, greedily fill each day in order; “ships within 4 days” is false below 3 and true from 3 upward | reordering packages changes the problem; binary search is legal only because feasibility is monotone in `C` |
 
 ---
 
@@ -935,6 +1027,13 @@ Ordered easy → hard. ⭐ = must-do. Real LeetCode numbers; title-only where un
 child is content if given a cookie with `s[j] ≥ g[i]`. Maximise content children;
 each cookie used once.
 
+**Expected result / sample I/O.** `g=[1,2,3]`, `s=[1,1]` → **`1`**.
+
+**Constraint clues & legality.** Feasibility is monotone: if a cookie cannot
+satisfy the least-greedy remaining child, it cannot satisfy any greedier one.
+One-use assignments and a maximum-count objective make an exchange proof
+possible. Target: sorting plus one scan.
+
 **The trigger** — "maximise matched pairs under a threshold" → sort both, greedily
 match smallest cookie that satisfies the least-greedy child.
 
@@ -942,6 +1041,10 @@ match smallest cookie that satisfies the least-greedy child.
 
 **Key insight** — Sort children and cookies ascending; walk both with two pointers,
 giving the **smallest sufficient** cookie to the **least greedy** unsatisfied child.
+
+**Alternatives.** Bipartite maximum matching is correct but unnecessarily heavy
+and slower for this ordered threshold graph. Giving the largest cookie first can
+waste it on a child a smaller cookie could satisfy, reducing future options.
 
 ```kotlin
 fun findContentChildren(g: IntArray, s: IntArray): Int {
@@ -965,9 +1068,17 @@ fun findContentChildren(g: IntArray, s: IntArray): Int {
 
 Result **1**. ✔
 
-**Complexity** — **O(n log n + m log m)** time, **O(1)** extra. **Why (exchange):**
-giving the smallest sufficient cookie to the least-greedy child never wastes a large
-cookie that a greedier child needs — swap-safe.
+**Complexity** — **O(n log n + m log m)** time. The two-pointer scan is O(1)
+space; Kotlin/JVM primitive-array sorting also uses recursion/sort workspace
+(typically O(log n + log m) stack). **Why (exchange):** giving the smallest
+sufficient cookie to the least-greedy child never wastes a large cookie that a
+greedier child needs — swap-safe.
+
+**Correctness proof idea.** In any optimal assignment, consider the least-greedy
+unmatched child. If it is matched with a larger cookie while the greedy
+smallest-sufficient cookie is unused or used for a no-greedier child, swap those
+cookies without losing a match. Repeating transforms an optimum into the greedy
+assignment.
 
 **Variants** — *Boats to Save People* (881, pair extremes); *Two City Scheduling*
 (1029, sort by cost difference).
@@ -980,6 +1091,14 @@ cookie that a greedier child needs — swap-safe.
 
 **Restate.** Minimum number of intervals to remove so the rest don't overlap.
 
+**Expected result / sample I/O.**
+`[[1,2],[2,3],[3,4],[1,3]]` → **`1`** removal.
+
+**Constraint clues & legality.** "Minimum removals" is equivalent to maximising
+the number kept. Compatibility uses `next.start >= lastEnd`, so touching endpoints
+are legal. Earliest finish leaves a superset of future opportunities, licensing
+the exchange. Target: **O(n log n)**.
+
 **The trigger** — "minimum removals to make non-overlapping" → sort by **end**, keep
 greedily.
 
@@ -987,6 +1106,11 @@ greedily.
 
 **Key insight** — Maximise the kept set (`= n − removals`) by always keeping the
 interval that ends earliest among compatible ones.
+
+**Alternatives.** Weighted interval scheduling needs DP because intervals have
+different profits; earliest finish only maximises **count** here. Sorting by start
+and keeping the first interval fails—for `[1,10],[2,3],[3,4]` it keeps one instead
+of two. Subset search is correct but O(2ⁿ).
 
 ```kotlin
 fun eraseOverlapIntervals(intervals: Array<IntArray>): Int {
@@ -1008,8 +1132,14 @@ fun eraseOverlapIntervals(intervals: Array<IntArray>): Int {
 
 Kept 3, removals **1**. ✔
 
-**Complexity** — **O(n log n)** / **O(1)**. **Why:** earliest-finish is exchange-safe
-(activity selection).
+**Complexity** — **O(n log n)** time. The greedy scan is O(1) space, but
+`Array<IntArray>.sortBy` on Kotlin/JVM is an object-array sort and may use O(n)
+temporary space. **Why:** earliest-finish is exchange-safe (activity selection).
+
+**Correctness proof idea.** Replace the first interval of any optimal kept set with
+the greedy earliest-finishing compatible interval. It finishes no later, so every
+later interval remains feasible and the count is unchanged. Induct on the
+remaining suffix.
 
 **Variants** — *Minimum Arrows to Burst Balloons* (452); *Meeting Rooms II* (253,
 sweep-line); *Merge Intervals* (56).
@@ -1023,12 +1153,25 @@ sweep-line); *Merge Intervals* (56).
 **Restate.** Minimum jumps to reach the last index, where `nums[i]` is the max jump
 from `i`.
 
+**Expected result / sample I/O.** `[2,3,1,1,4]` → **`2`**.
+
+**Constraint clues & legality.** The standard problem guarantees the last index is
+reachable; otherwise detect `farthest == curEnd` at a boundary and report failure.
+Forward jumps make reachable indices contiguous layers, which is what permits an
+O(1)-state BFS simulation. Target: **O(n)**, improving on O(n²) DP.
+
 **The trigger** — "minimum jumps/steps", reach-lengths array.
 
 **Brute force** — DP `dp[i] = min jumps to i` → **O(n²)**.
 
 **Key insight** — Indices reachable in `j` jumps form **BFS layer `j`**; increment
 the count each time the scan crosses the current layer's boundary.
+
+**Alternatives.** `dp[i]=min(dp[j]+1)` over all predecessors succeeds in O(n²).
+An explicit BFS also succeeds but redundantly enqueues contiguous indices.
+Jumping immediately from each position to its locally farthest landing can fail;
+the algorithm instead scans the **whole current layer** before choosing its next
+boundary.
 
 ```kotlin
 fun jump(nums: IntArray): Int {
@@ -1055,6 +1198,12 @@ Answer **2** (`0→1→4`). ✔
 **Complexity** — **O(n)** / **O(1)**. **Why:** you advance a layer only when forced,
 so the layer count is minimal.
 
+**Correctness proof idea.** Before a boundary update, every scanned index is
+reachable in exactly `jumps` moves and `farthest` is the farthest index reachable
+in one more move from that entire layer. Setting `curEnd=farthest` therefore
+constructs the next BFS layer; the first layer containing the end has minimum
+depth.
+
 **Variants** — *Jump Game* (55, reachability only); *Jump Game III/IV* (BFS on
 explicit moves); *Video Stitching* (1024, interval-jump cousin).
 
@@ -1068,12 +1217,25 @@ probe.
 **Restate.** Circular stations; `gas[i]` fuel, `cost[i]` to reach the next. Return a
 start index that completes the loop, or `−1`.
 
+**Expected result / sample I/O.** `gas=[1,2,3,4,5]`,
+`cost=[3,4,5,1,2]` → **`3`**.
+
+**Constraint clues & legality.** The resource change is additive
+`diff[i]=gas[i]-cost[i]`; a full tour is possible only if the total is
+non-negative. The restart proof relies on collecting every deficit since the
+current candidate start. Target: **O(n)** rather than simulating all starts.
+
 **The trigger** — circular array, non-negative running resource, "find the start".
 
 **Brute force** — simulate from every start → **O(n²)**.
 
 **Key insight** — Feasible iff `Σgas ≥ Σcost`; the answer is the station **after**
 the last point where a running tank went negative.
+
+**Alternatives.** Brute simulation from every start succeeds in O(n²). A prefix-sum
+solution that starts after the minimum prefix is another correct formulation.
+Restarting after each individually negative station is wrong: feasibility depends
+on the cumulative tank, not a single edge.
 
 ```kotlin
 fun canCompleteCircuit(gas: IntArray, cost: IntArray): Int {
@@ -1101,6 +1263,12 @@ fun canCompleteCircuit(gas: IntArray, cost: IntArray): Int {
 **Complexity** — **O(n)** / **O(1)**. **Why:** the restart argument proves skipped
 starts can't work, so one pass suffices.
 
+**Correctness proof idea.** If the tank from candidate `s` first becomes negative
+at `i`, then every `t` in `[s,i]` also fails by `i`: starting later removes a
+prefix whose cumulative sum was non-negative before the first failure. Hence all
+those starts may be discarded. A non-negative total guarantees the final
+candidate can absorb the wrapped prefix deficit.
+
 **Variants** — *Gas Station* with multiple tanks; general "circular running-sum
 feasibility" problems.
 
@@ -1113,6 +1281,13 @@ feasibility" problems.
 **Restate.** Given task letters and a cooldown `n` between identical tasks, return
 the minimum number of time units (tasks + idles).
 
+**Expected result / sample I/O.** `[A,A,A,B,B,B]`, `n=2` → **`8`**.
+
+**Constraint clues & legality.** Unit-duration tasks, identical cooldown for every
+label, and free reordering license the frequency formula. If durations,
+label-specific cooldowns, release times, or precedence constraints vary, use a
+simulation/scheduling model instead. Target: O(N+alphabet).
+
 **The trigger** — "cooldown between identical items", "minimum time".
 
 **Brute force** — simulate slot-by-slot with a heap (the `leastIntervalHeap` above)
@@ -1122,6 +1297,11 @@ the minimum number of time units (tasks + idles).
 length `(n+1)`, plus `k` tied-max tasks in the tail; answer =
 `max(skeleton, tasks.size)`.
 
+**Alternatives.** A max-heap plus cooldown queue constructs a valid optimal
+schedule and generalises better, at O(N log σ). Backtracking schedules all task
+orders and explodes. Using only the single top frequency fails when several task
+types tie for maximum; the tail must include `k`.
+
 ```kotlin
 fun leastInterval(tasks: CharArray, n: Int): Int {
     val freq = IntArray(26); for (t in tasks) freq[t - 'A']++
@@ -1130,13 +1310,27 @@ fun leastInterval(tasks: CharArray, n: Int): Int {
 }
 ```
 
-**Dry run** — `tasks=[A,A,A,B,B,B]`, `n=2`: `maxFreq=3` (both A and B), `k=2`.
-skeleton `= (3−1)×(2+1) + 2 = 6+2 = 8`; `tasks.size = 6`; `max(8,6) = 8`
-(`A B _ A B _ A B`). ✔ For `n=0`: skeleton `= 2×1+2 = 4`, but `tasks.size=6` →
-`max = 6`. ✔
+**Skeleton state dry run** — `tasks=[A,A,A,B,B,B]`, `n=2`:
+
+| Quantity | Value | Meaning |
+|---|---:|---|
+| `maxFreq` | 3 | three copies determine the number of rows |
+| full gaps | `maxFreq-1 = 2` | only gaps before the final copies require spacing |
+| frame width | `n+1 = 3` | one anchor task plus two cooldown positions |
+| tied maxima `k` | 2 | both `A` and `B` occupy the tail |
+| skeleton | `2×3+2 = 8` | schedule `A B _ | A B _ | A B` |
+| task bound | 6 | cannot use fewer slots than tasks |
+| answer | `max(8,6)=8` | cooldown, not task count, is binding |
+
+For `n=0`, the skeleton bound falls below `tasks.size`, so the answer is 6.
 
 **Complexity** — **O(N)** / **O(1)**. **Why:** the most-frequent task binds the
 schedule; the `max` picks cooldown-bound vs task-bound.
+
+**Correctness proof idea.** The `maxFreq` copies create `maxFreq-1` mandatory
+separations, each needing at least `n` intervening slots; `k` tied maxima occupy
+the final positions, proving the skeleton lower bound. Other tasks fill its holes;
+if they overflow it, a no-idle schedule of length `tasks.size` is possible.
 
 **Variants** — *Rearrange String k Distance Apart* (358); *Reorganize String* (767,
 heap); *Distant Barcodes* (1054).
@@ -1150,12 +1344,25 @@ heap); *Distant Barcodes* (1054).
 **Restate.** Split a string into the maximum number of parts such that each letter
 appears in at most one part; return the part sizes.
 
+**Expected result / sample I/O.** `"abaccd"` → **`[3,2,1]`**; the longer standard
+example in the dry run yields `[9,7,8]`.
+
+**Constraint clues & legality.** A cut after `i` is legal only if every character
+seen in the current part has its last occurrence at or before `i`. Lowercase
+alphabet size makes last-position storage O(1). Closing at the first legal index
+maximises the number of remaining parts. Target: **O(n)**.
+
 **The trigger** — "each character in exactly one part", "as many parts as possible".
 
 **Brute force** — for each cut, check no letter spans it → **O(n²)**.
 
 **Key insight** — Precompute each letter's **last index**; a part can close only when
 the scan index reaches the max last-index of all letters seen so far.
+
+**Alternatives.** Expanding/merging character intervals also succeeds but is the
+same invariant in heavier form. Testing every possible cut is O(n²). Cutting at a
+character's own last occurrence without tracking the maximum for the whole
+current part fails when an earlier character extends farther.
 
 ```kotlin
 fun partitionLabels(s: String): List<Int> {
@@ -1188,6 +1395,12 @@ Result **`[3, 2, 1]`** ✔ — and every letter lives in exactly one part.
 
 **Complexity** — **O(n)** / **O(1)** (26 letters). **Why:** a part is minimal-closable
 exactly at `i == end`, greedily maximising the number of parts.
+
+**Correctness proof idea.** Before `end`, at least one character already in the
+part appears later, so an earlier cut is illegal. At `i=end`, every seen
+character ends inside the part, so the cut is legal. Taking this earliest legal
+cut leaves the longest possible suffix and therefore cannot reduce the number of
+future parts.
 
 **Variants** — *Merge Intervals* (56, same "extend the reach" idea on intervals);
 interval-union problems.

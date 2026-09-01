@@ -11,9 +11,8 @@
 > ⚠️ **Read [01 · The Interview Landscape](01-interview-landscape.md) first** if
 > you haven't — it covers *what each company tests*. This chapter is about *how to
 > perform*. Loop shapes and rubric names vary by team, level, location and year;
-> everything company-specific below is "broadly true for the 2025–26 cycle" from
-> public guidance and widely reported experience. **Your recruiter is the
-> authoritative source.**
+> company-specific notes below summarise recently reported patterns, not a
+> guaranteed 2026 process. **Your recruiter is the authoritative source.**
 
 **In this chapter:**
 [The 45-minute clock](#1-the-45-minute-clock) ·
@@ -57,6 +56,150 @@ flowchart LR
     C -.->|"interviewer<br/>steers you"| D
 ```
 
+### Decode the question before choosing an algorithm
+
+Write this six-line card in the scratch area. It turns a vague prompt into a
+decision you can defend and gives the interviewer visible evidence of your
+reasoning.
+
+| Decode field | What to capture | Why it changes the solution |
+|---|---|---|
+| **Given** | Input shape, mutability, ordering, value domain | Reveals usable structure: sortedness, bounded keys, non-negative values |
+| **Asked** | Exact return value and tie-breaking | Prevents returning values when indices, order, or an in-place mutation was required |
+| **Constraints** | `n`, value range, memory, recursion depth | Sets the feasible time/space budget and whether `Int` can overflow |
+| **Hidden signals** | Words such as *contiguous*, *online*, *nearest*, *top k*, *all paths* | Suggests windows, streaming state, ordered structures, heaps, or graph search |
+| **Target complexity** | A justified budget, not a guess | Example: `n ≈ 10^5` usually rules out O(n²), subject to constants and the operation |
+| **Verification artifact** | Example, invariant, trace table, or tiny counterexample | Makes correctness inspectable instead of ending with “looks right” |
+
+Use the card in this order:
+
+1. Write the exact input and output contract.
+2. Mark constraints that can break an approach: negatives, duplicates,
+   mutation, overflow, recursion depth, and online versus offline input.
+3. State a brute-force baseline and name its bottleneck.
+4. Name the property that removes that bottleneck: fast lookup, sorted order,
+   monotonicity, reusable subproblems, or connectivity.
+5. Choose the simplest structure that uses that property.
+6. State the invariant—the fact that remains true after every step.
+7. Confirm the time/space target with the interviewer, then code.
+
+This is the interview-sized version of [02 · Problem-Solving
+Framework](02-problem-solving-framework.md); use [21 · Pattern
+Recognition](21-pattern-recognition.md) to learn the patterns themselves.
+
+```mermaid
+flowchart TD
+    P["Paraphrase: given X, return Y"] --> C["Extract constraints<br/>and output contract"]
+    C --> S{"Which signal matters?"}
+    S -->|"sorted / monotone"| B["Binary search or two pointers"]
+    S -->|"contiguous + locally repairable"| W["Sliding window / prefix state"]
+    S -->|"repeated best / top k"| H["Heap or ordered structure"]
+    S -->|"connections / reachability"| G["BFS / DFS / DSU"]
+    B --> T["State target time + space"]
+    W --> T
+    H --> T
+    G --> T
+    T --> V["Choose proof artifact:<br/>invariant + dry-run"]
+    V --> I["Ask for buy-in, then implement"]
+```
+
+#### A decoded example
+
+> **Paraphrased prompt:** Given a list of non-negative request costs and a target,
+> return the length of the shortest contiguous block whose sum reaches the target;
+> return `0` if no block does.
+
+| Field | Candidate's note |
+|---|---|
+| **Given** | `costs: IntArray`, all values non-negative; `target > 0` |
+| **Asked** | Minimum **length**, not the block itself; `0` means impossible |
+| **Constraints** | Assume up to roughly `10^5` values; sum in `Long` if bounds permit overflow |
+| **Hidden signals** | “Contiguous” + non-negative values means expanding only increases the sum and shrinking only decreases it |
+| **Target** | O(n) time, O(1) extra space |
+| **Verification** | Invariant: before advancing `right`, every removable left prefix has already been removed; trace `[2,3,1,2,4,3]`, target `7` |
+
+**Expected outcome:** the sample returns `2`, for the block `[4,3]`.
+
+**Alternatives and trade-offs:** checking every start/end pair is O(n²) and is a
+useful baseline. Prefix sums plus binary search can reach O(n log n) **because
+non-negative values make the prefix sums non-decreasing**. The same condition
+permits the simpler O(n) sliding window. If negatives are allowed, neither this
+binary-search variant nor the simple window is valid; route to the prefix-sum
+techniques in [06 · Two Pointers and Sliding
+Window](06-two-pointers-and-sliding-window.md).
+
+**Operational steps:**
+
+1. Start `left = 0`, `windowSum = 0L`, and `best = infinity`.
+2. Move `right` forward and add the new value.
+3. While `windowSum >= target`, record the current length.
+4. Remove `costs[left]` and advance `left`; repeat while the window stays valid.
+5. Return `0` if `best` never changed.
+
+**Why/cost/pitfall:** non-negative values make pointer movement safe. Both
+pointers move only forward, at most `n` times each, so the nested `while` is
+**O(n) amortized**, not O(n²); extra space is O(1). Updating `best` after
+removing the left value is the common off-by-one bug.
+
+### A concrete 45-minute mock: what a strong candidate produces
+
+Use the decoded example above. The checkpoints are deliberately observable:
+each phase ends with something the interviewer can score.
+
+| Clock | Candidate says / does | Artifact produced |
+|---|---|---|
+| **00:00–02:00** | “Let me restate it: I need the shortest contiguous block meeting the threshold, or zero. Are all costs non-negative, and can the total exceed `Int`?” | Correct contract and assumptions |
+| **02:00–05:00** | Writes the sample and two edges: `[] → 0`, `[8], 7 → 1`; confirms whether empty input is valid | Expected outputs, not just inputs |
+| **05:00–08:00** | “The baseline tries every start and extends right: O(n²) time, O(1) space.” | Correct fallback |
+| **08:00–12:00** | “Non-negativity makes the sum monotone. I can expand right and shrink left while valid, visiting each index at most twice: O(n), O(1). If negatives existed, I would need a different approach.” | Evidence, trade-off, complexity |
+| **12:00–13:00** | “Does that approach match what you want me to implement?” | Explicit buy-in |
+| **13:00–27:00** | Codes a guard, `left`, `windowSum: Long`, and `best`; narrates why shrinking cannot skip a shorter valid block | Readable implementation plus invariant |
+| **27:00–33:00** | Dry-runs the changing state below; notices that `best` must update **before** removing `costs[left]` | Trace and self-correction |
+| **33:00–38:00** | Runs impossible, one-element, exact-target, and overflow-oriented cases | Targeted edge evidence |
+| **38:00–42:00** | States O(n) time because each pointer moves at most `n` times; O(1) auxiliary space | Defended complexity |
+| **42:00–45:00** | Handles follow-up: “To return indices, store the best `(left,right)` when `best` changes.” | Adaptability without rewriting |
+
+The core trace should be visible in the scratch area:
+
+| `right` | added | sum before shrinking | valid windows recorded | removed | sum after | `left` | `best` |
+|---:|---:|---:|---|---|---:|---:|---:|
+| 0 | 2 | 2 | none | none | 2 | 0 | ∞ |
+| 1 | 3 | 5 | none | none | 5 | 0 | ∞ |
+| 2 | 1 | 6 | none | none | 6 | 0 | ∞ |
+| 3 | 2 | 8 | `[2,3,1,2] → 4` | 2 | 6 | 1 | 4 |
+| 4 | 4 | 10 | `[3,1,2,4] → 4`; `[1,2,4] → 3` | 3, 1 | 6 | 3 | 3 |
+| 5 | 3 | 9 | `[2,4,3] → 3`; `[4,3] → 2` | 2, 4 | 3 | 5 | 2 |
+
+### Route algorithm details to the canonical chapter
+
+This playbook teaches **how to choose and explain**, not the full algorithms.
+When one of these signals appears, ask the operational question and use the
+linked chapter for derivation, templates, and proofs.
+
+| Signal | First question to say aloud | Canonical teaching |
+|---|---|---|
+| Fast membership/count/index lookup | What must a previously seen value answer: existence, count, or index? | [05 · Hashing](05-hashing.md) |
+| Opposite-end or same-direction pointers | What fact proves that moving this pointer cannot skip an answer? | [06 · Two Pointers and Sliding Window](06-two-pointers-and-sliding-window.md) |
+| Sorted/monotone search space | What is the interval convention and monotone predicate? | [07 · Binary Search](07-binary-search.md) |
+| Repeated minimum/maximum or top `k` | Which item must be available next, and what is the tie rule? | [12 · Heaps and Priority Queues](12-heaps-and-priority-queues.md) |
+| Reachability/components | Is this one static traversal (BFS/DFS) or repeated online unions (DSU)? | [13 · Graphs Fundamentals](13-graphs-fundamentals.md), [14 · Graphs Advanced](14-graphs-advanced.md) |
+| All combinations/paths | What choices exist, and how is each choice undone? | [15 · Recursion and Backtracking](15-recursion-and-backtracking.md) |
+| Locally best choice | What ordering or exchange argument makes the choice safe? | [16 · Greedy](16-greedy.md) |
+| Best/count ways with repeated states | What are the state, transition, base case, and evaluation order? | [17 · Dynamic Programming](17-dynamic-programming.md) |
+| Bit flags/parity/subsets | Can the state be represented safely with masks and shifts? | [18 · Bit Manipulation](18-bit-manipulation.md) |
+| Static versus update-heavy range work | Is a prefix array enough, or are online updates required? | [20 · Advanced Data Structures](20-advanced-data-structures.md) |
+
+### Interview mode is not contest mode
+
+| Decision | Interview | Contest |
+|---|---|---|
+| **First move** | Clarify aloud and negotiate assumptions | Parse the statement and samples yourself |
+| **Optimisation** | Prefer the simplest approach meeting the stated budget; explain alternatives | Optimise for accepted runtime, memory, and implementation speed |
+| **I/O** | Usually a function signature; do not spend time building a scanner unless asked | Large token counts may require buffered input and batched output |
+| **Data structure** | Readability often wins: `HashMap`, named records, clear helpers | Primitive arrays/direct-address tables can avoid boxing and GC in hot paths |
+| **API choice** | Choose APIs you can write and explain without autocomplete | Choose low-constant-factor APIs you have stress-tested |
+| **Verification** | Produce an invariant and manual trace for the interviewer | Run samples, adversarial tests, and ideally brute-vs-fast stress tests |
+
 > 💡 **The 10–15 buy-in window is the highest-leverage 5 minutes in the room.**
 > Getting explicit agreement — *"I'm going to use a hash map for O(n); does that
 > sound good before I code?"* — does two things: it catches a wrong direction
@@ -81,9 +224,9 @@ flowchart TD
 - **Behind on approach?** A working brute force scored + a described optimisation
   beats a half-finished optimal solution. Interviewers reward *a running
   program*. Get one, then improve.
-- **Behind on coding?** Stop polishing. Finish the core logic, leave a `// TODO:
-  handle empty input` comment, and say what it would be. Completeness reads as
-  competence.
+- **Behind on coding?** Stop polishing and finish the smallest **correct**
+  contract. Do not leave a required edge case as a TODO; add the short guard, or
+  state an interviewer-approved assumption that makes the case unreachable.
 - **Behind on testing?** Never skip verification silently. Even 90 seconds of
   *"let me trace the tricky case"* signals the verification skill the rubric
   explicitly rewards.
@@ -229,7 +372,9 @@ matter for *this* problem.
 - **Value range & overflow** — can sums/products exceed `Int.MAX_VALUE`? (In
   Kotlin, `Int` is 32-bit; reach for `Long` and *say why*.)
 - **Expected output format** — indices or values? In-place or a new structure?
-  Any order, or a specific one?
+  Zero- or one-based indices? Inclusive or half-open intervals? Any order, stable
+  order, or a specific tie-break? Are duplicates allowed in the result? Does the
+  caller observe an in-place mutation?
 - **Invalid input** — should I validate and reject, or assume it's well-formed?
   (Usually: *"I'll assume valid input and add a guard if we have time."*)
 
@@ -242,9 +387,10 @@ matter for *this* problem.
 
 ## 4. Writing interview-quality code
 
-Interview code is judged differently from production code. There are no tests, no
-compiler, and a human reading it in real time. So optimise for **legibility and
-correctness the reader can *see*** — not for terseness or micro-performance.
+Interview code is judged differently from production code. You may have only a
+shared editor, limited tests, or no compiler, while a human reads the code in
+real time. Optimise for **legibility and correctness the reader can see**—not
+for terseness or micro-performance.
 
 The principles:
 
@@ -262,6 +408,22 @@ The principles:
   explain it; announce structure before you fill it in.
 
 ### Bad vs good — the same solution (Number of Islands)
+
+**Paraphrased prompt:** given a rectangular grid of land/water cells, return how
+many four-directionally connected land components it contains. For
+
+```text
+1100
+1001
+0011
+```
+
+the **expected output is `2`**. The clues are “connected component” and
+four-directional adjacency, which point to DFS/BFS. A DSU solution also works and
+is useful if cells arrive online, but it adds parent/rank machinery; BFS avoids
+recursion-depth risk but needs an explicit queue. The in-place DFS below is the
+shortest interview solution when mutation is allowed. The contract assumes a
+rectangular grid; ragged rows need row-specific column bounds.
 
 **❌ Bad — correct, but the interviewer has to fight it:**
 
@@ -290,6 +452,7 @@ private const val WATER = '0'
 
 fun numIslands(grid: Array<CharArray>): Int {
     if (grid.isEmpty() || grid[0].isEmpty()) return 0        // guard clause
+    // Contract: every row has the same length, and mutating the grid is allowed.
 
     var islands = 0
     for (row in grid.indices) {
@@ -321,14 +484,40 @@ constants, a guard clause, a helper whose name states its job, and a comment on
 the one non-obvious idea (why we overwrite the grid). That is the difference
 between "coding" and "communication" on the rubric.
 
+**Walkthrough and changing state:** scanning `(0,0)` finds land, so
+`sinkIsland` rewrites the three connected cells `(0,0)`, `(0,1)`, `(1,0)` to
+water; only after that does `islands` become `1`. The scan later reaches `(1,3)`,
+sinks `(1,3)`, `(2,3)`, `(2,2)`, and increments `islands` to `2`. Every later
+visit sees water, which is the evidence that no component can be counted twice.
+The verification artifact is the mutated all-water grid plus `islands == 2`.
+
+**Traversal choice and steps:**
+
+1. Define the four neighbours and the bounds rule.
+2. Scan every cell.
+3. When an unvisited land cell appears, mark it immediately and start one
+   traversal.
+4. Visit each reachable land neighbour once.
+5. Increment the component count once per traversal, not once per cell.
+
+DFS and BFS both cost O(rows·cols) time and O(rows·cols) worst-case auxiliary
+space. Recursive DFS is shortest but can overflow the call stack on a long
+component; BFS uses an explicit queue and should mark cells when enqueuing.
+DSU is worth the extra machinery mainly when cells/edges arrive over time or
+many connectivity queries follow. If mutation is forbidden, keep a separate
+`BooleanArray`/visited grid. See [13 · Graphs
+Fundamentals](13-graphs-fundamentals.md).
+
 > 💡 **Deferring detail is a strength, not a dodge.** Saying *"I'll assume a
 > helper `isValid(row, col)` that bounds-checks, and implement it once the main
 > flow is clear"* keeps the interviewer focused on your high-level structure. Just
 > remember to actually write the helper before time runs out.
 
 > ⚠️ **Kotlin API traps to code correctly under pressure** (from the accuracy
-> rules in [25 · Kotlin Toolkit](25-kotlin-toolkit.md)): use `ArrayDeque`
-> (`addLast`/`removeLast`/`removeFirst`) not `java.util.Stack`; `PriorityQueue`
+> rules in [25 · Kotlin Toolkit](25-kotlin-toolkit.md)): when the platform's
+> Kotlin version supports `kotlin.collections.ArrayDeque`, use
+> `addLast`/`removeLast` for a stack and `addLast`/`removeFirst` for a queue;
+> avoid mixing it with Java deque verbs. `PriorityQueue`
 > needs an explicit `compareBy { }` for anything but natural order; `Int`
 > overflows at ~2.1 billion, so sums may need `Long`; and use `lo + (hi - lo) / 2`
 > (or `(lo + hi) ushr 1`) for binary-search midpoints to avoid overflow.
@@ -337,15 +526,23 @@ between "coding" and "communication" on the rubric.
 
 ## 5. Testing without a compiler
 
-You will almost never have a compiler in a coding interview. Verifying by hand is
-a *scored skill*, not an afterthought — and doing it unprompted is a strong-hire
-signal. The technique is the **dry-run table**: pick a small concrete input and
-trace your program's state, one row per step.
+You may have a run button, but you cannot rely on one in every coding interview.
+Verifying by hand is a *scored skill*, not an afterthought — and doing it
+unprompted is a strong-hire signal. The technique is the **dry-run table**: pick
+a small concrete input and trace your program's state, one row per step.
 
 ### The dry-run table technique
 
 Take a concrete input and tabulate the variables that change. Example — tracing
 the classic longest-substring-without-repeating window on `"abcabcbb"`:
+
+**Paraphrased ask:** return the maximum length of a substring containing no
+repeated character. The expected result for `"abcabcbb"` is `3`. “Substring”
+means contiguous; the repeated-character constraint suggests a window, and a
+last-seen map lets `left` jump rather than move one step at a time. A set-based
+window is equally O(n) and simpler, but may remove several characters one by one;
+brute-force enumeration is O(n²) or worse. The trace table is the verification
+artifact.
 
 | `right` | char | window | `seen` map (char→idx) | `left` | best |
 |--------|------|--------|------------------------|--------|------|
@@ -355,6 +552,8 @@ the classic longest-substring-without-repeating window on `"abcabcbb"`:
 | 3 | a | `bca` | a:3 b:1 c:2 | 1 | 3 |
 | 4 | b | `cab` | a:3 b:4 c:2 | 2 | 3 |
 | 5 | c | `abc` | a:3 b:4 c:5 | 3 | 3 |
+| 6 | b | `cb` | a:3 b:6 c:5 | 5 | 3 |
+| 7 | b | `b` | a:3 b:7 c:5 | 7 | 3 |
 
 Walking this table *out loud* proves the window slides correctly and `left`
 jumps past the previous occurrence. If a row contradicts your expectation, you've
@@ -381,6 +580,11 @@ Don't test random inputs — test the **categories that break code**:
 > For a two-pointer problem, test single-element and all-same. Targeted beats
 > exhaustive.
 
+For each test, write the **expected state** as well as the final answer: pointer
+positions, map entries, queue/heap contents, or mutated cells. “Answer is `3`”
+is useful; “after index 4, `left == 2`, window is `cab`, answer is `3`” is much
+easier to audit.
+
 ### Tracing a loop invariant out loud
 
 Beyond examples, state the **invariant** — the property that's true at every
@@ -395,6 +599,20 @@ Narrating the invariant proves *correctness*, not just *passing-my-examples*.
 That is the difference between the "verification" rubric scoring you a pass
 versus a strong signal. (The invariant-first mindset is built in
 [02 · Problem-Solving Framework](02-problem-solving-framework.md).)
+
+For a normal sorted-array search with inclusive bounds:
+
+1. Start with `lo = 0`, `hi = a.lastIndex`.
+2. Compute `mid = lo + (hi - lo) / 2`.
+3. Return if `a[mid]` matches.
+4. If `a[mid] < target`, set `lo = mid + 1`; otherwise set `hi = mid - 1`.
+5. Stop when `lo > hi` and return the agreed “not found” value.
+
+Example: `[1,3,5,7]`, target `6` checks `3`, then `5`, then `7`, then
+returns `-1`.
+Cost: O(log n) time and O(1) space. If duplicates require the **first** or
+**last** match, do not return immediately—use the boundary-search form in
+[07 · Binary Search](07-binary-search.md).
 
 ---
 
@@ -430,6 +648,12 @@ The systematic method, in words:
 5. **Fix and re-verify the *same* case, then the others.** Don't declare victory
    after fixing one input; re-run your other test cases to be sure you didn't
    break them.
+
+**Tiny example:** suppose a no-duplicate window moves `left` directly to
+`lastSeen + 1`. On `"abba"`, the old `a` at index `0` must not move `left`
+backwards after `left` already reached `2`. The first broken state exposes the
+fix: `left = maxOf(left, lastSeen + 1)`. Re-run `"abba"` and expect maximum
+length `2`.
 
 ### Staying calm
 
@@ -504,9 +728,9 @@ flowchart LR
 ## 8. Company by company
 
 The coding *content* is broadly the same everywhere; the **emphasis, loop shape,
-and what earns the offer differ**. Below is the honest, hedged picture for the
-2025–26 cycle — cross-reference [01](01-interview-landscape.md) for the landscape
-view, and confirm specifics with your recruiter.
+and what earns the offer differ**. Below is a hedged summary of recently reported
+patterns — cross-reference [01](01-interview-landscape.md) for the landscape
+view, and confirm the current loop with your recruiter.
 
 | Company | Typical loop shape | Question style | Weights most | Prepare *differently* by… |
 |---------|--------------------|----------------|--------------|---------------------------|
@@ -568,6 +792,18 @@ flowchart LR
 > drove the migration" does. And always land the **Result** — a story without an
 > outcome feels unfinished.
 
+**Mini-example—disagreement:**
+
+1. **Situation:** two designs blocked a release decision.
+2. **Task:** I owned choosing a safe path before the deadline.
+3. **Action:** I listed failure modes, measured likely load, ran a small
+   experiment, and documented why we chose the simpler design.
+4. **Result:** we shipped on time and avoided the retry spike the experiment
+   predicted.
+
+Expected delivery: Situation/Task under 30 seconds, Action for roughly 60–90
+seconds, a measurable Result, then one specific answer to “what would you change?”
+
 ### The story bank — build ~8 reusable stories
 
 Don't memorise an answer per question — that's brittle. Instead build a **bank of
@@ -611,11 +847,10 @@ Raiser to probe *depth* — metrics, your specific decisions, what you'd change.
 Most loops are now virtual, which introduces mechanics that trip up
 otherwise-prepared candidates. Practise the *environment*, not just the problems.
 
-- **Shared editor, no autocomplete, no compiler.** Tools like CoderPad, Google
-  Docs, or CodeSignal often have **no syntax highlighting, no autocomplete, and
-  no run button** (Google Docs especially). Practise writing correct Kotlin in a
-  **plain text editor** so you're not lost without IDE crutches. Know your
-  standard-library APIs from memory.
+- **Shared editors vary.** Some provide execution and highlighting; others are
+  effectively plain text with no autocomplete or run button. Practise writing
+  correct Kotlin in a **plain text editor** so you're not lost without IDE
+  crutches. Know your standard-library APIs from memory.
 - **Screen-share etiquette.** Close everything else. Silence notifications. If you
   need to look something up, *say so* — *"I'm going to check the exact signature
   of `PriorityQueue`'s constructor"* — rather than silently alt-tabbing, which

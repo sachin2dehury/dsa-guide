@@ -73,6 +73,17 @@ The heap property is **weaker than sorting** — siblings are unordered, and the
 is *not* sorted. That weakness is the point: maintaining the full sort costs
 `O(n log n)`; maintaining only "root is the min" costs `O(log n)` per update.
 
+### 🎯 Decode the question before choosing a priority structure
+
+| Prompt shape | Input representation | Expected return | Constraints / guarantees to extract | Clue | Target complexity | Data structure / traversal that follows |
+|--------------|----------------------|-----------------|-------------------------------------|------|-------------------|-----------------------------------------|
+| kth largest / smallest, top k | array or stream + `k` | one rank or `k` values | streaming? mutate input? need sorted output? `k << n`? | retain only the best boundary | `O(n log k)`, `O(k)` space | size-`k` heap; quickselect for one in-memory rank |
+| running median | online `add` + query calls | median after any prefix | duplicates? even-count definition? deletion/window? | need both middle boundaries | `O(log n)` add, `O(1)` query | max-heap lower half + min-heap upper half |
+| merge sorted sources | `k` lists/arrays/iterators | one globally sorted stream | total `N`; sources individually sorted | next answer is among current fronts | `O(N log k)` | min-heap containing one frontier per source |
+| rooms / machines / jobs | intervals or tasks | minimum resources or schedule | can endpoints touch? preemption? tie order? | repeatedly choose earliest finish / best available | usually `O(n log n)` | sort one dimension + heap the other |
+| repeated combine-two-best | multiset of costs/frequencies | total cost or final item | operation is greedy and creates a new item | every step needs the current two extremes | `O(n log n)` | min- or max-heap |
+| arbitrary delete / floor / range | dynamic keyed values | lookup, neighbour, or ordered range | duplicates? frequent removals by value? | need more than the root extreme | `O(log n)` per update/query | `TreeMap` multiset, not a plain heap |
+
 ---
 
 ## Sift-up and sift-down
@@ -106,6 +117,33 @@ flowchart LR
 
 A complete heap of `n` nodes has height `⌊log₂ n⌋`, and sift moves cross **at most
 one level per step**, so both insert and extract are `O(log n)`.
+
+### Concrete array-state walkthroughs
+
+**Sift-up after inserting `1`.** Start with the valid min-heap
+`[2,5,4,9,7,8]`; append at the end first so the complete-tree shape stays valid.
+
+| Step | Index / parent | Comparison | Array state |
+|------|----------------|------------|-------------|
+| append | `i=6`, parent `2` | `1 < 4` | `[2,5,4,9,7,8,1]` |
+| swap | `i=2`, parent `0` | `1 < 2` | `[2,5,1,9,7,8,4]` |
+| swap | `i=0` | reached root | `[1,5,2,9,7,8,4]` |
+
+Only the new node can violate the upward parent chain; every untouched subtree
+remains a heap. That is why following one parent path is enough.
+
+**Sift-down after extracting `1`.** Start with `[1,3,4,8,6,7,5]`; move the last
+value `5` to the root after removing the minimum.
+
+| Step | Index / children | Choice | Array state |
+|------|------------------|--------|-------------|
+| replace root | `i=0`, children `3,4` | smaller child is 3 | `[5,3,4,8,6,7]` |
+| swap | `i=1`, children `8,6` | swap 5 with 3 | `[3,5,4,8,6,7]` |
+| stop | `i=1` | `5 <= 8` and `5 <= 6` | `[3,5,4,8,6,7]` |
+
+Only the replacement root can violate a downward path. Always compare **both**
+children and swap with the smaller one; swapping with 4 here would leave `3` below
+`4` and the heap would still be broken.
 
 Here is a complete, correct min-heap over `Int` built from the two primitives:
 
@@ -156,8 +194,9 @@ class IntMinHeap {
 - **🐛 Bugs & edge cases:** in `siftDown` you must swap with the **smaller** child, not
   just any out-of-order child, or you re-break the property. In `pop`, when the heap
   had exactly one element, the removed last *is* the root — guard with `isNotEmpty()`
-  before writing `a[0]`. Integer parent formula uses **floor** division, which Kotlin
-  `Int / Int` already gives.
+  before writing `a[0]`. `peek()` and `pop()` also require a non-empty heap; decide
+  whether your public API throws or returns null. Integer parent formula uses
+  **floor** division, which Kotlin `Int / Int` already gives.
 
 > 💡 You will almost never hand-roll this in an interview — reach for
 > `java.util.PriorityQueue`. Write it only when you need a **decrease-key** or an
@@ -194,6 +233,22 @@ private fun siftDown(a: IntArray, start: Int, n: Int) {
     }
 }
 ```
+
+### Bottom-up heapify walkthrough
+
+Heapify `[9,4,7,1,0,3,2]`. The last internal node is
+`n/2 - 1 = 2`; indices `3..6` are leaves and already valid one-node heaps.
+
+| Start index | Local action | Array after that subtree is repaired |
+|-------------|--------------|--------------------------------------|
+| `i=2` (value 7; children 3,2) | swap with 2 | `[9,4,2,1,0,3,7]` |
+| `i=1` (value 4; children 1,0) | swap with 0 | `[9,0,2,1,4,3,7]` |
+| `i=0` (value 9; children 0,2) | swap with 0, then with 1 | `[0,1,2,9,4,3,7]` |
+
+The invariant moves upward: before processing index `i`, both child subtrees are
+already heaps; `siftDown(i)` makes the subtree rooted at `i` a heap too. When
+`i=0` finishes, the whole array is a heap. **Do not sift-up every element and call
+that heapify**—it works, but costs `O(n log n)` instead of `O(n)`.
 
 ### 🧠 Why it works — the summation
 
@@ -335,12 +390,13 @@ fun findKthLargest(nums: IntArray, k: Int): Int {
 
 ### Heap vs quickselect vs sort — the streaming axis
 
-| Approach | Time | Space | Streaming? | Reach for it when |
-|----------|------|-------|-----------|-------------------|
-| **Sort, take k** | `O(n log n)` | `O(1)`–`O(n)` | ❌ needs all data | `n` small, or you need everything sorted anyway |
-| **Size-k heap** | `O(n log k)` | `O(k)` | ✅ **yes** | huge/streaming `n`, small `k`, data won't fit in memory |
-| **Quickselect** | `O(n)` avg, `O(n²)` worst | `O(1)` extra | ❌ needs full array, mutates it | one-shot, array already in memory, don't need the top-k *sorted* |
-| **Bucket / counting** | `O(n)` | `O(n)` | ❌ | values in a bounded range (e.g. frequencies) |
+| Approach | Time | Space | Streaming? | Dynamic delete / order queries? | Reach for it when |
+|----------|------|-------|-----------|---------------------------------|-------------------|
+| **Sort, take k** | `O(n log n)` | `O(1)`–`O(n)` | ❌ needs all data | no updates after sorting | `n` small, or you need everything sorted anyway |
+| **Size-k heap** | `O(n log k)` | `O(k)` | ✅ **yes** | root only; arbitrary remove is `O(k)` | huge/streaming `n`, small `k`, repeated extreme access |
+| **Quickselect** | `O(n)` avg, `O(n²)` worst | `O(1)` extra | ❌ needs full array, mutates it | no | one-shot rank in an in-memory array; output need not be sorted |
+| **`TreeMap` multiset** | `O(n log k)` if capped | `O(k)` | ✅ | **yes**: remove, floor, ceiling, min/max | sliding windows or keyed deletion/order queries |
+| **Bucket / counting** | `O(n+R)` | `O(R)` | usually ❌ | direct counts only | bounded value/frequency range `R` |
 
 > 💡 **The streaming argument is why interviewers love heaps.** If the data arrives as
 > a stream or is too big for RAM, quickselect (which needs the whole array in memory
@@ -349,6 +405,19 @@ fun findKthLargest(nums: IntArray, k: Int): Int {
 > **quickselect is asymptotically better** — say so. See
 > [quickselect](08-sorting-and-intervals.md) and
 > [binary search on the answer](07-binary-search.md).
+
+Here is the size-2 heap's state on the sample `[3,2,1,5,6,4]`; each arrow applies
+"offer, then evict the minimum if size exceeds 2":
+
+```mermaid
+flowchart LR
+    H0["{}"] -->|"3"| H1["{3}"]
+    H1 -->|"2"| H2["{2,3}"]
+    H2 -->|"1; evict 1"| H3["{2,3}"]
+    H3 -->|"5; evict 2"| H4["{3,5}"]
+    H4 -->|"6; evict 3"| H5["{5,6}"]
+    H5 -->|"4; evict 4"| H6["{5,6}; root 5"]
+```
 
 **Top K Frequent Elements** (LC 347) combines a hashmap with the size-k heap:
 
@@ -416,7 +485,7 @@ class MedianFinder {
 
     fun findMedian(): Double =
         if (lo.size > hi.size) lo.peek().toDouble()       // odd count → lo's top
-        else (lo.peek() + hi.peek()) / 2.0                // even count → average of tops
+        else (lo.peek().toDouble() + hi.peek().toDouble()) / 2.0 // avoid Int overflow
 }
 ```
 
@@ -634,6 +703,20 @@ fun getSkyline(buildings: Array<IntArray>): List<List<Int>> {
   **top** of the heap; we purge it exactly then, so it never pollutes a `curMax`
   reading. Buried marked heights sit harmlessly until they surface.
 
+### Beginner contracts for the named heap algorithms
+
+| Algorithm | What / when | Core steps and why | Tiny example | Complexity | Alternative / pitfall |
+|-----------|-------------|--------------------|--------------|------------|-----------------------|
+| Sift-up | Repair after append makes child smaller than parent | Compare with parent; swap upward until ordered | append 1 to `[2,5,4]` → `[1,2,4,5]` after full path | `O(log n)` | Used for insert, not bulk build; stop as soon as parent fits |
+| Sift-down | Repair after root replacement or a key increases | Compare both children; swap with the better child | `[5,3,4]` → `[3,5,4]` | `O(log n)` | Choosing the wrong child can preserve a violation |
+| Bottom-up heapify | Turn one unsorted array into a heap | Sift down internal nodes from `n/2-1` to 0; children are ready first | `[9,4,7,1,0,3,2]` → `[0,1,2,9,4,3,7]` | `O(n)` | Repeated insertion is simpler but `O(n log n)` |
+| Size-`k` top-K heap | Keep only the best `k`, including streams | Offer each item; if size is `k+1`, evict the boundary | second largest of `[3,2,5]` keeps `{3,5}` | `O(n log k)`, `O(k)` | Quickselect is faster on average for one in-memory rank; sorting gives full order |
+| Two-heaps median | Query the median after each insertion | Max-heap lower half, min-heap upper half; rebalance sizes | `1,2,3` → medians `1,1.5,2` | add `O(log n)`, query `O(1)` | Sliding windows need deletion support; convert to `Double` before adding tops |
+| k-way merge | Merge sorted lists/streams | Heap one current front per source; pop then advance that source | `[1,4] + [2,3]` → `[1,2,3,4]` | `O(N log k)`, `O(k)` | Balanced pairwise merge has the same time; never heap all `N` items |
+| Sort + greedy heap | One field unlocks items; another chooses the next best | Sort events/tasks, offer available choices, poll the required extreme | meetings: sort starts, heap end times | usually `O(n log n)` | Define tie rules; sometimes a two-pointer sweep is simpler |
+| Lazy deletion | Heap lacks fast arbitrary remove/decrease-key | Mark stale entries; discard only when they reach the root | old distance 9 skipped after best becomes 5 | each entry `O(log n)` | Must keep validity counts/versions correct; stale entries increase memory |
+| Skyline sweep | Visible maximum changes only at building edges | Sort start/end events; maintain active max; emit only height changes | one building `[2,5,3]` → `[[2,3],[5,0]]` | `O(n log n)` | Shared-`x` tie order is essential; `TreeMap` multiset is a removal-friendly alternative |
+
 ---
 
 ## ⚠ When not to reach for a heap
@@ -669,10 +752,19 @@ debate.
 
 - **Restate:** return the kth largest value (by rank, duplicates count) in an
   unsorted array.
-- **The trigger:** "kth largest/smallest", no requirement that the rest be sorted.
+- **Example / expected output:** `nums=[3,2,1,5,6,4]`, `k=2` → `5`.
+- **Extracted contract:** `1 <= k <= nums.size`; duplicates occupy separate ranks,
+  the input need not remain sorted, and the target should beat full sorting when
+  `k` is small or input streams.
+- **Extracted clues:** "kth largest/smallest", no requirement that the rest be sorted.
 - **Brute force:** sort descending, index `k−1` → `O(n log n)`.
 - **Key insight:** a **size-`k` min-heap** holds the k largest; its root is the answer,
   in `O(n log k)` time and `O(k)` space — and it *streams*.
+- **Alternatives / trade-offs:** quickselect is `O(n)` average and `O(1)` extra but
+  mutates an in-memory array and has quadratic worst case; sorting is simplest when
+  the caller also needs global order; a max-heap of all `n` values wastes space.
+- **Correctness invariant:** after processing any prefix, the heap contains exactly
+  its `min(k, prefixSize)` largest values, with the smallest retained value at root.
 
 ```kotlin
 fun findKthLargest(nums: IntArray, k: Int): Int {
@@ -685,6 +777,9 @@ fun findKthLargest(nums: IntArray, k: Int): Int {
 }
 ```
 
+- **Code walkthrough:** offer each value, temporarily allowing `k+1`; polling removes
+  the only value that cannot belong to that prefix's top `k`. After the final value,
+  the root is the smallest member of the top `k`, hence rank `k` from the top.
 - **Dry run** on `nums = [3, 2, 1, 5, 6, 4]`, `k = 2`:
 
 | x | heap after offer | size > k? poll | heap (the 2 largest so far) |
@@ -712,10 +807,19 @@ fun findKthLargest(nums: IntArray, k: Int): Int {
 **Medium.** Hashmap + heap, with a slick linear-time follow-up.
 
 - **Restate:** return the `k` values that occur most often.
-- **The trigger:** "k most frequent/common".
+- **Example / expected output:** `[1,1,1,2,2,3]`, `k=2` → `{1,2}` in any order.
+- **Extracted contract:** `k` does not exceed the number of distinct values; ties may
+  permit multiple valid outputs unless an order is explicitly required.
+- **Extracted clues:** "k most frequent/common".
 - **Brute force:** count, sort entries by frequency, take `k` → `O(n log n)`.
 - **Key insight:** count with a hashmap, then a **size-`k` min-heap keyed by
   frequency** keeps the k most frequent in `O(n log k)`.
+- **Alternatives / trade-offs:** frequency buckets give `O(n)` time and are ideal
+  because frequencies lie in `1..n`; sorting distinct entries is often simplest;
+  the heap generalises to streaming counts but updated keys require reinsertion or a
+  custom indexed heap.
+- **Correctness invariant:** after each distinct key, the heap retains the `k`
+  highest-frequency keys seen so far; its root is the cheapest retained key to evict.
 
 ```kotlin
 fun topKFrequent(nums: IntArray, k: Int): IntArray {
@@ -730,6 +834,10 @@ fun topKFrequent(nums: IntArray, k: Int): IntArray {
 }
 ```
 
+- **Code walkthrough:** first build `value → count`; then offer each distinct value
+  using count as priority, evicting the least frequent whenever size becomes `k+1`;
+  finally drain the retained keys. Heap drain order is irrelevant because any result
+  order is accepted.
 - **Dry run** on `nums = [1,1,1,2,2,3]`, `k = 2`. `freq = {1:3, 2:2, 3:1}`. Offer 1,
   offer 2 → heap `[2,1]` (min by freq, so 2 on top). Offer 3 → heap `[3,1,2]`, size 3 >
   2 → poll least frequent (3). Heap holds `{1, 2}`. Result `[2, 1]` (any order accepted).
@@ -745,11 +853,22 @@ fun topKFrequent(nums: IntArray, k: Int): IntArray {
 **Hard.** The two-heaps pattern in its purest form.
 
 - **Restate:** support `addNum(x)` on a stream and `findMedian()` after each, both fast.
-- **The trigger:** "median of a running stream", "median so far".
+- **Example / expected output:** after adding `1`, `2`, `3`, reported medians are
+  `1.0`, `1.5`, `2.0`.
+- **Extracted contract:** calls are online; duplicates and negative values are valid;
+  median of an even prefix is the arithmetic mean. Convert before addition to avoid
+  `Int` overflow; `findMedian()` follows at least one insertion.
+- **Extracted clues:** "median of a running stream", "median so far".
 - **Brute force:** keep a sorted list; `addNum` is `O(n)` (insertion), `findMedian`
   `O(1)`. The `O(n)` insert per element is the bottleneck.
 - **Key insight:** a **max-heap (lower half) + min-heap (upper half)** balanced within
   one in size; the median is one top or the average of both.
+- **Alternatives / trade-offs:** an order-statistic tree supports rank plus deletion
+  but is not in the JVM standard library; a `TreeMap` multiset helps sliding windows;
+  re-sorting on every query is simple but too slow.
+- **Correctness invariant:** `lo.size == hi.size` or `lo.size == hi.size+1`, and every
+  value in `lo` is `<=` every value in `hi`; therefore their tops are the middle one
+  or two values.
 
 ```kotlin
 class MedianFinder {
@@ -763,10 +882,13 @@ class MedianFinder {
     }
     fun findMedian(): Double =
         if (lo.size > hi.size) lo.peek().toDouble()
-        else (lo.peek() + hi.peek()) / 2.0
+        else (lo.peek().toDouble() + hi.peek().toDouble()) / 2.0
 }
 ```
 
+- **Code walkthrough:** (1) insert into `lo`; (2) move `lo`'s maximum to `hi`, which
+  restores cross-half ordering; (3) if `hi` became larger, move its minimum back;
+  (4) read one or both boundary tops.
 - **Dry run** — add `1, 2, 3`:
 
 | add | after step 1 (lo.offer) | after step 2 (hi gets lo.max) | after rebalance | median |
@@ -787,11 +909,19 @@ class MedianFinder {
 **Hard.** The k-way merge template; extremely common at Amazon/Microsoft.
 
 - **Restate:** merge `k` sorted linked lists into one sorted list.
-- **The trigger:** "merge k sorted …", "combine k streams in order".
+- **Example / expected output:** `[1→4], [2→6], [3→5]` → `1→2→3→4→5→6`.
+- **Extracted contract:** lists may be empty, nodes should be relinked rather than
+  copied unless required, and `N` is the total node count.
+- **Extracted clues:** "merge k sorted …", "combine k streams in order".
 - **Brute force:** concatenate all nodes and sort → `O(N log N)`; or merge lists
   pairwise one-by-one → `O(Nk)`.
 - **Key insight:** a **min-heap of the k current heads** always surfaces the global
   next-smallest in `O(log k)` → `O(N log k)`.
+- **Alternatives / trade-offs:** balanced divide-and-conquer merging also gives
+  `O(N log k)` and avoids a heap; sequential pairwise merging degrades to `O(Nk)`;
+  collect-and-sort discards the useful per-list ordering.
+- **Correctness invariant:** the heap contains the smallest unmerged node from every
+  non-exhausted list, so its root is the globally smallest remaining node.
 
 ```kotlin
 fun mergeKLists(lists: Array<ListNode?>): ListNode? {
@@ -807,6 +937,9 @@ fun mergeKLists(lists: Array<ListNode?>): ListNode? {
 }
 ```
 
+- **Code walkthrough:** seed one head per list; repeatedly poll the global minimum,
+  append that existing node to the result, and offer its successor—the new frontier
+  for exactly that list.
 - **Dry run** on `[[1,4],[2,6],[3,5]]`: heap seeds `{1,2,3}` → poll 1 (push 4) → poll 2
   (push 6) → poll 3 (push 5) → poll 4 → poll 5 → poll 6. Output `1→2→3→4→5→6`.
 - **Complexity:** `O(N log k)` time, `O(k)` space (`N` = total nodes). **Why it works:**
@@ -822,11 +955,20 @@ fun mergeKLists(lists: Array<ListNode?>): ListNode? {
 
 - **Restate:** the minimum number of rooms so that no two overlapping meetings share
   one.
-- **The trigger:** "minimum rooms / resources", "maximum overlap of intervals".
+- **Example / expected output:** `[[0,30],[5,10],[15,20]]` → `2`.
+- **Extracted contract:** intervals are half-open for reuse (`end <= nextStart`);
+  input may be empty and can be reordered; output is peak simultaneous demand.
+- **Extracted clues:** "minimum rooms / resources", "maximum overlap of intervals".
 - **Brute force:** for each meeting count how many others overlap it → `O(n²)`.
 - **Key insight:** sort by **start**; a **min-heap of end times** models busy rooms —
   reuse the earliest-freeing room when possible, else open a new one. Peak heap size =
   answer.
+- **Alternatives / trade-offs:** sorting starts and ends separately gives a compact
+  two-pointer sweep with the same asymptotics; a `TreeMap` event sweep is useful when
+  coordinates are aggregated; the heap most directly models room reuse.
+- **Correctness invariant:** before assigning a meeting, the heap root is the
+  earliest end among allocated rooms; if it exceeds the new start, no allocated room
+  is free, otherwise reusing it is always safe.
 
 ```kotlin
 fun minMeetingRooms(intervals: Array<IntArray>): Int {
@@ -841,6 +983,9 @@ fun minMeetingRooms(intervals: Array<IntArray>): Int {
 }
 ```
 
+- **Code walkthrough:** sort starts; for each interval, release the earliest room if
+  it is available, then push this meeting's end. The heap size never decreases below
+  the number of rooms allocated, so its final size is the peak required count.
 - **Dry run** on `[[0,30],[5,10],[15,20]]` (sorted):
 
 | meeting | earliest end | free? | heap (end times) | rooms |
@@ -865,14 +1010,27 @@ fun minMeetingRooms(intervals: Array<IntArray>): Int {
 
 - **Restate:** from building rectangles, produce the outer silhouette as points where
   its height changes.
-- **The trigger:** "outline/silhouette", "height changes", overlapping rectangles.
+- **Example / expected output:** `[[2,9,10],[3,7,15],[5,12,12]]` →
+  `[[2,10],[3,15],[7,12],[12,0]]`.
+- **Extracted contract:** coordinates can be large, buildings may overlap or share
+  edges, and output contains only height-change key points in increasing `x`.
+- **Extracted clues:** "outline/silhouette", "height changes", overlapping rectangles.
 - **Brute force:** for every unit `x` compute the max active height → `O(n · range)`,
   far too slow for large coordinates.
 - **Key insight:** process only building **edges** as events; a **max-heap of active
   heights** gives the silhouette height; **lazy deletion** handles removals the heap
   can't do directly. (Full walkthrough and code in
   [the skyline section](#the-skyline-problem).)
+- **Alternatives / trade-offs:** a `TreeMap<height,count>` removes active heights in
+  `O(log n)` directly and simplifies staleness; divide-and-conquer merges skylines
+  in `O(n log n)`; coordinate scanning is unacceptable when the range dwarfs `n`.
+- **Correctness invariant:** after processing all edge events at the current sweep
+  position in tie-safe order and purging marked tops, `heap.peek()` is exactly the
+  maximum height covering that `x`; emit only when it differs from `prevMax`.
 
+- **Code walkthrough:** encode starts as negative heights and ends as positive,
+  sort by `(x, encodedHeight)`, add starts or mark ends, purge ended heights only
+  when they reach the top, then compare the active maximum with the last emitted one.
 - **Dry run** on `[[2,9,10],[3,7,15],[5,12,12],[15,20,10],[19,24,8]]` → emits
   `[2,10] [3,15] [7,12] [12,0] [15,10] [20,8] [24,0]`. At `x=7` the tallest (15) ends,
   the heap's next max is 12 → key point `[7,12]`; at `x=12` the last building over the

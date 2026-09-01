@@ -16,6 +16,66 @@ optimal, with dry-run tables.
 
 ---
 
+## 🗺️ How the guide fits together
+
+This guide teaches each idea in a repeatable **decode → compare → walkthrough →
+verify** format:
+
+1. **Decode** the question into inputs, output, constraints, guarantees, hidden
+   clues, and a target complexity.
+2. **Compare** plausible approaches instead of jumping to the first familiar
+   template.
+3. **Walk through** the chosen invariant on a concrete input before coding.
+4. **Verify** the Kotlin implementation with edge cases, a dry run, and justified
+   time/space complexity.
+
+```mermaid
+flowchart TD
+    S["Start: 00 How to learn"] --> F["Foundations: 01–03<br/>landscape · framework · complexity"]
+    F --> C["Core tools: 04–12<br/>arrays · hashing · pointers · trees · heaps"]
+    C --> G["Graph tools: 13–14"]
+    C --> A["Algorithmic tools: 15–20<br/>backtracking · greedy · DP · bits · advanced DS"]
+    G --> P["Synthesis: 21<br/>pattern recognition"]
+    A --> P
+    P --> R["Repetition: 22<br/>study plans + solve log"]
+    R --> M["Delivery: 23<br/>mock interview playbook"]
+    M --> K["Kotlin fluency: 25–27<br/>toolkit · templates · cheatsheet"]
+    K --> V{"Can you solve an unseen<br/>problem and explain why?"}
+    V -->|Not yet| P
+    V -->|Yes| X["Interview-ready baseline"]
+```
+
+### The question-decoding card
+
+Before choosing an algorithm, write these six lines. The output is a compact
+decision record—not a guess based on a keyword. It works by separating facts from
+assumptions before a familiar pattern can pull you toward an illegal solution.
+
+| Signal to extract | Question to ask | What it directs |
+|---|---|---|
+| **Given** | What are the input types and shape? Sorted? Graph? Stream? | Candidate data structures |
+| **Asked** | Return a value, construct an answer, count ways, or optimise something? | Search, construction, counting, or optimisation family |
+| **Constraints** | How large can `n`, values, and memory become? | Target time and space complexity |
+| **Guarantees** | Non-negative? Unique? Connected? A solution always exists? | Which optimisations are legal |
+| **Hidden clues** | Contiguous, monotonic, repeated queries, top-k, dependencies? | Likely patterns worth comparing |
+| **Verification target** | What tiny, boundary, and adversarial cases could break the idea? | Dry-run and test plan |
+
+| Stage | Expected checkpoint before moving on |
+|---|---|
+| **Decode** | A one-sentence restatement plus the six-line card |
+| **Compare** | Brute force and at least one upgrade, with trade-offs |
+| **Walkthrough** | A small input where every state change is explained |
+| **Verify** | Kotlin code, dry-run table, edge cases, and justified complexity |
+
+The chapters supply the tools; [02 · Problem-Solving Framework](02-problem-solving-framework.md)
+turns this format into an interview routine, and
+[22 · Study Plan](22-study-plan-and-problem-sets.md) makes it repeatable.
+For a complete beginner-friendly example—with signals, alternatives, numbered
+pointer moves, expected output, complexity, and pitfalls—follow the
+[worked learning loop in chapter 00](00-how-to-use-this-guide.md#a-concrete-learning-loop-walkthrough).
+
+---
+
 ## 📚 The chapters
 
 ### Part 0 — Foundations
@@ -76,6 +136,11 @@ optimal, with dry-run tables.
 
 ## 🚀 Suggested paths
 
+These are route summaries, not full study instructions. Chapter
+[00 · Reading order](00-how-to-use-this-guide.md#5-reading-order) explains when to
+choose each route; [22 · Study Plan](22-study-plan-and-problem-sets.md) supplies
+the weekly steps, problem sets, review schedule, and exit checkpoints.
+
 | You are… | Read this |
 |---|---|
 | **Rusty, ~3 months out** | 00 → 01 → 02 → 03, then Part 1 → Part 2 → Part 3, with [22 · Study Plan](22-study-plan-and-problem-sets.md) driving the schedule |
@@ -91,15 +156,36 @@ optimal, with dry-run tables.
 ## 🧭 The 60-second decision engine
 
 The full version lives in [21 · Pattern Recognition](21-pattern-recognition.md).
-This is the pocket edition.
+This is the pocket edition. Use it after decoding and before coding to form a
+hypothesis, never to skip the proof. Constraints remove approaches that are too
+slow; structural guarantees decide which remaining approach is legal.
+
+1. Read `n` and derive the fastest complexity you likely need.
+2. Extract structural clues such as **sorted**, **contiguous**, **top-k**, or
+   **dependencies**.
+3. Open the linked canonical chapter and check the method's required condition.
+4. Compare it with the brute force, walk through a small input, then verify the
+   promised complexity.
+
+**Small example.** Suppose `n = 200_000`, values are non-negative, and the question
+asks for the longest contiguous segment under a budget. The scale rules out
+`O(n²)`; **contiguous + non-negative** suggests a
+[sliding window](06-two-pointers-and-sliding-window.md). The expected choice is an
+`O(n)` time, `O(1)` extra-space window—not merely "sliding window because the table
+said so." The complete decode, alternatives, walkthrough, and pitfalls appear in
+the [worked example in chapter 01](01-interview-landscape.md#worked-question-decoding-example).
+
+**Pitfall:** a keyword is not permission. If the values can be negative, the same
+window movement may be wrong. [Chapter 21](21-pattern-recognition.md) teaches the
+legality checks and confusable alternatives.
 
 ### Constraints tell you the answer
 
 | n | Target | Reach for |
 |---|--------|-----------|
 | ≤ 12 | O(n!) | [Backtracking](15-recursion-and-backtracking.md) |
-| ≤ 22 | O(2ⁿ) | Subsets, [bitmask DP](17-dynamic-programming.md) |
-| ≤ 100 | O(n³) | [Floyd–Warshall](14-graphs-advanced.md), interval DP |
+| ≤ 22 | O(2ⁿ) | [Subsets](15-recursion-and-backtracking.md), [bitmask DP](17-dynamic-programming.md) |
+| ≤ 100 | O(n³) | [Floyd–Warshall](14-graphs-advanced.md), [interval DP](17-dynamic-programming.md) |
 | ≤ 5,000 | O(n²) | [2-D DP](17-dynamic-programming.md) |
 | ≤ 10⁵ | **O(n log n)** | [Sort](08-sorting-and-intervals.md) · [heap](12-heaps-and-priority-queues.md) · [binary search](07-binary-search.md) |
 | ≤ 10⁶ | **O(n)** | [Two pointers](06-two-pointers-and-sliding-window.md) · [prefix sums](04-arrays-and-strings.md) · [hashing](05-hashing.md) |
@@ -110,9 +196,9 @@ This is the pocket edition.
 | The problem says… | Reach for |
 |---|---|
 | "sorted array" | [Two pointers](06-two-pointers-and-sliding-window.md) / [binary search](07-binary-search.md) |
-| "contiguous subarray" | [Sliding window](06-two-pointers-and-sliding-window.md) / [prefix sums](04-arrays-and-strings.md) / Kadane |
+| "contiguous subarray" | [Sliding window](06-two-pointers-and-sliding-window.md) / [prefix sums or Kadane](04-arrays-and-strings.md) |
 | "subsequence" (non-contiguous) | [DP](17-dynamic-programming.md) |
-| "kth largest / smallest" | [Heap](12-heaps-and-priority-queues.md) or quickselect |
+| "kth largest / smallest" | [Heap](12-heaps-and-priority-queues.md) or [quickselect](08-sorting-and-intervals.md) |
 | "all subsets / permutations" | [Backtracking](15-recursion-and-backtracking.md) |
 | "count the number of ways" | [DP](17-dynamic-programming.md) / [combinatorics](19-math-and-number-theory.md) |
 | "minimise the maximum" | [Binary search on the answer](07-binary-search.md) |
@@ -122,10 +208,10 @@ This is the pocket edition.
 | "next greater / smaller" | [Monotonic stack](09-stacks-and-queues.md) |
 | "window maximum" | [Monotonic deque](09-stacks-and-queues.md) |
 | "prefix / autocomplete" | [Trie](20-advanced-data-structures.md) |
-| "intervals" | [Sort by start or end](08-sorting-and-intervals.md) + greedy/sweep |
+| "intervals" | [Sort by start or end](08-sorting-and-intervals.md) + [greedy](16-greedy.md)/[sweep line](08-sorting-and-intervals.md) |
 | "cycle" | [Fast/slow pointers](10-linked-lists.md) / [DFS colours](13-graphs-fundamentals.md) |
-| "O(1) extra space" | Pointers · [XOR](18-bit-manipulation.md) · [index-as-hash](04-arrays-and-strings.md) |
-| "streaming / can't store it" | [Heap](12-heaps-and-priority-queues.md) · reservoir sampling |
+| "O(1) extra space" | [Pointers](06-two-pointers-and-sliding-window.md) · [XOR](18-bit-manipulation.md) · [index-as-hash](04-arrays-and-strings.md) |
+| "streaming / can't store it" | [Heap](12-heaps-and-priority-queues.md) · [reservoir sampling](19-math-and-number-theory.md) |
 | "median" | [Two heaps](12-heaps-and-priority-queues.md) |
 | "both play optimally" | [Minimax DP](17-dynamic-programming.md) |
 | "modulo 10⁹+7" | [Counting DP](17-dynamic-programming.md) / [combinatorics](19-math-and-number-theory.md) |
@@ -141,7 +227,7 @@ to look:
 |---------|-------------------|
 | **In one line** | The elevator pitch |
 | 🌍 **Real-world analogy** | The idea without code |
-| 🧠 **Why it works** | ⭐ The **invariant** and the proof sketch — the section that survives a Google follow-up |
+| 🧠 **Why it works** | ⭐ The **invariant** and proof sketch—the part that survives a correctness follow-up |
 | **Diagram** + 🤔 **In plain English** | A mermaid diagram plus a table naming every box |
 | **Kotlin template** | Copy-pasteable, correct, commented at the decision points |
 | ⏱️ **Complexity** | Time *and* space, each justified in one line |
@@ -154,21 +240,28 @@ to look:
 
 ## ✅ The golden rules
 
+These are reminders. Their complete workflows, examples, alternatives, and
+pitfalls live in [00 · How to Use This Guide](00-how-to-use-this-guide.md),
+[02 · Problem-Solving Framework](02-problem-solving-framework.md), and
+[23 · Interview Playbook](23-mock-interview-playbook.md).
+
 1. **Never read a solution before you've genuinely struggled for 30–45 minutes.**
    The struggle *is* the learning. Reading feels like progress and mostly isn't.
 2. **Always state a brute force first** — in practice and in the room. The
    optimisation almost always comes from staring at what the brute force wastes.
-3. **Always be able to say *why* it's correct.** One sentence naming the invariant.
-   This is the single biggest differentiator at Google-tier companies.
+3. **Always be able to say *why* it's correct.** One sentence naming the invariant;
+   [chapter 02](02-problem-solving-framework.md) teaches how to build that argument.
 4. **Always dry-run your own code** before declaring victory. Finding your own bug
    is a positive signal; having the interviewer find it is not.
-5. **Always state time *and* space**, unprompted, with a justification.
+5. **Always state time *and* space**, unprompted, with a justification from
+   [chapter 03](03-complexity-analysis.md).
 6. **Talk the entire time.** A correct silent solution scores worse than a
    well-narrated near-miss.
-7. **Track re-solvable problems, not solved problems.** The number that matters is
-   how many you can redo unaided a month later.
-8. **Fix Tier 1 topics before touching segment trees.** Being shaky on hashing loses
-   more offers than not knowing Fenwick trees.
+7. **Track re-solvable problems, not solved problems.** Use the solve log and review
+   schedule in [chapter 22](22-study-plan-and-problem-sets.md).
+8. **Fix Tier 1 topics before touching
+   [segment trees or Fenwick trees](20-advanced-data-structures.md).** Breadth in
+   the core patterns is usually more useful than premature specialist study.
 
 ---
 
@@ -180,8 +273,9 @@ to look:
   Your recruiter is the authoritative source.
 - **Complexities include the awkward cases** — amortised, adversarial worst cases,
   and hidden constants — and call out where "well-known" facts are subtly wrong.
-- **Rarely-asked topics are labelled**, so you can skip max-flow and suffix automata
-  without anxiety.
+- **Rarely-asked topics are labelled**, so you can defer
+  [max-flow](14-graphs-advanced.md) and
+  [advanced string structures](20-advanced-data-structures.md) without anxiety.
 - **Problem numbers appear only when reliable**; otherwise the title alone.
 
 ---

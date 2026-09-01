@@ -127,6 +127,17 @@ weight — see [ch.14](14-graphs-advanced.md)).
 > the fly from the [direction arrays](#the-grid-traversal-template) — you never build
 > `adj` at all.
 
+### 🎯 Decode the question before choosing a graph engine
+
+| Prompt shape | Input representation | Expected return | Constraints / guarantees to extract | Clue | Target complexity | Traversal / data structure that follows |
+|--------------|----------------------|-----------------|-------------------------------------|------|-------------------|-----------------------------------------|
+| shortest / fewest moves | adjacency list or implicit states | distance, path, or `-1` | unweighted? weights only `0/1`? one or many sources? | distance layers matter | `O(V+E)` | BFS; deque for 0-1 BFS; multi-source seeding |
+| reachability / regions | edges, matrix, or grid | boolean, count, or labels | directed? disconnected? input mutable? recursion depth? | visit every reachable node once | `O(V+E)` or `O(rows·cols)` | DFS/BFS + visited; flood-fill for grids |
+| prerequisites / dependencies | directed pairs | feasible boolean or valid order | edge direction? duplicate edges? cycle possible? | every edge imposes "before" | `O(V+E)` | Kahn in-degrees or 3-colour DFS |
+| dynamic undirected connectivity | edge additions / queries | connected?, component count | online updates? removals absent? | traversal would repeat after each union | near `O(α(V))` per op | Union-Find |
+| two groups with conflicts | undirected adjacency | boolean or two sets | graph may be disconnected/self-looped | neighbours must take opposite labels | `O(V+E)` | BFS/DFS 2-colouring |
+| clone / memoised state graph | node reference with neighbours | new root / computed state | cycles? shared neighbours? identity matters? | revisit must reuse prior work | `O(V+E)` | DFS/BFS + map from original/state to result |
+
 ---
 
 ## The implicit graph
@@ -196,6 +207,16 @@ Weights break this: a 1-edge "shortcut" of weight 10 should lose to a 3-edge pat
 weight 3, but BFS counts *edges*, not weight. **Weighted shortest paths need
 [Dijkstra](14-graphs-advanced.md).**
 
+For `A—B`, `A—C`, `B—D`, `C—E`, the queue evolves by complete distance layers:
+
+```mermaid
+flowchart LR
+    Q0["queue [A]; dist 0"] -->|"pop A; add B,C"| Q1["queue [B,C]; dist 1"]
+    Q1 -->|"pop B; add D"| Q2["queue [C,D]"]
+    Q2 -->|"pop C; add E"| Q3["queue [D,E]; dist 2"]
+    Q3 -->|"finish layer"| Q4["visited A,B,C,D,E"]
+```
+
 ```kotlin
 fun bfs(adj: Array<MutableList<Int>>, start: Int): IntArray {
     val n = adj.size
@@ -215,6 +236,28 @@ fun bfs(adj: Array<MutableList<Int>>, start: Int): IntArray {
     return dist
 }
 ```
+
+### Step-by-step BFS walkthrough
+
+Use the unweighted graph `A—B`, `A—C`, `B—D`, `C—E`, starting at `A`.
+
+**Expected output:** visit by distance layers: `A`, then `B,C`, then `D,E`.
+The distance map is `{A=0, B=1, C=1, D=2, E=2}`.
+
+| Step | Remove from front | Newly discovered | Queue after step | Known distances |
+|---|---|---|---|---|
+| Start | — | `A` | `[A]` | `A=0` |
+| 1 | `A` | `B, C` | `[B,C]` | `B=1, C=1` |
+| 2 | `B` | `D` | `[C,D]` | `D=2` |
+| 3 | `C` | `E` | `[D,E]` | `E=2` |
+| 4 | `D` | none | `[E]` | unchanged |
+| 5 | `E` | none | `[]` | complete |
+
+**Code walkthrough:** `dist[start] = 0` both records the source distance and marks
+it visited. Each loop removes the oldest waiting node. An unvisited neighbour gets
+`dist[u] + 1` and is marked **before** it enters the queue. Because FIFO finishes
+the whole current layer before the next one, the first assigned distance is the
+shortest possible distance.
 
 ### ⚠ Mark visited on enqueue, not on dequeue
 
@@ -292,6 +335,18 @@ while (dq.isNotEmpty()) {
 }
 ```
 
+Example: `A→B (1)`, `A→C (0)`, `C→B (0)`.
+
+| Pop | Relaxation | Deque | Best distances |
+|-----|------------|-------|----------------|
+| A | B gets 1 to back; C gets 0 to front | `[C,B]` | `A=0, B=1, C=0` |
+| C | B improves to 0 and goes to front | `[B,B]` | `A=0, B=0, C=0` |
+| B | no improvement | stale duplicate may remain | final `B=0` |
+
+Initialise all distances to a large value, and use the **relaxation check**
+`newDist < dist[v]`; a plain visited boolean is not enough because a later 0-edge
+can improve a node. Duplicate deque entries are safe but may do extra work.
+
 It's the conceptual midpoint between BFS and [Dijkstra](14-graphs-advanced.md).
 
 ### 🎯 How to recognise BFS
@@ -305,8 +360,9 @@ It's the conceptual midpoint between BFS and [Dijkstra](14-graphs-advanced.md).
 ## Depth-first search (DFS)
 
 DFS plunges as **deep as possible** along one path before backtracking. It's the
-natural fit for connectivity, cycle detection, topological sort, and anything
-recursive on graph structure. Implement it recursively or with an explicit stack.
+natural fit for connectivity, cycle detection, topological sort on directed DAGs,
+and anything recursive on graph structure. Implement it recursively or with an
+explicit stack.
 
 ```kotlin
 // Recursive — clean, but risks stack overflow on deep graphs (see the warning).
@@ -315,7 +371,7 @@ fun dfs(u: Int, adj: Array<MutableList<Int>>, visited: BooleanArray) {
     for (v in adj[u]) if (!visited[v]) dfs(v, adj, visited)
 }
 
-// Explicit stack — same traversal, heap-allocated stack, no recursion limit.
+// Explicit stack — reverse-push neighbours to match recursive adjacency order.
 fun dfsIterative(start: Int, adj: Array<MutableList<Int>>) {
     val visited = BooleanArray(adj.size)
     val stack = ArrayDeque<Int>()
@@ -324,10 +380,51 @@ fun dfsIterative(start: Int, adj: Array<MutableList<Int>>) {
         val u = stack.removeLast()                 // LIFO
         if (visited[u]) continue                   // may be pushed by several neighbours
         visited[u] = true
-        for (v in adj[u]) if (!visited[v]) stack.addLast(v)
+        for (i in adj[u].lastIndex downTo 0) {      // reverse because the last push pops first
+            val v = adj[u][i]
+            if (!visited[v]) stack.addLast(v)
+        }
     }
 }
 ```
+
+### Step-by-step DFS walkthrough
+
+Use the same graph and assume each adjacency list is read alphabetically:
+`A:[B,C]`, `B:[A,D]`, `C:[A,E]`.
+
+**Expected output:** recursive DFS from `A` visits `A, B, D, C, E`. A different
+neighbour order can produce a different valid DFS order; reachability is the same.
+
+| Step | Current call | What happens next | Visited |
+|---|---|---|---|
+| 1 | `dfs(A)` | mark A; first unvisited neighbour is B | `{A}` |
+| 2 | `dfs(B)` | A is already visited; recurse to D | `{A,B}` |
+| 3 | `dfs(D)` | no unvisited neighbour; return to B, then A | `{A,B,D}` |
+| 4 | back at `dfs(A)` | B is complete; recurse to C | `{A,B,D,C}` |
+| 5 | `dfs(C)` | A is visited; recurse to E | `{A,B,D,C,E}` |
+| 6 | `dfs(E)` | no unvisited neighbour; unwind all calls | complete |
+
+```mermaid
+flowchart LR
+    A["enter A"] --> B["enter B"] --> D["enter D"]
+    D --> RB["return to B"] --> RA["return to A"]
+    RA --> C["enter C"] --> E["enter E"] --> Done["return; complete"]
+```
+
+**How the recursive code maps to the trace:** marking `visited[u]` happens on
+entry, the `for` loop chooses one unvisited neighbour, and the recursive call
+pauses the current node until that neighbour's whole branch is complete. The
+iterative version stores those paused nodes in an explicit LIFO stack instead of
+the JVM call stack. Because a stack reverses insertion order, the iterative code
+pushes neighbours **right-to-left**. For `A:[B,C]`, it pushes `C` and then `B`, so
+`B` pops first and the shown order remains `A,B,D,C,E`. If you push `B` then `C`,
+the iterative order is instead `A,C,E,B,D`—still valid DFS, but not the recursive
+order for that adjacency list.
+
+**BFS vs DFS on this example:** both take `O(V+E)`. BFS is the right choice if the
+question asks for the fewest edges from `A`; DFS is often simpler for marking a
+component, detecting cycles, or computing values while returning from children.
 
 ### The three colours
 
@@ -375,6 +472,23 @@ Thread(null, { runDfs() }, "dfs", 1L shl 26).apply { start(); join() }   // 64 M
 Mention this trade-off proactively when the constraints show `n ≥ 10⁵` — interviewers
 notice.
 
+### BFS vs DFS vs topological sort vs Union-Find
+
+These tools overlap on some yes/no questions, but their outputs and operating models
+differ:
+
+| Tool | Preserves | Best for | Can return | Poor fit |
+|------|-----------|----------|------------|----------|
+| **BFS** | non-decreasing unweighted distance | shortest steps, levels, multi-source spread | distances, parents, reachability | arbitrary positive weights |
+| **DFS** | ancestor path and finish order | components, cycle reasoning, path enumeration | reachability, subtree aggregates, entry/exit times | guaranteed shortest unweighted path when early-stopping |
+| **Topological sort** | every directed dependency before its consumer | DAG feasibility and scheduling | valid order or cycle failure | undirected graphs; shortest paths |
+| **Union-Find** | partition into undirected components | repeated edge additions, redundant-edge detection | same-set queries, component count | path reconstruction, direction, deletions, distances |
+
+For one static undirected connectivity query, DFS/BFS is simplest. For thousands of
+interleaved edge additions and connectivity queries, Union-Find avoids retraversing
+the graph. For dependency order, plain BFS is insufficient—the in-degree state is
+what turns it into Kahn's topological algorithm.
+
 ---
 
 ## Cycle detection
@@ -403,6 +517,15 @@ fun hasCycleDirected(n: Int, adj: Array<MutableList<Int>>): Boolean {
 }
 ```
 
+Tiny trace for `A → B → C → A`:
+
+| Event | Colours after event | Meaning |
+|-------|---------------------|---------|
+| enter A | `A=grey` | A is on the active DFS path |
+| enter B | `A=grey, B=grey` | continue deeper |
+| enter C | `A=grey, B=grey, C=grey` | continue deeper |
+| inspect `C → A` | A is still grey | back edge to an ancestor → directed cycle |
+
 > ⚠️ A plain boolean `visited` is **not enough** for directed cycles. Reaching an
 > already-visited *black* node is fine (it's a finished branch, e.g. a diamond
 > `A→B, A→C, B→D, C→D`); only a *grey* node — one still on the current stack — is a
@@ -430,17 +553,32 @@ fun hasCycleUndirected(n: Int, adj: Array<MutableList<Int>>): Boolean {
 }
 ```
 
+Tiny trace for the undirected triangle `0—1—2—0`:
+
+| At node | Parent | Neighbour inspected | Decision |
+|---------|--------|---------------------|----------|
+| 0 | `-1` | 1 unvisited | recurse to 1 |
+| 1 | 0 | 0 visited | ignore: it is the arrival edge |
+| 1 | 0 | 2 unvisited | recurse to 2 |
+| 2 | 1 | 0 visited | `0 != parent` → undirected cycle |
+
 > ⚠️ With **multi-edges**, the `v != parent` shortcut mis-fires (two parallel edges to
 > the parent *are* a cycle) — track the edge id instead of the parent vertex.
 > **Union-find** ([ch.20](20-advanced-data-structures.md)) is another clean undirected
 > cycle test: if an edge joins two vertices already in the same set, it closes a cycle.
 
-Both directed and undirected cycle questions also have a **[Kahn's-algorithm](#topological-sort)**
-framing: a graph is acyclic iff its topological sort can place *all* `V` vertices.
+**Kahn's algorithm is another cycle test only for directed graphs:** a directed graph
+is acyclic iff Kahn can emit all `V` vertices. Do **not** run Kahn on an undirected
+adjacency list—every ordinary undirected edge contributes in-degree at both ends, so
+even a two-node tree would incorrectly look blocked. Use parent-aware DFS/BFS or
+Union-Find for undirected cycles.
 
 ---
 
 ## Topological sort
+
+> **Scope: directed graphs only.** Topological order and Kahn's in-degree algorithm
+> do not apply to undirected graphs.
 
 A **topological order** of a directed graph is a linear ordering of vertices such that
 **every edge `u → v` has `u` before `v`**. Think "valid order to take courses given
@@ -455,8 +593,9 @@ Two standard algorithms.
 
 ### Kahn's algorithm (BFS on in-degrees)
 
-Repeatedly emit a vertex whose in-degree has dropped to 0, decrementing its
-neighbours. If you can't emit all `V`, a cycle remains.
+For a **directed** graph, repeatedly emit a vertex whose in-degree has dropped to 0,
+decrementing its outgoing neighbours. If you can't emit all `V`, a directed cycle
+remains.
 
 ```kotlin
 fun topoSort(n: Int, adj: Array<MutableList<Int>>): IntArray {
@@ -474,6 +613,21 @@ fun topoSort(n: Int, adj: Array<MutableList<Int>>): IntArray {
 }
 ```
 
+Example directed DAG: `A→C`, `B→C`, `C→D`.
+
+| Step | Zero-in-degree queue | Emit | In-degree change | Order |
+|------|----------------------|------|------------------|-------|
+| seed | `[A,B]` | — | `C=2, D=1` | `[]` |
+| 1 | `[B]` | A | `C: 2→1` | `[A]` |
+| 2 | `[C]` | B | `C: 1→0` | `[A,B]` |
+| 3 | `[D]` | C | `D: 1→0` | `[A,B,C]` |
+| 4 | `[]` | D | — | `[A,B,C,D]` |
+
+For `A→B→C→A`, every vertex starts with in-degree 1, so the queue is empty and
+`idx=0<V`: return failure. **Cost:** `O(V+E)` time and `O(V)` extra space. DFS
+topological sort is the main alternative; a min-heap instead of the queue gives the
+lexicographically smallest available order at `O(V log V + E)`.
+
 > 💡 **Lexicographically smallest** topo order: swap the `ArrayDeque` for a
 > **`PriorityQueue<Int>()`** (min-heap) so you always emit the smallest available
 > source. Cost rises to `O(V log V + E)`.
@@ -481,22 +635,36 @@ fun topoSort(n: Int, adj: Array<MutableList<Int>>): IntArray {
 ### DFS post-order reversal
 
 Run DFS; when a vertex **finishes** (turns black, all descendants done), prepend it.
-The **reverse of finish order** is a topological order.
+The **reverse of finish order** is a topological order—but only if no edge reaches a
+grey vertex. The three-colour version below reports failure instead of returning a
+plausible-looking order for a cyclic graph.
 
 ```kotlin
 fun topoSortDFS(n: Int, adj: Array<MutableList<Int>>): IntArray {
-    val visited = BooleanArray(n)
+    val color = IntArray(n)                         // 0 white, 1 grey, 2 black
     val order = IntArray(n)
     var idx = n - 1                                 // fill from the back = reverse finish
-    fun dfs(u: Int) {
-        visited[u] = true
-        for (v in adj[u]) if (!visited[v]) dfs(v)
+    fun dfs(u: Int): Boolean {
+        color[u] = 1
+        for (v in adj[u]) {
+            if (color[v] == 1) return false         // back edge → cycle → no topo order
+            if (color[v] == 0 && !dfs(v)) return false
+        }
+        color[u] = 2
         order[idx--] = u                            // record on FINISH
+        return true
     }
-    for (u in 0 until n) if (!visited[u]) dfs(u)
+    for (u in 0 until n) {
+        if (color[u] == 0 && !dfs(u)) return IntArray(0)
+    }
     return order
 }
 ```
+
+On `A→B→C`, DFS finishes `C`, then `B`, then `A`; filling from the back returns
+`[A,B,C]`. On `A→B→C→A`, the edge `C→A` sees `A=grey`, so the function returns an
+empty array. **Pitfall:** a boolean `visited` version cannot distinguish that back
+edge from a harmless edge to a fully finished node.
 
 ### 🧠 Why reverse post-order is a valid topological order
 
@@ -504,9 +672,9 @@ Consider any edge `u → v`. When DFS explores `u`, either `v` is undiscovered �
 DFS recurses into `v` and **finishes `v` before returning to finish `u`** — or `v` is
 already finished. Either way, in a DAG (no back edges to grey nodes), **`v` finishes
 before `u`**: `tout[v] < tout[u]`. So in *decreasing* finish order, `u` precedes `v` —
-for **every** edge. That is exactly the definition of a topological order. ∎ (If the
-graph had a cycle, some edge would hit a grey node — a back edge with `tout[v] > tout[u]`
-— and no ordering could exist.)
+for **every** edge. That is exactly the definition of a topological order. ∎ If the
+graph has a cycle, the three-colour DFS hits a grey node and rejects before returning
+an order.
 
 **Course Schedule** (LC 207) is "is it a DAG?" (cycle detection); **Course Schedule
 II** (LC 210) is "give a valid order" (topo sort). Both are Kahn's verbatim.
@@ -649,6 +817,24 @@ throw `IndexOutOfBounds`.
 *Shortest Path in Binary Matrix* (1091) uses `dirs8` with BFS. Long word/state searches
 use **bidirectional BFS** (next section's *Word Ladder*).
 
+### Beginner contracts for the named graph algorithms
+
+| Algorithm | What / when | Core steps and why | Tiny example | Complexity | Alternative / pitfall |
+|-----------|-------------|--------------------|--------------|------------|-----------------------|
+| BFS | Shortest edge count in an unweighted graph | Queue source; mark on enqueue; expand FIFO layers | `A—B—C` gives distances `0,1,2` | `O(V+E)` | DFS reaches nodes but does not guarantee first path is shortest |
+| Multi-source BFS | Nearest source or simultaneous spread | Put every source at distance 0; run one BFS | two fires spread in the same minute | `O(V+E)` | Running one BFS per source repeats work |
+| 0-1 BFS | Shortest path when weights are only 0 or 1 | Relax edges; push weight 0 to deque front, weight 1 to back | costs `0,1` stay distance-ordered | `O(V+E)` | Ordinary BFS ignores weights; Dijkstra handles general non-negative weights |
+| Bidirectional BFS | Shortest path when start and target are known and branching is large | Grow the smaller frontier from both ends; stop when they meet | Word Ladder searches from `hit` and `cog` | roughly `O(b^(d/2))` states per side | Harder path reconstruction; use ordinary BFS when the state space is small |
+| Recursive DFS | Reachability, components, return-time work | Mark on entry; fully explore one neighbour before the next | `A:[B,C]` visits B's branch first | `O(V+E)`, `O(V)` stack worst case | Deep paths overflow the JVM stack |
+| Iterative DFS | DFS without recursion risk | Pop LIFO; reverse-push neighbours if matching recursive order matters | push C then B so B pops first | `O(V+E)`, `O(V)` space | Forward pushes reverse visible order; mark/skip duplicates consistently |
+| Directed cycle DFS | Detect a back edge on the active path | White→grey on entry, grey→black on finish; grey neighbour means cycle | `A→B→A` fails | `O(V+E)` | Boolean visited cannot separate active from finished |
+| Undirected cycle DFS | Detect a visited neighbour other than the arrival edge | Carry parent; ignore it; any other visited neighbour closes a cycle | triangle fails at `2—0` | `O(V+E)` | Parallel edges require edge IDs, not only parent vertex |
+| Kahn topological sort | Order a **directed** DAG or detect directed cycle | Count in-degrees; queue zeros; emit and decrement outgoing edges | `A→C, B→C` emits A/B before C | `O(V+E)` | Never use on undirected graphs; min-heap gives smallest valid order |
+| DFS topological sort | Directed DAG order from finish times | Three-colour DFS; fail on grey edge; write node on finish | `A→B→C` finishes C,B,A, returns A,B,C | `O(V+E)` | Boolean-only code can return nonsense on a cycle |
+| Components | Count disconnected undirected groups | Start DFS/BFS at every unvisited vertex; each start adds one | edges `{0—1}` plus node 2 → two | `O(V+E)` | Union-Find is better for many online edge additions |
+| Bipartite colouring | Split an undirected graph into two opposing sides | Colour each component; every edge must join opposite colours | even cycle passes; triangle fails | `O(V+E)` | Do not forget disconnected components or self-loops |
+| Grid flood-fill | Treat cells as implicit graph nodes | Bounds-check; test cell; mark before exploring directions | one land region is sunk once | `O(rows·cols)` | In-place marking mutates input; recursive flood can overflow |
+
 ---
 
 ## 📋 Problem set — graphs
@@ -662,11 +848,20 @@ Easy → hard; ⭐ = must-do. Six worked in full; the rest as compact triggers.
 **Medium.** The canonical grid-as-graph problem; expect it at Amazon/Microsoft.
 
 - **Restate:** count connected groups of `'1'` (land) cells in a grid, 4-directionally.
-- **The trigger:** "count regions / islands / groups" in a grid.
+- **Example / expected output:** `[[1,1,0],[1,0,0],[0,0,1]]` → `2`.
+- **Extracted contract:** adjacency is orthogonal, not diagonal; the grid may be
+  mutated only if the caller permits it; this platform guarantees positive dimensions.
+- **Extracted clues:** "count regions / islands / groups" in a grid.
 - **Brute force:** there isn't a meaningfully worse one — you must visit each cell; the
   question is just *not double-counting a single island*.
 - **Key insight:** each unvisited land cell starts **one** island; a DFS/BFS "floods"
   the whole island, marking it so it's never recounted.
+- **Alternatives / trade-offs:** BFS avoids recursion overflow; a separate visited
+  matrix preserves input at `O(rows·cols)` space; Union-Find is useful if land cells
+  are added online but is overkill for one static count.
+- **Correctness invariant:** before the scan advances past a cell, every land cell in
+  any previously discovered component has been marked water; therefore each
+  component triggers exactly one `count++`.
 
 ```kotlin
 fun numIslands(grid: Array<CharArray>): Int {
@@ -684,6 +879,9 @@ fun numIslands(grid: Array<CharArray>): Int {
 }
 ```
 
+- **Code walkthrough:** scan row-major; on unmarked land, increment once and call
+  `sink`; `sink` rejects invalid/water cells, marks the current cell before recursing,
+  then explores its four graph neighbours.
 - **Dry run** on
   `[["1","1","0"],["1","0","0"],["0","0","1"]]`:
 
@@ -710,12 +908,22 @@ fun numIslands(grid: Array<CharArray>): Int {
 
 - **Restate:** rot spreads from every rotten orange to adjacent fresh ones each minute;
   return the minutes until none are fresh, or `-1` if impossible.
-- **The trigger:** "spreads simultaneously from multiple sources", "minimum time to
+- **Example / expected output:** `[[2,1,1],[1,1,0],[0,1,1]]` → `4`;
+  `[[2,1,1],[0,1,1],[1,0,1]]` → `-1`.
+- **Extracted contract:** spread is simultaneous and four-directional; all initial
+  rotten cells act at time zero; return `0` when no fresh orange exists initially.
+- **Extracted clues:** "spreads simultaneously from multiple sources", "minimum time to
   reach all", "minutes/steps until…".
 - **Brute force:** simulate minute by minute scanning the whole grid each pass →
   `O((rows·cols)²)`.
 - **Key insight:** **multi-source BFS** — seed the queue with *all* rotten cells at time
   0; each BFS level is one minute (the [super-source](#multi-source-bfs) argument).
+- **Alternatives / trade-offs:** BFS from each rotten source repeats work; timestamp
+  values stored in the grid can replace the explicit level loop, but the queue is
+  still required. DFS cannot model simultaneous minimum arrival times cleanly.
+- **Correctness invariant:** at the start of minute `m`, the queue contains exactly
+  the cells that became rotten at minute `m-1`; each fresh cell is enqueued once at
+  its earliest possible infection time.
 
 ```kotlin
 fun orangesRotting(grid: Array<IntArray>): Int {
@@ -744,9 +952,20 @@ fun orangesRotting(grid: Array<IntArray>): Int {
 }
 ```
 
-- **Dry run** on `[[2,1,1],[1,1,0],[0,1,1]]`: minute 1 rots (0,1) and (1,0); minute 2
-  rots (0,2) and (1,1); minute 3 rots (2,1); minute 4 rots (2,2). `fresh` hits 0 →
-  **4**.
+- **Code walkthrough:** count fresh cells and seed all sources; snapshot `q.size` to
+  process one minute; mark each fresh neighbour rotten **before enqueueing**; decrement
+  `fresh`; after the layer, increment time; leftover fresh cells are unreachable.
+- **Dry run** on `[[2,1,1],[1,1,0],[0,1,1]]`:
+
+| Minute | queue at start | newly rotten | fresh left |
+|--------|----------------|--------------|------------|
+| 0 | `(0,0)` | — | 6 |
+| 1 | `(0,0)` | `(0,1),(1,0)` | 4 |
+| 2 | `(0,1),(1,0)` | `(0,2),(1,1)` | 2 |
+| 3 | `(0,2),(1,1)` | `(2,1)` | 1 |
+| 4 | `(2,1)` | `(2,2)` | 0 |
+
+  Return **4**.
 - **Complexity:** `O(rows · cols)` time and space. **Why it works:** BFS levels equal
   distance-from-nearest-source, which is exactly elapsed minutes; leftover `fresh`
   means unreachable → `-1`.
@@ -761,11 +980,22 @@ fun orangesRotting(grid: Array<IntArray>): Int {
 
 - **Restate:** given course prerequisite pairs, decide whether all courses can be
   completed (i.e. the prerequisite graph has no cycle).
-- **The trigger:** "prerequisites", "dependencies", "ordering", "can you finish".
+- **Example / expected output:** `numCourses=2`, `[[1,0]]` → `true`;
+  `[[1,0],[0,1]]` → `false`.
+- **Extracted contract:** pair `[course, prerequisite]` means edge
+  `prerequisite → course`; isolated courses count and duplicate pairs may need
+  deduplication if the input does not rule them out.
+- **Extracted clues:** "prerequisites", "dependencies", "ordering", "can you finish".
 - **Brute force:** repeatedly scan for a course with all prereqs met and remove it —
   essentially Kahn's, but the naive scan is `O(V²)`.
 - **Key insight:** it's a **DAG test**. Kahn's algorithm: if the number of vertices you
   can peel off (in-degree 0, repeatedly) is less than `V`, a cycle blocks completion.
+- **Alternatives / trade-offs:** 3-colour DFS detects a back edge with the same
+  asymptotics and may be shorter; Kahn's avoids recursion depth and naturally returns
+  an order for Course Schedule II. Union-Find is wrong because direction matters.
+- **Correctness invariant:** the queue contains exactly currently unsatisfied-free
+  courses (in-degree zero); removing one deletes all of its outgoing prerequisite
+  obligations.
 
 ```kotlin
 fun canFinish(numCourses: Int, prerequisites: Array<IntArray>): Boolean {
@@ -786,10 +1016,19 @@ fun canFinish(numCourses: Int, prerequisites: Array<IntArray>): Boolean {
 }
 ```
 
-- **Dry run** on `numCourses = 2`, prereqs `[[1,0]]` (take 0 before 1): `indeg = [0,1]`;
-  queue starts `[0]`; take 0 (`taken=1`), decrement 1 → `indeg[1]=0`, enqueue; take 1
-  (`taken=2`). `2 == 2` → **true**. With `[[1,0],[0,1]]` (a cycle) no vertex has
-  in-degree 0, `taken = 0 ≠ 2` → **false**.
+- **Code walkthrough:** build `pre → course` edges and in-degrees; seed every zero;
+  dequeue a legal next course, count it, decrement its dependents, and enqueue each
+  dependent precisely when its final prerequisite disappears.
+- **Dry run** on `numCourses = 2`, prereqs `[[1,0]]`:
+
+| Step | queue | indegree | taken |
+|------|-------|----------|-------|
+| seed | `[0]` | `[0,1]` | 0 |
+| take 0 | `[1]` | `[0,0]` | 1 |
+| take 1 | `[]` | `[0,0]` | 2 |
+
+  `taken == numCourses` → **true**. For the 2-cycle, the seed queue is empty, so the
+  result is **false**.
 - **Complexity:** `O(V + E)` time and space. **Why it works:** Kahn's emits exactly the
   vertices reachable in a valid order; a cycle is a knot none of whose members ever
   reach in-degree 0.
@@ -805,11 +1044,21 @@ fun canFinish(numCourses: Int, prerequisites: Array<IntArray>): Boolean {
 
 - **Restate:** return a deep copy of a connected undirected graph given a node
   reference.
-- **The trigger:** "deep copy / clone a graph", "duplicate with the same structure".
+- **Example / expected output:** a triangle `1—2—3—1` returns a new triangle with the
+  same values/edges and no cloned node identical (`===`) to an original.
+- **Extracted contract:** input may be null and cyclic; graph identity, shared
+  neighbours, self-loops, and neighbour order must be preserved.
+- **Extracted clues:** "deep copy / clone a graph", "duplicate with the same structure".
 - **Brute force / trap:** naive recursion **infinite-loops** on cycles — you keep
   cloning the same neighbour.
 - **Key insight:** a **`HashMap<original, clone>`**; register a node's clone **before**
   recursing into neighbours, so a cycle finds the in-progress clone instead of looping.
+- **Alternatives / trade-offs:** iterative BFS with the same map avoids stack depth;
+  mapping by node value is unsafe unless values are guaranteed unique—map by object
+  identity/reference instead.
+- **Correctness invariant:** once `clones[cur]` is installed, every future edge to
+  `cur` reuses that one clone; after `dfs(cur)` returns, all of `cur`'s neighbour
+  edges have matching cloned endpoints.
 
 ```kotlin
 class Node(var `val`: Int) { var neighbors: ArrayList<Node?> = ArrayList() }
@@ -828,9 +1077,17 @@ fun cloneGraph(node: Node?): Node? {
 }
 ```
 
-- **Dry run** on the triangle `1—2—3—1`: `dfs(1)` creates clone1, maps it, recurses to
-  2 → clone2 mapped, recurses to 3 → clone3 mapped, 3's neighbour 1 is **already in the
-  map** → returns clone1 (no loop). Edges are wired as the recursion unwinds.
+- **Code walkthrough:** return null for null input; on first visit create and publish
+  the clone; recursively obtain each neighbour's clone and append it; on revisits,
+  immediately return the published clone.
+- **Dry run** on the triangle `1—2—3—1`:
+
+| Call | map after creation | next edge | result |
+|------|--------------------|-----------|--------|
+| `dfs(1)` | `{1→1'}` | `1→2` | recurse |
+| `dfs(2)` | `{1→1',2→2'}` | `2→3` | recurse |
+| `dfs(3)` | `{1→1',2→2',3→3'}` | `3→1` | reuse `1'` |
+| unwind | unchanged | append cloned neighbours | triangle completed |
 - **Complexity:** `O(V + E)` time, `O(V)` for the map + recursion. **Why it works:** the
   map guarantees each original is cloned once and its identity is shared, reproducing
   the exact structure including cycles.
@@ -847,11 +1104,22 @@ bidirectional optimisation.
 - **Restate:** shortest transformation sequence from `beginWord` to `endWord`, changing
   one letter at a time, each intermediate word in the dictionary; return its length (in
   words), or 0.
-- **The trigger:** "one change at a time", "shortest sequence of transformations".
+- **Example / expected output:** `hit → cog` with
+  `[hot,dot,dog,lot,log,cog]` → `5`; if `cog` is absent, return `0`.
+- **Extracted contract:** all words share a length, each move changes exactly one
+  position, only dictionary words may be intermediate/end states, and sequence length
+  counts both endpoints.
+- **Extracted clues:** "one change at a time", "shortest sequence of transformations".
 - **Brute force:** DFS every transformation path → exponential.
 - **Key insight:** nodes = words, edges = one-letter differences; **BFS** gives the
   fewest steps. Generate neighbours by trying all 26 letters at each position (cheaper
   than comparing all word pairs when words are short).
+- **Alternatives / trade-offs:** bidirectional BFS drastically shrinks the frontier;
+  wildcard-pattern buckets (`h*t → hot`) avoid trying all letters but require
+  preprocessing; pairwise word comparison costs `O(N²L)`.
+- **Correctness invariant:** the queue contains words in non-decreasing transformation
+  count, and `visited.add(cand)` marks each dictionary word at its first—and therefore
+  shortest—arrival.
 
 ```kotlin
 fun ladderLength(beginWord: String, endWord: String, wordList: List<String>): Int {
@@ -882,11 +1150,24 @@ fun ladderLength(beginWord: String, endWord: String, wordList: List<String>): In
 }
 ```
 
-- **Dry run** on `begin="hit"`, `end="cog"`, dict `[hot,dot,dog,lot,log,cog]`: level 1
-  `hit`; level 2 `hot`; level 3 `dot,lot`; level 4 `dog,log`; level 5 `cog` → length
-  **5**.
-- **Complexity:** `O(N · L · 26)` where `N` = words, `L` = word length. **Why it works:**
-  BFS on an unweighted graph returns the shortest edge count = fewest transformations.
+- **Code walkthrough:** reject a missing target; seed `beginWord` at length 1; process
+  one queue layer at a time; mutate one position through `'a'..'z'`, restore it, and
+  enqueue valid unseen words; return when the target is dequeued.
+- **Dry run** on `begin="hit"`, `end="cog"`, dict
+  `[hot,dot,dog,lot,log,cog]`:
+
+| Sequence length | frontier |
+|-----------------|----------|
+| 1 | `hit` |
+| 2 | `hot` |
+| 3 | `dot, lot` |
+| 4 | `dog, log` |
+| 5 | `cog` → return 5 |
+
+- **Complexity:** commonly stated as `O(N · L · 26)` neighbour attempts; including
+  `String(chars)` hashing/construction gives `O(N · 26 · L²)` character work in this
+  literal implementation. Space is `O(N·L)`. BFS correctness follows from unweighted
+  distance layers.
 - **Bidirectional BFS (the optimisation):** search **from both ends**, always expanding
   the **smaller** frontier, and stop when the frontiers meet. With branching factor `b`
   and answer depth `d`, unidirectional BFS explores `O(b^d)` but bidirectional explores
@@ -901,10 +1182,20 @@ fun ladderLength(beginWord: String, endWord: String, wordList: List<String>): In
 
 - **Restate:** decide whether an undirected graph's vertices can be split into two sets
   with every edge crossing between them.
-- **The trigger:** "two groups / teams / sides with no internal edge", "2-colour".
+- **Example / expected output:** adjacency `[[1,3],[0,2],[1,3],[0,2]]` → `true`;
+  `[[1,2],[0,2],[0,1]]` → `false`.
+- **Extracted contract:** adjacency lists may describe multiple disconnected
+  components; a self-loop immediately fails; return only feasibility, not necessarily
+  the groups.
+- **Extracted clues:** "two groups / teams / sides with no internal edge", "2-colour".
 - **Brute force:** try all `2^V` colourings → hopeless.
 - **Key insight:** BFS/DFS **2-colouring**; a same-colour edge means an **odd cycle** →
   not bipartite. One pass per component.
+- **Alternatives / trade-offs:** recursive DFS uses the same colouring rule but risks
+  stack overflow; Union-Find can encode parity with extra machinery, but ordinary DSU
+  alone cannot represent "must be opposite".
+- **Correctness invariant:** every coloured edge seen so far joins opposite colours;
+  assigning an uncoloured neighbour the xor colour is forced by that invariant.
 
 ```kotlin
 fun isBipartite(graph: Array<IntArray>): Boolean {
@@ -926,9 +1217,15 @@ fun isBipartite(graph: Array<IntArray>): Boolean {
 }
 ```
 
-- **Dry run:** a 4-cycle `0-1-2-3-0` colours `0,1,0,1` with no conflict → **true**
-  (even cycle). A triangle `0-1-2-0` colours `0`,`1`,`0`, then edge `2-0` sees
-  `color[0]=color[2]=0` → **false** (odd cycle).
+- **Code walkthrough:** start each uncoloured component at colour 0; BFS its edges;
+  assign each new neighbour the opposite colour; reject immediately when an existing
+  neighbour has the same colour.
+- **Dry run:**
+
+| Graph | Colour evolution | Outcome |
+|-------|------------------|---------|
+| `0-1-2-3-0` | `0:0, 1:1, 3:1, 2:0` | every edge crosses → `true` |
+| `0-1-2-0` | `0:0, 1:1, 2:1`; edge `1-2` clashes | odd cycle → `false` |
 - **Complexity:** `O(V + E)` time, `O(V)` space. **Why it works:** a proper 2-colouring
   exists iff there is no odd cycle, and BFS colouring finds a conflict exactly when one
   exists.

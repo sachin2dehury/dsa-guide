@@ -9,10 +9,12 @@
 > mechanical.
 
 **In this chapter:**
+[Question decoding](#question-decoding) ·
 [The invariant](#the-invariant-first-framing) ·
 [Three loop shapes](#the-three-loop-shapes) ·
 [Overflow-safe midpoint](#overflow-safe-midpoint) ·
 [lowerBound / upperBound](#lowerbound--upperbound) ·
+[Choosing the search shape](#exact-search-vs-boundary-search-vs-binary-search-on-answer) ·
 [Binary search on the answer](#binary-search-on-the-answer) ·
 [Rotated arrays](#rotated-sorted-arrays) ·
 [2D matrices](#search-in-a-2d-matrix) ·
@@ -20,6 +22,46 @@
 [Floating point](#binary-search-on-floating-point) ·
 [Bugs](#-the-classic-bugs) ·
 [Problem set](#-problem-set--binary-search)
+
+---
+
+## Question decoding
+
+Binary search starts by finding a **monotone search space**. Monotone means the
+answer to a yes/no test changes only once, such as
+`false, false, false, true, true`. That yes/no test is called a **predicate**.
+The **boundary** is the first or last position where that answer changes. Choose
+what the returned boundary means before choosing a loop.
+An **invariant** is a fact that remains true after every update to `lo` or `hi`.
+A **sentinel** is a special end position, such as `n`, used to mean "no real index
+matched."
+
+| Decode | Questions to ask | Binary-search consequence |
+|--------|------------------|---------------------------|
+| **Inputs** | Sorted values, rotated values, matrix, numeric answer range, or yes/no API? | Decide whether you are searching positions, values, split points, or capacities. |
+| **Expected return/output** | Any matching index, first/last index, insertion point (where a value would be added), smallest value that works, largest valid value, or boolean? | This chooses exact search, first true, or last true. It also defines the “not found” result. |
+| **Guarantees** | Sorted? Distinct? Duplicates? Non-empty? Is some answer guaranteed? | Duplicates need boundary logic. Duplicates in a rotated array may stop the range from halving. |
+| **Constraint clues** | Is O(log n) required? Can the answer be near `10^9`? Does one check scan all `n` items? | A large ordered range suggests O(log range) checks. Include the cost of each check. |
+| **Legality conditions** | Can `mid` prove that one whole half is impossible? Does the predicate change only once? | If not, binary search is the wrong tool even if the prompt asks for a minimum. |
+| **Target complexity** | O(log n), O(n log range), or O(log min(m,n))? | Say what range is halved and multiply by the work done per step. |
+| **Initial candidates** | Exact search, lower/upper bound, first/last true, rotated search, search on answer, or matrix staircase (move left/down)? | State what `[lo,hi]` means and what the function returns before writing updates. |
+
+```mermaid
+flowchart TD
+    A["state: answer is inside current range"] --> B["choose mid"]
+    B --> C{"What did mid prove?"}
+    C -->|"mid is answer"| D["return for exact search"]
+    C -->|"answer may include mid on left"| E["hi = mid"]
+    C -->|"mid and left side impossible"| F["lo = mid + 1"]
+    E --> G["smaller range, invariant preserved"]
+    F --> G
+    G --> H{"lo == hi?"}
+    H -->|no| B
+    H -->|yes| I["return boundary lo"]
+```
+
+Every arrow must shrink the range and keep the answer inside it. If you cannot
+explain why one half is impossible, do not write the binary search yet.
 
 ---
 
@@ -36,16 +78,12 @@ exists, it is inside `[lo, hi]`"**, and each step throw away a half that provabl
 eliminates half the remaining range. Seven guesses cover 100 numbers because
 `2⁷ = 128 > 100`. That "halve the survivors" move is the entire algorithm.
 
-**🧠 Why it works — the load-bearing invariant.** Binary search is correct **iff**
-you can, from `a[mid]` alone, decide which half *cannot* contain the answer. That
-requires the search space to be **monotone** with respect to your decision: sorted
-values (for value search), or a boolean predicate that goes `F, F, …, F, T, T, …, T`
-exactly once (for "first true"). Given monotonicity, `pred(mid)` tells you the
-answer is entirely in one half, so discarding the other **preserves the
-invariant**. Repeat: the range shrinks geometrically, so after `⌈log₂ n⌉` steps it
-collapses to the answer. **No monotonicity ⇒ no binary search** — this is the single
-most important precondition, and violating it is the deepest bug (see
-[searching a non-monotone space](#-the-classic-bugs)).
+**🧠 Why it works — the main invariant.** Binary search works only when testing
+`mid` proves that one whole half cannot contain the answer. Sorted values have this
+property. So does a yes/no predicate shaped like
+`F, F, …, F, T, T, …, T`. After each test, discard only the impossible half. The
+answer stays inside the remaining range, and that range is about half as large.
+This gives O(log n) steps. **No monotonicity means no binary search.**
 
 ```mermaid
 flowchart LR
@@ -81,6 +119,24 @@ fun firstTrue(loIncl: Int, hiExcl: Int, pred: (Int) -> Boolean): Int {
     return lo                               // lo == hi: the boundary
 }
 ```
+
+**Numbered procedure.**
+
+1. Start with every possible answer in `[lo,hi)`. `hi` may be the end sentinel.
+2. Test the middle position.
+3. If it is true, keep `mid` because it may be the first true position.
+4. If it is false, remove `mid` and everything left of it.
+5. Stop when `lo == hi`; that position is the boundary.
+
+**State trace** for `pred(i) = (i >= 3)` over indices `[0,6)`:
+
+| `[lo,hi)` | `mid` | `pred(mid)` | update |
+|-----------|-------|-------------|--------|
+| `[0,6)` | 3 | true | `hi=3` |
+| `[0,3)` | 1 | false | `lo=2` |
+| `[2,3)` | 2 | false | `lo=3` |
+
+Expected output: `3`, the first true index.
 
 Almost every binary-search problem is this template with a different `pred`:
 exact-search, lower/upper bound, "binary search on the answer", peak-finding — all
@@ -141,6 +197,15 @@ fun search(a: IntArray, target: Int): Int {
 }
 ```
 
+**Exact-search trace** for `a = [1,3,5,7]`, `target = 5`:
+
+| `[lo,hi]` | `mid` / value | why the range changes |
+|-----------|---------------|-----------------------|
+| `[0,3]` | `1 / 3` | 3 is too small → `lo=2` |
+| `[2,3]` | `2 / 5` | exact match → return `2` |
+
+This differs from boundary search: exact search can return immediately on a match.
+
 ### Half-open `while (lo < hi)` — find a boundary
 
 **🧠 Why it can't infinite-loop.** This is the `firstTrue` template. `mid = lo +
@@ -157,6 +222,18 @@ finds the *first* true — ideal for lower/upper bound and "leftmost" answers.
 explicitly at the end. It's popular for peak/boundary problems because it never
 reads out of bounds, at the cost of a post-loop check.
 
+**Procedure and example.** Start with a known-false `lo` and known-true `hi`.
+For `pred(i) = (i >= 3)`, use `lo=-1`, `hi=5`:
+
+| `lo,hi` | `mid` | predicate | update |
+|---------|-------|-----------|--------|
+| `-1,5` | 2 | false | `lo=2` |
+| `2,5` | 3 | true | `hi=3` |
+
+Now the bounds are adjacent, so `hi=3` is the first true position. The extra
+sentinels make the loop safe, but the caller must choose valid known-false and
+known-true bounds.
+
 ### The ceiling-midpoint gotcha (finding the *last* true)
 
 To find the **last** index where `pred` is true (`lo = mid` keeps `mid`, `hi = mid −
@@ -164,10 +241,14 @@ To find the **last** index where `pred` is true (`lo = mid` keeps `mid`, `hi = m
 
 ```kotlin
 // LAST index where pred is true (mirror of firstTrue).
+// Preconditions: loIncl <= hiIncl, pred(loIncl) is true, and pred is true-then-false.
 fun lastTrue(loIncl: Int, hiIncl: Int, pred: (Int) -> Boolean): Int {
+    require(loIncl <= hiIncl) { "empty search range" }
+    require(pred(loIncl)) { "the range contains no known true position" }
     var lo = loIncl; var hi = hiIncl
     while (lo < hi) {
-        val mid = lo + (hi - lo + 1) / 2    // CEILING — biases toward hi
+        // Widen before subtracting: Int.MIN_VALUE..Int.MAX_VALUE must stay safe.
+        val mid = (lo.toLong() + (hi.toLong() - lo.toLong() + 1L) / 2L).toInt()
         if (pred(mid)) lo = mid             // keep mid
         else           hi = mid - 1         // discard mid
     }
@@ -180,9 +261,18 @@ Why the ceiling? With `lo = mid` and a *floor* midpoint, when `hi = lo + 1` you 
 `mid = hi` in that case, so `lo` advances. **Rule of thumb: whenever a branch does
 `lo = mid` (not `mid+1`), use the ceiling midpoint.**
 
+This helper deliberately requires `pred(loIncl) == true`. Without a known true
+position, an `Int` return value cannot distinguish "the last true index is
+`loIncl`" from "no true index exists." If absence is legal in your problem,
+check it before calling or return a nullable/sentinel result from a wrapper.
+
+**Two-position check.** Let `lo=0`, `hi=1`, and both positions be true. The ceiling
+midpoint is `1`, so `lo` becomes `1` and the loop ends with output `1`. A floor
+midpoint would be `0`; assigning `lo=mid` would change nothing and loop forever.
+
 ```mermaid
 flowchart TD
-    A["branch sets lo = mid?"] -->|yes| B["use CEILING mid = lo + (hi-lo+1)/2"]
+    A["branch sets lo = mid?"] -->|yes| B["use CEILING midpoint<br/>with widened Long arithmetic"]
     A -->|no, uses lo = mid+1| C["use FLOOR mid = lo + (hi-lo)/2"]
     B --> D["progress guaranteed"]
     C --> D
@@ -206,16 +296,25 @@ val mid = lo + (hi - lo) / 2      // subtract first: (hi - lo) fits, add back to
 val mid = (lo + hi) ushr 1        // unsigned right shift: treats the sum as 32-bit unsigned
 ```
 
-**🧠 Why they're safe.** `lo + (hi − lo) / 2` never forms the dangerous `lo + hi`
-sum — `hi − lo` is a valid non-negative `Int` (assuming `lo ≤ hi`), halving it is
-fine, and adding to `lo` stays in range. The `ushr` trick lets the sum overflow into
-the sign bit but interprets it as **unsigned**, so the shift recovers the correct
-average for non-negative indices. Use `lo + (hi − lo) / 2` by default — it's clearer
-and works for the "binary search on the answer" case where `lo`/`hi` are *values*
-(possibly up to 10⁹), not just array indices.
+**Overflow example.** With `lo = 2_000_000_000` and `hi = 2_100_000_000`,
+`lo + hi` is larger than `Int.MAX_VALUE` and wraps. The safe formula computes
+`2_000_000_000 + 100_000_000 / 2 = 2_050_000_000`.
+
+**🧠 Why they're safe.** For normal non-negative array indices,
+`lo + (hi − lo) / 2` avoids the dangerous `lo + hi` sum. The `ushr` form also works
+for non-negative bounds by treating the overflowed sum as unsigned. Use the first
+form by default because it is clearer. If the search can span almost the full
+signed `Int` range, even `hi - lo` can overflow; widen first:
+
+```kotlin
+val mid = lo.toLong() + (hi.toLong() - lo.toLong()) / 2
+```
 
 > Both compute the **floor**. For the ceiling (needed when a branch does `lo =
-> mid`), use `lo + (hi − lo + 1) / 2`.
+> mid`), widen first:
+> `(lo.toLong() + (hi.toLong() - lo.toLong() + 1L) / 2L).toInt()`.
+> The shorter `lo + (hi - lo + 1) / 2` is safe only when that subtraction and
+> addition are already guaranteed to fit in `Int`.
 
 **🎤 How interviewers probe it.** *"Any bug in `mid = (lo+hi)/2`?"* → overflow for
 large bounds; the fix and *why*. This is a favourite one-line "do you know the
@@ -244,6 +343,14 @@ fun countOf(a: IntArray, x: Int): Int = upperBound(a, x) - lowerBound(a, x)
 
 // (firstTrue is the template from "The invariant-first framing" above.)
 ```
+
+**Numbered procedure.**
+
+1. Use `a[i] >= x` to find where values first become large enough.
+2. Use `a[i] > x` to find where values first become strictly larger.
+3. If `lowerBound == a.size` or `a[lowerBound] != x`, the value is absent.
+4. Otherwise, occurrences occupy `[lowerBound, upperBound)`, so their count is
+   `upperBound - lowerBound`.
 
 ```mermaid
 flowchart LR
@@ -277,6 +384,9 @@ val idx = a.toList().binarySearch(target)        // or Arrays.binarySearch(a, ta
 val insertionPoint = if (idx >= 0) idx else -idx - 1   // -(idx) - 1
 ```
 
+**Small example.** In `[1,3,7,9]`, target `8` belongs at insertion point `3`.
+Kotlin therefore returns `-(3)-1 = -4`. Decoding gives `-(-4)-1 = 3`.
+
 > ⚠️ **Two gotchas.** (1) On duplicates, the built-in gives you *some* match, not the
 > leftmost — if you need the first/last occurrence, **write your own** lowerBound.
 > (2) The array **must** be sorted, or the result is meaningless (no error thrown).
@@ -298,6 +408,27 @@ Relying on the built-in for the *first* duplicate.
   insertion point is `4`.
 - *"Ceiling of x in a sorted array?"* → `lowerBound(x)`; floor → `lowerBound(x+1) −
   1` or `upperBound(x) − 1`.
+
+---
+
+## Exact search vs boundary search vs binary search on answer
+
+The loops look similar, but they answer different questions.
+
+| Shape | Search space | Question answered | Typical updates | Return |
+|-------|--------------|-------------------|-----------------|--------|
+| **Exact search** | Indices of a sorted collection | “Does `target` occur, and at which matching index?” | `< target → lo=mid+1`; `> target → hi=mid-1` | matching `mid`, else `-1` |
+| **Boundary search** | Ordered positions or values whose predicate is `F…FT…T` | “Where does a property first or last become true?” | first true: `true → hi=mid`, `false → lo=mid+1` | the boundary; it may be an end position when no exact value exists |
+| **Binary search on answer** | Numeric values that could be the answer | “What is the smallest value that works, or the largest valid value?” | check `mid`, then keep the side that can still contain the best answer | the best value, not an input index |
+
+**Do not confuse them.**
+
+- Exact search may return *any* duplicate; boundary search deliberately keeps a
+  matching `mid` to find the first/last one.
+- Boundary search can return `n` as a legal **sentinel** (a special end position);
+  exact search normally returns `-1` when absent.
+- Binary-search-on-answer does not require the input array itself to be sorted. It
+  requires only that the yes/no check change in one direction over the value range.
 
 ---
 
@@ -349,6 +480,25 @@ fun minFeasible(loAns: Int, hiAns: Int, feasible: (Int) -> Boolean): Int {
 }
 ```
 
+**Numbered procedure.**
+
+1. Choose the smallest and largest possible answer values.
+2. Write a yes/no check for one value and prove that its answer changes only once.
+3. Test `mid`. If it works, keep it and search smaller values; otherwise discard it
+   and search larger values.
+4. Return the one value left.
+
+**Small state example.** Find the smallest integer `x` with `x² >= 20`:
+
+| `[lo,hi]` | `mid` | does `mid² >= 20`? | update |
+|-----------|-------|---------------------|--------|
+| `[1,20]` | 10 | yes | `hi=10` |
+| `[1,10]` | 5 | yes | `hi=5` |
+| `[1,5]` | 3 | no | `lo=4` |
+| `[4,5]` | 4 | no | `lo=5` |
+
+Expected output: `5`.
+
 ### Worked shapes of the same idea
 
 **Koko Eating Bananas (LC 875)** — min eating speed to finish in `H` hours:
@@ -369,25 +519,33 @@ private fun hoursNeeded(piles: IntArray, k: Int): Long {
 (LC 410)** are the *same problem*: minimise the largest chunk when partitioning into
 `≤ m` contiguous groups. `feasible(cap)` = "can we cover everything in ≤ m groups
 with each group ≤ cap?" Monotone: bigger `cap` ⇒ fewer groups needed.
+For Split Array's “exactly `m`” wording, non-negative values let you split any
+solution using fewer groups until it has exactly `m`, without increasing its
+largest sum.
 
 ```kotlin
 // Split Array Largest Sum (LC 410) == Capacity to Ship Packages (LC 1011)
 fun splitArray(nums: IntArray, m: Int): Int {
-    val lo = nums.maxOrNull()!!              // a group must hold its largest element
-    val hi = nums.sum()                      // one group = everything
-    return minFeasible(lo, hi) { cap -> groupsNeeded(nums, cap) <= m }
+    var lo = nums.maxOrNull()!!.toLong()     // a group must hold its largest element
+    var hi = nums.sumOf { it.toLong() }      // one group = everything
+    while (lo < hi) {
+        val mid = lo + (hi - lo) / 2
+        if (groupsNeeded(nums, mid) <= m) hi = mid else lo = mid + 1
+    }
+    check(lo <= Int.MAX_VALUE) { "answer does not fit Int" }
+    return lo.toInt()
 }
-private fun groupsNeeded(nums: IntArray, cap: Int): Int {
-    var groups = 1; var cur = 0
-    for (x in nums) if (cur + x > cap) { groups++; cur = x } else cur += x
+private fun groupsNeeded(nums: IntArray, cap: Long): Int {
+    var groups = 1; var cur = 0L
+    for (x in nums) if (cur + x > cap) { groups++; cur = x.toLong() } else cur += x
     return groups
 }
 ```
 
 > The **lower bound** of the answer space is `max(element)` (no group can be smaller
 > than its biggest item) and the **upper bound** is `sum(all)` (one group). Choosing
-> tight bounds is part of the craft. ⚠️ `nums.sum()` can overflow `Int` for large
-> inputs — widen to `Long` when constraints demand.
+> tight bounds is part of the craft. The code uses `Long` for safe addition, then
+> checks the problem's `Int` return contract before converting.
 
 **Minimise Max Distance to Gas Station (LC 774)** and **sqrt / nth-root** are the
 **floating-point** members of this family — same predicate framing, but you iterate
@@ -433,7 +591,7 @@ the minimum) lives.
 **🧠 Why it works.** Rotating a sorted array around a pivot gives `[larger-sorted-run
 | smaller-sorted-run]`. For any `mid`, at least one of `[lo, mid]` or `[mid, hi]` is
 a contiguous, un-rotated sorted run (you can tell by comparing endpoints). If the
-target lies within the *sorted* half's range, recurse there; otherwise it's in the
+target lies within the *sorted* half's range, continue there; otherwise it's in the
 other half. The invariant "answer ∈ [lo, hi]" holds throughout. Finding the
 **minimum** is even cleaner: compare `a[mid]` with `a[hi]` — if `a[mid] > a[hi]` the
 rotation point (minimum) is strictly right of `mid`; else it's at `mid` or left.
@@ -465,6 +623,25 @@ fun searchRotated(a: IntArray, target: Int): Int {
     return -1
 }
 ```
+
+**Numbered procedure for target search.**
+
+1. Check `a[mid]` for an exact match.
+2. Compare `a[lo]` and `a[mid]` to find which half is fully sorted.
+3. If the target value fits inside that sorted half's endpoint values, keep that
+   half. Otherwise keep the other half.
+4. Repeat until found or the range becomes empty.
+
+**State trace** for `a = [4,5,6,7,0,1,2]`, `target = 0`:
+
+| `[lo,hi]` | `mid` / value | sorted half and decision |
+|-----------|---------------|--------------------------|
+| `[0,6]` | `3 / 7` | left `[4..7]` is sorted; 0 is not inside → `lo=4` |
+| `[4,6]` | `5 / 1` | left `[0..1]` is sorted; 0 is inside → `hi=4` |
+| `[4,4]` | `4 / 0` | found; return `4` |
+
+Finding only the minimum uses the simpler `a[mid]` versus `a[hi]` rule and is
+traced in [Worked problem 4](#-worked-4-find-minimum-in-rotated-sorted-array-).
 
 ```mermaid
 flowchart TD
@@ -504,6 +681,17 @@ fun findMinDup(a: IntArray): Int {
 }
 ```
 
+**Duplicate state trace** for `[3,3,3,1,3]`:
+
+| `lo,hi,mid` | comparison | safe change |
+|-------------|------------|-------------|
+| `0,4,2` | `a[mid] == a[hi] == 3` | cannot choose a half → `hi=3` |
+| `0,3,1` | `3 > 1` | minimum is right of `mid` → `lo=2` |
+| `2,3,2` | `3 > 1` | `lo=3`; return `1` |
+
+The first step removes only one position. Repeating that tie on an all-equal array
+causes the O(n) worst case.
+
 **⏱️ Complexity.** O(log n) without duplicates; **O(n) worst case with duplicates**
 (all-equal input). Space O(1).
 
@@ -542,6 +730,7 @@ run the ordinary template over `[0, m·n)`.
 ```kotlin
 // Search a 2D Matrix (LC 74): fully sorted → treat as one sorted array.
 fun searchMatrix(m: Array<IntArray>, target: Int): Boolean {
+    if (m.isEmpty() || m[0].isEmpty()) return false
     val rows = m.size; val cols = m[0].size
     var lo = 0; var hi = rows * cols - 1
     while (lo <= hi) {
@@ -556,6 +745,21 @@ fun searchMatrix(m: Array<IntArray>, target: Int): Boolean {
     return false
 }
 ```
+
+**Flattened-search procedure.**
+
+1. Confirm the matrix is globally sorted in row-major order: each row starts after
+   the previous row ends.
+2. Binary-search flat indices `0..rows*cols-1`.
+3. Convert a flat index with `row = mid / cols` and `col = mid % cols`.
+4. Compare that cell with the target exactly as in a normal sorted array.
+
+**State trace** for `[[1,3,5],[7,9,11]]`, target `9`:
+
+| flat `[lo,hi]` | `mid` | cell / value | action |
+|----------------|-------|--------------|--------|
+| `[0,5]` | 2 | `(0,2) / 5` | too small → `lo=3` |
+| `[3,5]` | 4 | `(1,1) / 9` | found → `true` |
 
 **🧠 Why the staircase works (LC 240) and why it's O(m + n).** Start at the
 **top-right** cell `(0, cols−1)`. This corner is special: it's the **largest in its
@@ -598,6 +802,10 @@ flowchart LR
     L --> Q
     D --> Q
 ```
+
+The staircase procedure is: compare at the top-right, move left when too large,
+move down when too small, and stop when found or outside the matrix. Its full state
+trace is in [Worked problem 5](#-worked-5-search-a-2d-matrix-ii-).
 
 **🤔 In plain English.**
 
@@ -667,6 +875,15 @@ flowchart LR
 
 **Kotlin solution.**
 
+**Numbered procedure.**
+
+1. Make `A` the smaller array so every tested cut in `A` gives a valid cut range in
+   `B`.
+2. Choose `i`, the number taken from `A`'s left side. Set `j = half - i`.
+3. Read the four values beside the cuts, using `-∞` or `+∞` when one side is empty.
+4. If both cross-checks hold, compute the median. If `aLeft > bRight`, move `i`
+   left; otherwise move `i` right.
+
 ```kotlin
 // Median of Two Sorted Arrays (LC 4). O(log(min(m, n))).
 fun findMedianSortedArrays(nums1: IntArray, nums2: IntArray): Double {
@@ -683,25 +900,27 @@ fun findMedianSortedArrays(nums1: IntArray, nums2: IntArray): Double {
         val bRight = if (j == n) Int.MAX_VALUE else nums2[j]
         if (aLeft <= bRight && bLeft <= aRight) { // correct partition
             return if ((m + n) % 2 == 1) maxOf(aLeft, bLeft).toDouble()
-                   else (maxOf(aLeft, bLeft) + minOf(aRight, bRight)) / 2.0
+                   else (maxOf(aLeft, bLeft).toLong() + minOf(aRight, bRight).toLong()) / 2.0
         } else if (aLeft > bRight) hi = i - 1     // took too many from A
         else                       lo = i + 1     // took too few from A
     }
-    return 0.0                                     // unreachable for valid input
+    error("sorted input must have a valid partition")
 }
 ```
 
-**Dry run** on `A = [1, 3]`, `B = [2]` (m=2, n=1, half=(3+1)/2=2):
+**Dry run** on inputs `[1,3]` and `[2]`: the initial guard swaps them, so
+`A=[2]`, `B=[1,3]`, `m=1`, `n=2`, and `half=2`.
 
-| i | j=2−i | aLeft | aRight | bLeft | bRight | valid? |
-|---|-------|-------|--------|-------|--------|--------|
-| 1 | 1 | 1 | 3 | 2 | +∞ | `1≤+∞` ✓ and `2≤3` ✓ → valid |
+| i | j=2−i | aLeft | aRight | bLeft | bRight | decision |
+|---|-------|-------|--------|-------|--------|----------|
+| 0 | 2 | −∞ | 2 | 3 | +∞ | `bLeft > aRight` → move `i` right |
+| 1 | 1 | 2 | +∞ | 1 | 3 | both cross-conditions hold |
 
-Odd total → median = `max(aLeft, bLeft) = max(1, 2) = 2`. ✓
+Odd total → median = `max(aLeft, bLeft) = max(2, 1) = 2`. ✓
 
 **⏱️ Complexity.** **O(log(min(m, n)))** time (binary search over the smaller array),
-**O(1)** space. Merging would be O(m + n) — this is exponentially better and the
-whole point.
+**O(1)** space. Merging would be O(m + n) — the required logarithmic improvement is
+the whole point.
 
 **🎯 How to recognise it.** "Median of two **sorted** arrays in **O(log …)**",
 "k-th smallest across two sorted arrays" (the general form). If O(m+n) is acceptable,
@@ -730,20 +949,23 @@ a merge is far simpler — reach for this only when logarithmic is required.
 
 **In one line.** On real numbers you can't hit an exact boundary, so either loop a
 **fixed number of iterations** (each halves the interval) or loop **until
-`hi − lo < ε`** — fixed iterations is safer.
+`hi − lo < ε`**. Here epsilon (`ε`) is the allowed error. Fixed iterations is
+usually safer.
 
 **🧠 Why fixed iterations wins.** Floating-point can't represent most reals exactly,
 so an `while (hi - lo > eps)` loop can **stall** (the interval stops shrinking below
 machine precision) → infinite loop. A **fixed count** sidesteps this: each iteration
-halves the range, so `k` iterations give precision `(hi₀ − lo₀) / 2ᵏ`. **100
-iterations ⇒ ~2⁻¹⁰⁰ ≈ 10⁻³⁰ precision** — far beyond any required tolerance, and
-guaranteed to terminate.
+halves the mathematical range. A `Double` keeps only about 15–16 decimal digits,
+so useful precision stops near that limit even if the formula suggests more.
+Using 80–100 fixed iterations safely reaches the `Double` limit and always
+terminates.
 
 ```kotlin
 // Square root as a real number, via binary search on the answer.
 fun sqrt(x: Double): Double {
+    require(x >= 0.0) { "square root needs x >= 0" }
     var lo = 0.0; var hi = maxOf(x, 1.0)          // for x<1, root is in [x, 1]
-    repeat(100) {                                  // fixed iterations: no stall, ~1e-30 precision
+    repeat(100) {                                  // fixed iterations: reaches Double precision
         val mid = (lo + hi) / 2
         if (mid * mid < x) lo = mid else hi = mid  // feasible predicate: mid² ≥ x
     }
@@ -752,6 +974,7 @@ fun sqrt(x: Double): Double {
 
 // Integer Sqrt(x) (LC 69): floor of the real square root, overflow-safe.
 fun mySqrt(x: Int): Int {
+    require(x >= 0) { "square root needs x >= 0" }
     if (x < 2) return x
     var lo = 1; var hi = x / 2
     while (lo <= hi) {
@@ -766,6 +989,25 @@ fun mySqrt(x: Int): Int {
     return hi                                       // hi is the floor when not exact
 }
 ```
+
+**Numbered procedure for a real-valued answer.**
+
+1. Choose an interval known to contain the answer.
+2. Repeat a fixed number of times: compute `mid` and decide which half still
+   contains the answer.
+3. Keep the side required by the problem, then return `lo`, `hi`, or their average.
+
+**State trace** for `sqrt(2)` with interval `[0,2]`:
+
+| iteration | `mid` | `mid²` | interval kept |
+|-----------|-------|--------|---------------|
+| 1 | 1.0 | 1.0 | `[1.0,2.0]` |
+| 2 | 1.5 | 2.25 | `[1.0,1.5]` |
+| 3 | 1.25 | 1.5625 | `[1.25,1.5]` |
+| 4 | 1.375 | 1.890625 | `[1.375,1.5]` |
+
+Continuing the same halving approaches `1.414213...`; with ordinary output
+tolerance, the expected result is approximately `1.414214`.
 
 **⏱️ Complexity.** `O(iterations)` = O(1) for a fixed count, or `O(log((hi−lo)/ε))`
 for the epsilon form. Space O(1).
@@ -827,17 +1069,26 @@ Ordered easy → hard. ⭐ = must-do. Six worked; the rest are triggers.
 
 **Medium** — the definitive lowerBound/upperBound exercise.
 
-**Restate.** In a sorted array with duplicates, return the first and last indices of
-`target`, or `[-1, -1]`.
+**Paraphrased statement.** In a sorted array with duplicates, return the first and
+last indices of `target`, or `[-1, -1]` when it is absent.
 
-**The trigger.** "Sorted", "first and last occurrence", "duplicates" → two boundary
-searches.
+**Expected output.** For `[5,7,7,8,8,10]` and target `8`, return `[3,4]`; for target
+`6`, return `[-1,-1]`.
+
+**Clues from the question.** "Sorted", "first and last occurrence", "duplicates",
+and an O(log n) target → use two boundary searches. A normal exact search may stop
+at any copy of the target.
 
 **Brute force.** Linear scan for both ends → **O(n)** (defeats the sorted structure).
 
 **Key insight.** `first = lowerBound(target)` (first index `≥ target`); `last =
 upperBound(target) − 1` (one before the first index `> target`). Both are `firstTrue`
 with a different predicate.
+
+**Alternatives and trade-offs.** A linear scan is O(n). Finding one target and then
+walking left and right is also O(n) when many values are equal. You can find one
+target and binary-search both sides, but lower and upper bound use one clear helper
+and handle missing targets directly.
 
 ```kotlin
 fun searchRange(nums: IntArray, target: Int): IntArray {
@@ -853,13 +1104,30 @@ private inline fun firstTrue(loIncl: Int, hiExcl: Int, pred: (Int) -> Boolean): 
 }
 ```
 
+**Correctness invariant.** In each `firstTrue` call, every index before `lo` is
+known false and every real index at or after `hi` is known true. `nums.size` acts
+as a special end position. The loop returns where false changes to true. The next
+check tells us whether that position holds the target or is only an insertion point.
+
+**Kotlin/state walkthrough.**
+1. Find the first index whose value is at least `target`.
+2. Guard `lo == size` before indexing and reject when that insertion value is not
+   the target.
+3. Find the first value greater than `target`; subtract one to obtain the last
+   target index.
+
 **Dry run** on `[5,7,7,8,8,10]`, `target = 8`:
 
-| search | predicate | converges to |
-|--------|-----------|--------------|
-| lowerBound(8) | `nums[i] ≥ 8` | index 3 (first 8) |
-| upperBound(8) | `nums[i] > 8` | index 5 (the 10) |
-| result | | `[3, 5−1] = [3, 4]` ✓ |
+| search | `[lo,hi)` | mid / value | predicate | update |
+|--------|-----------|-------------|-----------|--------|
+| lower | `[0,6)` | 3 / 8 | `≥8` true | `hi=3` |
+| lower | `[0,3)` | 1 / 7 | false | `lo=2` |
+| lower | `[2,3)` | 2 / 7 | false | `lo=3` |
+| upper | `[0,6)` | 3 / 8 | `>8` false | `lo=4` |
+| upper | `[4,6)` | 5 / 10 | true | `hi=5` |
+| upper | `[4,5)` | 4 / 8 | false | `lo=5` |
+
+Boundaries are `3` and `5`, so the result is `[3, 5−1] = [3,4]`. ✓
 
 **Complexity.** O(log n) time, O(1) space. **Why:** each boundary is a monotone
 predicate; `firstTrue` finds its flip point.
@@ -875,16 +1143,26 @@ predicate; `firstTrue` finds its flip point.
 
 **Medium** — the gateway "binary search on the answer" problem.
 
-**Restate.** Given banana piles and `H` hours, find the **minimum** integer eating
-speed `k` (bananas/hour, one pile at a time) to finish within `H` hours.
+**Paraphrased statement.** Given positive banana-pile sizes and `H` hours, find the
+smallest positive integer speed `k` that finishes every pile within the deadline;
+only one pile can be worked on during an hour.
 
-**The trigger.** "Minimum speed/rate such that a time budget is met" → BS on the
-answer; feasibility monotone in speed.
+**Expected output.** For piles `[3,6,7,11]` and `h = 8`, return `4`.
 
-**Brute force.** Try `k = 1, 2, 3, …` until feasible → **O(maxPile · n)**.
+**Clues from the question.** "Minimum speed/rate", integer speed, deadline,
+non-empty piles, and guaranteed feasibility (`h ≥ piles.size`) → search the speed
+values. Once a speed is fast enough, every faster speed is also fast enough.
 
-**Key insight.** `feasible(k) = hoursNeeded(k) ≤ H` is **monotone**: faster eating
-⇒ never more hours. Binary-search `k ∈ [1, max(piles)]` for the first feasible.
+**Brute force.** Try `k = 1, 2, 3, …` until one works → **O(maxPile · n)**.
+
+**Key insight.** Call a speed **feasible** when it finishes on time.
+`feasible(k) = hoursNeeded(k) ≤ H` is monotone: faster eating never needs more
+hours. Binary-search `k ∈ [1, max(piles)]` for the first feasible speed.
+
+**Alternatives and trade-offs.** Trying every speed is O(n·maxPile). Sorting piles
+does not reveal the answer because every pile contributes a ceiling division.
+Binary search wins because a speed check is O(n) and the answer range is ordered by
+feasibility.
 
 ```kotlin
 fun minEatingSpeed(piles: IntArray, h: Int): Int {
@@ -899,6 +1177,16 @@ private fun hoursNeeded(piles: IntArray, k: Int): Long {
     var hours = 0L; for (p in piles) hours += (p + k - 1L) / k; return hours   // ceil
 }
 ```
+
+**Correctness invariant.** Every speed below `lo` is too slow. `hi` is fast enough.
+The smallest valid speed stays inside `[lo,hi]`. If `mid` works, keep it because it
+might be the answer. If it fails, remove it and every slower speed.
+
+**Kotlin/state walkthrough.**
+1. Bound the speed by `1` and the largest pile.
+2. Sum `ceil(p/k)` as `(p + k - 1L) / k`, using `Long` for the total hours.
+3. When `mid` works, keep it with `hi = mid` because it may be the smallest valid
+   speed.
 
 **Dry run** on `piles = [3,6,7,11]`, `h = 8`, range `[1, 11]`:
 
@@ -926,33 +1214,61 @@ threshold (LC 1283). Any "min rate to hit a deadline".
 **Hard** — "minimise the maximum", the canonical BS-on-answer shape (identical to
 Capacity to Ship Packages, LC 1011).
 
-**Restate.** Split `nums` into `m` contiguous subarrays to **minimise the largest
-subarray sum**.
+**Paraphrased statement.** Partition a non-negative array into exactly `m`
+non-empty contiguous groups so that the largest group sum is as small as possible.
 
-**The trigger.** "**Minimise the maximum**" + "contiguous partition into m groups" →
-BS on the answer (the candidate maximum).
+**Expected output.** For `[7,2,5,10,8]` and `m = 2`, return `18`.
 
-**Brute force.** DP over splits → O(n²·m); or try every possible max sum linearly.
+**Clues from the question.** "**Minimise the maximum**", contiguous groups,
+non-negative values, and a fixed group count → guess a maximum allowed group sum,
+called `cap`, and count how many groups that cap needs.
 
-**Key insight.** `feasible(cap) = (groups needed with each ≤ cap) ≤ m` is monotone:
-a larger cap needs fewer groups. Search `cap ∈ [max(nums), sum(nums)]` for the first
-feasible.
+**Brute force.** Dynamic programming over all split positions takes O(n²·m);
+another option is to try every possible maximum sum one by one.
+
+**Key insight.** Call a cap **feasible** when it needs at most `m` groups.
+`feasible(cap) = (groups needed with each ≤ cap) ≤ m` is monotone: a larger cap
+never needs more groups. Search `cap ∈ [max(nums), sum(nums)]` for the first cap
+that works. Because values are non-negative and `m ≤ n`, any solution with fewer
+than `m` groups can be split further without increasing its largest sum.
+
+**Alternatives and trade-offs.** Dynamic programming can handle harder versions,
+such as negative values or extra group costs, but takes about O(n²m). Trying every
+possible cap can take time proportional to the total sum, which may be huge. The
+greedy check—put as much as possible into each group—plus binary search takes
+O(n log(sum-max)). It works because this greedy filling uses the fewest groups for
+one cap.
 
 ```kotlin
 fun splitArray(nums: IntArray, m: Int): Int {
-    var lo = nums.maxOrNull()!!; var hi = nums.sum()
+    var lo = nums.maxOrNull()!!.toLong()
+    var hi = nums.sumOf { it.toLong() }
     while (lo < hi) {
         val mid = lo + (hi - lo) / 2
         if (groupsNeeded(nums, mid) <= m) hi = mid else lo = mid + 1
     }
-    return lo
+    check(lo <= Int.MAX_VALUE) { "answer does not fit Int" }
+    return lo.toInt()
 }
-private fun groupsNeeded(nums: IntArray, cap: Int): Int {
-    var groups = 1; var cur = 0
-    for (x in nums) if (cur + x > cap) { groups++; cur = x } else cur += x
+private fun groupsNeeded(nums: IntArray, cap: Long): Int {
+    var groups = 1; var cur = 0L
+    for (x in nums) if (cur + x > cap) { groups++; cur = x.toLong() } else cur += x
     return groups
 }
 ```
+
+**Correctness invariant.** The best cap always stays inside `[lo,hi]`, and `hi`
+always works. During `groupsNeeded`, `cur` is the sum of the current group.
+`groups` is the smallest number of groups needed for the items processed so far,
+because a new group starts only when the current one cannot accept `x`.
+
+**Kotlin/state walkthrough.**
+1. The smallest possible cap is the largest element. The largest useful cap is the
+   total sum. Store both as `Long` to avoid overflow.
+2. Scan left to right. If `cur + x` fits, add `x` to `cur`. Otherwise increase
+   `groups` and start a new group with `cur = x`.
+3. If at most `m` groups are needed, keep the cap as a possible answer; otherwise
+   discard it and every smaller cap.
 
 **Dry run** on `nums = [7,2,5,10,8]`, `m = 2`, range `[10, 32]`:
 
@@ -961,7 +1277,7 @@ private fun groupsNeeded(nums: IntArray, cap: Int): Int {
 | 21 | [7,2,5],[10,8] = 2 | yes | hi = 21 |
 | 15 | [7,2,5],[10],[8] = 3 | no | lo = 16 |
 | 18 | [7,2,5],[10,8]=2 | yes | hi = 18 |
-| … | … | … | converges 18 |
+| 17 | [7,2,5],[10],[8] = 3 | no | lo = 18 |
 
 Answer **18** (`[7,2,5]=14`, `[10,8]=18`). ✓
 
@@ -981,16 +1297,25 @@ the minimum (e.g. Aggressive Cows / Magnetic Force Between Balls, LC 1552) → f
 
 **Medium** — rotated-array reasoning distilled to its cleanest form.
 
-**Restate.** A sorted array was rotated at an unknown pivot; find its minimum
-(distinct values).
+**Paraphrased statement.** A non-empty ascending array of distinct values was
+rotated at an unknown pivot; return its minimum value.
 
-**The trigger.** "Rotated sorted array", "find minimum / pivot".
+**Expected output.** For `[4,5,6,7,0,1,2]`, return `0`.
+
+**Clues from the question.** "Rotated sorted array", distinct values, and
+"minimum/pivot" → compare the middle value with the right value. This tells us
+whether the drop from large values to small values is to the right of `mid`.
 
 **Brute force.** Linear scan → **O(n)**.
 
 **Key insight.** Compare `a[mid]` to `a[hi]`: if `a[mid] > a[hi]`, the array
 "wraps" between `mid` and `hi`, so the minimum is **right** of `mid`; otherwise it's
 `mid` or **left**. Converge with `firstTrue`-style updates.
+
+**Alternatives and trade-offs.** A linear scan is O(n). Looking for the first
+adjacent drop is also O(n) unless we can remove half the range. Comparing with
+`a[lo]` can work, but an already sorted range needs another case. Comparing with
+`a[hi]` uses the same rule every time.
 
 ```kotlin
 fun findMin(a: IntArray): Int {
@@ -1002,6 +1327,16 @@ fun findMin(a: IntArray): Int {
     return a[lo]
 }
 ```
+
+**Correctness invariant.** The minimum's index always stays inside `[lo,hi]`. If
+`a[mid] > a[hi]`, `mid` is in the larger-value part, so the minimum must be to its
+right. Otherwise `mid` is in the smaller-value part and may itself be the minimum,
+so keep it with `hi = mid`.
+
+**Kotlin/state walkthrough.**
+1. Choose the middle of the remaining index range.
+2. Discard `mid` and everything left of it only when `a[mid] > a[hi]`.
+3. Otherwise keep `mid`. When `lo == hi`, only one possible minimum remains.
 
 **Dry run** on `[4,5,6,7,0,1,2]`:
 
@@ -1027,16 +1362,26 @@ in a rotated array (LC 33). Rotation count = index of min.
 
 **Medium** — the staircase; a different search-space shape.
 
-**Restate.** In a matrix where every row and every column is sorted ascending,
-determine whether `target` exists.
+**Paraphrased statement.** In a non-decreasing matrix where every row and every
+column is sorted, report whether a target value appears.
 
-**The trigger.** "Rows sorted **and** columns sorted" (but not globally) → staircase
-from a corner.
+**Expected output.** In
+`[[1,4,7,11],[2,5,8,12],[3,6,9,16]]`, target `5` returns `true`; target `10`
+returns `false`.
+
+**Clues from the question.** "Rows sorted **and** columns sorted" but no promise
+that every row starts after the previous row ends → use a staircase from a corner.
+Treating the matrix as one sorted array would be wrong.
 
 **Brute force.** Scan all cells → **O(m·n)**. Binary-search each row → O(m log n).
 
 **Key insight.** From the **top-right** corner, each cell is the max of its row and
 min of its column, so one comparison eliminates a whole row or column → **O(m + n)**.
+
+**Alternatives and trade-offs.** Scanning every cell is O(mn). Binary-searching
+each row is O(m log n) and can win on very wide, few-row matrices, but staircase is
+simple and O(m+n). Flattened O(log mn) search is illegal because row-major order is
+not globally sorted under these guarantees.
 
 ```kotlin
 fun searchMatrix(m: Array<IntArray>, target: Int): Boolean {
@@ -1052,6 +1397,17 @@ fun searchMatrix(m: Array<IntArray>, target: Int): Boolean {
     return false
 }
 ```
+
+**Correctness invariant.** If the target still exists, it is inside rows `r..last`
+and columns `0..c`. At `(r,c)`, a value that is too large removes the whole current
+column. A value that is too small removes the whole current row.
+
+**Kotlin/state walkthrough.**
+1. Handle an empty matrix, then start at the top-right. From this corner, each
+   comparison gives one safe direction.
+2. Compare once: move left for a value that is too large, down for one that is too
+   small.
+3. Return false only after the remaining submatrix has no rows or columns left.
 
 **Dry run** on target `5` in `[[1,4,7,11],[2,5,8,12],[3,6,9,16]]`, start `(0,3)=11`:
 
@@ -1078,14 +1434,28 @@ Count elements < x → staircase.
 **Hard** — the partition-binary-search capstone. See the
 [full derivation](#median-of-two-sorted-arrays); condensed here.
 
-**Restate.** Median of two sorted arrays in **O(log(min(m, n)))**.
+**Paraphrased statement.** Return the median of two individually sorted arrays
+without fully merging them, meeting **O(log(min(m,n)))** time; at least one array is
+non-empty.
+
+**Expected output.** For `[1,3]` and `[2]`, return `2.0`; for `[1,2]` and `[3,4]`,
+return `2.5`.
 
 **Brute force.** Merge and index the middle → **O(m + n)** time/space; the log
 requirement rules it out.
 
+**Clues from the question.** Two sorted arrays, a median or k-th value, and a
+logarithmic time requirement → search how many values to take from the smaller
+array's left side. We are searching a split position, not a target value.
+
 **Key insight.** Binary-search a cut `i` in the **smaller** array; `j = half − i` is
 forced. The cut is correct when `A[i-1] ≤ B[j]` **and** `B[j-1] ≤ A[i]` (left ≤
 right); read the median off the four boundary values.
+
+**Alternatives and trade-offs.** A full merge is easiest and takes O(m+n) time and
+space. A two-pointer partial merge can use O(1) extra space, but still takes linear
+time. Repeatedly removing part of one array can also be logarithmic, but needs more
+cases. Searching a split position meets the required time with one main rule.
 
 ```kotlin
 fun findMedianSortedArrays(nums1: IntArray, nums2: IntArray): Double {
@@ -1100,17 +1470,39 @@ fun findMedianSortedArrays(nums1: IntArray, nums2: IntArray): Double {
         val bR = if (j == n) Int.MAX_VALUE else nums2[j]
         if (aL <= bR && bL <= aR)
             return if ((m + n) % 2 == 1) maxOf(aL, bL).toDouble()
-                   else (maxOf(aL, bL) + minOf(aR, bR)) / 2.0
+                   else (maxOf(aL, bL).toLong() + minOf(aR, bR).toLong()) / 2.0
         else if (aL > bR) hi = i - 1 else lo = i + 1
     }
-    return 0.0
+    error("sorted input must have a valid partition")
 }
 ```
 
-**Complexity.** O(log(min(m, n))) time, O(1) space. **Why:** the partition invariant
-"left half ≤ right half with the correct size" pins down the median; binary search on
-the smaller array converges in log steps. Dry run is in the
-[section above](#median-of-two-sorted-arrays).
+**Correctness invariant.** `i + j = half`, so the combined left side always has the
+right number of values. A split is valid when `aL <= bR` and `bL <= aR`. These two
+checks mean every value on the left is no larger than every value on the right.
+The values beside the split therefore determine the median.
+
+**Kotlin/state walkthrough.**
+1. Swap recursively so `nums1` is the smaller array; this keeps the searched cut
+   compact and `j` valid.
+2. Compute `j`, then compute the four values beside the two split points. Use
+   `-∞` or `+∞` when a side is empty.
+3. Move left if too many `nums1` values were taken, right if too few; at a valid
+   cut, return the largest left value or the average of the two middle boundaries.
+
+**Dry run** on `A=[1,3]`, `B=[2]`: the function swaps them, so `A=[2]`, `B=[1,3]`,
+`half=2`.
+
+| `lo..hi` | `i` | `j` | `(aL,aR)` | `(bL,bR)` | decision |
+|-----------|-----|-----|-----------|-----------|----------|
+| `0..1` | 0 | 2 | `(-∞,2)` | `(3,+∞)` | `bL>aR` → `lo=1` |
+| `1..1` | 1 | 1 | `(2,+∞)` | `(1,3)` | valid |
+
+The total length is odd, so return `max(2,1) = 2.0`. ✓
+
+**Complexity.** O(log(min(m, n))) time, O(1) space. **Why:** a valid split has the
+correct number of values on the left, and every left value is no larger than every
+right value. Binary search finds that split in the smaller array.
 
 **Variants.** K-th smallest across two sorted arrays (same partition idea). K-th
 smallest across *many* sorted lists → heap (see

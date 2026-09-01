@@ -9,6 +9,7 @@
 > can reconstruct them at the whiteboard instead of half-remembering a formula.
 
 **In this chapter:**
+[Decode the question](#decoding-a-math-or-number-theory-question) ·
 [Overflow & safe arithmetic](#integer-overflow-and-safe-arithmetic) ·
 [GCD, LCM & extended Euclid](#gcd-lcm-and-the-extended-euclidean-algorithm) ·
 [Primes & sieves](#primes-sieves-and-factorisation) ·
@@ -20,6 +21,56 @@
 [Geometry](#geometry-that-actually-appears) ·
 [Numerical care](#numerical-care) ·
 [Problem set](#-problem-set--math--number-theory)
+
+---
+
+## Decoding a math or number-theory question
+
+Math prompts often hide the algorithm in a guarantee: a fixed integer width asks
+for overflow control, many prime queries ask for preprocessing, and exact
+collinearity rules out floating point.
+
+| Inputs | Output | Guarantees / constraints | Extracted clues | State / candidate-space implications | Target complexity | First safe approach |
+|---|---|---|---|---|---|---|
+| fixed-width integers/digits | transformed integer or clamp | 32-bit range; overflow behaviour stated | multiply/add may overflow before the check | process one digit while maintaining a safe-prefix invariant | `O(number of digits)` | derive a pre-operation bound using `MAX/base` |
+| two or more integers | divisor, period, reachability | large magnitudes; exact divisibility | “largest common”, “repeat together”, integer combinations | Euclid strictly shrinks the remainder pair | `O(log min(a,b))` | normalise signs, run iterative GCD |
+| bound `n` or interval `[L,R]` | primality/count/list/factors | one query vs many; memory bound matters | repeated divisibility work can be shared | sieve candidate space once; segmented window if `R` is huge | `O(n log log n)` preprocessing | trial division for one value, sieve for a range |
+| base + huge exponent + modulus | exact/modular power | exponent too large for linear multiplication | exponent’s binary digits select powers | one candidate power per exponent bit | `O(log exponent)` | binary exponentiation with widened multiplication |
+| weights or random source | sample with required probability | many calls; uniform primitive supplied | map equal-probability tickets to weighted outcomes | prefix intervals or an accepted subset of outcomes | build `O(n)`, query `O(log n)` | prove interval widths / rejection region before coding |
+| planar points | exact relation or optimum | integer coordinates; precision required | slope equality, orientation, distance ordering | canonical integer direction/cross product identifies candidates | usually `O(n²)` for all anchors | use `Long` cross products or reduced `(dx,dy)`, never `Double` slope |
+
+```mermaid
+flowchart TD
+    A["Extract bounds and exactness requirements"] --> B{"Repeated queries or one value?"}
+    B -->|"one value"| C["local algorithm: trial divide / Euclid / digit loop"]
+    B -->|"many values"| D["precompute: sieve / prefix sums / factorials"]
+    C --> E{"Can an intermediate overflow or lose precision?"}
+    D --> E
+    E -->|"yes"| F["widen operands or compare before operating"]
+    E -->|"no"| G["apply recurrence or identity"]
+    F --> H["maintain an exact invariant"]
+    G --> H
+    H --> I["test boundaries: 0, 1, negatives, MAX/MIN"]
+```
+
+**Decision rule.** Prefer an integer invariant over a memorised formula: remainders
+shrink in Euclid, marked composites stay composite in a sieve, accepted random
+tickets are equiprobable, and reduced direction pairs are exact.
+
+### Beginner contract map for the chapter
+
+| Topic | What / when | Why it works | Safe steps | Tiny example | Complexity / alternatives | Main pitfalls |
+|---|---|---|---|---|---|---|
+| overflow-safe arithmetic | fixed-width result may exceed its type | checking before an operation prevents an already-wrapped value | widen operands or compare with `MAX/base` first | reverse `2147483647` returns `0` | `O(digits)`; `Math.*Exact` can throw instead | widening only the destination, not operands |
+| GCD / LCM / Bézout | divisibility, cycles, ratios, reachable integer amounts | common divisors are unchanged by replacing `(a,b)` with `(b,a mod b)` | normalise signs, loop remainders, divide before LCM multiply | `gcd(18,24)=6` | `O(log min)`; extended GCD also returns coefficients | zero/negative convention and multiplication overflow |
+| primes / factorisation | one primality query or many values up to a bound | every composite has a factor at most its square root | trial divide once; sieve shared ranges; SPF for repeated factors | primes below 10 are `2,3,5,7` | trial `O(√n)`, sieve `O(n log log n)` | starting sieve marks before `p²`, `i*i` overflow |
+| modular arithmetic | values are huge but only a remainder matters | addition/multiplication respect congruence classes | normalise negatives; reduce after operations; use inverse only when valid | `(-1 mod 5)=4` | binary power `O(log e)` | ordinary division is not modular division |
+| combinatorics | count arrangements without enumerating them | product rules and symmetry group equivalent choices | decide order/repetition, then use permutations/combinations/Catalan | choose 2 of 4 → 6 | formula often `O(k)` or precompute; DP avoids unsafe division | factorial overflow and mixing ordered/unordered outcomes |
+| probability / expectation | random choice, expected count, or uniform sampling | equal-probability tickets and indicator variables make proofs local | define sample space, prove uniformity, then map outcomes | weight `[1,3]` owns 1 vs 3 tickets | build `O(n)`, pick `O(log n)`; alias table `O(1)` pick | modulo bias, off-by-one bands, biased shuffle |
+| digit manipulation | convert, reverse, or analyse decimal/base digits | quotient removes the last digit; remainder reveals it | repeatedly `% base` and `/ base`; reverse collected digits | `28 → AB` in bijective base 26 | `O(number of digits)`; strings may be clearer | zero digit in bijective systems and signed remainder |
+| fast numeric algorithms | exponent/index is too large for linear work | squaring/halving removes one binary digit per step | widen edge cases, maintain an invariant, halve each round | `2^10` reads bits of `1010` | `O(log n)`; matrix power for recurrences | `Int.MIN_VALUE`, precision, multiplication overflow |
+| geometry | exact turns, intersections, hulls, distances | cross products and squared distances avoid division/square roots | use `Long`, canonicalise, handle collinear bounds | square diagonals intersect | hull `O(n log n)`, anchor slopes `O(n²)` | orientation order and collinear policy |
+| numerical care | floating comparison or unstable formula | tolerance/ordering must match the problem's error model | prefer integers; otherwise use scale-aware epsilon and stable forms | compare `abs(a-b) ≤ eps` | problem-dependent; arbitrary precision if exactness is required | one global epsilon, NaN/infinity, catastrophic cancellation |
 
 ---
 
@@ -1105,6 +1156,17 @@ exponent in `Pow`.
 Interview geometry is small and mostly **integer**. Master the cross product and you
 cover orientation, area, collinearity, and convex hull.
 
+### Beginner contract audit for geometry
+
+| Topic | What / when | Why this representation | Steps | Example | Complexity / alternatives | Pitfalls |
+|---|---|---|---|---|---|---|
+| orientation / collinearity | decide left turn, right turn, or straight | signed `Long` cross product is exact | subtract from one origin, cross the vectors, inspect sign | `(0,0)→(2,0)→(1,1)` is CCW | `O(1)`; slope comparison is less robust | `Int` products overflow; keep argument order consistent |
+| polygon area | exact area of ordered vertices | shoelace sums signed edge contributions | sum `xᵢyᵢ₊₁-xᵢ₊₁yᵢ`, close the polygon | unit square has doubled area `2` | `O(n)`; triangulation is an alternative | unordered points do not define the boundary |
+| segment intersection | crossing, touching, or collinear overlap | four orientations test opposite sides; bounding boxes settle collinear cases | compute `o1..o4`, check four endpoint-on-segment cases, then strict crossing | diagonals of a square intersect | `O(1)`; sweep line handles many segments | opposite-sign multiplication can overflow; endpoint policy must be stated |
+| convex hull | smallest convex boundary around points | sorted order plus cross signs exposes bad turns locally | sort, build lower, build upper, concatenate | interior points are popped | `O(n log n)`; Graham scan is similar | `<=0` drops boundary-collinear points, `<0` keeps them |
+| same-line maximum | largest group on one line | reduced integer direction is an exact hash key | fix anchor, normalise every direction, count | three diagonal points share `(1,1)` | `O(n²)`; triples are `O(n³)` | canonical sign, duplicates, and coordinate subtraction overflow |
+| nearest points | choose by squared distance | comparing `x²+y²` avoids square roots | compute `Long` squared distances, heap/select/sort | `(1,2)` has distance key `5` | heap `O(n log k)`, quickselect average `O(n)` | never compute `Int` squares for large coordinates |
+
 ### Points, vectors and the cross product
 
 Represent points with `Long` coordinates — cross products of billion-scale inputs
@@ -1167,10 +1229,53 @@ fun twiceSignedArea(pts: List<Point>): Long {
 }
 ```
 
-**Segment intersection.** Segments `p1p2` and `p3p4` **properly** cross when `p3`
-and `p4` lie on opposite sides of `p1p2` **and** `p1`, `p2` lie on opposite sides of
-`p3p4` — i.e. the two pairs of cross products have opposite signs. Collinear-overlap
-is the special `== 0` case handled separately.
+**Segment intersection.** The complete inclusive contract returns `true` for a
+proper crossing, an endpoint touch, or any collinear overlap. Let:
+
+- `o1 = orientation(p1,p2,p3)` and `o2 = orientation(p1,p2,p4)`;
+- `o3 = orientation(p3,p4,p1)` and `o4 = orientation(p3,p4,p2)`.
+
+A proper crossing requires strict opposite sides in both pairs. If an orientation
+is zero, the corresponding point is on the infinite line, so `onSegment` must
+also check that it lies inside the segment's bounding box.
+
+```kotlin
+private fun orientation(a: Point, b: Point, c: Point): Int =
+    cross(a, b, c).compareTo(0L)                 // -1 clockwise, 0 straight, +1 CCW
+
+private fun onSegment(a: Point, b: Point, p: Point): Boolean =
+    p.x in minOf(a.x, b.x)..maxOf(a.x, b.x) &&
+    p.y in minOf(a.y, b.y)..maxOf(a.y, b.y)
+
+fun segmentsIntersect(p1: Point, p2: Point, p3: Point, p4: Point): Boolean {
+    val o1 = orientation(p1, p2, p3)
+    val o2 = orientation(p1, p2, p4)
+    val o3 = orientation(p3, p4, p1)
+    val o4 = orientation(p3, p4, p2)
+
+    if (o1 == 0 && onSegment(p1, p2, p3)) return true
+    if (o2 == 0 && onSegment(p1, p2, p4)) return true
+    if (o3 == 0 && onSegment(p3, p4, p1)) return true
+    if (o4 == 0 && onSegment(p3, p4, p2)) return true
+
+    fun opposite(a: Int, b: Int) = (a < 0 && b > 0) || (a > 0 && b < 0)
+    return opposite(o1, o2) && opposite(o3, o4)
+}
+```
+
+Do not test opposite signs with `cross1 * cross2 < 0`: two valid `Long` cross
+products can overflow when multiplied. Comparing signs directly is safe.
+
+| Case | Segments | `(o1,o2,o3,o4)` | Deciding rule | Result |
+|---|---|---|---|---|
+| proper crossing | `(0,0)-(4,4)` and `(0,4)-(4,0)` | `(+,-,-,+)` | both orientation pairs are strict opposites | true |
+| endpoint touching | `(0,0)-(4,0)` and `(4,0)-(4,3)` | `(0,+,+,0)` | `(4,0)` is collinear and inside both bounding boxes | true |
+| collinear overlap | `(0,0)-(5,0)` and `(3,0)-(7,0)` | `(0,0,0,0)` | endpoint `(3,0)` lies on the first segment | true |
+| collinear disjoint | `(0,0)-(2,0)` and `(3,0)-(5,0)` | `(0,0,0,0)` | no endpoint lies inside the other segment | false |
+
+Time and extra space are `O(1)`. Solving two line equations is a poor alternative:
+parallel/vertical lines and endpoint bounds add more cases. For intersections among
+many segments, use a sweep-line algorithm instead of testing every pair.
 
 ### Convex hull — Andrew's monotone chain
 
@@ -1190,24 +1295,26 @@ flowchart LR
 ```kotlin
 fun convexHull(points: List<Point>): List<Point> {
     val pts = points.distinct().sortedWith(compareBy({ it.x }, { it.y }))
-    if (pts.size < 3) return pts
-    val hull = ArrayList<Point>()
-    // Lower hull: left → right (needs 2 points before a turn can be tested)
+    if (pts.size <= 1) return pts
+
+    val lower = ArrayList<Point>()
     for (p in pts) {
-        while (hull.size >= 2 && cross(hull[hull.size - 2], hull[hull.size - 1], p) <= 0)
-            hull.removeAt(hull.size - 1)              // pop right turns / collinear
-        hull.add(p)
+        while (lower.size >= 2 &&
+               cross(lower[lower.size - 2], lower[lower.size - 1], p) <= 0)
+            lower.removeAt(lower.size - 1)            // keep only strict left turns
+        lower.add(p)
     }
-    // Upper hull: right → left; never pop into the finished lower chain
-    val lower = hull.size + 1
-    for (i in pts.size - 2 downTo 0) {
-        val p = pts[i]
-        while (hull.size >= lower && cross(hull[hull.size - 2], hull[hull.size - 1], p) <= 0)
-            hull.removeAt(hull.size - 1)
-        hull.add(p)
+
+    val upper = ArrayList<Point>()
+    for (p in pts.asReversed()) {
+        while (upper.size >= 2 &&
+               cross(upper[upper.size - 2], upper[upper.size - 1], p) <= 0)
+            upper.removeAt(upper.size - 1)
+        upper.add(p)
     }
-    hull.removeAt(hull.size - 1)                       // last point duplicates the first
-    return hull                                        // counter-clockwise order
+
+    // Each chain contains both endpoints; omit its last endpoint before joining.
+    return lower.dropLast(1) + upper.dropLast(1)
 }
 ```
 
@@ -1217,16 +1324,52 @@ push/pop work is linear. Using `<= 0` in the pop test discards collinear points,
 returning only true corners (use `< 0` to keep boundary-collinear points, e.g. for
 *Erect the Fence*).
 
+**Concrete trace.** Start with:
+
+`[(0,0), (1,1), (2,0), (1,-1), (1,0), (2,2)]`
+
+After sorting by `(x,y)`:
+
+`[(0,0), (1,-1), (1,0), (1,1), (2,0), (2,2)]`
+
+Selected lower-hull events:
+
+| new point | last turn before adding | action | lower after action |
+|---|---:|---|---|
+| `(0,0)` | — | push | `[(0,0)]` |
+| `(1,-1)` | — | push | `[(0,0),(1,-1)]` |
+| `(1,0)` | `+1` | left turn, keep | `[(0,0),(1,-1),(1,0)]` |
+| `(1,1)` | `0` | pop `(1,0)`, then push | `[(0,0),(1,-1),(1,1)]` |
+| `(2,0)` | `-2` | pop `(1,1)`, then push | `[(0,0),(1,-1),(2,0)]` |
+| `(2,2)` | `+2` | left turn, keep | `[(0,0),(1,-1),(2,0),(2,2)]` |
+
+The reverse sweep builds the upper chain `[(2,2),(0,0)]`; points `(1,1)`,
+`(1,0)`, and `(1,-1)` are popped because they are collinear with or below the
+upper boundary. After dropping duplicate endpoints, the expected counter-clockwise
+hull is:
+
+`[(0,0), (1,-1), (2,0), (2,2)]`.
+
+| Pop condition | Boundary policy | Effect on the example |
+|---|---|---|
+| `cross <= 0` | discard collinear points between two extremes | `(1,1)` is removed from the diagonal boundary; return corners only |
+| `cross < 0` | discard only clockwise turns | boundary-collinear points such as `(1,1)` are kept |
+
+If `< 0` is used, a point can appear in both chains in an all-collinear input;
+deduplicate the final concatenation when the required output is “every boundary
+point”. The invariant in either version is that each partial chain contains no
+forbidden turn.
+
 ### Max Points on a Line — LC 149 — gcd slopes, not doubles
 
 For each anchor point, count how many others share the same **direction**. The trap
 is representing direction as a `Double` slope.
 
-**⚠️ Why doubles fail.** `dy/dx` as a `Double` cannot exactly represent most
-fractions (e.g. `1/3`), so genuinely collinear points can hash to *slightly*
-different doubles and be miscounted; vertical lines force a division-by-zero /
-infinity special case. Store the direction as a **reduced integer pair** `(dx, dy)`
-divided by `gcd`, with a canonical sign — exact, no precision loss:
+**⚠️ Why avoid doubles.** A `Double` slope discards the exact integer structure
+and needs conventions for vertical lines and signed zero. With bounded integer
+coordinates, equivalent rational slopes often round the same, but relying on that
+is a weaker and less portable proof than canonical reduction. Store direction as
+a **reduced integer pair** `(dx, dy)` divided by `gcd`, with a canonical sign:
 
 ```kotlin
 fun maxPoints(points: Array<IntArray>): Int {
@@ -1265,10 +1408,13 @@ take the `k` smallest. Two standard routes, both in the
 [heaps chapter](12-heaps-and-priority-queues.md):
 
 ```kotlin
+private fun distanceSquared(p: IntArray): Long =
+    p[0].toLong() * p[0] + p[1].toLong() * p[1]
+
 fun kClosest(points: Array<IntArray>, k: Int): Array<IntArray> {
     // max-heap of size k on squared distance: O(n log k), O(k) space
     val pq = java.util.PriorityQueue<IntArray>(
-        compareByDescending { it[0] * it[0] + it[1] * it[1] }
+        compareByDescending<IntArray> { distanceSquared(it) }
     )
     for (p in points) { pq.offer(p); if (pq.size > k) pq.poll() }
     return Array(k) { pq.poll() }
@@ -1307,8 +1453,19 @@ hull (keep vs drop collinear); using `sqrt` where squared distance suffices.
 
 A short section that saves whole submissions.
 
-- **Never compare floats with `==`.** Rounding makes `0.1 + 0.2 != 0.3`. Use an
-  epsilon: `fun almostEqual(a: Double, b: Double) = Math.abs(a - b) < 1e-9`.
+- **Do not use `==` for results of inexact floating arithmetic.** Rounding makes
+  `0.1 + 0.2 != 0.3`. Scale the tolerance so it works for both small and large
+  values:
+
+  ```kotlin
+  fun almostEqual(a: Double, b: Double, eps: Double = 1e-9): Boolean {
+      val scale = maxOf(1.0, Math.abs(a), Math.abs(b))
+      return Math.abs(a - b) <= eps * scale
+  }
+  ```
+
+  Exact sentinels such as `Double.POSITIVE_INFINITY` may still be compared
+  directly; also decide explicitly how `NaN` should behave.
 - **Prefer exact integer arithmetic.** Cross products, `gcd`-reduced slopes, and
   rational comparisons `a/b vs c/d` → `a*d vs c*b` (mind sign & overflow) keep
   geometry and number theory **exact**. Reach for `Double` only when the problem is
@@ -1329,6 +1486,25 @@ algorithms are short.
 
 Ordered easy → hard. ⭐ = must-do (high frequency in big-tech loops). Six worked in
 full; the rest are triggers to drill.
+
+### Worked-problem contract audit
+
+The examples make each expected output concrete; the inference column explains
+which guarantee changes the candidate space or numeric representation.
+
+| Problem | Paraphrased input → expected output | Information inferred from the question | First safe approach | Alternative comparison |
+|---|---|---|---|---|
+| Reverse Integer | `123 → 321`; `2147483647 → 0` | decimal digits, signed remainder, and 32-bit overflow must be handled before multiply-add | maintain an `Int` prefix with a `MAX/10` guard | reversing into `Long` is simpler when allowed; string reversal allocates and still needs range/sign handling |
+| Excel Column Title | `28 → "AB"` | alphabet is bijective base 26: digits are `1..26`, not `0..25` | decrement before `% 26`, collect digits backwards | repeated subtraction is linear; ordinary base conversion without `n--` is off by one at every `Z` boundary |
+| Count Primes | `n=10` → `4` primes below it | many primality answers share crossed-out multiples; bound fits a sieve | Sieve of Eratosthenes from `p²` | trial division is good for one number but `O(n√n)` across the range; segmented sieve is for a high narrow interval |
+| Pow | `2.0, 10 → 1024.0`; `2.0, -2 → 0.25` | exponent may be negative and may equal `Int.MIN_VALUE`; each exponent bit selects a power | widen exponent, invert if negative, binary exponentiation | linear multiplication is too slow; recursion has the same `O(log n)` work but uses stack |
+| Random Pick with Weight | `[1,3,2]` gives probabilities `1/6,3/6,2/6` | repeated calls justify preprocessing; a uniform ticket must map to exactly one weighted interval | prefix sums + lower-bound search | expanded tickets use `O(sum(weights))` memory; alias tables give `O(1)` picks but are harder to build correctly |
+| Max Points on a Line | `[(1,1),(2,2),(3,3),(1,4)] → 3` | fixing an anchor turns lines into direction groups; equality must be exact | reduced `(dx,dy)` with canonical sign in a map | checking every triple is `O(n³)`; floating slope keys require fragile special cases and give up exact integer structure |
+
+**Audit invariant.** The worked code below always preserves a checkable quantity:
+a safe digit prefix, a remaining bijective-base quotient, a permanent composite
+mark, `result · base^e`, equal-width probability intervals, or a canonical
+direction count from one anchor.
 
 ### 🧩 Worked: 7. Reverse Integer ⭐
 
@@ -1666,9 +1842,11 @@ Best from anchor 0 is **3** (`(1,1),(2,2),(3,3)`) ✓.
 
 **Complexity.** O(n²) time, O(n) space. **Why it works:** reducing by `gcd` with a
 canonical sign makes every collinear direction hash to one exact key — no precision
-loss, no vertical-line special case. **Why doubles fail:** `dy/dx` can't exactly
-represent `1/3`, so collinear points may differ in the last bit and be undercounted;
-vertical lines divide by zero.
+loss and no vertical-line division. **Why avoid doubles:** a slope map must
+canonicalise vertical lines, signed zero, and exact equality, and floating point
+throws away the integer proof available here. Under small integer bounds many
+simple slope cases happen to round consistently, but the reduced pair is exact,
+portable, and no harder to justify.
 
 **Variants.** Erect the Fence (LC 587) — convex hull, keep collinear boundary points.
 Check if three points are collinear — single cross product.

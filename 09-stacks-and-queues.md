@@ -20,6 +20,54 @@
 
 ---
 
+## 🧭 Question decoding — what ordering must be remembered?
+
+Stack and queue questions become much easier when you stop asking *"Which data
+structure is this?"* and ask *"Which unresolved item must be revisited first?"*
+
+| Extract from the question | Diagnostic question | Likely tool |
+|---|---|---|
+| Nested delimiters, undo, path, expression | Must the most recent unfinished item finish first? | Stack |
+| Level order, arrival order, shortest unweighted path | Must the oldest waiting item run first? | Queue |
+| Both ends matter | Do I expire old items at the front and add/remove candidates at the back? | Deque |
+| Next greater/smaller | Can a new value resolve several earlier indices at once? | Monotonic stack |
+| Maximum/minimum for every window | Can dominated candidates be discarded permanently? | Monotonic deque |
+| Required output | Value, index, distance, boolean, or whole sequence? | Decides what the structure must store. |
+
+```mermaid
+flowchart TD
+    A["A new item arrives"] --> B{"Does it resolve<br/>the newest pending item?"}
+    B -- yes --> C["Stack: pop resolved items"]
+    B -- no --> D{"Must old items expire<br/>by age/index?"}
+    D -- yes --> E["Deque: evict stale front"]
+    D -- no --> F{"Must processing preserve<br/>arrival order?"}
+    F -- yes --> G["Queue"]
+    F -- no --> H["Ordinary stack or another tool"]
+    C --> I["Store what output needs:<br/>value, index, or aggregate"]
+    E --> I
+```
+
+### Walkthrough: from wording to a monotonic stack
+
+Prompt: *For every temperature, return how many positions later the first
+strictly warmer temperature occurs; return zero if none exists.*
+
+1. **Expected output shape:** an array aligned with the input, so store indices,
+   not only temperatures.
+2. **Relationship direction:** each day asks about the future/right side.
+3. **Baseline:** scan right from every index, `O(n²)`.
+4. **Repeated work:** many earlier days wait for the same newly warmer day.
+5. **Safe discard rule:** when day `i` is warmer than the stack top, it is the
+   first warmer day for that top because every index between them was processed
+   and failed to pop it.
+6. **Invariant:** temperatures at stack indices are non-increasing from bottom to
+   top; each index is pushed and popped at most once, so total time is `O(n)`.
+
+That final invariant is the difference between recognizing a memorized title and
+being able to derive the algorithm from an unfamiliar prompt.
+
+---
+
 ## 📚 Stack — LIFO
 
 ### In one line
@@ -353,6 +401,20 @@ fun evalRPN(tokens: Array<String>): Int {
 }
 ```
 
+**RPN walkthrough:** `["2","1","+","3","*"]` should return `9`.
+
+| Token | Action | Operand stack |
+|---|---|---|
+| `2` | push number | `[2]` |
+| `1` | push number | `[2,1]` |
+| `+` | pop `b=1`, `a=2`; push `a+b=3` | `[3]` |
+| `3` | push number | `[3,3]` |
+| `*` | pop `b=3`, `a=3`; push `9` | `[9]` |
+
+For subtraction and division, operand order matters: the first pop is the
+**right** operand `b`, so compute `a - b` or `a / b`. Kotlin integer division
+truncates toward zero.
+
 **Basic Calculator II** — the "defer `+ -`, apply `* /` now" pattern. Keep the last
 signed number on a stack; multiplication/division combine with the top immediately;
 addition/subtraction just push a signed value. The answer is the sum of the stack.
@@ -379,9 +441,38 @@ fun calculate(s: String): Int {
 }
 ```
 
-> 💡 **Sign-stack (Basic Calculator I):** with only `+ - ( )`, carry a running
-> `result` and current `sign`; on `(` push `(result, sign)` and reset; on `)` pop and
-> fold back. The parentheses nesting is handled by — what else — a stack.
+For `"3+2*2"`, the stack changes as follows:
+
+| Completed number | Pending operator | Action | Stack |
+|---:|---|---|---|
+| 3 | `+` | push `3` | `[3]` |
+| 2 | `+` | push `2` | `[3,2]` |
+| 2 | `*` | replace top with `2*2` | `[3,4]` |
+| end | — | sum terms | `7` |
+
+#### Sign-stack walkthrough — Basic Calculator I
+
+With only `+`, `-`, and parentheses, keep a running `result` and `sign`. On `(`,
+save the outer `(result, sign)` and start a fresh inner expression. On `)`, fold
+the inner result back into the saved outer expression.
+
+For `1-(2-3)`, the expected answer is `2`:
+
+| Input event | Action | `result`, `sign` | Saved stack |
+|---|---|---|---|
+| `1-` | add `+1`; next sign is `-1` | `1, -1` | `[]` |
+| `(` | save outer result and sign; reset | `0, +1` | `[1,-1]` |
+| `2-3` | evaluate inner expression | `-1, -1` | `[1,-1]` |
+| `)` | `outerResult + outerSign * inner` | `1 + (-1 * -1) = 2` | `[]` |
+
+**Which calculator shape?**
+
+| Prompt features | Use | Main pitfall |
+|---|---|---|
+| Postfix tokens | operand stack | reversed operands for `-` and `/` |
+| `+ - * /`, no parentheses | term stack | apply precedence when a number ends |
+| `+ -` with parentheses | sign/context stack | unary minus and nested signs |
+| all operators + parentheses | recursive parser or operator/value stacks | precedence and matching `)` |
 
 ### The rest of the classic-stack family
 
@@ -762,6 +853,8 @@ Order: easy → hard. ⭐ = must-do.
 
 - **Restate:** decide if every bracket in a string is correctly opened and closed in
   order.
+- **Expected answer:** a boolean. `"([{}])"` returns `true`; `"([)]"` returns
+  `false` because nesting order matters.
 - **Trigger:** "matching/nested brackets", "well-formed."
 - **Brute force:** repeatedly delete adjacent matching pairs `()`, `[]`, `{}` until
   stable — O(n²).
@@ -793,11 +886,31 @@ Order: easy → hard. ⭐ = must-do.
 **Medium · the "augment a stack with O(1) aggregate" pattern.**
 
 - **Restate:** stack with `push/pop/top` **and** `getMin`, all O(1).
+- **Expected answer:** implement the operations so each call returns the same
+  value as a normal stack plus constant-time minimum queries. After
+  `push(-2), push(0), push(-3)`, `getMin()` returns `-3`; after `pop()`, it returns
+  `-2`.
 - **Trigger:** "retrieve the minimum in constant time" alongside stack ops.
 - **Brute force:** scan the whole stack for the min on each `getMin` — O(n).
 - **Key insight:** store the running min *alongside* each element (or in a parallel
   min-stack); popping restores the previous min for free.
 - **Solution / complexity:** see [Min-Stack](#-min-stack--o1-minimum). O(1) all ops.
+
+**State walkthrough:**
+
+| Operation | Value stack | Min stack | Result |
+|---|---|---|---|
+| `push(-2)` | `[-2]` | `[-2]` | — |
+| `push(0)` | `[-2,0]` | `[-2,-2]` | — |
+| `push(-3)` | `[-2,0,-3]` | `[-2,-2,-3]` | — |
+| `getMin()` | unchanged | unchanged | `-3` |
+| `pop()` | `[-2,0]` | `[-2,-2]` | removes `-3` |
+| `getMin()` | unchanged | unchanged | `-2` |
+
+Storing one minimum per depth uses `O(n)` extra space but makes every operation
+straightforward. The arithmetic-encoding variant uses one stack but is easier to
+overflow and harder to explain, so prefer the paired-state design in interviews.
+
 - **Variants:** **Max Stack** (716 — `popMax` needs O(log n)), the O(1)-space
   arithmetic encoding, min-queue via monotonic deque.
 
@@ -810,6 +923,8 @@ Order: easy → hard. ⭐ = must-do.
 **Medium · the friendliest monotonic-stack problem — "next greater" in disguise.**
 
 - **Restate:** for each day, how many days until a warmer temperature (0 if none).
+- **Expected answer:** one wait distance per input day. For
+  `[73,74,75,71,69,72,76,73]`, return `[1,1,4,2,1,1,0,0]`.
 - **Trigger:** "days until warmer", "next greater to the right", "how far until…".
 - **Brute force:** for each day scan forward to the next warmer day — O(n²).
 - **Key insight:** a **decreasing** monotonic stack of **indices**; when today is
@@ -844,7 +959,7 @@ fun dailyTemperatures(t: IntArray): IntArray {
 | 6 | 76 | 5→1, 2→4 | `[6]` |
 | 7 | 73 | — | `[6,7]` |
 
-→ `[1,1,1,2,1,1,0,0]`. **⏱️** O(n): each index pushed/popped once.
+→ `[1,1,4,2,1,1,0,0]`. **⏱️** O(n): each index pushed/popped once.
 
 - **Variants:** **Next Greater Element I/II** (496/503), **Online Stock Span** (901).
 
@@ -857,6 +972,8 @@ fun dailyTemperatures(t: IntArray): IntArray {
 **Hard · the monotonic-stack problem interviewers use to separate the field.**
 
 - **Restate:** largest axis-aligned rectangle fitting under a bar chart.
+- **Expected answer:** the maximum **area**. For heights `[2,1,5,6,2,3]`, return
+  `10` from height `5` spanning the two bars `[5,6]`.
 - **Trigger:** "largest rectangle", "maximal area under bars", and the 2-D cousin
   "maximal rectangle."
 - **Brute force:** for each pair `(i, j)` take the min height × width — O(n²) (or O(n²)
@@ -867,6 +984,20 @@ fun dailyTemperatures(t: IntArray): IntArray {
 - **Solution / dry run / complexity:** see
   [Largest Rectangle in Histogram](#-largest-rectangle-in-histogram--the-hard-one-explained-properly).
   O(n).
+
+**Key pop trace** for `[2,1,5,6,2,3]`:
+
+| Incoming height | Popped bar | Width discovered | Area |
+|---:|---:|---:|---:|
+| 1 | height 2 at index 0 | 1 | 2 |
+| 2 | height 6 at index 3 | 1 | 6 |
+| 2 | height 5 at index 2 | 2 | **10** |
+| sentinel 0 | remaining bars | to the array end | no larger result |
+
+When a shorter bar arrives, the popped bar has just found its first shorter
+boundary on the right; the new stack top gives its first shorter boundary on the
+left. That is why its maximum width becomes known exactly at pop time.
+
 - **Variants:** **Maximal Rectangle** (85 — per-row histograms), **Maximal Square**
   (221 — DP variant), **Trapping Rain Water** (42).
 
@@ -879,6 +1010,8 @@ fun dailyTemperatures(t: IntArray): IntArray {
 **Hard · the monotonic *deque* archetype; beats heap and brute force.**
 
 - **Restate:** the maximum of every contiguous window of size `k`.
+- **Expected answer:** one maximum per window. For
+  `[1,3,-1,-3,5,3,6,7]` with `k=3`, return `[3,3,5,5,6,7]`.
 - **Trigger:** "maximum/minimum of each window", "sliding window extremum."
 - **Brute force:** re-scan each window — O(n·k). A max-heap gets O(n log k) but must
   lazily discard stale entries.
@@ -900,6 +1033,9 @@ fun dailyTemperatures(t: IntArray): IntArray {
 **Easy–Medium · the amortised-analysis teaching problem.**
 
 - **Restate:** build a FIFO queue using only stack operations.
+- **Expected answer:** a queue API whose observable order is FIFO. After
+  `push(1), push(2)`, `peek()` and then `pop()` both return `1`, and `empty()`
+  returns `false`.
 - **Trigger:** "queue from stacks", "using only push/pop/peek."
 - **Brute force:** move everything between two stacks on *every* operation — O(n) per
   op.
@@ -908,6 +1044,21 @@ fun dailyTemperatures(t: IntArray): IntArray {
 - **Solution / complexity:** see
   [Queue using two stacks](#queue-using-two-stacks--the-amortised-o1-classic).
   Amortised O(1).
+
+**Operation walkthrough:**
+
+| Operation | `in` stack | `out` stack | Returned |
+|---|---|---|---|
+| `push(1)` | `[1]` | `[]` | — |
+| `push(2)` | `[1,2]` | `[]` | — |
+| `peek()` | `[]` after transfer | `[2,1]` (top is 1) | `1` |
+| `pop()` | `[]` | `[2]` | `1` |
+| `empty()` | `[]` | `[2]` | `false` |
+
+Do not transfer while `out` still has elements: those elements are already in
+the correct FIFO order. Waiting until `out` is empty is what gives amortised
+`O(1)` rather than `O(n)` on every operation.
+
 - **Variants:** **Implement Stack using Queues** (225 — no O(1)-amortised trick;
   push-heavy or pop-heavy), **Design Circular Queue/Deque** (622/641).
 

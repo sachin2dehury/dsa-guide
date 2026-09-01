@@ -7,6 +7,10 @@
 
 **In this chapter:**
 [How to use this](#how-to-use-this-chapter) ·
+[Learner contract](#learner-contract-for-every-indexed-problem) ·
+[Question decoder](#question-decoding-card) ·
+[Resource-use contract](#resource-use-contract) ·
+[Worked index example](#worked-example-using-one-index-row) ·
 [Practice platforms](#1-practice-platforms) ·
 [Reference sites](#2-reference-sites) ·
 [Visualisers](#3-visualisers) ·
@@ -28,6 +32,69 @@
 | 🧩 | **Fully worked** in the guide (brute force → insight → Kotlin → dry run) |
 | 🔒 | LeetCode **Premium** — you can read the problem elsewhere, but can't submit free |
 
+### Learner contract for every indexed problem
+
+> **The title is a pointer, not a substitute for the problem.** For every row in the
+> [master index](#8-master-problem-index), first open the linked authoritative statement.
+> Do not infer requirements from the title or memorise a solution detached from its
+> constraints.
+
+If a 🔒 statement is unavailable to you, use an authorised official or free equivalent
+statement. Do not reconstruct the contract from the title, tags, or remembered solution.
+
+Before solving, write this eight-line note in your solve log:
+
+1. **One-sentence paraphrase:** restate the task in your own words without copying the
+   statement.
+2. **Expected return/output:** scalar, index, pair, list, path, ordering, mutation; include
+   tie rules and the empty/impossible case.
+3. **Constraints and guarantees:** maximum sizes, value ranges, duplicates, signs,
+   sortedness, graph direction/weights, and whether mutation is allowed.
+4. **Extracted clues:** phrases such as contiguous, monotone, shortest, top-k,
+   dependencies, or repeated subproblems.
+5. **Baseline:** the simplest correct approach and its time/space cost.
+6. **Alternatives:** at least one other valid approach and why it loses or wins here.
+7. **Target:** the complexity the largest constraints demand and the pattern likely to
+   achieve it.
+8. **Solve and verify:** implement without copying, trace a normal and boundary case,
+   submit or run locally, then record the bug/invariant that mattered.
+
+This contract applies to **all 322 rows**, including ⭐ and 🧩 rows. A worked chapter may
+teach the method, but you still need the current authoritative contract because platforms
+can clarify examples, bounds, signatures, or edge cases.
+
+Do not mark a row complete until the note, implementation, complexity, and at least one
+failed-or-boundary test are recorded. If the linked chapter teaches a pattern rather than
+that exact problem, take its invariant and pitfalls—not its final answer—back to the
+authoritative statement.
+
+### Question-decoding card
+
+| Field | What to capture before solving |
+|---|---|
+| **Given** | Input types and shape; ordering, mutability, direction, and weights. |
+| **Asked** | The exact value, witness, count, path, ordering, or modification required. |
+| **Constraints / guarantees** | Size/range limits and promises such as positivity, uniqueness, sortedness, or acyclicity. |
+| **Expected output shape** | Return type, index convention, tie-break, failure sentinel, and whether order matters. |
+| **Algorithm clue** | Structural words that narrow the pattern shortlist. |
+| **Target complexity** | Affordable time and auxiliary space at maximum input. |
+| **Verification** | Normal, minimum, maximum, duplicate/tie, and impossible cases plus the key invariant. |
+
+### Resource-use contract
+
+Every resource below has a narrow job. Use this table as the local “how,” then follow the
+linked guide chapter or external source for depth.
+
+| Resource path | Use it for | Stop when / produce |
+|---|---|---|
+| Practice platform | Read the authoritative contract and submit your own solution. | A completed learner-contract note, accepted or locally checked code, and logged pitfall. |
+| Reference site | Look up one definition, invariant, proof, or implementation detail. | You can explain the missing point in one sentence; return to the problem. |
+| Visualiser | Trace one small input when state movement is unclear. | Write the invariant and reproduce the trace without the animation. |
+| Course or lecture | Learn one topic in sequence. | Solve two linked index problems without following a video solution. |
+| Book | Deepen proof or design intuition; do not read cover-to-cover for a single interview. | Summarise the idea and connect it to a guide chapter/problem. |
+| Kotlin/JVM docs | Confirm exact API, ordering, mutation, overflow, or collection behaviour. | A tiny compiling usage and the relevant pitfall in your notes. |
+| Interview resource | Prepare process, communication, mocks, or company-specific context. | A timed practice plan; confirm changing company details with the recruiter. |
+
 **Three ways to work the index:**
 
 1. **By chapter** — read a chapter, then filter the index to its number and grind
@@ -41,6 +108,61 @@
 > ⚠️ **Don't treat the index as a checklist to rush.** 322 problems solved shallowly
 > is worth less than 120 solved with the [CLEAR framework](02-problem-solving-framework.md)
 > and revisited. Depth beats count — see [00 · How to Use This Guide](00-how-to-use-this-guide.md).
+
+### Resource-selection and problem workflow
+
+```mermaid
+flowchart TD
+    A["What is blocking progress?"] --> B{"Need to learn<br/>the concept?"}
+    B -->|Yes| C["Guide chapter or course"]
+    B -->|No| D{"Need to see state<br/>change step by step?"}
+    D -->|Yes| E["Visualizer"]
+    D -->|No| F{"Need an exact API,<br/>proof or implementation detail?"}
+    F -->|Yes| G["Official docs / reference site"]
+    F -->|No| H["Choose an index problem"]
+    C --> H
+    E --> H
+    G --> H
+    H --> I["Open authoritative statement"]
+    I --> J["Write learner-contract note"]
+    J --> K["Baseline -> target -> solve"]
+    K --> L["Trace, submit, log, revisit"]
+```
+
+Use **one primary resource at a time**. If stuck, seek the smallest missing hint (definition,
+invariant, or counterexample), close the solution, and return to your own baseline. Watching
+several complete solutions feels productive but removes the retrieval practice the index is
+meant to create.
+
+### Worked example: using one index row
+
+Suppose you choose **#1, Two Sum** because it is ⭐ and links to chapters 04, 05, and 22.
+Open the authoritative statement first; then create this note:
+
+| Contract field | Example note |
+|---|---|
+| One-sentence paraphrase | Find two distinct positions whose values combine to a requested total. |
+| Expected result / sample I/O | Return two indices; for `[4, 1, 9, 6]` and `10`, one valid result is `[1, 2]`. |
+| Constraints / guarantees | Confirm size/value bounds, whether one answer is guaranteed, index order, and whether input may be changed. |
+| Extracted clues | Need a complement for each value; output needs original indices. |
+| Baseline | Check every pair: O(n²) time, O(1) auxiliary space. |
+| Alternatives | Sort + two pointers is O(n log n) but must preserve indices; a complement map is O(n) expected time and O(n) space. |
+| Target | For large `n`, use hashing and retain each earlier value's index. |
+| Verification | Trace a pair found late, duplicates that form the answer, negative values, and the platform's guaranteed/no-answer case. |
+
+**Step-by-step workflow:**
+
+1. Follow chapter **05** for the complement-map invariant: before processing index `i`, the
+   map represents eligible earlier values.
+2. For each value `x`, check whether `target - x` is already present; if so, return that
+   earlier index and `i`; otherwise store `x → i`.
+3. On `[4, 1, 9, 6]`, store `4`, then `1`; at `9`, complement `1` is present, so produce
+   `[1, 2]`.
+4. Compare with the baseline, state expected O(n) time/O(n) space, implement in Kotlin,
+   submit, and log any mismatch between your assumed and authoritative output contract.
+
+This is the expected depth for an index row. The index supplies navigation and prioritisation;
+the statement supplies the contract, and the linked chapter supplies the transferable pattern.
 
 ---
 
@@ -150,7 +272,30 @@ Seeing a structure move is worth an hour of reading.
 **93** are fully worked (🧩) and **141** are flagged must-do (⭐).
 
 Sorted by LeetCode number. The **Chapters** column tells you where in this guide the
-technique is taught.
+technique is taught. Titles link directly to canonical problem pages, rows remain sorted by
+problem number, and blank **Flags** cells intentionally mean “no special marker”.
+
+**Linked chapter key for the compact number cells:**
+[03](03-complexity-analysis.md) ·
+[04](04-arrays-and-strings.md) ·
+[05](05-hashing.md) ·
+[06](06-two-pointers-and-sliding-window.md) ·
+[07](07-binary-search.md) ·
+[08](08-sorting-and-intervals.md) ·
+[09](09-stacks-and-queues.md) ·
+[10](10-linked-lists.md) ·
+[11](11-trees-and-bst.md) ·
+[12](12-heaps-and-priority-queues.md) ·
+[13](13-graphs-fundamentals.md) ·
+[14](14-graphs-advanced.md) ·
+[15](15-recursion-and-backtracking.md) ·
+[16](16-greedy.md) ·
+[17](17-dynamic-programming.md) ·
+[18](18-bit-manipulation.md) ·
+[19](19-math-and-number-theory.md) ·
+[20](20-advanced-data-structures.md) ·
+[22](22-study-plan-and-problem-sets.md) ·
+[27](27-cheatsheet.md).
 
 | # | Problem | Difficulty | Flags | Chapters |
 |---|---------|-----------|-------|----------|

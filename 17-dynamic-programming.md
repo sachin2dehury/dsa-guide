@@ -8,6 +8,7 @@
 > you have never seen.
 
 **In this chapter:**
+[Decode the question](#decoding-a-dp-question) ·
 [The two preconditions](#the-two-preconditions) ·
 [The universal 5-step recipe](#the-universal-5-step-recipe) ·
 [Top-down vs bottom-up](#top-down-vs-bottom-up-one-problem-four-forms) ·
@@ -29,6 +30,62 @@
 [Kotlin specifics](#-kotlin-specifics-for-dp) ·
 [Debugging checklist](#-a-dp-debugging-checklist) ·
 [Problem set](#-problem-set--dynamic-programming)
+
+---
+
+## Decoding a DP question
+
+Before naming a recurrence, translate the prompt into a contract. The last three
+columns are the important ones: they tell you whether a compact reusable state
+exists, how large its table can be, and which implementation is safest to derive
+first.
+
+| Inputs | Output | Guarantees / constraints | Extracted clues | State / candidate-space implications | Target complexity | First safe approach |
+|---|---|---|---|---|---|---|
+| indexable sequence, local moves | count of ways | `n` is moderate; answers fit stated type | “how many ways”, choices partition by the last move | one state per prefix/index; combine predecessors with `+` | usually `O(n · choices)` | write the recursive “last move” equation, then memoise |
+| items + capacity/budget | min/max/feasible subset | each item once or reusable; capacity bounded | “at most W”, “choose items”, “minimum coins” | state needs `(item, remaining)`; reuse decides loop direction | `O(nW)` pseudo-polynomial | 2-D memo first; roll to 1-D only after proving direction |
+| grid + allowed moves | paths or best path value | moves are directional; obstacles/costs given | “right/down”, “reach bottom-right” | cell is a state; edges reveal dependency order | `O(rows · cols)` | memoise `(r,c)`, then tabulate in dependency order |
+| two strings/sequences | length, count, or edit cost | order preserved; lengths often `≤ 10³` | “subsequence”, “transform”, “match prefixes” | state is usually two prefix lengths `(i,j)` | `O(nm)` | define exactly what prefixes `i,j` mean before coding |
+| interval / choose a split | min/max over an ordering | `n` small enough for cubic work | “parenthesise”, “burst/cut last”, interacting neighbours | `O(n²)` ranges, often `O(n)` split choices each | `O(n³)` | recursion on `(left,right)` and enumerate the final split |
+| bounded flags/resources | count/optimise under rules | small `k`, mask, tight flag, holding state | “at most k”, “which used”, “cannot act tomorrow” | every fact that changes future legality becomes a dimension | states × transitions | memoised state machine; compress only after invariants are clear |
+
+```mermaid
+flowchart TD
+    A["Read the contract"] --> B["List choices at one decision"]
+    B --> C["Record only facts that affect future choices"]
+    C --> D["State sentence: dp[...] means ..."]
+    D --> E["Write recurrence and bases"]
+    E --> F{"Dependencies point where?"}
+    F -->|"smaller indices"| G["tabulate forward"]
+    F -->|"larger indices"| H["tabulate backward"]
+    F -->|"shorter ranges"| I["tabulate by increasing length"]
+    G --> J["read answer, then consider rolling space"]
+    H --> J
+    I --> J
+```
+
+**Sanity check.** If two histories map to the same proposed state but allow
+different future moves, the state is missing information. If no state repeats,
+memoisation cannot improve the search.
+
+### Beginner contract map for the chapter
+
+Use this as a first-pass audit before reading the detailed sections.
+
+| Topic | What / when | Why it works | Safe steps | Tiny example | Complexity / alternatives | Main pitfalls |
+|---|---|---|---|---|---|---|
+| recursion → memo → table | repeated choices lead to repeated states | caching makes each distinct state run once | write brute recurrence, add memo, derive dependency order, then roll | Fibonacci repeats `f(n-2)` | states × transitions; divide-and-conquer if states do not repeat | tabulating before the state sentence is clear |
+| linear DP | one index and a small look-back window | the last decision reduces to nearby prefixes | define “ending at” or “first `i`”, seed smallest prefixes, sweep | stairs: `dp[i-1]+dp[i-2]` | usually `O(n)`; greedy may collapse the state | returning `dp[n-1]` when the answer is `max(dp)` |
+| knapsack | choose items under a bounded resource | take/skip separates item choice from remaining capacity | identify reuse and objective; initialise; choose capacity direction | partition asks for sum `total/2` | `O(nW)`; meet-in-the-middle for small `n`, huge `W` | forward loop accidentally reuses a 0/1 item |
+| grid DP | directional movement through cells | paths to a cell partition by their previous cell | draw incoming arrows, seed border/start, sweep with the arrows | unique paths uses up + left | `O(rows·cols)`; graph shortest path if movement is general | obstacle cells must reset rolling state to zero |
+| two-sequence DP | compare/transform two ordered sequences | prefixes isolate the last pair of characters | define prefix lengths, initialise empty row/column, fill both axes | LCS match uses diagonal + 1 | `O(nm)`; automata/greedy for special patterns | mixing character index with prefix length |
+| palindrome DP | decisions depend on both ends of a range | matching ends reduce to the inside range | use `(i,j)`, fill short ranges before long ones | `"aba"` reads state for `"b"` | `O(n²)`; centre expansion saves space for substrings | confusing substring with subsequence |
+| interval DP | choose a split/last event inside a range | fixing the split makes independent shorter ranges | use open/closed interval consistently; iterate by length | Burst Balloons chooses the last burst | often `O(n³)`; greedy only with a proof | iterating raw indices before shorter ranges exist |
+| bitmask DP | state must remember exactly which small items were used | one bit compactly stores each yes/no fact | define bit meaning, enumerate transitions to unused bits | TSP state `(mask,last)` | `O(2^n·poly(n))`; backtracking may prune better | attempting it when `n` is too large |
+| tree DP | each child reports a small summary to its parent | subtrees are independent once parent choice is fixed | decide returned tuple, recurse children, combine once | robber returns `(take,skip)` | `O(n)`; rerooting for answers at every root | returning too little information |
+| digit DP | count huge numeric ranges with digit rules | equal prefixes share the same remaining choices | use `(pos,tight,started,propertyState)` and range subtraction | `[0,20]` no equal neighbours → 20 | digits × states × 10; brute force is an oracle for small bounds | zero contract and leading zeros |
+| state-machine DP | a few legal modes change after each event | each transition captures every legal previous mode | draw states/arrows, set impossible bases to `-∞`, sweep events | stock uses `cash` and `hold` | `O(n·states)`; greedy for unrestricted special cases | in-place updates reading today's value by accident |
+| space/reconstruction | reduce memory after correctness is established | only live dependency layers must remain | identify dependency window; keep full parents if output path is needed | grid keeps one row | often table → one row; Hirschberg can reconstruct LCS in less space | rolling away information needed to reconstruct |
 
 ---
 
@@ -231,6 +288,11 @@ insights.
 **Problem.** Given `nums` (money in each house), you cannot rob two adjacent
 houses. Maximise the money robbed.
 
+**Small contract example.** `nums = [2, 7, 9, 3, 1]` → **12**, by taking
+`2 + 9 + 1`. From the question we infer that order is fixed, each house is a
+take/skip choice, and taking `i` changes the next legal index to `i+2`; therefore
+the complete future is determined by the current index alone.
+
 **Apply the recipe once, up front:**
 
 1. **State.** `rob(i)` = the max money robbable from the suffix `nums[i..n-1]`.
@@ -311,6 +373,17 @@ fun rob(nums: IntArray): Int {
     return ahead1                                    // dp[0]
 }
 ```
+
+**Rolling-state walkthrough — `[2,7,9,3,1]`.** The loop runs right-to-left because
+`dp[i]` reads `dp[i+1]` and `dp[i+2]`.
+
+| `i`, value | `ahead1 = dp[i+1]` | `ahead2 = dp[i+2]` | skip | take | `cur = dp[i]` |
+|---|---:|---:|---:|---:|---:|
+| 4, 1 | 0 | 0 | 0 | 1 | 1 |
+| 3, 3 | 1 | 0 | 1 | 3 | 3 |
+| 2, 9 | 3 | 1 | 3 | 10 | 10 |
+| 1, 7 | 10 | 3 | 10 | 10 | 10 |
+| 0, 2 | 10 | 10 | 10 | 12 | **12** |
 
 ### 🤔 The four forms in plain English
 
@@ -1792,27 +1865,32 @@ numbers with ..." questions.
   a bitmask of used digits, a count so far, etc.
 
 Answer = count of full assignments of length = `len(N)` satisfying the property.
-Memoise on `(pos, state)` **only for the `!tight && started` branch** — the `tight`
-paths are unique (there are at most `len` of them) so caching them is wrong.
+For the example below, **zero is included**: the all-leading-zero assignment is
+the number `0`, counted exactly once. Memoise on `(pos, state)` only for the
+`!tight && started` branch. You may cache `tight` and `started` if both are part
+of the key, but it adds little because there are very few tight states; the compact
+memo below deliberately stores only reusable free-prefix states.
 
 ```kotlin
-// Count integers in [0, n] whose adjacent digits never repeat (illustrative).
-fun countNoAdjacentEqual(n: Int): Int {
+// Count integers in [0, n] whose usual decimal representation has no equal
+// adjacent digits. Zero is valid and is counted once.
+fun countNoAdjacentEqual(n: Long): Long {
+    if (n < 0L) return 0L                       // makes f(R) - f(L-1) safe for L = 0
     val digits = n.toString().map { it - '0' }
     val len = digits.size
     // memo[pos][lastDigit+1] for the free (!tight, started) region; -1 = unset
-    val memo = Array(len) { IntArray(11) { -1 } }
-    fun dfs(pos: Int, last: Int, tight: Boolean, started: Boolean): Int {
-        if (pos == len) return if (started) 1 else 0
-        if (!tight && started && memo[pos][last + 1] != -1) return memo[pos][last + 1]
+    val memo = Array(len) { LongArray(11) { -1L } }
+    fun dfs(pos: Int, last: Int, tight: Boolean, started: Boolean): Long {
+        if (pos == len) return 1L               // all-leading-zero path represents 0
+        if (!tight && started && memo[pos][last + 1] != -1L) return memo[pos][last + 1]
         val hi = if (tight) digits[pos] else 9
-        var count = 0
+        var count = 0L
         for (d in 0..hi) {
             if (started && d == last) continue                 // property: no repeat
             val nowStarted = started || d != 0
             count += dfs(pos + 1,
                          if (nowStarted) d else -1,
-                         tight && d == hi,
+                         tight && d == digits[pos],
                          nowStarted)
         }
         if (!tight && started) memo[pos][last + 1] = count
@@ -1821,13 +1899,50 @@ fun countNoAdjacentEqual(n: Int): Int {
     return dfs(0, -1, true, false)
 }
 ```
-**⏱️** states `O(len · states)`, work `O(10)` → tiny (e.g. `O(len · 10 · 10)`).
-🐛 The two classic bugs: (1) **caching `tight` states** (don't — they are not
-reusable); (2) **mishandling `started`** so leading zeros pollute a digit-based
-property. **Real problems:** *Numbers At Most N Given Digit Set (LC 902)*,
+
+`Long` is required here for both the bound and the count. An `Int` version is
+fine only for an explicitly `Int`-sized teaching input; it cannot represent the
+advertised `N` near `10^18` or an answer of similar size.
+
+#### Beginner contract and range semantics
+
+| Question | Answer for this template |
+|---|---|
+| **What is counted?** | Integers in the inclusive range `[0,n]` whose normal decimal form has no equal neighbouring digits. Leading padding zeros are not digits of the number. |
+| **What does `started` mean?** | `false` means every chosen digit so far is padding. Choosing another `0` keeps it false; choosing `1..9` starts the number. |
+| **What does `tight` mean?** | The chosen prefix still equals `n`'s prefix, so the next digit is capped by `digits[pos]`. Choosing a smaller digit makes all later positions free. |
+| **Why is zero special?** | The path that chooses padding zero at every position represents the single integer `0`; therefore the base returns `1`, not `0`. |
+| **How is `[L,R]` handled?** | `count(R) - count(L-1)`. The `n < 0` guard makes `L=0` work: `count(-1)=0`. |
+| **Pitfall** | If a problem excludes zero, change only the terminal rule to `if (started) 1 else 0` and document the contract as `[1,n]`. |
+
+**Trace for `n = 20`.** The valid answer is **20**: every number in `[0,20]`
+except `11`. The first chosen digit explains both flags:
+
+| position / choice | `tight` after choice | `started` after choice | remaining choices | numbers represented | count |
+|---|---|---|---|---|---:|
+| pos 0 chooses `0` | `false` (`0 < 2`) | `false` | pos 1 may be `0..9` | all-zero path is `0`; non-zero last digit gives `1..9` | 10 |
+| pos 0 chooses `1` | `false` (`1 < 2`) | `true`, `last=1` | pos 1 may be `0..9` except `1` | `10,12,13,...,19` | 9 |
+| pos 0 chooses `2` | `true` (`2 == 2`) | `true`, `last=2` | bound forces pos 1 to `0` | `20` | 1 |
+| **total** |  |  |  | every value in `[0,20]` except `11` | **20** |
+
+Notice why leading zeros need `started`: the padded digits `00`, `01`, ..., `09`
+must represent `0..9`, not invalid two-digit numbers with repeated or meaningful
+leading zeros.
+
+**⏱️** States are `O(len · propertyStates)` and each tries at most 10 digits; this
+example has at most `len · 10` free started states, so time is
+`O(len · 10 · 10)` and space is `O(len · 10)` plus recursion depth `O(len)`.
+🐛 The classic bugs are: omitting the `n < 0` range guard; letting leading zeros
+change the property; mixing `[0,n]` code with a `[1,n]` description; or caching a
+state without including every flag that affects its future. **Alternative:** for
+small `n`, brute-force enumeration is simpler and useful as a test oracle.
+**Real problems:** *Numbers At Most N Given Digit Set (LC 902)*,
 *Non-negative Integers without Consecutive Ones (LC 600)*, *Count of Integers
 (LC 2719)*, *Numbers With Repeated Digits (LC 1012)*. For a range `[L, R]`, compute
-`f(R) - f(L-1)`.
+`f(R) - f(L-1)`. The sample accepts and returns `Long`, so bounds near `10¹⁸`
+and similarly sized counts remain representable. If a bound can exceed `Long`, accept
+the decimal digits as a `String`; if the answer itself can exceed `Long`, return it
+modulo the value requested by the problem or use an arbitrary-precision type.
 
 ## Family 10 · DP on state machines — the stock family
 
@@ -1858,6 +1973,22 @@ stateDiagram-v2
 - **Base.** `cash[-1] = 0`, `hold[-1] = -∞` (can't hold before day 0).
 - **Answer.** `cash[n-1]` (end in cash — never advantageous to end holding).
 
+#### Base machine, day by day
+
+Use **old** `cash` and `hold` to compute both new states. For unlimited
+transactions and `prices = [3,1,4]`:
+
+| day | price | previous `cash` | previous `hold` | new `cash = max(rest, sell)` | new `hold = max(rest, buy)` | meaning |
+|---:|---:|---:|---:|---:|---:|---|
+| before day 0 | — | `0` | `-∞` | — | — | no trade has happened |
+| 0 | 3 | 0 | `-∞` | `max(0,-∞+3)=0` | `max(-∞,0-3)=-3` | either rest or buy at 3 |
+| 1 | 1 | 0 | -3 | `max(0,-3+1)=0` | `max(-3,0-1)=-1` | replace the expensive buy with a buy at 1 |
+| 2 | 4 | 0 | -1 | `max(0,-1+4)=3` | `max(-1,0-4)=-1` | sell the share bought at 1 |
+
+The answer is `cash = 3`. The invariant is: after processing each day, `cash` and
+`hold` are the best profits among **all** legal histories ending in those states.
+We keep a negative `hold` because it includes the money paid for the share.
+
 That is **Stock II (unlimited transactions, LC 122)** verbatim. Every other variant
 is this machine with a tweak:
 
@@ -1870,12 +2001,33 @@ is this machine with a tweak:
 | **with cooldown (309)** | after selling you must rest one day → buy reads `cash[i-2]` | a `prevCash` |
 | **with fee (714)** | subtract `fee` on each sell (or buy) | none |
 
+#### How the transition changes by variant
+
+Start from the unlimited base:
+`newCash = max(oldCash, oldHold + p)` and
+`newHold = max(oldHold, oldCash - p)`.
+
+| Rule | Changed transition | Why that enforces the rule | Small example / expected result | Complexity | Main pitfall |
+|---|---|---|---|---|---|
+| **fee** | `newCash = max(oldCash, oldHold + p - fee)` | every completed buy/sell pair pays exactly one fee | `[1,3,2,8,4,9]`, fee `2` → `8` | `O(n)` / `O(1)` | subtracting the fee on both buy and sell |
+| **cooldown** | `newHold = max(oldHold, cash[i-2] - p)` | a buy today cannot use profit from a sale yesterday | `[1,2,3,0,2]` → `3` | `O(n)` / `O(1)` | reading `cash[i-1]`, which permits sell-then-buy on adjacent days |
+| **at most `k`** | `newHold[t] = max(oldHold[t], oldCash[t-1] - p)`; sell stays within `t` | opening the `t`-th position consumes one transaction budget | `k=2`, `[3,3,5,0,0,3,1,4]` → `6` | `O(nk)` / `O(k)` | updating `t` upward and accidentally reading today's `cash[t-1]` |
+| **one transaction** | `newHold = max(oldHold, -p)` | every buy starts from zero profit, so a completed trade cannot fund another buy | `[7,1,5,3,6,4]` → `5` | `O(n)` / `O(1)` | using `oldCash-p`, which silently becomes Stock II |
+
+**Alternative view.** Three explicit states—`hold`, `sold`, `rest`—make cooldown
+easier to derive; the two-variable code below is the rolled form. For `k`, a
+top-down state `(day, holding, transactionsLeft)` is often safer to derive first,
+then convert to arrays once the transaction-count convention is fixed.
+
 ### Stock I, II, with fee — `O(1)` space
 
 ```kotlin
 fun maxProfitI(prices: IntArray): Int {          // at most ONE transaction (121)
-    var cash = 0; var hold = Int.MIN_VALUE
-    for (p in prices) {
+    if (prices.isEmpty()) return 0
+    var cash = 0
+    var hold = -prices[0]
+    for (i in 1 until prices.size) {
+        val p = prices[i]
         cash = maxOf(cash, hold + p)             // sell
         hold = maxOf(hold, -p)                   // buy resets from 0 → single txn
     }
@@ -1883,8 +2035,11 @@ fun maxProfitI(prices: IntArray): Int {          // at most ONE transaction (121
 }
 
 fun maxProfitII(prices: IntArray): Int {         // UNLIMITED transactions (122)
-    var cash = 0; var hold = Int.MIN_VALUE
-    for (p in prices) {
+    if (prices.isEmpty()) return 0
+    var cash = 0
+    var hold = -prices[0]
+    for (i in 1 until prices.size) {
+        val p = prices[i]
         val prevCash = cash
         cash = maxOf(cash, hold + p)
         hold = maxOf(hold, prevCash - p)         // buy from accumulated cash
@@ -1893,8 +2048,11 @@ fun maxProfitII(prices: IntArray): Int {         // UNLIMITED transactions (122)
 }
 
 fun maxProfitWithFee(prices: IntArray, fee: Int): Int {   // (714)
-    var cash = 0; var hold = Int.MIN_VALUE
-    for (p in prices) {
+    if (prices.isEmpty()) return 0
+    var cash = 0
+    var hold = -prices[0]
+    for (i in 1 until prices.size) {
+        val p = prices[i]
         val prevCash = cash
         cash = maxOf(cash, hold + p - fee)       // pay fee on sell
         hold = maxOf(hold, prevCash - p)
@@ -1902,6 +2060,11 @@ fun maxProfitWithFee(prices: IntArray, fee: Int): Int {   // (714)
     return cash
 }
 ```
+
+The mathematical base still uses `hold[-1] = -∞`; the rolled code materialises
+day 0 directly as `hold = -prices[0]`. This avoids evaluating arithmetic such as
+`Int.MIN_VALUE + price - fee`, which can wrap below `Int.MIN_VALUE` when the fee
+exceeds the first price.
 
 ### Stock with Cooldown (LC 309)
 
@@ -1911,8 +2074,12 @@ mandatory cooldown:
 
 ```kotlin
 fun maxProfitCooldown(prices: IntArray): Int {
-    var cash = 0; var hold = Int.MIN_VALUE; var prevCash = 0   // cash[i-2]
-    for (p in prices) {
+    if (prices.isEmpty()) return 0
+    var cash = 0
+    var hold = -prices[0]
+    var prevCash = 0                                  // after day 0: cash[-1]
+    for (i in 1 until prices.size) {
+        val p = prices[i]
         val curCashBefore = cash
         cash = maxOf(cash, hold + p)             // sell today
         hold = maxOf(hold, prevCash - p)         // buy uses cash from 2 days ago
@@ -2170,6 +2337,34 @@ hard; ⭐ marks the must-dos (heavy Blind 75 / NeetCode 150 overlap).
 > looking at the answer. If you can state `dp[i]`'s meaning in one English sentence
 > and write the recurrence, the code is mechanical. Speed comes from recognising the
 > **family**, not from memorising code.
+
+### Worked-problem contract audit
+
+Each row decodes the prompt before any code. The examples also make the expected
+output explicit.
+
+| Problem | Paraphrased input → expected output | Information inferred from the question | First safe approach | Alternative comparison |
+|---|---|---|---|---|
+| Climbing Stairs | `n=5` → `8` step sequences | order matters; last move is 1 or 2; answers for smaller heights repeat | recursive last-step split, then memo/table | closed-form Fibonacci is numerically fragile; matrix power is useful only for enormous `n` |
+| Coin Change | `coins=[1,2,5], amount=6` → `2` | unlimited reuse; minimise count; unreachable totals need a sentinel | memoise remaining amount, then forward unbounded table | BFS also finds the minimum but stores a frontier; greedy fails for denominations such as `[1,3,4]` |
+| LIS | `[10,9,2,5,3,7,101,18]` → `4` | subsequence preserves order but may skip; “strict” controls lower bound | `O(n²)` ending-at-index DP | `tails` improves to `O(n log n)` but does not reconstruct without predecessor metadata |
+| Unique Paths II | centre-blocked `3×3` grid → `2` paths | only right/down; last moves are disjoint; obstacle means zero incoming paths | 2-D memo/table | combinatorics works only without obstacles; rolling row saves space |
+| Edit Distance | `"horse" → "ros"` → `3` edits | prefixes are sufficient; mismatch exposes exactly insert/delete/replace | memoise `(i,j)`, then prefix table | BFS on strings has an enormous candidate space; rolling DP loses simple reconstruction |
+| Maximum Product Subarray | `[2,3,-2,4]` → `6` | contiguity permits an ending-at-index state; negative values swap best/worst roles | carry max and min products ending here | enumerating subarrays is `O(n²)`; ordinary Kadane is wrong because it discards the minimum |
+
+### Worked-problem DP traceability ledger
+
+This is the checklist to reproduce beside the code. “Space” is an optimisation,
+not a change to the recurrence.
+
+| Problem | State definition | Recurrence | Bases | Fill order | Answer | Space |
+|---|---|---|---|---|---|---|
+| Climbing Stairs | `dp[i]`: ways to reach height `i` | `dp[i-1]+dp[i-2]` | `dp[0]=dp[1]=1` | `i` increasing | `dp[n]` | last 2 cells |
+| Coin Change | `dp[a]`: minimum coins for exact amount `a` | `min(dp[a], 1+dp[a-c])` | `dp[0]=0`, others `∞` | coin outer, `a` increasing | `dp[amount]`, or `-1` | one `amount+1` row |
+| LIS | `dp[i]`: LIS ending exactly at `i` | `1+max(dp[j])` for valid `j<i` | every `dp[i]=1` | `i` increasing | `max(dp)` | full `O(n)` row; `tails` is a different representation |
+| Unique Paths II | `dp[r][c]`: paths reaching cell `(r,c)` | obstacle → `0`; else `up+left` | start `1` unless blocked | rows and columns increasing | bottom-right cell | one row; `dp[c]` is up, `dp[c-1]` left |
+| Edit Distance | `dp[i][j]`: edits between prefixes of lengths `i,j` | match → diagonal; else `1+min(diag,up,left)` | `dp[i][0]=i`, `dp[0][j]=j` | both increasing | `dp[n][m]` | one row + saved diagonal if no reconstruction |
+| Maximum Product Subarray | `maxEnd/minEnd`: extreme products ending at `i` | extrema of `x`, `x·oldMax`, `x·oldMin` | both equal `nums[0]` | `i` increasing | max of every `maxEnd` | two states + global best |
 
 ### 🧩 Worked: 1. Climbing Stairs (LC 70)
 

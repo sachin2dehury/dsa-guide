@@ -101,19 +101,18 @@ taste.
 
 | Platform | Format | Cadence | Best for |
 |----------|--------|---------|----------|
-| **Codeforces** | Short contests (2–3 h), Div 1/2/3/4 by rating | ~2–3 per week | The default. Huge problem bank, fast editorials, the standard rating |
-| **AtCoder** | ABC / ARC / AGC / AHC, clean problem statements | Weekly | Excellent problem quality; ABC is the best beginner on-ramp |
-| **CodeChef** | Weekly **Starters** (Div 1–4 run in parallel); star rating | Weekly | Good for a different problem pool; strong in India. ⚠️ Cook-Off and Lunchtime were retired in 2022 |
-| **LeetCode contests** | 4 problems, 90 min, own rating | Weekly + biweekly | **Closest to interview style**; least "CP-esoteric" |
+| **Codeforces** | Short rated/unrated contests with divisions | Frequent | Large problem bank, fast editorials, widely used rating |
+| **AtCoder** | ABC / ARC / AGC / AHC | Regular | Clean statements and a strong beginner on-ramp |
+| **CodeChef** | Starters and rating divisions | Regular | A different problem pool with a large Indian community |
+| **LeetCode contests** | Short four-problem format, own rating | Regular | **Closest to interview style**; less CP-esoteric |
 | **Meta Hacker Cup** | Online rounds → finals, annual | Yearly | A prestige individual contest; download-input format |
 | **ICPC** | Teams of 3, one computer, 5 h | Yearly (collegiate) | Students; teamwork + breadth |
 
 ### Codeforces divisions and rating tiers
 
-Codeforces splits contests by division so you compete near your level. The exact
-eligibility shifts, but broadly: **Div 4** (rated below ~1400), **Div 3** (below
-~1600), **Div 2** (below ~2100), **Div 1** (~1900+). The rating tiers and their
-handle colours (verified current):
+Codeforces splits many contests by division so you compete near your level. The
+eligibility, duration, and rated range can change by event; read the contest
+announcement. The commonly used rating tiers are:
 
 | Tier | Rating range | Colour |
 |------|--------------|--------|
@@ -128,17 +127,16 @@ handle colours (verified current):
 | International Grandmaster | 2600–2999 | red |
 | Legendary Grandmaster | 3000+ | red (black first letter) |
 
-> 📊 **Calibration:** reaching **Specialist/Expert (1400–1899)** already means
-> your raw problem-solving comfortably exceeds what most coding interviews demand.
-> **Pupil (~1200+)** roughly correlates with "can handle typical interview
-> mediums". You do not need to be a Grandmaster to ace a FAANG loop — nowhere
-> close.
+> 📊 **Calibration:** ratings are practice signals, not interview predictors.
+> Specialist/Expert usually means substantial timed-problem exposure, but a
+> lower-rated candidate may interview well and a higher-rated one may still need
+> communication, testing, and design practice.
 
 ### AtCoder contest types
 
 | Contest | Full name | Level | Notes |
 |---------|-----------|-------|-------|
-| **ABC** | AtCoder Beginner Contest | Beginner → intermediate | ~7 tasks (A–G), 100 min; the best on-ramp. Rated for roughly < 2000 |
+| **ABC** | AtCoder Beginner Contest | Beginner → intermediate | Often several tasks from direct implementation to harder reasoning; a good on-ramp |
 | **ARC** | AtCoder Regular Contest | Intermediate → advanced | Fewer, harder, more ad-hoc tasks |
 | **AGC** | AtCoder Grand Contest | Advanced → expert | Genuinely hard, original problems |
 | **AHC** | AtCoder Heuristic Contest | Optimisation / heuristic | Separate rating; long-running; approximate-answer scoring |
@@ -160,8 +158,8 @@ current contest, it's out of date.
 
 ## 3. Contest strategy
 
-Rating is won as much by *strategy* as by knowledge. Two people with identical
-skill can differ 300 rating points on tactics alone.
+Contest results depend on strategy as well as knowledge. Good triage and
+submission discipline can separate two people with similar technical skill.
 
 ```mermaid
 flowchart TD
@@ -177,6 +175,144 @@ flowchart TD
     F --> D
 ```
 
+### Decode a contest problem into an acceptance plan
+
+In an interview, you can ask the interviewer to resolve ambiguity. In a contest,
+the statement, samples, and constraints are the entire contract. Before coding,
+write a compact acceptance plan:
+
+| Decode field | Contest question | Artifact before code |
+|---|---|---|
+| **Given** | What is one test case? Are totals bounded across test cases? | A one-line input model |
+| **Asked** | One value, a construction, any valid answer, or an optimum? | Exact output shape and tie rules |
+| **Constraints** | What are `n`, value bounds, total tokens, time, memory? | Feasible time/space budget |
+| **Hidden signals** | Sorted, contiguous, online, many queries, bounded alphabet/values? | Candidate technique/data structure |
+| **Target complexity** | What can pass with Kotlin's constants and allocation profile? | A defended bound per test and overall |
+| **Verification artifact** | Which sample, edge, invariant, or brute solver will expose mistakes? | A pre-submit checklist or stress test |
+
+Use that plan as a contest loop:
+
+1. Record the duration, scoring/penalty rule, test-case format, and output rule.
+2. Spend a few minutes scanning all problems; mark each **sure**, **maybe**, or
+   **unknown**.
+3. Start with the cheapest sure solve.
+4. Before coding, write the target complexity and one adversarial test.
+5. If you are past the expected solve time and have no new concrete hypothesis,
+   save your notes and switch problems.
+6. Before submitting, run the sample, smallest legal case, a structure-breaking
+   case (duplicates/negatives/order), and an overflow or maximum-shape case.
+7. If rejected, classify the verdict before changing code.
+
+Example: if A looks like a 5-minute implementation, B a known 20-minute graph
+problem, and C is unclear, solve A then B. Spending 30 minutes proving that C
+*might* work has a real opportunity cost. The opening scan costs a few minutes
+but reduces sunk-cost mistakes and avoidable penalties.
+
+```mermaid
+flowchart TD
+    R["Read statement + constraints"] --> O["Write exact output contract"]
+    O --> N{"Largest total n / q?"}
+    N -->|"small"| B["Use simplest brute or simulation"]
+    N -->|"large"| S["Extract structure:<br/>sorted? bounded? monotone? online?"]
+    S --> D{"Data-path decision"}
+    D -->|"bounded keys"| P["Primitive frequency / direct-address array"]
+    D -->|"wide keys"| M["HashMap or sort"]
+    D -->|"repeated min/max"| H["PriorityQueue"]
+    D -->|"range queries"| Q["Prefix / Fenwick / segment tree"]
+    B --> V["Verify sample + adversarial edge"]
+    P --> V
+    M --> V
+    H --> V
+    Q --> V
+    V --> I{"Many input/output tokens?"}
+    I -->|Yes| F["Fast scanner + buffered output"]
+    I -->|No| C["Simple buffered reader is enough"]
+    F --> U["Submit; diagnose verdict"]
+    C --> U
+```
+
+### Worked contest scenario: pair counts under a sum target
+
+> **Paraphrased prompt:** For each test case, read an integer array and a target
+> `k`; output the number of index pairs `(i,j)`, `i < j`, whose values sum to
+> `k`. Values may repeat and may be negative.
+
+For `a = [1,5,3,3,2,4]` and `k = 6`, the **expected output is `3`**:
+the value-pairs are `(1,5)`, `(3,3)`, and `(2,4)`.
+
+```text
+Input
+1
+6 6
+1 5 3 3 2 4
+
+Output
+3
+```
+
+| Decode field | Evidence and consequence |
+|---|---|
+| **Given** | Several test cases; suppose total `n ≤ 2·10^5`; values and target within `[-10^9,10^9]` |
+| **Asked** | Count index pairs, not distinct value-pairs; print one `Long` per case |
+| **Constraints** | O(total `n²`) is out; the answer can reach `n(n-1)/2`, so `Int` may overflow |
+| **Hidden signals** | Pair sum + duplicates suggests “count complements seen so far” |
+| **Target** | Expected O(n) per case with a hash map, O(distinct values) space |
+| **Verification** | Trace `seen` and `pairs`; compare with a two-loop brute on tiny random arrays |
+
+**Strategies and trade-offs:**
+
+- **Nested loops:** O(n²), obvious and ideal as the tiny stress-test oracle.
+- **Sort + two pointers:** O(n log n), primitive-array friendly and deterministic;
+  duplicate runs need careful multiplication, and sorting destroys original order
+  (irrelevant here because only a count is requested).
+- **Streaming hash counts:** expected O(n), simplest single pass, but
+  `HashMap<Int,Int>` boxes keys/values on the JVM.
+- **Direct-address `IntArray`:** low-overhead and allocation-light only when the value
+  range is small enough to offset safely; signed, wide values make it impractical.
+
+```kotlin
+private fun countPairsWithSum(values: IntArray, target: Int): Long {
+    val seen = HashMap<Int, Int>()
+    var pairs = 0L
+
+    for (value in values) {
+        pairs += (seen[target - value] ?: 0).toLong()
+        seen[value] = (seen[value] ?: 0) + 1
+    }
+    return pairs
+}
+```
+
+The first line inside the loop reads the complement count **before** the current
+value is inserted, so an index never pairs with itself. Across iterations,
+`pairs` changes `0 → 0 → 1 → 1 → 2 → 2 → 3`, while `seen` accumulates the
+prefix frequencies shown below.
+
+**Step-by-step walkthrough:**
+
+| Read `x` | Needed `k-x` | prior count | `pairs` after | update to `seen` |
+|---:|---:|---:|---:|---|
+| 1 | 5 | 0 | 0 | `1→1` |
+| 5 | 1 | 1 | 1 | `5→1` |
+| 3 | 3 | 0 | 1 | `3→1` |
+| 3 | 3 | 1 | 2 | `3→2` |
+| 2 | 4 | 0 | 2 | `2→1` |
+| 4 | 2 | 1 | 3 | `4→1` |
+
+The important invariant is: before inserting `x`, `seen[v]` equals the number
+of earlier indices carrying `v`. Therefore adding `seen[k-x]` counts exactly the
+new pairs ending at the current index—no pair is skipped or counted twice.
+
+Two edge checks make the insertion order clear:
+
+- `[3]`, target `6` → `0`: the current item cannot pair with itself.
+- `[3,3,3]`, target `6` → `3`: the second `3` adds one prior match and the
+  third adds two.
+
+If values may span the full `Int` range, compute the complement in `Long` and
+use a `HashMap<Long,Int>`; the sample contract keeps subtraction inside `Int`.
+For the hashing pattern itself, see [05 · Hashing](05-hashing.md).
+
 ### The core tactics
 
 - **Read all problems first.** Spend the first 2–4 minutes skimming every problem.
@@ -184,10 +320,9 @@ flowchart TD
   easier for you than C. Solving in *your* difficulty order is free rating.
 - **Solve easiest-for-you first.** Lock in the cheap points before time pressure
   mounts. Confidence and clock both compound.
-- **Know the penalty model.** Most ICPC-style scoring adds a **time penalty per
-  wrong submission** (commonly +20 min). Codeforces's default (points-decay)
-  scoring also penalises wrong tries. So **test locally before submitting** — a
-  reckless submit costs you.
+- **Know the penalty model.** Many ICPC-style contests add time for wrong
+  submissions; other contests decay points or use different rules. Read the
+  event's rules, then decide how much local testing a risky submission deserves.
 - **Skip decisively.** If you're stuck well past your expected time on a problem,
   *leave it* and come back. Sunk-cost stubbornness is the #1 rating killer. A
   problem you can't crack in 15 minutes won't magically yield at minute 40.
@@ -202,10 +337,21 @@ flowchart TD
 | **MLE** (Memory Limit Exceeded) | Too much memory | Boxed collections (`List<Int>` vs `IntArray`); storing what you could stream; a memory leak in recursion depth |
 | **RE** (Runtime Error) | Crash | Array out of bounds; stack overflow from deep recursion; division by zero; null |
 
-> ⚠️ **On Kotlin/JVM specifically, a "TLE" is often really a slow-I/O problem, not
-> a slow-algorithm problem.** Before you rewrite your algorithm, make sure you're
-> not reading `10⁶` integers with `readLine()!!.split(" ")`. Fix I/O first — it's
-> the most common false alarm (see next section).
+Use the verdict as a diagnosis, not permission to edit randomly:
+
+1. Re-run the exact sample and save the smallest case you can reproduce.
+2. For **WA**, compare output tokens, then test singleton, duplicates, negatives,
+   zero, and the largest possible answer.
+3. For **TLE**, check asymptotic complexity first, then total-across-tests
+   constraints, I/O, and allocation inside hot loops.
+4. For **MLE**, estimate the large arrays/maps and ask whether old test-case
+   state is still retained.
+5. For **RE**, reproduce the failing index, recursion depth, divisor, or null
+   path before optimising.
+
+On Kotlin/JVM, tokenising huge input with `split` can cause a TLE, but I/O is
+only one possibility. Separate an **algorithmic TLE** from an **I/O/allocation
+TLE** before rewriting the solution.
 
 ---
 
@@ -213,15 +359,21 @@ flowchart TD
 
 Kotlin is a perfectly viable CP language up to a high level, but the JVM has two
 traps that cost beginners silent TLEs: **slow default I/O** and **boxing**. Fix
-those and Kotlin flies.
+those before blaming the language.
 
-### ⚠ Fast input — never tokenise `readLine()` for large input
+### ⚠ Fast input — avoid tokenising `readLine()` for large input
 
 `readLine()!!` itself is buffered, but `.split(" ").map { it.toInt() }` over `10⁶`
 numbers allocates a huge amount and is slow. Use a manual tokenizer or
 `StreamTokenizer`.
 
-**Token reader (handles strings and mixed input):**
+| Reader | Use when | Cost / pitfall |
+|---|---|---|
+| `readLine()` + `split` | Tiny input where clarity matters most | Allocates a list and strings per line |
+| `BufferedReader` + `StringTokenizer` | Moderate mixed token input | Still line-based; judge input must contain the requested token |
+| `StreamTokenizer` | Convenient numeric input within its precision range | Numbers pass through `Double` |
+
+**Token reader (strings, integers, and ordinary contest input):**
 
 ```kotlin
 import java.io.BufferedReader
@@ -232,46 +384,78 @@ private val br = BufferedReader(InputStreamReader(System.`in`))
 private var st = StringTokenizer("")
 
 private fun next(): String {
-    while (!st.hasMoreTokens()) st = StringTokenizer(br.readLine())
+    while (!st.hasMoreTokens()) {
+        val line = br.readLine()
+            ?: throw NoSuchElementException("Unexpected end of input")
+        st = StringTokenizer(line)
+    }
     return st.nextToken()
 }
 private fun nextInt() = next().toInt()
 private fun nextLong() = next().toLong()
 ```
 
-**`StreamTokenizer` (fastest for purely numeric input):**
+`StringTokenizer` treats spaces and tabs as separators; the refill loop also
+skips blank lines. For input `2`, then `-17  4`, repeated calls return
+`2`, `-17`, `4`. Parsing still assumes valid judge input: a missing token throws,
+and `toInt()`/`toLong()` reject malformed or out-of-range values.
+
+**`StreamTokenizer` (convenient and often fast for numeric input):**
 
 ```kotlin
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.StreamTokenizer
 
-val input = StreamTokenizer(BufferedReader(InputStreamReader(System.`in`)))
-input.nextToken(); val n = input.nval.toInt()   // nval is a Double
+private val input =
+    StreamTokenizer(BufferedReader(InputStreamReader(System.`in`)))
+
+private fun nextInt(): Int {
+    if (input.nextToken() == StreamTokenizer.TT_EOF) {
+        throw NoSuchElementException("Unexpected end of input")
+    }
+    return input.nval.toInt()       // nval is a Double
+}
+
+// Input "3 -2 7" -> nextInt() returns 3, then -2, then 7.
 ```
 
 > ⚠️ **`StreamTokenizer` caveat:** it parses every number as a `Double`, so it
 > **loses precision above 2⁵³** — do *not* use it to read large `Long` values
 > (e.g. up to 10¹⁸). For big longs, use the token reader above.
 
-### ⚠ Fast output — never `println` in a big loop
+### ⚠ Fast output — avoid `println` in a big loop
 
-Each `println` can flush; doing that `10⁶` times is brutally slow. **Buffer
-everything into a `StringBuilder` and print once.**
+Repeated formatted writes add call and conversion overhead and can dominate
+output-heavy tasks. **Buffer answers into a `StringBuilder` and print once**
+when the final output comfortably fits memory; otherwise write incrementally
+through a `BufferedWriter`.
 
 ```kotlin
 val sb = StringBuilder()
-for (x in answers) sb.append(x).append('\n')
-print(sb)                        // one write
-
-// For very large output, go through a BufferedWriter explicitly:
-// val bw = System.out.bufferedWriter(); bw.write(sb.toString()); bw.flush()
+sb.append(7).append('\n')        // state: "7\n"
+sb.append(12).append('\n')       // state: "7\n12\n"
+print(sb)                        // one final write
 ```
+
+If total output may not fit comfortably in memory, use this **instead**:
+
+```kotlin
+val writer = System.out.bufferedWriter()
+writer.append(7.toString()).append('\n')
+writer.append(12.toString()).append('\n')
+writer.flush()                   // flush once, not once per answer
+```
+
+`StringBuilder` uses O(total output) memory. Incremental `BufferedWriter` output
+uses only its buffer, but you must flush at the end. Plain `println` is fine for
+a few lines; avoid it in an output-heavy loop.
 
 ### Avoid boxing — primitives, not wrapper collections
 
-`List<Int>` and `Array<Int>` store **boxed** `Integer` objects — extra memory,
-pointer chasing, and GC pressure. In hot paths always use **primitive arrays**.
+`List<Int>` and `Array<Int>` store **boxed** `Integer` values on the JVM—extra
+memory, indirection, and possible GC pressure. Prefer primitive arrays in hot
+numeric paths; boxed collections remain useful for sparse keys and dynamic size.
 
 ```kotlin
 val a = IntArray(n)              // ✅ primitive, contiguous, fast
@@ -280,31 +464,43 @@ val a = IntArray(n)              // ✅ primitive, contiguous, fast
 
 val dp = LongArray(n)            // ✅ for sums that overflow Int
 val grid = Array(rows) { IntArray(cols) }   // ✅ 2-D primitive
+
+val boxed = ArrayList<Int>()
+boxed.add(1)                     // the Int is boxed
+val primitive = IntArray(3)
+primitive[0] = 1                 // stored as a primitive int
 ```
+
+Array access is O(1). Hash-map lookup is expected O(1), but
+`HashMap<Int,Int>` still boxes keys and values. `Array<IntArray>` has an object
+outer array and primitive rows, which is normally the right 2-D representation.
+Conversions such as `toList()`, `map`, `zip`, and `Pair` creation can allocate
+even when the source is primitive.
 
 ### JVM warm-up and the C++ gap — the honest note
 
 - The JVM has **startup + JIT warm-up** cost: the first executions of a loop run
   interpreted before the JIT compiles hot code to native. For short programs this
   overhead is a fixed tax; for long loops the JIT eventually makes them fast.
-- Because of warm-up, GC, boxing, and array **bounds checks**, Kotlin/JVM is often
-  **2–3× slower than C++** on the same algorithm. Some judges (including
-  Codeforces) grant Java/Kotlin extra time, but not always enough — you will
-  occasionally TLE where an *identical* C++ solution passes.
+- Warm-up, GC, boxing, bounds checks, compiler version, and judge configuration
+  can make Kotlin/JVM materially slower than a comparable C++ submission. The
+  ratio is workload-specific, and language multipliers vary by platform and
+  contest—check the actual limits instead of relying on a fixed factor.
 - **`fun main()` as a top-level function is fine** — no class needed. If you ever
   put `main` inside an `object`, mark it `@JvmStatic` (or just keep it top-level).
   Keep hot state in local variables / primitive arrays, not object fields.
 
 > 💡 **C++ remains the CP default**, and honestly so: no warm-up, no GC, a faster
 > constant factor, and the STL (`sort`, `set`, `priority_queue`,
-> `__gcd`, `next_permutation`) plus the fact that ~everyone's editorials and
-> reference code are in C++. If you're chasing high rating (Master+), learn C++.
-> If you want CP as a **Kotlin-friendly interview accelerator**, Kotlin is
-> comfortably good enough to Expert-ish — just respect I/O and boxing.
+> `gcd`, `next_permutation`) plus the fact that many editorials and
+> reference code are in C++. If language overhead repeatedly becomes your
+> bottleneck, learning C++ is pragmatic. If you want CP as a **Kotlin-friendly
+> interview accelerator**, Kotlin remains viable—just respect I/O, allocation,
+> recursion depth, and boxing.
 
 ### A complete competitive Kotlin template
 
-Copy this as your starting file. It wires fast I/O, a buffered writer, and a
+Copy this as your starting file. It wires buffered token input, buffered output, and a
 multi-test-case skeleton.
 
 ```kotlin
@@ -317,7 +513,11 @@ private var st = StringTokenizer("")
 private val out = StringBuilder()
 
 private fun next(): String {
-    while (!st.hasMoreTokens()) st = StringTokenizer(br.readLine())
+    while (!st.hasMoreTokens()) {
+        val line = br.readLine()
+            ?: throw NoSuchElementException("Unexpected end of input")
+        st = StringTokenizer(line)
+    }
     return st.nextToken()
 }
 private fun nextInt() = next().toInt()
@@ -326,7 +526,7 @@ private fun nextDouble() = next().toDouble()
 private fun nextIntArray(n: Int) = IntArray(n) { nextInt() }
 
 fun main() {
-    val t = nextInt()                 // number of test cases; use 1 if single-case
+    val t = nextInt()                 // only when the statement starts with t
     repeat(t) {
         solve()
     }
@@ -345,6 +545,39 @@ private fun solve() {
 }
 ```
 
+**What the meaningful blocks do:**
+
+1. `br` + `st` form the input pipeline. `next()` refills tokens only when the
+   current line is exhausted; contest input guarantees a next token.
+2. `out` is the output pipeline. Every test appends its answer, and `main`
+   performs one final write.
+3. `main` owns test-case orchestration; `solve` owns exactly one case. This
+   prevents state from leaking between cases. Any mutable arrays/maps declared
+   outside `solve` must be cleared or rebuilt per case.
+4. `a` is primitive (`IntArray`), while `sum` is `Long`. As the loop reads each
+   `x`, only `sum` changes: `0 → a[0] → a[0]+a[1] → …`. Widening the accumulator
+   protects the result even though each element is an `Int`.
+
+```text
+Input
+1
+4
+3 1 2 4
+
+Output
+10
+```
+
+If the statement has **one case and no leading `t`**, remove the `t`/`repeat`
+lines and call `solve()` once. `nextIntArray(n)` stores all values; if the
+algorithm only needs a running sum/count, process each `nextInt()` directly to
+save O(n) memory. Widen before multiplication (`x.toLong() * y`), not after.
+For deep graph traversals, prefer an explicit stack/queue because JVM recursion
+depth is limited by the runtime.
+
+For a single small interview-style call, this scanner/template would be needless
+ceremony; for a token-heavy contest it is part of the acceptance plan.
+
 ---
 
 ## 5. The CP topic ladder
@@ -353,6 +586,26 @@ Beyond interview DSA lies a deep ladder of topics. You do **not** need most of
 these for interviews — this map is for the CP path. The "appears around" ratings
 are **rough and hedged**: exact difficulty varies wildly by problem, and strong
 contestants meet these ideas earlier.
+
+Use this table as a **routing map**, not as teaching. Learn selection and proofs
+in the canonical chapters:
+
+| Contest need | Operational choice | Canonical chapter |
+|---|---|---|
+| Fast lookup/counts | Hash when keys are wide; direct-address array when keys are small and bounded | [05 · Hashing](05-hashing.md) |
+| Contiguous or inward scans | Use a window only when moving an endpoint can repair the invariant | [06 · Two Pointers and Sliding Window](06-two-pointers-and-sliding-window.md) |
+| Monotone answer space | Define `feasible(x)` and binary-search the first/last true value | [07 · Binary Search](07-binary-search.md) |
+| Repeated min/max | Heap: O(log n) update, O(1) peek | [12 · Heaps and Priority Queues](12-heaps-and-priority-queues.md) |
+| Traversal/connectivity | BFS/DFS for static reachability; DSU for repeated unions | [13 · Graphs Fundamentals](13-graphs-fundamentals.md), [14 · Graphs Advanced](14-graphs-advanced.md) |
+| Best/count ways | Define state, transition, base case, and evaluation order | [17 · Dynamic Programming](17-dynamic-programming.md) |
+| Modular/prime work | Check overflow and modulus assumptions before using formulas | [19 · Math and Number Theory](19-math-and-number-theory.md) |
+| Point updates + range queries | Prefix sums for static data; Fenwick/segment tree when updates matter | [20 · Advanced Data Structures](20-advanced-data-structures.md) |
+
+The cost budget behind every choice belongs in [03 · Complexity
+Analysis](03-complexity-analysis.md); Kotlin implementations belong in [25 ·
+Kotlin Toolkit](25-kotlin-toolkit.md) and [26 · Templates](26-templates.md).
+For specialised CP-only topics without a dedicated chapter here, use
+[CP-Algorithms](https://cp-algorithms.com/) and the handbook in the references.
 
 | Area | Topic | One-line what-it-is | Appears around (Codeforces, ~hedged) |
 |------|-------|---------------------|--------------------------------------|
@@ -381,8 +634,9 @@ contestants meet these ideas earlier.
 
 Note how little of this appears in interviews: **KMP/Z, tries, Dijkstra/MST,
 union-find, and basic bitmask/interval DP** occasionally show up in *hard* loops;
-essentially everything rated ~2000+ above is **CP-only**. That's the honest line
-between "worth it for interviews" and "worth it only if you love CP".
+the more specialised topics above are usually lower priority for mainstream
+interviews. Learn them for contests or role-specific needs, not because a rating
+number guarantees interview value.
 
 ---
 
@@ -413,10 +667,9 @@ flowchart LR
 | **Expert (1600–1899)** | Data structures + richer DP | Segment tree / Fenwick, Dijkstra, knapsack & tree DP, combinatorics with modulus, intro bitmask DP | D–E |
 | **Candidate Master (1900–2099)** | Breadth + speed of hard ideas | Strings (KMP/Z/hashing), SCC, harder/constructive greedy, matrix exponentiation, intro flows, advanced DP | E–F |
 
-For **interview purposes specifically**, you can stop worrying about rating once
-you're a comfortable **Specialist/Expert** — past that, the returns to
-*interviewing* are near zero and your time belongs in mocks, system design, and
-behavioural prep.
+For **interview purposes specifically**, rating is only a rough signal. Once
+standard medium problems feel routine, additional contest time may be less
+valuable than mocks, communication, system design, and behavioural prep.
 
 ---
 
@@ -424,11 +677,11 @@ behavioural prep.
 
 Two disciplines separate people who *improve* from people who just *participate*.
 
-### Upsolving — the highest-ROI habit in CP
+### Upsolving — a high-value improvement habit
 
 **Upsolving** = after a contest ends, solving the problems you couldn't finish
-during it. This is where most rating comes from, because it forces you to learn
-the ideas that are *just* beyond your reach — exactly the growth edge.
+during it. It targets ideas that were just beyond your reach under contest
+pressure.
 
 The workflow:
 
@@ -440,6 +693,21 @@ The workflow:
    the solution isn't learning; reproducing it is.)
 5. **Log it** in a review list and re-solve in a week. If it used a technique you
    didn't know, add that technique to your study queue.
+
+Stop the cold attempt when you can no longer form a new concrete hypothesis,
+usually after the planned 30–60 minutes. A useful log entry records:
+
+```text
+Problem: ABC-X
+Missed signal: feasibility was monotone
+Final idea: binary-search the smallest feasible answer
+Cost: O(n log V)
+Bug: mid * mid overflowed Int
+Retry: in 7 days
+```
+
+The expected artifact is a fresh implementation that passes the samples and one
+adversarial test **without** copying the editorial code.
 
 ### Stress-testing — how to catch a WA you can't see
 
@@ -455,7 +723,7 @@ flowchart TD
     B --> D{"out_fast == out_brute?"}
     C --> D
     D -->|Yes| A
-    D -->|"No!"| E["STOP. Print this input.<br/>It's your minimal failing case"]
+    D -->|"No!"| E["STOP. Print input + seed.<br/>It's your first failing case"]
     E --> F["Debug on the tiny case by hand"]
 ```
 
@@ -468,36 +736,58 @@ The four pieces you write:
   small values → failures are easy to read).
 - **a driver loop** that runs both and diffs.
 
-A minimal generator (Python, because it's terse) and a bash driver:
+A generator matching the pair-count input contract above:
 
 ```python
-# gen.py — prints one small random test
+# gen.py — one small pair-count test
 import random, sys
 seed = int(sys.argv[1]); random.seed(seed)
-n = random.randint(1, 6)
-print(n)
-print(*[random.randint(1, 9) for _ in range(n)])
+n = random.randint(1, 7)
+target = random.randint(-6, 6)
+values = [random.randint(-5, 5) for _ in range(n)]
+print(1)
+print(n, target)
+print(*values)
 ```
 
-```bash
-# driver: loop until outputs differ
-for i in $(seq 1 10000); do
-  python gen.py $i > in.txt
-  kotlin BruteKt < in.txt > b.txt      # compiled from brute.kt
-  kotlin SolKt   < in.txt > s.txt      # compiled from sol.kt
-  if ! diff -q b.txt s.txt > /dev/null; then
-    echo "MISMATCH on seed $i"; cat in.txt; echo "brute:"; cat b.txt; echo "sol:"; cat s.txt
-    break
-  fi
-done
+Compile both programs once:
+
+```powershell
+kotlinc .\brute.kt -include-runtime -d .\brute.jar
+kotlinc .\sol.kt -include-runtime -d .\sol.jar
 ```
 
-On Windows/PowerShell the same loop is a `for ($i=1; $i -le 10000; $i++) { ... }`
-with `Compare-Object (Get-Content b.txt) (Get-Content s.txt)`. The *technique* is
-identical: **generate → run both → diff → stop on first mismatch → debug the tiny
-case.** Once you've stress-tested a few WAs to ground, you'll trust it more than
-your own eyes — because a 4-element counterexample is trivial to debug, while the
-judge's hidden `n=10⁵` case is not.
+Then run this PowerShell driver (replace `python` with your Python launcher if
+needed):
+
+```powershell
+for ($seed = 1; $seed -le 10000; $seed++) {
+    python .\gen.py $seed | Set-Content -Encoding ascii .\in.txt
+    $brute = (Get-Content .\in.txt | & java -jar .\brute.jar) -join "`n"
+    $fast = (Get-Content .\in.txt | & java -jar .\sol.jar) -join "`n"
+
+    $bruteTokens = ($brute -split '\s+' | Where-Object { $_ }) -join ' '
+    $fastTokens = ($fast -split '\s+' | Where-Object { $_ }) -join ' '
+    if ($bruteTokens -ne $fastTokens) {
+        Write-Host "Mismatch on seed $seed"
+        Get-Content .\in.txt
+        Write-Host "brute: $brute"
+        Write-Host "fast:  $fast"
+        break
+    }
+}
+```
+
+The technique is **generate → run both → compare tokens → stop on the first
+mismatch → debug the tiny case**. Use fixed seeds so failures reproduce. Bias
+generation toward all-equal, sorted, negative, zero, duplicate-heavy, and
+boundary values—not only uniform random data.
+
+Stress testing finds counterexamples; it does not prove correctness. The brute
+must be independently written and both programs must parse the same input
+contract. Add a timeout if either program can hang. After finding a case, shrink
+it manually or with a reducer; the first random failure is not necessarily the
+smallest.
 
 > 💡 **Stress-testing is also an interview-transferable mindset**, minus the
 > scripts: "compare my optimised solution against the brute force on small
@@ -528,11 +818,10 @@ flowchart LR
     B --> C["Interview:<br/>strong-hire<br/>signal"]
 ```
 
-The good news: the *hard* part — the raw problem-solving — is already done. A CPer
-who consciously **slows down, explains, writes clean code, and tests out loud**
-turns their biggest asset (speed and correctness) into the interviewer's favourite
-experience: a candidate who solves it cleanly, talks them through every step, and
-verifies their own work with time to spare.
+Contest experience gives you useful speed and pattern exposure, but it does not
+guarantee interview correctness, communication, or design judgement. A CPer who
+consciously **slows down, explains, writes clean code, and tests out loud** turns
+that experience into visible interview signal.
 
 > ⚠️ **Don't let CP make you *over*-engineer.** The most common CP-to-interview
 > mistake is reaching for a fancy data structure when the interviewer wanted the

@@ -25,6 +25,57 @@
 
 ---
 
+## 🧭 Question decoding — should I sort, count, partition, or sweep?
+
+Before choosing an algorithm, turn the prompt into this six-line contract. The
+word *sort* in the question is not proof that comparison sorting is the best
+answer; the constraints and the required output decide that.
+
+| Extract from the question | What to write down | What it suggests |
+|---|---|---|
+| **Input** | Values, intervals, events, or records? Is original order meaningful? | Records need a comparator; intervals usually need an endpoint order. |
+| **Expected answer** | Fully sorted data, one rank, merged ranges, count, or maximum overlap? | One rank → quickselect/heap; merged ranges → sort + scan; overlap count → sweep line. |
+| **Key range** | Arbitrary 32-bit values, or a small bounded alphabet/range? | Small range may permit counting/radix sort instead of `O(n log n)`. |
+| **Scale** | `n`, number of queries, memory limit | One `O(n log n)` sort can be cheaper than repeated `O(n)` scans. |
+| **Guarantees** | Already sorted? Disjoint intervals? Stable order required? | Exploit the guarantee; do not pay to recover structure you already have. |
+| **Boundary rule** | Do touching intervals overlap? How are ties ordered? | Determines `<` vs `<=` and start-before-end vs end-before-start. |
+
+```mermaid
+flowchart TD
+    A["What output is required?"] --> B{"Every item<br/>in order?"}
+    B -- yes --> C{"Small bounded<br/>integer keys?"}
+    C -- yes --> D["Counting / radix family"]
+    C -- no --> E["Comparison sort"]
+    B -- no --> F{"Only kth / top-k?"}
+    F -- yes --> G["Quickselect or heap"]
+    F -- no --> H{"Intervals or<br/>time events?"}
+    H -- merge --> I["Sort by start + scan"]
+    H -- schedule --> J["Sort by end + greedy"]
+    H -- concurrency --> K["Sweep line / min-heap"]
+```
+
+### Walkthrough: decode a raw interval prompt
+
+Suppose the prompt is: *Given meeting time ranges, return the minimum number of
+rooms needed so every meeting can run without conflict.*
+
+1. **Expected answer:** one integer, not an assignment of meetings to room IDs.
+2. **Information gathered:** only simultaneous meetings matter; original input
+   order does not.
+3. **Boundary question:** if one meeting ends at `10` and another starts at `10`,
+   they can share a room, so an end event must be processed first.
+4. **Baseline:** compare every pair or count overlaps from each meeting, `O(n²)`.
+5. **Upgrade:** sort starts/ends and sweep, or sort by start and maintain active
+   end times in a min-heap, both `O(n log n)`.
+6. **Verification artifact:** a table of `(time, activeMeetings, maximum)`; the
+   maximum is exactly the expected integer.
+
+This same discipline prevents three common wrong turns: merging the meetings
+(which loses concurrency), sorting by end as if this were interval scheduling,
+or returning the final active count instead of the **maximum** active count.
+
+---
+
 ## 🎯 Why sorting is the #1 preprocessing step
 
 **The thesis of this chapter:** most array problems are hard because the data is in
@@ -1152,6 +1203,8 @@ Order: easy → hard. ⭐ = must-do (high frequency in big-tech loops).
 **Easy–Medium · the canonical "sort by start" problem — everything else is a variant.**
 
 - **Restate:** given intervals, combine every set that overlaps into one.
+- **Expected answer:** a list of disjoint intervals covering the same points. For
+  `[[1,3],[2,6],[8,10]]`, return `[[1,6],[8,10]]`.
 - **Trigger:** "overlapping intervals", "combine ranges."
 - **Brute force:** repeatedly scan all pairs, merge any overlapping pair, restart —
   O(n²) or worse.
@@ -1159,6 +1212,20 @@ Order: easy → hard. ⭐ = must-do (high frequency in big-tech loops).
   linear sweep.
 - **Solution / dry run / complexity:** see [Merge Intervals](#merge-intervals) above.
   O(n log n).
+
+**Step-by-step** on `[[1,3],[2,6],[8,10]]`:
+
+| Next interval | Current merged tail | Decision | Output so far |
+|---|---|---|---|
+| `[1,3]` | none | start the result | `[[1,3]]` |
+| `[2,6]` | `[1,3]` | `2 <= 3`, so extend end to `6` | `[[1,6]]` |
+| `[8,10]` | `[1,6]` | `8 > 6`, so start a new group | `[[1,6],[8,10]]` |
+
+**Code map:** sort once; keep the last merged interval; compare only the next
+start with the last end; extend or append. A sweep-line event count is useful for
+**how many** intervals overlap, but it is unnecessary when the output must contain
+the merged ranges themselves.
+
 - **Variants:** Insert Interval (57), Merge Sorted Array of intervals from k lists,
   **Remove Covered Intervals** (1288, sort by start asc / end desc), **Interval List
   Intersections** (986).
@@ -1172,6 +1239,8 @@ Order: easy → hard. ⭐ = must-do (high frequency in big-tech loops).
 **Medium · the one-pass in-place 3-way partition every interviewer loves.**
 
 - **Restate:** sort an array of `0/1/2` in place, one pass, O(1) space.
+- **Expected answer:** mutate the same array into non-decreasing order. For
+  `[2,0,2,1,1,0]`, the array becomes `[0,0,1,1,2,2]`.
 - **Trigger:** "only three distinct values", "in place", "one pass", "follow-up:
   don't just count."
 - **Brute force:** counting sort — tally 0s/1s/2s, overwrite. Two passes; the
@@ -1180,6 +1249,23 @@ Order: easy → hard. ⭐ = must-do (high frequency in big-tech loops).
   `==2` branch must **not** advance `mid`.
 - **Solution / dry run / complexity:** see [Dutch National Flag](#sort-colors--the-dutch-national-flag).
   O(n)/O(1).
+
+**Pointer trace** on `[2,0,2,1,1,0]`:
+
+| `lo, mid, hi` | `a[mid]` | Action | Array |
+|---|---:|---|---|
+| `0,0,5` | 2 | swap `mid` with `hi`; decrement `hi` | `[0,0,2,1,1,2]` |
+| `0,0,4` | 0 | swap with `lo`; increment both | `[0,0,2,1,1,2]` |
+| `1,1,4` | 0 | swap with `lo`; increment both | `[0,0,2,1,1,2]` |
+| `2,2,4` | 2 | swap with `hi`; decrement `hi` | `[0,0,1,1,2,2]` |
+| `2,2,3` | 1 | increment `mid` | `[0,0,1,1,2,2]` |
+| `2,3,3` | 1 | increment `mid`; stop | `[0,0,1,1,2,2]` |
+
+The important line is the `2` case: do **not** advance `mid`, because the value
+swapped in from `hi` has not been classified yet. Counting sort is simpler and
+also `O(n)`, but it takes two passes and does not teach the one-pass partition
+used inside quicksort and quickselect.
+
 - **Variants:** general 3-way quicksort partition; **Wiggle Sort II** (324) uses
   quickselect + 3-way partition; partition around a pivot value.
 
@@ -1192,6 +1278,7 @@ Order: easy → hard. ⭐ = must-do (high frequency in big-tech loops).
 **Medium · Quickselect — the average-O(n) selection every "top-k" question rests on.**
 
 - **Restate:** return the k-th largest value (not the k-th distinct).
+- **Expected answer:** one value. For `[3,2,1,5,6,4]` with `k=2`, return `5`.
 - **Trigger:** "k-th largest/smallest", "median", "top k" *without* needing them
   ordered.
 - **Brute force:** sort, index `n − k` → O(n log n). Acceptable but beatable.
@@ -1221,6 +1308,8 @@ Order: easy → hard. ⭐ = must-do (high frequency in big-tech loops).
 **Medium · the greedy "sort by END" archetype with a clean exchange-argument proof.**
 
 - **Restate:** remove the fewest intervals so the remainder don't overlap.
+- **Expected answer:** the minimum removal **count**, not the remaining intervals.
+  For `[[1,2],[2,3],[3,4],[1,3]]`, return `1`.
 - **Trigger:** "minimum removals", "maximum non-overlapping set", "activities."
 - **Brute force:** try every subset, check disjointness — exponential.
 - **Key insight:** **sort by end**, greedily keep an interval whenever its start ≥ the
@@ -1251,6 +1340,8 @@ Order: easy → hard. ⭐ = must-do (high frequency in big-tech loops).
 **Medium · peak-concurrency; the heap ↔ sweep-line duality is the teachable moment.**
 
 - **Restate:** minimum rooms so no two overlapping meetings share one.
+- **Expected answer:** the peak number of simultaneous meetings. For
+  `[[0,30],[5,10],[15,20]]`, return `2`.
 - **Trigger:** "minimum rooms/servers/platforms", "maximum simultaneous."
 - **Brute force:** for every meeting count how many others overlap it — O(n²).
 - **Key insight:** answer = **max meetings active at once**. Min-heap of end times, or
@@ -1279,6 +1370,8 @@ Order: easy → hard. ⭐ = must-do (high frequency in big-tech loops).
 **Hard · merge sort's counting twist — the "sorting has a side effect" insight.**
 
 - **Restate:** for each index, how many elements to its right are smaller.
+- **Expected answer:** one count per original index. For `[5,2,6,1]`, return
+  `[2,1,1,0]`; equal values do **not** count as smaller.
 - **Trigger:** "count pairs `i < j` with a condition", "count smaller/greater to the
   right", "count inversions."
 - **Brute force:** O(n²) nested loop.
@@ -1314,6 +1407,22 @@ fun countSmaller(nums: IntArray): List<Int> {
     return counts.toList()
 }
 ```
+
+**Merge-count trace** for `[5,2,6,1]`:
+
+| Merge | Right values that move first | Count updates |
+|---|---|---|
+| `[5]` with `[2]` | `2` moves before `5` | count for `5` becomes 1 |
+| `[6]` with `[1]` | `1` moves before `6` | count for `6` becomes 1 |
+| `[2,5]` with `[1,6]` | `1` moves first | add 1 to counts for `2` and `5` |
+| final | sorted values are `[1,2,5,6]` | original-index counts `[2,1,1,0]` |
+
+**Why the counter is safe:** during a merge, both halves are already sorted.
+Once a right-side value moves before a left-side value, it is smaller than that
+left value; every such moved right value remains smaller for each later left
+value too. A Fenwick tree reaches the same `O(n log n)` bound after coordinate
+compression; merge sort is often easier when the question already looks like an
+inversion count.
 
 - **Complexity:** O(n log n) time, O(n) space. **Why:** each merge charges every left
   element the number of right elements that jumped ahead of it — exactly its smaller-to-the-right count.

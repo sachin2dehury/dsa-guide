@@ -5,6 +5,9 @@
 > before you walk in, open this one, then jump to the [10-minute review](#10-ten-minute-pre-interview-review).
 
 **In this chapter:**
+[Question decoder](#question-decoding-card) ·
+[Rapid decode → choice](#rapid-decode-to-choice) ·
+[Traceable example](#traceable-example-shortest-qualifying-window) ·
 [Data-structure complexity](#1-data-structure-complexity) ·
 [Algorithm complexity](#2-algorithm-complexity) ·
 [Constraints → complexity](#3-constraints-to-complexity) ·
@@ -15,6 +18,85 @@
 [Every pattern in one line](#8-every-pattern-in-one-line) ·
 [The 20 most common bugs](#9-the-20-most-common-bugs) ·
 [10-minute review](#10-ten-minute-pre-interview-review)
+
+## Question-decoding card
+
+Write seven short lines before naming an algorithm:
+
+| Field | Fast question | Record |
+|---|---|---|
+| **Given** | What data and structure do I receive? | Types, dimensions, ordering, mutability, graph weights/direction. |
+| **Asked** | What exactly must be found or built? | Value, index, count, path, ordering, or in-place change. |
+| **Constraints / guarantees** | What is promised and how large can it get? | `n`, ranges, duplicates, signs, sortedness, acyclicity. |
+| **Expected output shape** | What must be returned for success and failure? | Scalar/pair/list/path; tie rule; empty/impossible sentinel. |
+| **Algorithm clue** | Which phrase constrains the shape? | Contiguous, monotone, shortest, top-k, dependencies, repeated state. |
+| **Target complexity** | What can the largest input afford? | Time plus auxiliary space. |
+| **Verification** | What would disprove my choice? | Normal, boundary, absent/impossible, overflow, and invariant trace. |
+
+## Rapid decode-to-choice
+
+```mermaid
+flowchart LR
+    A["Decode given + asked"] --> B["Fix output shape"]
+    B --> C["Use constraints to set budget"]
+    C --> D["Extract structural clues"]
+    D --> E["Shortlist 1-2 patterns"]
+    E --> F["State invariant / precondition"]
+    F --> G["Trace one tiny case"]
+    G --> H["Code, verify, state cost"]
+```
+
+**Operational pattern card — trigger → first move → proof obligation:**
+
+| Trigger | Choice and first move | Invariant / reject condition | Learn |
+|---|---|---|---|
+| Need counts, membership, complements | Hash map/set; define the key and stored value | Every processed item has the exact summary future items need. | [05](05-hashing.md) |
+| Sorted pair/triple relation | Two pointers; sort if index identity is not required | Moving one pointer permanently rejects dominated pairs. | [06](06-two-pointers-and-sliding-window.md) |
+| Contiguous range, condition changes monotonically | Sliding window; expand right, shrink left | Current window is valid after shrinking. Reject for arbitrary negative-sum behaviour. | [06](06-two-pointers-and-sliding-window.md) |
+| First/last position in sorted data | Lower/upper bound on `[lo, hi)` | Answer remains inside the interval. | [07](07-binary-search.md) |
+| Minimum feasible / maximum valid numeric answer | Binary search on a monotone predicate | Feasibility changes once; prove endpoint feasibility. | [07](07-binary-search.md) |
+| Next greater/smaller or window extreme | Monotonic stack/deque; store indices | Removed candidates can never become answers later. | [09](09-stacks-and-queues.md) |
+| Fewest unweighted steps | BFS; mark when enqueued | First discovery is minimum edge count. | [13](13-graphs-fundamentals.md) |
+| Non-negative weighted shortest path | Dijkstra; relax from a min-heap | A finalised minimum distance cannot improve. Reject negative edges. | [14](14-graphs-advanced.md) |
+| Dependencies / prerequisite order | Topological sort; compute indegrees | Queue contains exactly currently unblocked nodes. | [13](13-graphs-fundamentals.md) |
+| Enumerate valid configurations | Backtracking; choose–recurse–undo | State equals the current prefix; undo restores it exactly. | [15](15-recursion-and-backtracking.md) |
+| Optimise/count with repeated subproblems | DP; define state before recurrence | State contains all information needed by future decisions. | [17](17-dynamic-programming.md) |
+| Repeated min/max or best `k` | Heap; decide what root represents | Heap retains the best candidates seen so far. | [12](12-heaps-and-priority-queues.md) |
+| Dynamic connectivity | Union-Find; map items to components | Roots identify components; union changes the count only on a merge. | [20](20-advanced-data-structures.md) |
+| Range aggregates | Prefix/Fenwick/segment tree based on update needs | Query algebra and update model match the chosen structure. | [04](04-arrays-and-strings.md) · [20](20-advanced-data-structures.md) |
+
+### Traceable example: shortest qualifying window
+
+**Paraphrased prompt.** Given a non-empty array of **positive** integers and a positive
+threshold, return the minimum length of a contiguous range whose sum reaches the threshold;
+return `0` if no range qualifies.
+
+**Sample I/O:** `nums = [2, 3, 1, 2, 4, 3]`, `threshold = 7` → `2` (the final `[4, 3]`).
+
+**Decode:** given = positive array; asked/output = minimum length scalar; guarantee =
+positivity; clue = contiguous range; target = O(n) for large `n`; verification = no answer,
+one-element answer, whole-array answer, and overflow-safe sum.
+
+**Alternatives:** enumerate all ranges in O(n²); prefix sums plus binary search in
+O(n log n); positivity makes a variable window monotone, so O(n) is available. See
+[06 · Two Pointers & Sliding Window](06-two-pointers-and-sliding-window.md) for the full
+why, template, examples, and failure cases.
+
+| `right` / value | Sum after add | Shrinks performed | Best length |
+|---|---:|---|---:|
+| `0 / 2` | 2 | none | — |
+| `1 / 3` | 5 | none | — |
+| `2 / 1` | 6 | none | — |
+| `3 / 2` | 8 | remove `2` → 6 | 4 |
+| `4 / 4` | 10 | remove `3` → 7; remove `1` → 6 | 3 |
+| `5 / 3` | 9 | remove `2` → 7; remove `4` → 3 | **2** |
+
+The invariant after shrinking is `sum < threshold`; every qualifying window ending at
+`right` was measured before its left edge was discarded. Each index enters and leaves once,
+so time is O(n), auxiliary space O(1). If values could be negative, this invariant would
+fail and the same template would be invalid.
+
+**Pre-interview structure choice:**
 
 ```mermaid
 flowchart TD
@@ -40,6 +122,11 @@ flowchart TD
 > 📖 Foundations in [03 · Complexity Analysis](03-complexity-analysis.md); structures in
 > [20 · Advanced Data Structures](20-advanced-data-structures.md). Cells read **average /
 > worst** where they differ; a single value means average and worst match.
+
+**Canonical routes:** arrays → [04](04-arrays-and-strings.md) · hashing →
+[05](05-hashing.md) · linked lists → [10](10-linked-lists.md) · heaps →
+[12](12-heaps-and-priority-queues.md) · tries, union-find, Fenwick/segment/sparse tables →
+[20](20-advanced-data-structures.md). Use [25](25-kotlin-toolkit.md) for Kotlin APIs.
 
 **Core containers** — access, search, insert, delete, space:
 
@@ -81,6 +168,9 @@ characters stored · **α** = inverse Ackermann (≤ 4 for any realistic n).
 
 ### Sorting
 
+> Full choice rules, steps, examples, stability, and pitfalls:
+> [08 · Sorting & Intervals](08-sorting-and-intervals.md).
+
 | Algorithm | Best | Average | Worst | Space | Notes |
 |---|---|---|---|---|---|
 | Insertion sort | O(n) | O(n²) | O(n²) | O(1) | fast on nearly-sorted / tiny n |
@@ -97,6 +187,9 @@ characters stored · **α** = inverse Ackermann (≤ 4 for any realistic n).
 
 ### Searching & selection
 
+> Binary/ternary search and answer search: [07 · Binary Search](07-binary-search.md).
+> Quickselect and partitioning: [08 · Sorting & Intervals](08-sorting-and-intervals.md).
+
 | Algorithm | Best | Average | Worst | Space | Notes |
 |---|---|---|---|---|---|
 | Linear scan | O(1) | O(n) | O(n) | O(1) | unsorted data |
@@ -106,6 +199,10 @@ characters stored · **α** = inverse Ackermann (≤ 4 for any realistic n).
 | Quickselect | O(n) | O(n) | O(n²) | O(1) | k-th element, no full sort |
 
 ### Graph
+
+> Traversal, topological order, bipartite checks: [13 · Graphs Fundamentals](13-graphs-fundamentals.md).
+> Weighted paths, SCC, and MST: [14 · Graphs Advanced](14-graphs-advanced.md).
+> Union-Find details: [20 · Advanced Data Structures](20-advanced-data-structures.md).
 
 | Algorithm | Time | Space | Notes |
 |---|---|---|---|
@@ -123,6 +220,9 @@ characters stored · **α** = inverse Ackermann (≤ 4 for any realistic n).
 
 ### Dynamic programming
 
+> State design, recurrences, fill order, reconstruction, examples, and pitfalls:
+> [17 · Dynamic Programming](17-dynamic-programming.md).
+
 | Problem | Time | Space | Notes |
 |---|---|---|---|
 | 0/1 knapsack | O(n·W) | O(W) | capacity iterated downward |
@@ -136,6 +236,9 @@ characters stored · **α** = inverse Ackermann (≤ 4 for any realistic n).
 
 ### String
 
+> Matching and palindrome algorithms: [04 · Arrays & Strings](04-arrays-and-strings.md).
+> Trie operations and trade-offs: [20 · Advanced Data Structures](20-advanced-data-structures.md).
+
 | Algorithm | Time | Space | Notes |
 |---|---|---|---|
 | Naive match | O(n·m) | O(1) | fine when m tiny |
@@ -146,6 +249,9 @@ characters stored · **α** = inverse Ackermann (≤ 4 for any realistic n).
 | Trie build | O(total chars) | O(Σ·N) | prefix queries |
 
 ### Math & number theory
+
+> Preconditions, derivations, overflow/modulo rules, and examples:
+> [19 · Math, Number Theory & Geometry](19-math-and-number-theory.md).
 
 | Algorithm | Time | Space | Notes |
 |---|---|---|---|

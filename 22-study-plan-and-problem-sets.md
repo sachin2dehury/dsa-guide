@@ -33,6 +33,24 @@ interview only tests generation.
 Everything in this section is one idea applied five ways: **learning happens at
 the moment of effortful retrieval, not at the moment of exposure.**
 
+### The learner's question-decoding card
+
+Before the timer starts, create this row in scratch notes. It prevents “I solved
+the code but never learned how to recognise it.”
+
+| Decoder field | What you record | Why it belongs in the study plan |
+|---|---|---|
+| **What is given / asked?** | Paraphrase the input, output, and tie-breaking in your own words | Proves you understood the task instead of pattern-matching the title |
+| **Constraints / guarantees** | Maximum sizes and structural promises such as sorted, positive, tree, DAG, or immutable | Converts the prompt into a target complexity and rules tools in/out |
+| **Extracted signals** | Two or three structural clues, not just keywords | Builds a reusable signal→tool memory |
+| **Legal tools** | Candidate algorithms plus each one's precondition | Trains you to reject an attractive but invalid pattern |
+| **Target complexity** | Required time/space before coding | Makes “too slow” quantitative |
+| **Next diagnostic move** | Tiny trace, counterexample, invariant, recurrence, or monotonicity check | Gives you an action when recognition stalls |
+
+Use exactly the same card on re-solves. Improvement means you fill it faster
+and with fewer false candidates—not merely that your remembered code appears
+faster.
+
 ### 🧠 Why it works — desirable difficulties
 
 The counter-intuitive result from memory research (Bjork's *desirable
@@ -71,6 +89,24 @@ flowchart TD
     G --> H
     H --> I["Schedule re-solves:<br/>3 days / 1 week / 1 month"]
     I --> J["Re-solve from scratch<br/>on each due date"]
+```
+
+**The spaced-repetition loop, isolated.** A review is passed only when you can
+reconstruct the approach and invariant from a blank page; recognising old code
+does not advance the schedule.
+
+```mermaid
+flowchart LR
+    A["Solve or study today"] --> B["Review in 3 days"]
+    B --> C{"Blank-page solve<br/>and explanation?"}
+    C -->|"yes"| D["Review in 1 week"]
+    C -->|"no"| E["Read minimum hint,<br/>re-implement, reset to 3 days"]
+    D --> F{"Still unaided?"}
+    F -->|"yes"| G["Review in 1 month"]
+    F -->|"no"| E
+    G --> H{"Fast, correct,<br/>invariant explained?"}
+    H -->|"yes"| I["Retire to monthly/random mix"]
+    H -->|"no"| E
 ```
 
 🤔 **In plain English:**
@@ -173,9 +209,9 @@ rewrite until it names the *reusable* idea, not the specific task.
 
 | Problem | Date | Pattern | Time | Unaided? | One-line insight | Next review |
 |---------|------|---------|------|----------|------------------|-------------|
-| 1. [Two Sum](https://leetcode.com/problems/two-sum/) | 2026-03-01 | hashing | 8m | ✅ | Hash map stores complement → O(n) instead of O(n²) | 2026-03-04 |
-| 15. 3Sum | 2026-03-01 | two-ptr | 35m | hint | Sort, fix one, two-pointer the rest; skip dups on all three | 2026-03-04 |
-| 76. Min Window Substring | 2026-03-02 | sliding-win | 50m | solution | Expand to satisfy `need`, then shrink while valid, track min | 2026-03-05 |
+| 1. [Two Sum](https://leetcode.com/problems/two-sum/) | 2026-09-01 | hashing | 8m | ✅ | Hash map stores complement → O(n) instead of O(n²) | 2026-09-04 |
+| 15. 3Sum | 2026-09-01 | two-ptr | 35m | hint | Sort, fix one, two-pointer the rest; skip dups on all three | 2026-09-04 |
+| 76. Min Window Substring | 2026-09-01 | sliding-win | 50m | solution | Expand to satisfy `need`, then shrink while valid, track min | 2026-09-04 |
 ```
 
 ### Spreadsheet / CSV schema
@@ -186,14 +222,109 @@ and filter by `pattern`. Make `unaided` a data-validation dropdown
 
 ```csv
 problem,lc_number,date,pattern,minutes,unaided,insight,next_review
-Two Sum,1,2026-03-01,hashing,8,solved,"Hash map stores complement -> O(n)",2026-03-04
-3Sum,15,2026-03-01,two-pointer,35,hint,"Sort + fix one + two-pointer rest; skip dups",2026-03-04
-Min Window Substring,76,2026-03-02,sliding-window,50,solution,"Grow to satisfy need, shrink while valid",2026-03-05
+Two Sum,1,2026-09-01,hashing,8,solved,"Hash map stores complement -> O(n)",2026-09-04
+3Sum,15,2026-09-01,two-pointer,35,hint,"Sort + fix one + two-pointer rest; skip dups",2026-09-04
+Min Window Substring,76,2026-09-01,sliding-window,50,solution,"Grow to satisfy need, shrink while valid",2026-09-04
 ```
 
 A one-cell formula gives you a daily review queue: sort ascending by
 `next_review` and everything at or before today is due. That queue *is* your
 spaced-repetition schedule — you never have to think about what to revise.
+
+### Worked solve-log example 1 — complement lookup
+
+**Paraphrased statement.** Given an integer array and a target, return two
+different indices whose values add to the target; assume one valid pair exists.
+
+**Sample / expected output.** `[2,7,11,15]`, target `9` → `[0,1]` (index order
+may vary if the platform permits it).
+
+| Decode field | Entry |
+|---|---|
+| Given / asked | Array + target; return indices, not values |
+| Constraints / guarantees | One answer; `n` is large enough that quadratic work is undesirable |
+| Extracted signals | For each `x`, need to know whether `target-x` appeared |
+| Legal tools | Hash map from value to earlier index; lookup is expected `O(1)` |
+| Target complexity | `O(n)` time, `O(n)` space |
+| Next diagnostic move | Trace duplicates, such as `[3,3]`, to confirm lookup happens before insertion |
+
+**Brute force.** Try every pair: `O(n²)` time, `O(1)` space.
+
+**Competing algorithms.** Sorting plus two pointers is `O(n log n)` and loses
+original indices unless pairs `(value,index)` are retained. The map is the
+cleanest one-pass method; the sort method saves hash-table worst-case concerns
+but is slower asymptotically.
+
+**Correctness idea.** Before index `i` is inserted, the map contains exactly the
+values at earlier indices. If `target-nums[i]` is present, those two distinct
+indices form a valid answer. If the valid pair's later index is `j`, its earlier
+value is already in the map when `j` is processed, so the algorithm finds it.
+
+**State/code walkthrough.**
+
+| `i`, value | Needed | Map before | Action |
+|---|---:|---|---|
+| `0`, `2` | `7` | `{}` | absent; store `2→0` |
+| `1`, `7` | `2` | `{2→0}` | found; return `[0,1]` |
+
+```kotlin
+fun twoSum(nums: IntArray, target: Int): IntArray {
+    val indexByValue = HashMap<Int, Int>()
+    for (i in nums.indices) {
+        val j = indexByValue[target - nums[i]]
+        if (j != null) return intArrayOf(j, i)
+        indexByValue[nums[i]] = i
+    }
+    error("Input guarantee violated: no pair")
+}
+```
+
+**Completed log row.**
+
+| Problem | Pattern | Time | Unaided? | One-line insight | Mistake / clue missed | Next review |
+|---|---|---:|---|---|---|---|
+| Two Sum | hashing | 11m | hint | Cache earlier values so “find my complement” replaces the inner loop | Initially returned values, not indices | +3 days |
+
+### Worked solve-log example 2 — dependency ordering
+
+**Paraphrased statement.** Given a course count and directed prerequisite pairs,
+decide whether every course can be completed.
+
+**Sample / expected output.** `2`, prerequisites `[[1,0]]` → `true`;
+`2`, `[[1,0],[0,1]]` → `false`.
+
+| Decode field | Entry |
+|---|---|
+| Given / asked | Directed dependencies; return feasibility, not necessarily an order |
+| Constraints / guarantees | Course IDs are bounded; duplicate edges should not be double-counted unless the input rules exclude them |
+| Extracted signals | “Prerequisite” gives a directed graph; impossible exactly when a directed cycle exists |
+| Legal tools | Kahn topological sort or DFS colours; DSU is not legal for directed-cycle detection |
+| Target complexity | `O(V+E)` time and space |
+| Next diagnostic move | Draw the 2-node cycle and verify the chosen state detects it |
+
+**Brute force.** Enumerate course orders and check every prerequisite:
+factorial time.
+
+**Competing algorithms.** Kahn's algorithm makes the “no available course”
+failure visible and can return an order. DFS with three colours is equally
+`O(V+E)` and often shorter for pure cycle detection, but recursion depth can be
+awkward on the JVM.
+
+**Correctness idea.** Every emitted node has indegree zero, so all its
+prerequisites were already emitted. Removing it preserves this property. A DAG
+always has an indegree-zero node; therefore, emitting fewer than `V` nodes means
+the un-emitted subgraph contains a directed cycle.
+
+**State walkthrough** for `[[1,0],[0,1]]`: indegrees become `[1,1]`; the initial
+queue is empty; processed count stays `0`, which is less than `2`; return
+`false`. For `[[1,0]]`, queue starts `[0]`, removing `0` drops `indegree[1]` to
+zero, then `1` is processed; count `2` means `true`.
+
+**Completed log row.**
+
+| Problem | Pattern | Time | Unaided? | One-line insight | Mistake / clue missed | Next review |
+|---|---|---:|---|---|---|---|
+| Course Schedule | topo / cycle | 31m | solution | A dependency schedule exists iff Kahn can remove every node; leftovers are a cycle | Keyword “connected” tempted me toward DSU despite directed edges | +3 days |
 
 > 💡 **Audit your log monthly.** Group by `pattern` and count the `solution`
 > rows. The pattern with the most "I needed the solution" entries is your
@@ -351,6 +482,81 @@ idea each one teaches.
 **⭐ marks the ~40–45 absolute must-dos.** If you can only do a subset, do the
 stars: they cover the highest-frequency shapes in real loops. Use real LeetCode
 numbers to find them; where you are unsure of a number, search the title.
+
+### Learner contract for every list entry
+
+The tables below are an index, **not a substitute for the live problem
+statement**. Many rows intentionally contain only a number/title and the lesson
+it teaches. Do not infer hidden constraints from the title and do not ask this
+chapter to reproduce 150 copyrighted statements.
+
+For **every** selected row:
+
+1. **Retrieve the maintained statement.** Follow the row's link. If the title is
+   unlinked, search LeetCode by the exact number and title (for example,
+   `167 Two Sum II`). Premium-only problems may require an account; if
+   unavailable, choose another row teaching the same pattern rather than using
+   an unreliable copied prompt.
+2. **Read all tabs that define the contract.** Capture the input/output,
+   constraints, examples, return-order rules, mutation permissions, and whether
+   the answer is guaranteed to exist. Do not open hints/editorial yet.
+3. **Record an expected answer before solving.** In your notes, paraphrase one
+   sample and manually derive its expected output. Add one edge case of your own.
+   If you cannot predict the sample, you do not understand the question yet.
+4. **Fill the decoding card.** Record given/asked, constraints/guarantees,
+   extracted signals, legal tools, target complexity, and next diagnostic move.
+5. **Attempt, then log the clue level honestly.** Use `unaided`, `hint`, or
+   `solution`; record the *smallest clue* that unblocked you, such as “all values
+   are positive, so window shrinkage is monotone.”
+6. **Finish the worked audit.** Preserve your brute force, at least two serious
+   candidates with trade-offs, a correctness invariant/argument, and a
+   step-by-step trace of the final state or code on the sample.
+7. **Schedule the review.** Failed or solution-assisted attempts return in
+   3 days; successful recall moves to 1 week, then 1 month.
+
+**Minimum per-problem note:**
+
+```text
+Statement source:
+My paraphrase:
+Sample -> expected output:
+Constraints/guarantees:
+Signals:
+Brute force:
+Candidates/trade-offs:
+Chosen tool + legality:
+Target complexity:
+Correctness idea:
+State/code trace:
+Clue used (none / exact hint):
+Next review:
+```
+
+> ⚠️ A title such as “Best Time to Buy and Sell Stock” is not enough context to
+> solve safely. The live statement tells you whether multiple transactions,
+> fees, cooldowns, short selling, or one transaction are legal—differences that
+> change the algorithm completely.
+
+### Named methods in the list are pointers, not lessons
+
+This chapter is a **study index**. It may use a short algorithm name in a row,
+but beginners should translate the name before attempting the problem and use
+the linked teaching chapter for the full invariant and template.
+
+| List label | Plain-language translation | Read before solving |
+|---|---|---|
+| **Floyd / fast-slow** | Follow a deterministic `next` relation with pointers moving at different speeds to detect a cycle | [10 · Linked Lists](10-linked-lists.md#-fast--slow-pointers) |
+| **Quickselect** | Partition an in-memory array until one requested rank is in its final position; expected linear time, quadratic worst case | [08 · Sorting](08-sorting-and-intervals.md#-quickselect--the-k-th-order-statistic-in-on) |
+| **Kahn / topo sort** | Repeatedly remove directed vertices with no remaining prerequisites; leftovers form a cycle | [13 · Graphs](13-graphs-fundamentals.md#topological-sort) |
+| **Prim / Kruskal** | Grow a minimum spanning tree by the cheapest safe connection; this minimises total tree cost, not source-to-node distances | [14 · Advanced Graphs](14-graphs-advanced.md#mst--the-cut-and-cycle-properties) |
+| **Dijkstra** | Repeatedly finalise the cheapest reachable frontier; legal only when edge weights are non-negative | [14 · Advanced Graphs](14-graphs-advanced.md#dijkstras-algorithm) |
+| **Bellman–Ford** | Relax every edge repeatedly so negative edges are handled and a reachable negative cycle can be detected | [14 · Advanced Graphs](14-graphs-advanced.md#bellmanford) |
+| **Hierholzer** | Walk unused edges and splice completed cycles to build a route that uses every edge exactly once | [14 · Advanced Graphs](14-graphs-advanced.md#eulerian-paths-and-circuits) |
+| **Kadane** | Keep the best contiguous sum ending at the current index and restart when carrying the old prefix is worse | [04 · Arrays](04-arrays-and-strings.md#kadanes-algorithm) |
+
+> 💡 Your solve log should say more than “used Dijkstra.” Write the legal-use
+> sentence: “All weights are non-negative, so once the minimum-distance frontier
+> is removed from the heap, no later path can improve it.”
 
 ### Arrays & Hashing → [04](04-arrays-and-strings.md), [05](05-hashing.md)
 

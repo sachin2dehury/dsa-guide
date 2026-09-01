@@ -25,6 +25,54 @@
 
 ---
 
+## 🧭 Question decoding — values, nodes, or structure?
+
+Linked-list prompts often sound alike but expect different kinds of answers.
+Clarify **identity** and **mutation** before moving a pointer.
+
+| Extract from the question | Clarify/write down | Why it changes the solution |
+|---|---|---|
+| **Expected answer** | Return a value, a node object, a new head, or mutate in place? | Returning an equal-valued node is wrong when node identity is required. |
+| **Node shape** | Singly, doubly, random pointer, child pointer? | Determines which links must be preserved/restored. |
+| **Ownership** | May nodes be reused? Must the result be a deep copy? | Reuse enables `O(1)` splicing; deep copy requires new nodes. |
+| **Input guarantees** | Sorted? Acyclic? Non-empty? Valid `n`? | Enables merge logic or protects null-sensitive operations. |
+| **Space constraint** | Is a `HashSet`/map allowed? | Often separates the simple solution from Floyd/interleaving. |
+| **Postcondition** | Must the original list be restored? | Palindrome checks and temporary weaving may require a cleanup pass. |
+
+```mermaid
+flowchart TD
+    A["Linked-list prompt"] --> B{"What must be returned?"}
+    B -->|"node identity"| C["Preserve and compare references"]
+    B -->|"new head / mutation"| D["Plan pointer rewiring"]
+    B -->|"deep copy"| E["Map original→copy<br/>or safe interleaving"]
+    D --> F{"Can the head change?"}
+    F -- yes --> G["Use a dummy head"]
+    F -- no --> H["Track predecessor explicitly"]
+    G --> I["Before every write:<br/>save the path forward"]
+    H --> I
+```
+
+### The pointer-write walkthrough
+
+For every line shaped like `node.next = ...`, narrate these four steps before
+writing it:
+
+1. **Name the edge being destroyed.** In reversal, `cur.next` currently leads to
+   the untouched suffix.
+2. **Save anything still needed.** `val next = cur.next` keeps the only route
+   forward.
+3. **Perform one structural change.** `cur.next = prev` moves exactly one node
+   from the untouched suffix to the reversed prefix.
+4. **Re-establish the invariant.** Advance `prev = cur; cur = next`, then check
+   that `prev` is a complete reversed prefix and `cur` is still the untouched
+   suffix.
+
+This is also a debugging method: draw only the nodes currently named by local
+variables and the arrows they own. If an unreachable node appears, the path was
+overwritten before it was saved.
+
+---
+
 ## 🔗 Why linked lists exist
 
 ### In one line
@@ -616,6 +664,98 @@ fun reorderList(head: ListNode?) {
 insight — push both lists' digits onto stacks, pop together with a carry, and build the
 result **prepending** each new digit.
 
+### Add Two Numbers II — full walkthrough
+
+**Paraphrased problem.** Two non-empty linked lists store one decimal digit per
+node in normal left-to-right order. Return a new list for their sum without
+changing the inputs.
+
+For `7→2→4→3` plus `5→6→4`, the expected result is `7→8→0→7`.
+
+```kotlin
+fun addTwoNumbersForward(a: ListNode?, b: ListNode?): ListNode? {
+    val sa = ArrayDeque<Int>()
+    val sb = ArrayDeque<Int>()
+    var p = a
+    var q = b
+    while (p != null) { sa.addLast(p.`val`); p = p.next }
+    while (q != null) { sb.addLast(q.`val`); q = q.next }
+
+    var carry = 0
+    var head: ListNode? = null
+    while (sa.isNotEmpty() || sb.isNotEmpty() || carry != 0) {
+        val sum = (if (sa.isEmpty()) 0 else sa.removeLast()) +
+            (if (sb.isEmpty()) 0 else sb.removeLast()) + carry
+        val node = ListNode(sum % 10)
+        node.next = head                 // prepend: digits are produced right-to-left
+        head = node
+        carry = sum / 10
+    }
+    return head
+}
+```
+
+| Pop from A | Pop from B | Carry in | Digit prepended | Carry out | Result so far |
+|---:|---:|---:|---:|---:|---|
+| 3 | 4 | 0 | 7 | 0 | `7` |
+| 4 | 6 | 0 | 0 | 1 | `0→7` |
+| 2 | 5 | 1 | 8 | 0 | `8→0→7` |
+| 7 | — | 0 | 7 | 0 | `7→8→0→7` |
+
+Reversing both inputs can reduce auxiliary stack use, but then you must either
+restore them or be allowed to mutate them. The stack version is `O(m+n)` time and
+`O(m+n)` extra space, preserves the inputs, and makes the right-to-left addition
+explicit.
+
+### Flatten a multilevel doubly linked list — full walkthrough
+
+Each node has `prev`, `next`, and an optional `child` list. The output must be one
+doubly linked list in depth-first order, with every `child` set to null.
+
+For `1↔2↔3`, where node `2` has child `7↔8`, the expected order is
+`1↔2↔7↔8↔3`.
+
+```kotlin
+class MultiNode(var value: Int) {
+    var prev: MultiNode? = null
+    var next: MultiNode? = null
+    var child: MultiNode? = null
+}
+
+fun flatten(head: MultiNode?): MultiNode? {
+    if (head == null) return null
+    val stack = ArrayDeque<MultiNode>()
+    stack.addLast(head)
+    var prev: MultiNode? = null
+
+    while (stack.isNotEmpty()) {
+        val cur = stack.removeLast()
+        prev?.next = cur
+        cur.prev = prev
+
+        cur.next?.let { stack.addLast(it) }   // save sibling first
+        cur.child?.let { stack.addLast(it) } // child pops first: depth-first order
+        cur.child = null
+        prev = cur
+    }
+    head.prev = null
+    return head
+}
+```
+
+| Pop | Push for later | Link created | Flat prefix |
+|---|---|---|---|
+| 1 | 2 | start at 1 | `1` |
+| 2 | 3, then child 7 | `1↔2` | `1↔2` |
+| 7 | 8 | `2↔7` | `1↔2↔7` |
+| 8 | none | `7↔8` | `1↔2↔7↔8` |
+| 3 | none | `8↔3` | `1↔2↔7↔8↔3` |
+
+The crucial trick is saving `next` before the child is processed. With a LIFO
+stack, push `next` first and `child` second so the child is visited next. Each
+node is pushed and popped once: `O(n)` time and `O(d)` auxiliary space, where
+`d` is the number of deferred sibling lists (at most `O(n)`).
+
 ---
 
 ## 💾 LRU Cache — doubly linked list + hashmap
@@ -788,6 +928,8 @@ Order: easy → hard. ⭐ = must-do.
 **Easy · the atom of linked-list manipulation — half the harder problems call it.**
 
 - **Restate:** reverse the direction of every `next` pointer.
+- **Expected answer:** return the new head while reusing the original nodes. For
+  `1→2→3→null`, return a head representing `3→2→1→null`.
 - **Trigger:** "reverse", or any problem that needs to walk backwards (palindrome,
   add-two-numbers-II, reorder).
 - **Brute force:** copy values into a list, rebuild reversed — O(n) time **and** O(n)
@@ -809,6 +951,8 @@ Order: easy → hard. ⭐ = must-do.
 **Medium · Floyd's algorithm and the `F == b` proof — a genuine reasoning test.**
 
 - **Restate:** return the node where a cycle begins, or null.
+- **Expected answer:** the actual entrance **node reference**, not its value or
+  index; return `null` for an acyclic list.
 - **Trigger:** "cycle", "loop", "does it terminate", "where does the loop start".
 - **Brute force:** a `HashSet` of visited nodes; first repeat is the entrance — O(n)
   time / **O(n) space**.
@@ -829,6 +973,8 @@ Order: easy → hard. ⭐ = must-do.
 **Easy · the splice-with-a-dummy-head pattern, and the atom of merge-k and sort-list.**
 
 - **Restate:** interleave two sorted lists into one sorted list.
+- **Expected answer:** the head of one non-decreasing chain, normally reusing the
+  input nodes. `1→2→4` and `1→3→4` become `1→1→2→3→4→4`.
 - **Trigger:** "merge sorted", "combine two ordered sequences."
 - **Brute force:** dump both into an array, sort, rebuild — O((m+n) log(m+n)), throws
   away the existing order.
@@ -860,6 +1006,8 @@ Order: easy → hard. ⭐ = must-do.
 **Medium · the fixed-gap two-pointer, done in a single pass.**
 
 - **Restate:** delete the n-th node counting from the tail.
+- **Expected answer:** return the possibly changed head. For
+  `1→2→3→4→5` with `n=2`, return `1→2→3→5`.
 - **Trigger:** "n-th from the end", "one pass", "without computing the length."
 - **Brute force:** pass one counts length `L`; pass two walks to `L − n` and unlinks —
   correct but two passes.
@@ -886,6 +1034,9 @@ skips `4`. Result `1→2→3→5`.
 
 - **Restate:** a fixed-capacity key→value cache with **O(1)** get/put that evicts the
   least-recently-used key on overflow.
+- **Expected answer:** implement observable cache operations, not return one final
+  list. `get` returns the value or `-1`; every successful `get` and every `put`
+  refreshes recency, and overflow evicts exactly one least-recent key.
 - **Trigger:** "O(1) get and put", "evict least recently used", "design a cache."
 - **Brute force:** a list scanned for recency → O(n) per op; or a map plus a timestamp
   scanned for the min → O(n) eviction.
@@ -906,6 +1057,9 @@ skips `4`. Result `1→2→3→5`.
 **Medium · the O(1)-extra interleaving weave — a memorable "aha".**
 
 - **Restate:** deep-copy a list whose nodes each have an extra pointer to any node.
+- **Expected answer:** a new head whose reachable nodes are all newly allocated,
+  with `next` and `random` relationships matching the original by structure. No
+  copied pointer may reference an original node.
 - **Trigger:** "random pointer", "deep copy", "clone with arbitrary links."
 - **Brute force / first solution:** hashmap `original → copy`, two passes — O(n) time,
   **O(n) space**.

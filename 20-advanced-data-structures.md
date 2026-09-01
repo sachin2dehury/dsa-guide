@@ -4,6 +4,8 @@
 
 **In this chapter:**
 
+- [🧭 Decode Before Choosing](#-decode-an-advanced-data-structure-question-before-naming-a-structure)
+- [⚖️ Four Explicit Decisions](#-four-decisions-that-should-be-explicit)
 - [🌳 Trie (Prefix Tree)](#-trie-prefix-tree)
 - [🔗 Union-Find (Disjoint Set Union)](#-union-find-disjoint-set-union)
 - [🌲 Segment Tree](#-segment-tree)
@@ -17,7 +19,104 @@
 - [🗺️ What to Learn, in What Order, for Which Company](#-what-to-learn-in-what-order-for-which-company)
 - [📋 Problem Set — Advanced Data Structures](#-problem-set--advanced-data-structures)
 
-Every section below follows the same shape: what it is in one line, the analogy, **why it works** (the invariant — the part that actually matters), a diagram, a Kotlin template you could write on a whiteboard, complexity with justification, the recognition signal, the bugs that cost people offers, and the follow-ups interviewers use to separate memorisers from understanders. Each structure also gets a blunt **"is this worth learning for my target company?"** line, because your time is finite.
+Every section below follows the same beginner contract: **the problem it solves, a tiny example, the state it stores, why that state is enough, legal use, operation costs, a common alternative, and the failure mode to remember.** Implementation topics also include a diagram and Kotlin template. Awareness-only topics may link to their teaching chapter instead of repeating a full derivation. Each structure also gets a blunt **"is this worth learning for my target company?"** line, because your time is finite.
+
+## 🧭 Decode an advanced-data-structure question before naming a structure
+
+Do not start from a favourite template. Fill this six-row card from the prompt, then choose the *smallest* structure whose guarantees cover the workload.
+
+| Decoder field | What to write down | Advanced-structure interpretation |
+|---|---|---|
+| **What is given / asked?** | Data shape, operations, and required return value | Words and prefixes? Edges and connectivity? Mutable ranges? Text and a pattern? |
+| **Constraints / guarantees** | `n`, query count, alphabet, static vs mutable, online vs offline, exact vs probabilistic | `10^5` mixed operations usually needs `O(log n)` or better; lowercase letters permit 26-child trie nodes; static data permits preprocessing |
+| **Extracted signals** | Repeated work in the brute force | Repeated prefix scans, repeated graph traversals, repeated range aggregation, or repeated character comparisons |
+| **Legal tools** | Candidate plus the precondition that makes it sound | Trie for prefix navigation; DSU only when connectivity grows; sparse table only for static idempotent queries; rolling hash only with collision handling |
+| **Target complexity** | Budget per build, update, and query | State it as a workload: for example, build `O(n log n)`, then each of `q` queries `O(1)` |
+| **Next diagnostic move** | One test that separates the remaining candidates | Ask “updates?”, “need prefix enumeration or exact membership?”, “must return the path?”, “one pattern or many?”, “can collisions be tolerated?” |
+
+```mermaid
+flowchart TD
+    A["Write the operations,<br/>not the topic name"] --> B{"What repeats?"}
+    B -->|"prefix navigation"| C["Trie or HashMap"]
+    B -->|"connectivity after merges"| D["DSU or graph traversal"]
+    B -->|"range query"| E["Fenwick, segment tree,<br/>sparse table, or prefix sums"]
+    B -->|"pattern/text comparison"| F["KMP, Z, or rolling hash"]
+    C --> G["Check the legality condition"]
+    D --> G
+    E --> G
+    F --> G
+    G --> H["Choose the simplest legal tool<br/>that meets the complexity budget"]
+```
+
+## ⚖ Four decisions that should be explicit
+
+**Trie vs `HashMap` / `HashSet`.**
+
+| Workload | Prefer | Why |
+|---|---|---|
+| Exact full-key membership or key→value lookup | `HashSet` / `HashMap` | Simpler; expected `O(L)` to hash/compare a length-`L` string |
+| Prefix existence, prefix count, autocomplete, lexicographic DFS | Trie | Reaching the prefix node costs `O(P)` and exposes exactly that subtree |
+| Tiny dictionary, few prefix queries | Hash collection + scan | Lower implementation and node overhead may beat a trie in practice |
+| Huge sparse alphabet | Trie with map children, or radix tree | Avoid a wide mostly-null child array |
+
+Representative trace after inserting `app` and `apple`:
+
+| Query | Hash collection state/action | Trie state/action |
+|---|---|---|
+| exact `app` | hash `app`, find bucket → `true` | `root→a→p→p`, inspect `isEnd=true` |
+| prefix `ap` | test stored keys until one starts with `ap` → up to `N` strings | `root→a→p`; node exists → `true` |
+| prefix `az` | scan may inspect every key | `root→a`, child `z` absent → stop after 2 characters |
+
+**DSU vs DFS/BFS.**
+
+| Workload | Prefer | Trade-off |
+|---|---|---|
+| One static graph; list or inspect each component/path | DFS/BFS | `O(V+E)`, naturally visits the actual vertices and edges |
+| Many edge additions plus connectivity/component-count queries | DSU | Near-constant updates/queries; does not retain a useful traversal path |
+| Edge deletions | DFS/BFS, or an offline rollback technique | Plain DSU cannot split a component |
+| Adjacency matrix already costs `O(n²)` to read | Either | DSU does not improve the matrix scan; choose the clearer output model |
+
+Trace for edges `(0,1)`, `(1,2)`, then “are `0` and `2` connected?”:
+
+| Step | DSU state | DFS state |
+|---|---|---|
+| start | `parent=[0,1,2,3]`, `components=4` | adjacency lists empty |
+| add `(0,1)` | union → `parent=[0,0,2,3]`, `components=3` | store both adjacency entries |
+| add `(1,2)` | union roots `0,2` → set represented by root `0`, `components=2` | store both adjacency entries |
+| query | `find(0)==find(2)` → `true` | stack `0 → 1 → 2`; `O(V+E)` in the worst case |
+
+**Fenwick vs segment tree vs sparse table.**
+
+| Question about the workload | Fenwick / BIT | Segment tree | Sparse table |
+|---|---|---|---|
+| Data changes? | Point updates; some range-update variants | Point or range updates | **No** |
+| Aggregate | Sums/counts with an inverse | Any associative merge; lazy tags for range updates | Static **idempotent** merge such as min/max/gcd |
+| Query | Prefix/range sum in `O(log n)` | General range query in `O(log n)` | Range min/max/gcd in `O(1)` |
+| Build / space | `O(n)`, `O(n)` | `O(n)`, `O(n)` | `O(n log n)`, `O(n log n)` |
+| Decision | Leanest mutable prefix-count tool | Pay for generality only when needed | Pay preprocessing for a large static query batch |
+
+State trace on `[5,2,7,3]`:
+
+- BIT `prefixSum(3)` reads slots `3` and `2`; those disjoint responsibility ranges cover `[1..3]`.
+- Segment-tree `query(1,2)` combines canonical nodes `[1,1]=2` and `[2,2]=7`; after `update(2,1)`, only one leaf-to-root path changes.
+- Sparse-table `min(1,3)` combines two precomputed length-2 blocks, `[1..2]` and `[2..3]`; their overlap is harmless for `min`, but an update would make the table stale.
+
+**KMP vs Z vs rolling hash.**
+
+| Need | Prefer | Trade-off / legality |
+|---|---|---|
+| One exact pattern in one text, deterministic worst-case bound | KMP | Prefix-function fallback is subtle but guarantees `O(n+m)` |
+| “How much of the whole-string prefix starts here?” or many prefix-alignment queries | Z-algorithm | Often the most direct state for prefix-reappearance problems |
+| Compare many equal-length windows, binary-search a length, 2-D/multi-pattern variants | Rolling hash | Excellent composition; verify equal hashes or use strong double hashing because collisions exist |
+| Many dictionary patterns in one text | Aho–Corasick | Trie + failure links; do not run KMP independently for every pattern |
+
+Trace for pattern `aba` in text `ababa`:
+
+| Method | Representative state | Match result |
+|---|---|---|
+| KMP | matched length `j`: `1,2,3` at text index 2; after reporting/fallback, the border lets matching continue | starts `0` and `2` |
+| Z | build `aba#ababa`; positions whose `z` value reaches `3` identify aligned copies | combined-string positions `4` and `6` → text starts `0` and `2` |
+| Rolling hash | compare the pattern hash with windows `aba`, `bab`, `aba`; verify characters when hashes agree | windows starting `0` and `2` |
 
 ---
 
@@ -1213,35 +1312,37 @@ graph LR
 
 ## 🎲 Probabilistic Structures
 
-**These are almost always *system-design-round* tools, not coding-round tools.** You will rarely implement one in a 45-minute coding interview; you name-drop them when a design question hits a **space-vs-exactness** wall (dedup at scale, cardinality of a firehose, membership on a CDN edge). Know the trade each one makes.
+**These are almost always *system-design-round* tools, not coding-round tools.** You will rarely implement one in a 45-minute coding interview; you use them when a design question hits a **space-vs-exactness** wall (dedup at scale, cardinality of a firehose, membership on a CDN edge). Their accuracy and memory are **configured**, not fixed constants: more bits, counters, or registers buy lower error.
 
 ### 🎲 Bloom filter
 
 **What it is.** A bit array plus `k` hash functions. To add an element, set the `k` bits it hashes to. To test membership, check whether **all** `k` bits are set.
 
-**The trade — and the crucial asymmetry.** It trades **exactness for space**. It can say "**definitely not present**" or "**possibly present**": **false positives are possible, false negatives are not.** If any of the `k` bits is `0`, the element was never added (certain). If all are `1`, it *might* have been added, or other elements collectively set those bits. No deletions (setting a bit to 0 could erase other elements) — unless you use a *counting* Bloom filter.
+**The trade — and the crucial asymmetry.** It trades **exactness for space**. With ordinary insert-only use, it can say "**definitely not present**" or "**possibly present**": false positives are possible, false negatives are not. If any of the `k` bits is `0`, the element was never added. If all are `1`, it might have been added, or other elements collectively set those bits. No deletions (setting a bit to 0 could erase other elements) — unless you use a *counting* Bloom filter.
 
-> 💡 **Where it shows up:** "have we seen this URL before?" on a crawler, "is this username taken?" pre-check before a DB hit, CDN cache filters, Bitcoin SPV. The pitch: *"a Bloom filter lets us skip an expensive lookup for the ~99% of queries that are definitely-absent, at the cost of a small false-positive rate and a few bits per element."*
+> 💡 **Where it shows up:** "have we seen this URL before?" on a crawler, "is this username taken?" pre-check before a DB hit, CDN cache filters, Bitcoin SPV. The pitch: *"when most queries are absent, a properly sized Bloom filter lets us skip many expensive lookups, at the cost of a configured false-positive rate and configured bits per expected element."*
 
 ### 🎲 Count-Min sketch
 
 **What it is.** A 2-D array of counters with `d` rows, each with its own hash function. To add, increment one counter per row; to estimate a count, take the **minimum** across the rows (min reduces the effect of collisions).
 
-**The trade.** Approximate **frequency** counts in **sublinear space**. It **over-estimates** (never under — collisions only add), so it answers "roughly how many times has `x` appeared?" and "who are the heavy hitters?" without storing per-key counters. Used for **streaming frequency / top-k over massive streams** (network telemetry, trending terms).
+**The trade.** Approximate **frequency** counts in space based on the requested error bound, not on the number of distinct keys. With non-negative updates, no counter overflow, and the usual minimum estimator, it over-estimates rather than under-estimates because collisions only add. It answers "roughly how many times has `x` appeared?" and helps find heavy hitters without storing one counter per key. Used for **streaming frequency / top-k over massive streams** (network telemetry, trending terms).
 
 ### 🎲 HyperLogLog
 
 **What it is.** A cardinality estimator: hash each element and track the **maximum number of leading zeros** seen (bucketed). Long runs of leading zeros are rare, so seeing one implies many distinct elements.
 
-**The trade.** Estimates **number of distinct elements** with ~2% error in **~1.5 KB regardless of cardinality** — you can count billions of uniques in a couple kilobytes. Used for **unique-visitor / distinct-count** analytics (Redis `PFADD`/`PFCOUNT`, Presto `approx_distinct`).
+**The trade.** Estimates **number of distinct elements** with memory fixed by the chosen precision, not by the cardinality. With `m` registers, the relative standard error is roughly `1.04 / sqrt(m)` under a good hash; for example, `m=4096` is about `1.6%`, while `m=16384` is about `0.8%`. Actual bytes depend on register width, sparse/dense encoding, and implementation overhead. Used for **unique-visitor / distinct-count** analytics (Redis `PFADD`/`PFCOUNT`, Presto `approx_distinct`).
 
-**The probabilistic-structures cheat table:**
+**The probabilistic-structures beginner table:**
 
-| Structure | Answers | Error direction | Space | Interview round |
+| Structure | Tiny example | State and operation cost | Configuration controls | Failure modes / exactness |
 |---|---|---|---|---|
-| Bloom filter | "is `x` in the set?" | false positives only | ~bits per element | system design |
-| Count-Min sketch | "how many times did `x` occur?" | over-estimate only | sublinear | system design |
-| HyperLogLog | "how many *distinct* elements?" | ±~2% | ~1.5 KB fixed | system design |
+| **Bloom filter** | Add `cat` and `dog`. Query `owl`: one checked bit is `0`, so `owl` is definitely absent. If every bit is `1`, answer only “maybe.” | `m` bits and `k` hashes. Add/query: `O(k)` time; space `m` bits. | Expected insert count `n`, bit count `m`, and hash count `k`. Under standard independent-hash assumptions, false-positive rate is approximately `(1 - e^(-kn/m))^k`. | Too many inserts saturate the bits and drive false positives toward 100%. Poor/correlated hashes hurt the estimate. Plain deletion can create false negatives; use counting Bloom filters if deletion is required. |
+| **Count-Min sketch** | Stream `a,a,b`. Exact counts are `a=2,b=1`; a collision may make the sketch report `a=2,b=2`, but not a smaller count under insert-only updates. | `d` rows × `w` counters. Update/query: `O(d)`; space `O(dw)`. | Width sets additive error; depth sets failure probability. A common parameterisation uses `w≈e/ε`, `d≈ln(1/δ)`, giving estimate at most `trueCount + εN` with probability at least `1-δ`. | Collisions over-count light keys, so it cannot prove an exact count. It also cannot enumerate heavy-hitter keys by itself; keep candidates separately. Counter overflow, negative updates, or incompatible merge/hash configuration break the simple “never under” guarantee. |
+| **HyperLogLog** | Hash `cat,dog,owl`, update one register per item, then estimate a distinct count near `3`; adding `cat` again does not change the registers. | `m=2^p` small registers. Add: `O(1)` hash/register update; estimate and merge: `O(m)` in the simple form; space `O(m)`. | Precision `p` chooses `m`; relative standard error is about `1.04/sqrt(m)`. Register width and sparse/dense encoding determine actual bytes. | It is not exact, cannot list members, and ordinary HLL cannot delete. Weak or adversarial hashes bias results; very small/large cardinalities need implementation-specific corrections. Sketches can merge only when precision and hash scheme are compatible. |
+
+> 💡 **Beginner rule:** choose the question first. Membership with one-sided error → Bloom filter. Per-key approximate frequency → Count-Min sketch. One approximate distinct count → HyperLogLog. Never quote “2%” or “1.5 KB” without also naming the precision/configuration that produced it.
 
 **Is this worth learning for my target company?** **Yes for the *system-design* round; no for the *coding* round.** If you're interviewing at a level with a system-design loop (**most L4+/senior roles at Amazon, Google, Meta, Uber, Netflix**), you should be able to *name and justify* these in one sentence each — they're standard answers to "dedup / count uniques / track heavy hitters at scale." You almost never implement them in code. **Learn the one-line trade for each; skip the implementations.**
 
@@ -1299,14 +1400,14 @@ fun strStr(haystack: String, needle: String): Int {   // LC 28
 
 ### 🔤 Z-algorithm
 
-**In one line.** `z[i]` = length of the longest substring starting at `i` that **matches a prefix of the whole string**; computed in `O(n)` using a `[l, r]` window of the rightmost match.
+**In one line.** `z[i]` = length of the longest substring starting at `i` that **matches a prefix of the whole string**; computed in `O(n)` using a half-open `[l, r)` window of the rightmost match.
 
 It's the "mirror image" of the prefix function and often more intuitive for problems phrased in terms of *"how much of the prefix reappears here?"* Concatenate `pattern + separator + text` and scan for `z[i] == pattern.length` to find matches.
 
 ```kotlin
 fun zFunction(s: String): IntArray {
     val n = s.length; val z = IntArray(n)
-    var l = 0; var r = 0                         // [l, r] = rightmost segment matching a prefix
+    var l = 0; var r = 0                         // [l, r) = rightmost segment matching a prefix
     for (i in 1 until n) {
         if (i < r) z[i] = minOf(r - i, z[i - l]) // reuse mirror value inside the window
         while (i + z[i] < n && s[z[i]] == s[i + z[i]]) z[i]++   // extend past the window
@@ -1322,14 +1423,19 @@ fun zFunction(s: String): IntArray {
 
 The rolling update: dropping the leftmost char and adding a new right char is `hash = (hash − old·base^(m−1))·base + new`, all mod a large prime. Average `O(n + m)`; worst case `O(n·m)` on hash collisions (or adversarial input). **Shines for multi-pattern search and 2-D pattern matching**, and for problems like **Longest Duplicate Substring (LC 1044)** (binary search the length + rolling-hash dedup).
 
-### 🔤 Awareness tier — Manacher, suffix arrays, suffix automata
+### 🔤 Awareness tier — other named string structures
 
-| Structure | What it does | Complexity | Interview reality |
+These are names you may hear. Translate each name into the job and state below;
+do not memorise an implementation unless your target role or constraints require
+it.
+
+| Structure | Tiny example / job | State it stores | Cost and common failure |
 |---|---|---|---|
-| **Manacher's algorithm** | all palindromic substrings / longest palindrome | `O(n)` | Rarely required — expand-around-centre `O(n²)` usually passes. Know it *exists* for the `O(n)` follow-up. |
-| **Suffix array + LCP** | sorted suffixes + longest-common-prefix array | `O(n log n)` build | CP staple; enables substring search, distinct-substring counts. Awareness only for most interviews. |
-| **Suffix automaton** | smallest automaton accepting all substrings | `O(n)` | Effectively **CP-only**. Name-drop territory. |
-| **Rope** | balanced tree of string chunks | `O(log n)` edits | Editors / huge mutable text. Systems trivia, not coding rounds. |
+| **Manacher's algorithm** | `"babad"` → longest palindrome `"bab"` or `"aba"` | Palindrome radius at every transformed-string centre; mirror a known radius inside the current rightmost palindrome | `O(n)` time and space. Index transforms and even/odd centres are easy to get wrong; expand-around-centre `O(n²)` is usually the safer interview choice |
+| **Suffix array + LCP** | For `"banana"`, sorted suffixes place `"ana"` and `"anana"` together, exposing repeated prefix `"ana"` | Sorted starting indices of all suffixes plus adjacent longest-common-prefix lengths | Common build `O(n log n)`, space `O(n)`; useful on static text. Expensive preprocessing is wasted for one small substring query |
+| **Suffix automaton** | After building on `"ababa"`, test or count properties of its distinct substrings | A compact state graph representing all substrings and their end positions | `O(n)` build with suitable transitions, but subtle cloning/link invariants make it CP-specialist material; a wrong clone corrupts many substrings |
+| **Aho–Corasick** | Find `he`, `she`, `his`, and `hers` in one pass over a text | A trie of patterns plus failure links that say where to continue after a mismatch | `O(total pattern length + text length + matches)`; memory can be large for wide alphabets, and output links must preserve multiple patterns ending at one position |
+| **Rope** | Insert text near the middle of a huge document without shifting one giant array | Balanced tree of string chunks with subtree lengths | Typically `O(log n + inserted length)` edits; tree/chunk overhead loses to ordinary strings for small or mostly-read text |
 
 > 💡 For **"longest palindrome" in an interview, reach for expand-around-centre first** (`O(n²)`, ten lines) and mention Manacher as the `O(n)` upgrade only if asked. Don't burn whiteboard time on Manacher unless the constraints force it.
 
@@ -1395,15 +1501,23 @@ Six worked problems (full reasoning), then a table of the rest. ⭐ marks must-d
 
 **Restated.** Support `insert(word)`, `search(word)` (exact word present), and `startsWith(prefix)` (any word has this prefix).
 
+**Sample / expected output.** After `insert("app")` and `insert("apple")`, the calls `search("app")`, `search("ap")`, `startsWith("ap")`, `search("apples")` must return `[true, false, true, false]`.
+
+**Constraints and clues.** Many operations share prefixes; words contain lowercase English letters, so a 26-slot child array is legal. The key clue is that exact membership and prefix membership are separate operations.
+
 **Trigger.** *"Prefix", "startsWith"* → trie, immediately.
 
 **Brute force first.** Store words in a `HashSet`. `search` is `O(L)`, but `startsWith` forces you to scan **every** stored word (`O(N·L)`) — that's the weakness a trie exists to fix.
 
 **Key insight.** A path from the root spells a prefix; a boolean `isEnd` distinguishes "a word ends here" from "just a prefix." `search` needs `isEnd`; `startsWith` doesn't.
 
+**Competing algorithms.** A `HashSet<String>` is the simpler winner if only exact lookup is required. A sorted list can answer a prefix query with binary search in `O(L log N)` comparisons and is attractive for a static dictionary. The trie wins for a mutable dictionary with frequent prefix navigation or prefix enumeration.
+
+**Correctness idea.** Induct on consumed characters: after reading the first `k` characters, `walk` is at exactly the node representing that length-`k` prefix. A missing edge proves no stored word has the prefix. If all edges exist, `startsWith` is true; `search` is true exactly when the final node is terminal.
+
 **Solution.** Exactly the `Trie` class from the [Trie section](#-trie-prefix-tree) (`Array(26)` children, shared `walk` helper).
 
-**Dry run** on `insert("app")`, `insert("apple")`, then queries:
+**Step-by-step state/code walkthrough** on `insert("app")`, `insert("apple")`, then queries:
 
 | Call | Path walked | `isEnd` at end? | Result |
 |---|---|---|---|
@@ -1424,11 +1538,19 @@ Six worked problems (full reasoning), then a table of the rest. ⭐ marks must-d
 
 **Restated.** `isConnected[i][j] == 1` means cities `i` and `j` are directly connected. A province is a maximal connected group. Count the provinces.
 
+**Sample / expected output.** For `[[1,1,0],[1,1,0],[0,0,1]]`, cities `0` and `1` form one group and city `2` forms another, so return `2`.
+
+**Constraints and clues.** The matrix is square and symmetric, and diagonal entries are self-connections. Scanning only `j > i` avoids processing every undirected edge twice.
+
 **Trigger.** *"Connected groups", "how many groups"* → Union-Find (or DFS/BFS flood fill). Because connections are given as pairs and we only ask "how many groups," DSU is the crispest.
 
 **Brute force first.** DFS/BFS from each unvisited city, marking its whole component, incrementing a counter — perfectly valid, `O(n²)` over the matrix.
 
 **Key insight.** `union(i, j)` for every edge; the answer is the live `components` count. No traversal, no visited array — the counter falls out of the merges.
+
+**Competing algorithms.** DFS/BFS is equally `O(n²)` here because reading the matrix dominates, and it is preferable if we must list each province's members. DSU is preferable when the input is an edge stream or later queries ask whether arbitrary pairs are connected.
+
+**Correctness idea.** Initially each city is its own component. Every successful union merges exactly two connected components and reduces their count by one; failed unions change nothing. After every matrix edge is processed, DSU equivalence classes are exactly the graph's connected components.
 
 **Solution.**
 
@@ -1443,7 +1565,7 @@ fun findCircleNum(isConnected: Array<IntArray>): Int {
 }
 ```
 
-**Dry run** on `[[1,1,0],[1,1,0],[0,0,1]]`: start `components=3`; `union(0,1)` succeeds → `components=2`; no other edges → answer **2**.
+**Step-by-step state/code walkthrough** on the sample: start `parent=[0,1,2]`, `components=3`; inspect upper-triangle cell `(0,1)=1`, so `union(0,1)` attaches one root to the other and sets `components=2`; cells `(0,2)` and `(1,2)` are `0`, so no further merge occurs; return **2**.
 
 **Complexity.** `O(n²·α(n))` to scan the matrix, effectively `O(n²)`; space `O(n)`.
 
@@ -1457,15 +1579,23 @@ fun findCircleNum(isConnected: Array<IntArray>): Int {
 
 **Restated.** Fixed capacity. `get(key)` returns the value or `−1` and marks it most-recent. `put(key, value)` inserts/updates and, if over capacity, evicts the least-recently-used key. Both must be `O(1)`.
 
+**Sample / expected output.** With capacity `2`, operations `put(1,1)`, `put(2,2)`, `get(1)`, `put(3,3)`, `get(2)` produce observable get-results `[1, -1]`.
+
+**Constraints and clues.** Both operations must be constant time, including eviction. That guarantee rules out scanning for the oldest key and rules out moving elements in an array list.
+
 **Trigger.** *"O(1) get and put" + "evict least-recently-used"* → **hash map for lookup + doubly-linked list for recency.** No single structure does both; you compose them.
 
 **Brute force first.** A list with timestamps: `get`/`put` scan for the min timestamp to evict — `O(n)`. The `O(1)` requirement explicitly rules this out, which is the hint to combine two structures.
 
 **Key insight.** The DLL orders nodes by recency; the map jumps to any node in `O(1)`. Touching a node = unlink + push to front (`O(1)` because a node knows its neighbours); eviction = drop the tail. **Both structures must be kept in sync on every mutation.**
 
+**Competing algorithms.** `LinkedHashMap(accessOrder=true)` is concise production Kotlin/JVM code, but a hand-rolled map + DLL demonstrates the invariant. A heap of timestamps leaves stale entries or needs indexed deletion and gives `O(log n)`, so it misses the required bound.
+
+**Correctness idea.** Maintain the invariant that the list contains exactly the map's nodes in most-recent to least-recent order. `get` and overwrite move the touched node to the front; insertion adds a new front; therefore, if capacity is exceeded, `tail.prev` is exactly the key that has gone untouched longest.
+
 **Solution.** The hand-rolled `LRUCache` from the [LRU section](#-lru-and-lfu-caches) (dummy head/tail sentinels, `remove` + `addFront`, evict `tail.prev`, `map.remove(lru.key)`).
 
-**Dry run**, capacity 2: `put(1,1)`, `put(2,2)`, `get(1)`→1 (1 now MRU), `put(3,3)` evicts key 2 (LRU), `get(2)`→−1.
+**Step-by-step state/code walkthrough**, capacity 2: `put(1,1)`, `put(2,2)`, `get(1)`→1 (1 now MRU), `put(3,3)` evicts key 2 (LRU), `get(2)`→−1.
 
 | Step | List (MRU→LRU) | Map keys | Note |
 |---|---|---|---|
@@ -1487,11 +1617,19 @@ fun findCircleNum(isConnected: Array<IntArray>): Int {
 
 **Restated.** Support `update(index, val)` (set element) and `sumRange(l, r)` (inclusive sum), interleaved, many times.
 
+**Sample / expected output.** Starting from `[1,3,5]`, `sumRange(0,2)` returns `9L`; after `update(1,2)`, the same query returns `8L`.
+
+**Constraints and clues.** Updates and queries are both frequent. Values may be negative, and sums can exceed `Int`, so the backing structure and this teaching API return `Long`.
+
 **Trigger.** *"Range sum" + "the array changes between queries"* → **Fenwick tree** (invertible aggregate, prefix sums) or segment tree. A prefix-sum array is `O(1)` query but `O(n)` update — the mutability kills it.
 
 **Brute force first.** Plain array: `update` `O(1)`, `sumRange` `O(n)`. Or prefix sums: `sumRange` `O(1)`, `update` `O(n)`. Either way one operation is `O(n)`; with both frequent, that's too slow.
 
 **Key insight.** A BIT makes **both** `O(log n)`. Since it stores *deltas*, feed it `val − old` and cache the current values to compute the delta.
+
+**Competing algorithms.** A segment tree has the same asymptotic bounds and generalises to min/max or range assignment, but uses more code and memory. A prefix-sum array wins only when updates disappear. Square-root decomposition is a simpler fallback with roughly `O(√n)` operations.
+
+**Correctness idea.** The BIT always represents the current array because every assignment is converted to the exact difference `new-old` and added to every responsibility range containing the index. `prefix(r)-prefix(l-1)` cancels elements before `l`, leaving exactly `[l..r]`.
 
 **Solution.**
 
@@ -1503,17 +1641,19 @@ class NumArray(nums: IntArray) {
     init { for (i in 0 until n) update(i, nums[i]) }
 
     fun update(index: Int, value: Int) {
-        val delta = value - cur[index]                // BIT stores deltas, not absolutes
+        val delta = value.toLong() - cur[index].toLong() // widen before subtracting
         cur[index] = value
-        bit.update(index + 1, delta.toLong())         // +1: BIT is 1-indexed
+        bit.update(index + 1, delta)                  // +1: BIT is 1-indexed
     }
 
-    fun sumRange(l: Int, r: Int): Int =
-        (bit.rangeSum(l + 1, r + 1)).toInt()          // shift both bounds to 1-indexed
+    fun sumRange(l: Int, r: Int): Long =
+        bit.rangeSum(l + 1, r + 1)                    // keep the full Long result
 }
 ```
 
-**Dry run**, `nums=[1,3,5]`: `sumRange(0,2)=9`; `update(1,2)` (delta `−1`); `sumRange(0,2)=8`.
+> 💡 LeetCode's required wrapper returns `Int` because that problem's contract says each answer fits in a signed 32-bit integer. Outside that contract, narrowing with `.toInt()` can silently wrap; keep `Long`, as above.
+
+**Step-by-step state/code walkthrough**, `nums=[1,3,5]`: construction calls `update` with deltas `+1,+3,+5`; `sumRange(0,2)` computes `prefix(3)-prefix(0)=9`; assigning index `1` to `2` computes delta `−1` and updates BIT positions `2`; the next prefix is `8`.
 
 **Complexity.** `update` and `sumRange` both `O(log n)`; space `O(n)`.
 
@@ -1527,11 +1667,19 @@ class NumArray(nums: IntArray) {
 
 **Restated.** For each `nums[i]`, count how many elements to its **right** are strictly smaller.
 
+**Sample / expected output.** For `[5,2,6,1]`, return `[2,1,1,0]`.
+
+**Constraints and clues.** Values may be negative or large, so they cannot be used directly as BIT indices. “To the right” suggests reversing the scan; “strictly smaller” means query `rank-1`, not `rank`.
+
 **Trigger.** *"Count smaller/greater elements to one side"* → **BIT/segment tree over values** after coordinate compression (or merge sort counting inversions).
 
 **Brute force first.** Nested loops: for each `i`, scan the right — `O(n²)`. Fine for `n ≤ 1000`, TLE beyond.
 
 **Key insight.** Sweep **right-to-left**, maintaining a BIT indexed by *value rank*. Before inserting `nums[i]`, query how many already-seen values (all to its right) have a smaller rank — that's `prefixSum(rank − 1)`. Then insert `nums[i]`. Coordinate-compress values to `1..k` first so ranks fit the BIT.
+
+**Competing algorithms.** Modified merge sort also gives `O(n log n)` and naturally counts how many right-half elements move before each original index; it avoids a BIT but has trickier index bookkeeping. A segment tree is more general but heavier. A balanced ordered multiset needs subtree sizes, which Kotlin's standard `TreeMap` does not provide.
+
+**Correctness idea.** Before processing index `i`, the BIT contains exactly the multiset `nums[i+1..]`, counted by compressed rank. Thus the prefix through `rank(nums[i])-1` counts exactly the right-side values strictly smaller than `nums[i]`; inserting afterward preserves the invariant for `i-1`.
 
 **Solution.**
 
@@ -1554,7 +1702,7 @@ fun countSmaller(nums: IntArray): List<Int> {
 }
 ```
 
-**Dry run**, `nums=[5,2,6,1]`, ranks `{1→1,2→2,5→3,6→4}`. Right-to-left: `1`→`pre(0)=0`, insert 1; `6`→`pre(3)=1`, insert 6; `2`→`pre(1)=1`, insert 2; `5`→`pre(2)=2`, insert 5 → `[2,1,1,0]`. ✓
+**Step-by-step state/code walkthrough**, `nums=[5,2,6,1]`, ranks `{1→1,2→2,5→3,6→4}`. Right-to-left: `1`→`pre(0)=0`, insert rank 1; `6`→`pre(3)=1`, insert rank 4; `2`→`pre(1)=1`, insert rank 2; `5`→`pre(2)=2`, insert rank 3 → `[2,1,1,0]`. ✓
 
 **Complexity.** `O(n log n)` time (compression + `n` BIT ops), `O(n)` space.
 
@@ -1568,15 +1716,23 @@ fun countSmaller(nums: IntArray): List<Int> {
 
 **Restated.** Find the maximum `nums[i] XOR nums[j]` over all pairs.
 
+**Sample / expected output.** For `[3,10,5,25,2,8]`, return `28`, achieved by `5 XOR 25`.
+
+**Constraints and clues.** Inputs are non-negative integers; the fixed machine-word width makes a trie query a constant number of bit steps. XOR value is decided lexicographically from the most significant bit.
+
 **Trigger.** *"Maximum XOR of a pair"* → **binary trie** with a greedy bit-walk (or the hash-prefix trick).
 
 **Brute force first.** All pairs: `O(n²)`. For `n` up to 2·10⁴ that's 4·10⁸ — borderline TLE and clearly the thing to beat.
 
 **Key insight.** Insert every number's 32-bit path into a binary trie; for each number, greedily walk toward the **opposite** bit at each level to maximise the XOR. Higher bits dominate, so greedy is optimal.
 
+**Competing algorithms.** The prefix-set method builds the answer from high bit to low bit using the test `prefix XOR candidate` and uses `O(n)` auxiliary space without trie nodes; it is often shorter but less reusable for bounded/offline queries. All-pairs comparison is simpler but quadratic.
+
+**Correctness idea.** At bit `b`, obtaining XOR bit `1` contributes `2^b`, which exceeds the maximum contribution of all lower bits combined. Therefore, whenever an opposite-bit branch exists, every optimal partner must prefer it over a same-bit branch; if it does not exist, the same-bit branch is forced.
+
 **Solution.** The `BinaryTrie` + `findMaximumXOR` from the [binary-trie section](#-trie-prefix-tree) — insert each number, then query its best partner as you go.
 
-**Dry run**, `nums=[3,10,5,25,2,8]`: the max is `5 XOR 25 = 28`. The greedy walk for `25 (11001)` prefers `00110`-ish partners bit by bit, landing on `5 (00101)`.
+**Step-by-step state/code walkthrough**, `nums=[3,10,5,25,2,8]`: after the earlier values are inserted, query `25 (11001₂)` from high bit to low bit. Prefer `0` against its leading `1`, then prefer opposite branches whenever present; the surviving path spells `5 (00101₂)`. The accumulated XOR bits are `11100₂ = 28`, which becomes the running maximum.
 
 **Complexity.** `O(32n) = O(n)` time, `O(32n)` trie space — beats `O(n²)`.
 

@@ -10,6 +10,7 @@
 > class of "clever" problems becomes routine.
 
 **In this chapter:**
+[Decode the question](#decoding-a-bit-manipulation-question) ·
 [Binary & two's complement](#binary-and-twos-complement) ·
 [Kotlin's bitwise operators](#kotlins-bitwise-operators) ·
 [Truth tables](#truth-tables-and-what-each-operator-buys-you) ·
@@ -20,6 +21,53 @@
 [More idioms](#more-practical-idioms) ·
 [When it matters](#where-bit-tricks-earn-their-keep) ·
 [Problem set](#-problem-set--bit-manipulation)
+
+---
+
+## Decoding a bit-manipulation question
+
+Treat the integer as a fixed-width representation before reaching for a trick.
+Ask whether the prompt cares about the **numeric value**, the **32/64 raw bits**,
+or a **set encoded by those bits**.
+
+| Inputs | Output | Guarantees / constraints | Extracted clues | State / candidate-space implications | Target complexity | First safe approach |
+|---|---|---|---|---|---|---|
+| values paired except one/few | missing or unique value | exact multiplicities; `O(1)` extra space | duplicates should cancel | XOR fold tracks parity independently at every bit | `O(n)` | write the XOR identities, then fold once |
+| integer + bit index/mask | updated/tested bits | fixed width and valid index range | “set, clear, toggle, contains” | candidate set is already compressed into one word | `O(1)` | build `(1 shl i)` with parentheses, then mask |
+| positive integer | bit count / power-of-two decision | signedness may matter; zero is an edge case | “set bits”, “exactly one 1” | repeatedly removing one set bit shrinks the representation | `O(number of 1s)` or `O(1)` width | use `x and (x - 1)` and state the `x > 0` guard |
+| two integers, arithmetic operator banned | sum/division/product | two's-complement `Int`; overflow semantics specified | “without +, /, *” | simulate carries or binary place values, not decimal operations | `O(width)` to `O(width²)` | draw one binary column and generalise |
+| non-negative array | maximum pair XOR | `O(n²)` is too large | maximise the highest differing bit first | each trie level fixes one answer bit; 31–32 levels | `O(width · n)` | binary trie or prefix-set greedy |
+| small universe of choices | subsets / assignments | `n` small enough that `2^n` is intended | each bit says whether an item is chosen | mask is the state; candidates are all masks/submasks | `O(2^n)` or `O(3^n)` | enumerate masks and decode each set bit |
+
+```mermaid
+flowchart TD
+    A["Prompt mentions bits or banned arithmetic"] --> B{"What does one bit represent?"}
+    B -->|"membership"| C["build a mask; AND/OR/XOR changes the set"]
+    B -->|"parity / difference"| D["XOR values so equal contributions cancel"]
+    B -->|"binary place value"| E["process MSB to LSB or carry to carry"]
+    C --> F["show the mask before and after"]
+    D --> F
+    E --> F
+    F --> G{"Signed value or raw bits?"}
+    G -->|"signed"| H["use shr and check overflow/sign"]
+    G -->|"raw bits"| I["use ushr and fixed width"]
+```
+
+**Representation check.** Always write one small binary example. It catches wrong
+shift direction, sign extension, missing parentheses, and the `0` power-of-two
+bug before code does.
+
+### Beginner contract map for the chapter
+
+| Topic | What / when | Why it works | Safe steps | Tiny example | Complexity / alternatives | Main pitfalls |
+|---|---|---|---|---|---|---|
+| binary / two's complement | understand stored signed values and overflow | negative `x` is `2^width-x`; addition is modulo the width | choose width, write bits, flip + 1 to negate | 8-bit `5 → 11111011` for `-5` | `O(width)` by hand; use standard arithmetic in normal code | `MIN_VALUE` has no positive `Int` counterpart |
+| Kotlin operators | mask or shift `Int`/`Long` values | operations act independently on bit columns | parenthesise shifts; choose `shr` for signed and `ushr` for raw bits | `(x ushr 3) and 1` | `O(1)` fixed width | Kotlin uses named functions; shift counts wrap modulo 32/64 |
+| single-bit idioms | test, set, clear, toggle, isolate, or remove bits | a one-hot mask affects exactly one column | build `1 shl i`, combine with AND/OR/XOR | clear bit 2 of `1110` → `1010` | `O(1)`; stdlib helpers improve clarity | sign bit, invalid index, and precedence |
+| XOR cancellation | duplicates, differences, missing values | equal values cancel and order does not matter | state multiplicity guarantee, XOR all values, decode leftovers | `4 xor 1 xor 1 = 4` | `O(n)` / `O(1)`; map counting handles general frequencies | XOR alone cannot recover arbitrary multiple odd-frequency values |
+| bitmask as set | subsets of at most 32/64 named items | bit position is membership | define mapping, enumerate masks/submasks, test with AND | mask `101` selects items 0 and 2 | `O(2^n)` or `O(3^n)`; Boolean arrays for larger universes | exponential candidate count remains exponential |
+| arithmetic from bits | operator is forbidden or representation is tested | XOR gives sum without carry; shifted AND gives carry | show one binary column, repeat until carry is zero | `010 + 011 → 101` | `O(width)` addition; normal `+` is preferred in production | overflow semantics differ by language |
+| practical transforms | Gray code, range AND, letter masks, Hamming totals | each problem reduces to a stable bit representation | name what each bit means, show one transition/column, state width | `[5,7]` keeps prefix `1` then restores zeros | usually `O(width·n)` or output-sized | memorising a formula without signedness/output-size checks |
 
 ---
 
@@ -696,6 +744,17 @@ on overflow you'd need to mask to 32 bits each step.) Subtraction is
 
 ## More practical idioms
 
+### Beginner contract audit for the practical idioms
+
+| Topic | What / when | State or representation | Steps | Small example | Complexity / alternatives | Boundaries and pitfalls |
+|---|---|---|---|---|---|---|
+| Counting Bits | return popcount for every `0..n` | `dp[i]` reuses a smaller bit pattern | remove low bit or lowest set bit, then add its contribution | `dp[5]=dp[4]+1=2` | `O(n)`; builtin popcount per number is `O(width·n)` | output itself needs `O(n)` space |
+| Gray code | list all `n`-bit values so neighbours differ by one bit | code for index `i` is `i xor (i shr 1)` | enumerate indices `0 until 2^n`, transform each | `n=2 → [00,01,11,10]` | `O(2^n)`; backtracking/reflection also works | `(1 shl n)` is valid only for `n≤30` as a positive `Int` bound; output size is exponential |
+| Range AND | AND every integer in `[left,right]` | only the shared high prefix can survive | right-shift both ends until equal, then restore zeros | `[5,7]: 101,110,111 → 100` | `O(log right)`; clearing `right`'s low set bit is another method | contract assumes `0≤left≤right`; use the signed/numeric contract, not arbitrary raw-bit ordering |
+| Power predicates | decide whether one set bit has a required position/base | power of two has one `1`; power of four also has even bit index | guard positive, clear lowest set bit, then apply mask/divisibility rule | `16` is power of 2 and 4; `8` is not power of 4; `27` is power of 3 | `O(1)` for shown `Int` forms; loops are more general | `0` and negatives must be false; `1 shl 31` is negative; `1 shl 32 == 1` |
+| Letter masks | compress lowercase-letter membership | bit `c-'a'` means letter `c` occurs | OR letters into masks; AND two masks to test overlap | `"ab"=0011`, `"cd"=1100`, AND `0` | build `O(total chars)`, compare `O(n²)`; sets are clearer for larger alphabets | only 26 lowercase letters fit the stated mapping; validate or normalise input |
+| Total Hamming distance | sum differing bit positions over all unordered pairs | at each bit, `ones × zeros` pairs differ | count set bits column by column | `[4,14,2] → 6` | `O(32n)` vs `O(32n²)` pair enumeration | use `Long` for the pair total when `n` is large; scan all 32 bits for negative `Int`s |
+
 ### Counting Bits for 0..n (LC 338) — DP over bits
 
 Two one-line recurrences, both `O(n)`:
@@ -724,13 +783,32 @@ The reflected binary (Gray) code of `i` is `i xor (i shr 1)`; consecutive codes
 differ in exactly one bit:
 
 ```kotlin
-fun grayCode(n: Int): List<Int> =
-    (0 until (1 shl n)).map { it xor (it shr 1) }
+fun grayCode(n: Int): List<Int> {
+    require(n in 0..30)
+    return (0 until (1 shl n)).map { it xor (it shr 1) }
+}
 ```
 
-`O(2ⁿ)`. **🧠** `i xor (i shr 1)` maps each integer to a code where incrementing
-`i` flips a single output bit — used in rotary encoders and error-resistant
-counters, and occasionally asked as a "generate this sequence" puzzle.
+The guard keeps the `Int` shift bound positive. At `n=31`,
+`1 shl 31` is negative, so it cannot be the positive upper bound of `until`; at
+`n=32`, JVM shift masking makes `1 shl 32 == 1`. In practice the exponential
+output makes the useful `n` much smaller anyway; an application should choose a
+stricter memory limit.
+
+**Trace for `n = 2`:**
+
+| index `i` | `i` (2 bits) | `i shr 1` | XOR result | changed bit from previous |
+|---:|---|---|---|---|
+| 0 | `00` | `00` | `00` (0) | — |
+| 1 | `01` | `00` | `01` (1) | bit 0 |
+| 2 | `10` | `01` | `11` (3) | bit 1 |
+| 3 | `11` | `01` | `10` (2) | bit 0 |
+
+Result: `[0,1,3,2]`, or `[00,01,11,10]`. `O(2ⁿ)` time and output space.
+**Why it works:** binary increment flips a suffix of bits; XOR-ing adjacent binary
+positions turns that whole suffix change into one Gray-code bit change.
+**Alternative:** reflect the `(n-1)`-bit list and prefix the reflected half with
+`1`; it produces the same order but uses more explanation/code.
 
 ### Bitwise AND of a Range (LC 201) — the common prefix
 
@@ -753,9 +831,24 @@ fun rangeBitwiseAnd(left: Int, right: Int): Int {
 }
 ```
 
-`O(log n)`. **🧠** As you sweep from `m` to `n`, every low bit that isn't shared
+**Trace for `[5,7]`:**
+
+| shift count | `l` | `r` | equal? |
+|---:|---|---|---|
+| 0 | `101` (5) | `111` (7) | no |
+| 1 | `10` (2) | `11` (3) | no |
+| 2 | `1` | `1` | yes |
+
+Restore the two removed positions: `1 shl 2 = 100₂ = 4`. Directly,
+`5 and 6 and 7 = 101 and 110 and 111 = 100`.
+
+`O(log right)` time, `O(1)` space. **🧠** As you sweep from `m` to `n`, every low bit that isn't shared
 takes both values 0 and 1, so its AND is 0; only the untouched high prefix
-survives.
+survives. **Alternative:** while `right > left`, set
+`right = right and (right - 1)`; each step clears a changing low bit.
+**Pitfall:** this interview contract uses non-negative endpoints. Arithmetic
+`shr` is correct there; do not silently generalise numeric intervals across the
+signed boundary.
 
 ### Powers of two, three, four
 
@@ -775,6 +868,20 @@ fun isPowerOfThree(x: Int) = x > 0 && 1_162_261_467 % x == 0
   a signed 32-bit `Int`. Any power of three divides it, so `1162261467 % x == 0`
   (with `x > 0`) is the whole test — `O(1)`, no loop, no logs. (A `log`-based test
   risks floating-point rounding.)
+
+| `x` | one set bit? | even-position mask hit? | divides `3^19`? | Result |
+|---:|---|---|---|---|
+| 0 | misleading clear-bit test, but guard fails | — | — | false for all powers |
+| 8 (`1000`) | yes | no (bit 3 is odd) | no | power of 2 only |
+| 16 (`1_0000`) | yes | yes (bit 4 is even) | no | power of 2 and 4 |
+| 27 | no | — | yes | power of 3 |
+| `Int.MIN_VALUE` | one raw set bit but negative | sign bit is outside the positive contract | no | false because `x > 0` |
+
+All three shown predicates are `O(1)` time and space for 32-bit `Int`.
+**Alternatives:** repeatedly divide by 3/4 for a width-independent proof; avoid
+logarithms because rounding near integer powers can misclassify. The mask itself
+is safe, but dynamically building masks needs care: `1 shl 31` sets the sign bit,
+and shift counts wrap modulo 32.
 
 ### Word letter-masks (Maximum Product of Word Lengths, LC 318)
 
@@ -798,6 +905,21 @@ fun maxProduct(words: Array<String>): Int {
 `O(total chars + n²)`. **💡** The bitmask collapses an "are these strings
 letter-disjoint?" test (naïvely `O(26)` or a set intersection) into a single `and`.
 
+**Representation example.**
+
+| word | letters set | 4-bit illustration |
+|---|---|---|
+| `"ab"` | bits 0 and 1 | `0011` |
+| `"cd"` | bits 2 and 3 | `1100` |
+| `"bc"` | bits 1 and 2 | `0110` |
+
+`"ab" and "cd"` is compatible because `0011 and 1100 = 0000`, so their product
+is `2·2 = 4`. `"ab" and "bc"` is rejected because the AND is `0010` (`b` is
+shared). The state is **presence**, not frequency: repeated `a`s still set one bit.
+Use a `Set<Char>` or a wider/multiword bitset for mixed case, Unicode, or alphabets
+larger than 32 symbols. If word lengths can be enormous, widen the length product
+before multiplying.
+
 ### Hamming distance (LC 461 / 477)
 
 The number of positions at which two numbers differ is the popcount of their XOR:
@@ -809,6 +931,36 @@ fun hammingDistance(a: Int, b: Int): Int = (a xor b).countOneBits()
 For **Total Hamming Distance (477)** — the sum over all pairs — don't enumerate
 pairs. For each bit column, if `c` of the `n` numbers have that bit set, it
 contributes `c * (n - c)` differing pairs. Sum over 32 columns → `O(32n)`.
+
+```kotlin
+fun totalHammingDistance(nums: IntArray): Long {
+    var total = 0L
+    for (bit in 0 until 32) {
+        var ones = 0L
+        for (x in nums) ones += ((x ushr bit) and 1).toLong()
+        total += ones * (nums.size.toLong() - ones)
+    }
+    return total
+}
+```
+
+**Trace for `[4,14,2]`:**
+
+| bit | column in `0100, 1110, 0010` | ones | zeros | differing pairs |
+|---:|---|---:|---:|---:|
+| 0 | `0,0,0` | 0 | 3 | 0 |
+| 1 | `0,1,1` | 2 | 1 | 2 |
+| 2 | `1,1,0` | 2 | 1 | 2 |
+| 3 | `0,1,0` | 1 | 2 | 2 |
+| higher bits | all `0` | 0 | 3 | 0 |
+| **total** |  |  |  | **6** |
+
+At one bit, choosing one number from the `ones` group and one from the `zeros`
+group creates each differing unordered pair exactly once. This is `O(32n)` time
+and `O(1)` extra space. `Long` prevents `ones * zeros` or the accumulated answer
+from overflowing on large arrays. `ushr` makes the fixed-width/raw-bit intent
+clear and correctly exposes the sign bit of negative inputs. If a platform
+requires an `Int` return, convert only after its constraints prove the total fits.
 
 ---
 
@@ -857,6 +1009,24 @@ derive an idiom*, not *did you memorise `0x55555555`*. Explain the mechanism alo
 
 Ordered easy → hard. ⭐ = must-do (high frequency in big-tech loops). Six get full
 worked solutions; the rest are triggers to drill. Restatements are paraphrased.
+
+### Worked-problem contract audit
+
+This table records the output contract, representation clue, and algorithm choice
+for every fully worked problem before the implementation details.
+
+| Problem | Paraphrased input → expected output | Information inferred from the question | First safe approach | Alternative comparison |
+|---|---|---|---|---|
+| Single Number | `[4,1,2,1,2]` → `4` | exactly one odd-frequency value; order irrelevant; constant space requested | XOR fold | hash counts are equally fast but use `O(n)` space; sorting costs `O(n log n)` |
+| Counting Bits | `n=5` → `[0,1,1,2,1,2]` | answers for every prefix value; each number maps to a smaller solved bit pattern | `dp[i]=dp[i and (i-1)]+1` | builtin popcount per value is simple but repeats fixed-width work |
+| Sum of Two Integers | `a=-1, b=1` → `0` | fixed-width two's-complement addition; arithmetic operators are forbidden | XOR partial sum + shifted AND carry | increment/decrement is linear and still needs banned arithmetic; a ripple-carry simulation per bit is more verbose |
+| Reverse Bits | `0x00000003` → `0xC0000000` | exactly 32 raw bits, not a signed numeric reversal | repeat 32 times with `ushr` | string conversion mishandles width/sign and allocates; byte lookup is faster for many calls |
+| Maximum Pair XOR | `[3,10,5,25,2,8]` → `28` | inputs are non-negative; the highest differing bit dominates all lower bits | MSB-first binary trie | pair enumeration is `O(n²)`; a prefix-set greedy has the same `O(31n)` time with different constants |
+| Divide Two Integers | `43, 5` → `8`; `-43,5` → `-8` | truncate toward zero; banned operators; `MIN/-1` is the only overflow | widen magnitudes to `Long`, subtract doubled chunks | repeated subtraction is linear in quotient; a fixed high-to-low bit scan improves the shown nested loop from `O(log² n)` to `O(log n)` |
+
+**Audit invariant.** Every solution below states what the evolving integer means:
+an XOR of seen values, a count for a smaller mask, unresolved carries, consumed
+source bits, a greedy XOR prefix, or a quotient plus remainder.
 
 ### 🧩 Worked: 1. Single Number (136)
 
@@ -1094,7 +1264,7 @@ class TrieNode {
 
 fun findMaximumXOR(nums: IntArray): Int {
     val root = TrieNode()
-    val HIGH = 31                             // inputs fit in 31 bits (non-negative)
+    val HIGH = 30                             // non-negative Int uses value bits 30..0
 
     for (num in nums) {                       // insert every number
         var node = root
@@ -1125,12 +1295,23 @@ fun findMaximumXOR(nums: IntArray): Int {
 }
 ```
 
-**Dry run** on `[3, 10, 5, 25, 2, 8]` (answer 28 = `5 xor 25`): querying `5`
-(`00101`), the greedy walk finds a stored number differing at the high bits — `25`
-is `11001`, and `5 xor 25 = 11100 = 28`, the max. Each query climbs from the top
-bit taking the opposite branch whenever it exists. ✓
+**Dry run** on `[3, 10, 5, 25, 2, 8]`, showing the relevant low five levels while
+querying `5 = 00101`. Once bit 4 chooses the `1` branch, only `25 = 11001` remains
+under that prefix:
 
-**Complexity.** `O(32n)` time (insert + query, each `O(32)` per number), `O(32n)`
+| bit `i` | bit of 5 | preferred trie bit | available? | XOR prefix after choice | remaining partner prefix |
+|---:|---:|---:|---|---|---|
+| 4 | 0 | 1 | yes | `1....` (16) | `1....` |
+| 3 | 0 | 1 | yes | `11...` (24) | `11...` |
+| 2 | 1 | 0 | yes | `111..` (28) | `110..` |
+| 1 | 0 | 1 | no, take 0 | `1110.` (28) | `1100.` |
+| 0 | 1 | 0 | no, take 1 | `11100` (**28**) | `11001` (25) |
+
+Thus `5 xor 25 = 00101 xor 11001 = 11100 = 28`. The table makes the greedy
+invariant explicit: after each level, the chosen prefix is the largest XOR prefix
+available in the trie.
+
+**Complexity.** `O(31n)` time (insert + query, each 31 value bits), `O(31n)`
 space for the trie. **Why it works:** greedily maximising the most significant
 differing bit is optimal since `2ⁱ > 2ⁱ⁻¹ + … + 2⁰`.
 
@@ -1196,10 +1377,13 @@ fun divide(dividend: Int, divisor: Int): Int {
 
 Sign positive → **8**. ✓
 
-**Complexity.** `O(log₂ dividend)` — at most ~31 doublings per outer step, and the
-remainder at least halves each outer step → `O((log n)²)` worst case, effectively
-`O(log n)`. `O(1)` space. **Why it works:** every step removes the largest
-representable `divisor · 2ᵏ`, exactly binary long division.
+**Complexity.** `O((log n)²)` worst-case time for this clear implementation: an
+outer iteration removes the largest doubled chunk, but each iteration restarts
+doubling from `b`. There are `O(log n)` outer iterations and up to `O(log n)`
+inner doublings. Space is `O(1)`. A single scan of shifts from bit 31 down to 0
+avoids restarting and runs in `O(log n)`. **Why it works:** every step preserves
+`originalMagnitude = quotient · b + a` while removing the largest representable
+`b · 2ᵏ`; when `a < b`, `quotient` is exactly the truncated result.
 
 **Variants.** Return the remainder too (`a` at the end is `|remainder|`); do it
 purely in negative space to dodge `Long` (subtler); **Sqrt(x) (LC 69)** and other

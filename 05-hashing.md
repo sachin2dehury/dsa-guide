@@ -8,13 +8,55 @@
 > betray you.
 
 **In this chapter:**
+[Question decoding](#question-decoding) ·
 [How a hash table works](#how-a-hash-table-actually-works) ·
 [hashCode / equals contract](#the-hashcode--equals-contract) ·
 [Map & set variants](#hashmap-vs-linkedhashmap-vs-treemap-vs-hashset) ·
 [Core idioms](#core-idioms-with-templates) ·
+[HashMap vs sort vs count array](#hashmap-vs-sorting-vs-count-arrays) ·
 [Rolling hash](#rolling-hash--rabin-karp) ·
 [When hashing is wrong](#-when-hashing-is-the-wrong-answer) ·
 [Problem set](#-problem-set--hashing)
+
+---
+
+## Question decoding
+
+Before reaching for a map, translate the prompt into simple questions. Hashing wins
+when you need exact equality or **membership** ("is this value present?") and do
+**not** need sorted order.
+
+| Decode | Questions to ask | Hashing-specific consequence |
+|--------|------------------|------------------------------|
+| **Inputs** | Array, string, stream, graph states, or pairs? Do values come from a small fixed range? | Use a map for large or spread-out keys. Use a count array when every key maps to a safe small index. |
+| **Expected return/output** | Boolean, count, indices, groups, top-k values, or a designed data structure? | Store only what the answer needs: presence, count, first index, group members, or a node. |
+| **Guarantees** | Fixed alphabet? Unique answer? Lowercase only? Non-empty input? | A guarantee may let you use `IntArray`, ignore ties, or encode a key in one integer. |
+| **Constraint clues** | Is `n` too large for O(n²) pair/group comparison? Is O(n) requested? | The intended plan is often one pass with O(1)-average lookups. |
+| **Legality conditions** | Does equality mean an exact match? Can a key change after insertion? Does output order matter? | Keys must stay unchanged and obey `equals`/`hashCode`. If order matters, sort or use an ordered map such as `TreeMap`. |
+| **Target complexity** | O(n), O(n·k), O(n log k), or guaranteed O(log n) per update? | Include the time to build the key. Hashing a length-`k` string still costs O(k). |
+| **Initial candidates** | Seen set, frequency map (`value → count`), opposite-sum lookup, grouping by one standard key, running-prefix map, sort, count array? | Choose the simplest state that answers the repeated question. |
+
+```mermaid
+flowchart TD
+    Q["Read one item x"] --> R{"What must later items ask?"}
+    R -->|"seen x?"| S["seen set"]
+    R -->|"how many x?"| F["frequency map or count array"]
+    R -->|"where was x?"| I["value to index map"]
+    R -->|"which group?"| G["one standard key to one group"]
+    S --> U["update state with x"]
+    F --> U
+    I --> U
+    G --> U
+    U --> N["advance to next item"]
+    N --> Q
+```
+
+The visual shows how state changes. For each input item, first ask the map or set a
+question. Then update it. A clear solution says what the map contains after the
+first `i` items.
+
+> **Invariant** means a fact that stays true after every step. For hashing, a useful
+> invariant often says exactly what each map entry means after processing `i` items.
 
 ---
 
@@ -69,6 +111,18 @@ flowchart LR
 | spread + mask | int → bucket index | O(1) |
 | bucket scan | compare with `equals` | O(1) avg, O(chain) worst |
 
+**Small state example.** Use a toy table of 4 buckets with `bucket = key mod 4`.
+Insert keys `2` and `6`:
+
+| operation | bucket | bucket state | result |
+|-----------|--------|--------------|--------|
+| `put(2, "A")` | 2 | `(2,A)` | inserted |
+| `put(6, "B")` | 2 | `(2,A) → (6,B)` | collision handled by a short chain |
+| `get(6)` | 2 | compare key 2, then key 6 | returns `"B"` |
+
+The example uses a simple hash only to show movement. Real `HashMap` also spreads
+the hash before choosing a bucket.
+
 ### Load factor, resize/rehash
 
 **🧠 Why resizing keeps it O(1).** The **load factor** `α = size / capacity`
@@ -82,6 +136,11 @@ so it amortises to O(1) per insert.
 > 💡 If you know the final size, presize: `HashMap(expectedSize / 0.75 + 1)` avoids
 > every resize. A common "optimise this hot loop" answer.
 
+**Resize state change.** With capacity `4` and threshold `4 × 0.75 = 3`, inserting
+the fourth entry crosses the threshold. The table grows to capacity `8`, then each
+existing key is placed into a bucket again. The one resize costs O(n), but many
+ordinary inserts happen between resizes.
+
 ### Average O(1), worst O(n), and Java 8's treeify to O(log n)
 
 **🧠 Why worst case is O(n) — and how Java 8 softens it.** If *every* key hashes to
@@ -89,13 +148,10 @@ the *same* bucket (a terrible hash, or an **adversarial** input crafted to
 collide), all `n` entries pile into one chain and lookup degrades to **O(n)** — a
 linear scan. Java 8 added a safety net: when a single bucket's chain length reaches
 **8** *and* the table capacity is **≥ 64**, that bucket converts ("treeifies") from
-a linked list into a **red-black tree**, making worst-case lookup within that
-bucket **O(log n)** instead of O(n). (Below capacity 64 it resizes instead of
-treeifying.) So on the JVM the true worst case for a pathological bucket is
-**O(log n)**, not O(n) — but that O(log n) guarantee only holds when the keys are
-mutually `Comparable`. Non-`Comparable` keys still treeify, but the tree can only
-order by hash with an identity tie-break, so lookup among colliding
-non-`Comparable` keys is not guaranteed O(log n).
+a linked list into a **red-black tree**. (Below capacity 64 it resizes instead.)
+For mutually `Comparable` keys, this can reduce lookup in that bucket to O(log n).
+It is not an unconditional guarantee: if many non-`Comparable` keys also have the
+same hash, lookup may still inspect many nodes and approach O(n).
 
 ```mermaid
 stateDiagram-v2
@@ -108,14 +164,14 @@ stateDiagram-v2
     end note
     note right of Tree
         red-black tree
-        O(log n) worst per bucket
+        O(log n) when keys are orderable
     end note
 ```
 
 **⏱️ Complexity.**
 
-| Operation | Average | Worst (JVM, treeified) | Worst (naive chaining) |
-|-----------|---------|------------------------|------------------------|
+| Operation | Average | Tree bin with orderable keys | Same-hash non-orderable keys |
+|-----------|---------|------------------------------|------------------------------|
 | `get` / `put` / `contains` | **O(1)** | O(log n) | O(n) |
 | iterate all | O(n + capacity) | — | — |
 | resize | O(n) amortised into inserts | — | — |
@@ -202,6 +258,14 @@ println(Cell(1, 2) in visited)                  // true — value equality works
 Contrast a plain `class` (identity equality — two `Cell(1,2)` are *not* equal),
 which silently breaks as a map key.
 
+**Safe-key procedure.**
+
+1. Choose the fields that define when two keys mean the same thing.
+2. Keep those fields unchanged while the key is stored in the map.
+3. Prefer a `data class`, which generates matching `equals` and `hashCode`.
+4. Check the contract with two separate but equal objects, as the `Cell` example
+   does.
+
 ### `Pair` / `Triple` / data class as composite keys — and the cost
 
 `Pair` and `Triple` are data classes too, so they work as keys out of the box:
@@ -211,12 +275,14 @@ val dp = HashMap<Pair<Int, Int>, Long>()        // memoise on (i, j)
 dp[1 to 2] = 42L
 ```
 
-**The cost, honestly.** Every composite key is a **heap allocation** (the `Pair`
-object) plus a `hashCode` that recurses into each component. In a hot DP loop that's
-real overhead and GC pressure. Two faster alternatives when the ranges are small:
+**The cost, honestly.** Every composite key creates an object in heap memory, and
+its `hashCode` must read each component. In a loop that creates millions of keys,
+this adds work and gives the garbage collector more objects to clean up. Two faster
+alternatives when the ranges are small:
 
 - **Encode into a single `Long`/`Int`:** `val key = r.toLong() * COLS + c` (or
-  `(r shl 16) or c` when both fit in 16 bits) — no allocation, integer hashing.
+  `(r shl 16) or c` when both are non-negative and fit in 16 bits) — no allocation,
+  integer hashing.
 - **Use a 2D array** `Array(n) { LongArray(m) }` when indices are dense `0..n`.
 
 **🤔 In plain English.**
@@ -270,8 +336,9 @@ maintain changes the cost and the powers:
   **insertion order** (or **access order** if constructed with `accessOrder = true`).
   Still O(1); the linked list makes iteration predictable and enables **LRU**
   eviction (`removeEldestEntry`).
-- **`TreeMap`** — a **red-black BST** keyed by sort order. O(log n) per op, but gives
-  you **navigation**: `firstKey`, `lastKey`, `floorKey` (largest ≤ x), `ceilingKey`
+- **`TreeMap`** — a **red-black tree**, which is a balanced binary search tree keyed
+  by sort order. O(log n) per op, but gives you **navigation**: `firstKey`,
+  `lastKey`, `floorKey` (largest ≤ x), `ceilingKey`
   (smallest ≥ x), `headMap`/`tailMap`/`subMap` **range queries**. This is the tool
   when hashing *can't* help (order/range).
 - **`HashSet`** — a `HashMap` with dummy values; membership in O(1). (`TreeSet` and
@@ -293,6 +360,13 @@ flowchart TD
 | `TreeMap` | O(log n) | **sorted** | floor/ceil, range, min/max | order & range queries |
 | `HashSet` | O(1) avg | none | — | membership / dedup |
 | `TreeSet` | O(log n) | sorted | floor/ceil, range | sorted unique set |
+
+**Choice procedure.**
+
+1. If you only need "is this key present?", choose a set.
+2. If reads must update most-recent order, choose access-order `LinkedHashMap`.
+3. If you need sorted keys, nearest keys, or ranges, choose `TreeMap`/`TreeSet`.
+4. Otherwise choose `HashMap`/`HashSet`.
 
 ```kotlin
 // LinkedHashMap in access-order mode = a ready-made LRU cache:
@@ -317,8 +391,9 @@ tm.headMap(25)      // {10,20}  range query
 - Kotlin's `mutableMapOf()` returns a **`LinkedHashMap`** (predictable iteration!),
   while `HashMap()` explicitly does not guarantee order. If you *rely* on order, be
   explicit; if you *test* order accidentally, know why it passes.
-- `TreeMap` needs `Comparable` keys or a `Comparator`; a `null` key throws (unlike
-  `HashMap`, which allows one `null` key).
+- `TreeMap` needs `Comparable` keys or a `Comparator`. With natural ordering, a
+  `null` key throws; a custom comparator would have to handle `null` explicitly.
+  `HashMap` allows one `null` key.
 - Access-order `LinkedHashMap` mutates order on `get` — iterating during reads can
   surprise you.
 
@@ -337,6 +412,22 @@ tm.headMap(25)      // {10,20}  range query
 The bread-and-butter patterns. Each is a few lines, but knowing the exact Kotlin API
 saves you fumbling in the interview.
 
+**Four related contracts.**
+
+| Pattern | What it stores | Question signals and legal conditions | Invariant and example output |
+|---------|----------------|----------------------------------------|------------------------------|
+| **Frequency map** | `value → count` | "how many?", "most common"; use a count array if the key range is small | After `i` items, every stored count equals its count in the first `i` items. `["a","b","a"] → {a=2,b=1}` |
+| **Seen set / index map** | presence or `value → earlier index` | "seen before?", "return pair indices"; query before inserting when one item cannot pair with itself | The state contains exactly the earlier items. `[2,7], target=9 → [0,1]` |
+| **Canonical grouping** | `standard key → group` | "group equivalent items"; the key must be equal exactly when the items belong together | Each group contains exactly the items that mean the same thing for this problem. `["eat","tea","bat"] → [[eat,tea],[bat]]` |
+| **Prefix sum + map** | `prefix sum → number of earlier positions` | exact subarray sum, especially with negatives | Before processing the current prefix, the map counts all earlier prefixes. `[1,1,1], k=2 → 2` |
+
+**Shared procedure.**
+
+1. Say what one map entry means.
+2. For each input item, ask the map the question needed for the answer.
+3. Update the answer from that lookup.
+4. Insert or update the current item so the invariant is ready for the next step.
+
 ### Frequency counting
 
 **🧠 Why it works.** A `Map<T, Int>` (or size-26 array for letters) records "how many
@@ -350,7 +441,7 @@ val words = listOf("a", "b", "a", "c", "b", "a")
 val f1 = HashMap<String, Int>()
 for (w in words) f1[w] = f1.getOrDefault(w, 0) + 1
 
-// 2) merge — atomic "insert or combine"
+// 2) merge — one-call "insert or combine" (HashMap is still not thread-safe)
 val f2 = HashMap<String, Int>()
 for (w in words) f2.merge(w, 1, Int::plus)          // f2[w] = (old ?: 0) + 1
 
@@ -385,6 +476,16 @@ fun twoSum(nums: IntArray, target: Int): IntArray {
     return intArrayOf()
 }
 ```
+
+**Two Sum state change** for `nums = [2,7,11,15]`, `target = 9`:
+
+| `i` / value | needed value | earlier index map before insert | action |
+|-------------|--------------|---------------------------------|--------|
+| `0 / 2` | 7 | `{}` | not found; store `2→0` |
+| `1 / 7` | 2 | `{2→0}` | found index 0; return `[0,1]` |
+
+Looking up before inserting is important. It prevents the current element from
+using itself unless an earlier copy really exists.
 
 > 💡 `HashSet.add` returns `false` if the element was already present — a clean way
 > to detect duplicates without a separate `contains` call (one hash, not two).
@@ -428,6 +529,24 @@ fun subarraySum(nums: IntArray, k: Int): Int {
 }
 ```
 
+**Numbered procedure.**
+
+1. Seed `freq[0] = 1`. This represents the empty prefix before the array.
+2. Add the current number to `running`.
+3. A previous prefix of `running - k` would leave a subarray sum of exactly `k`, so
+   add its frequency to `count`.
+4. Store the current prefix for later subarrays.
+
+**State trace** for `nums = [1,1,1]`, `k = 2`:
+
+| value | `running` | need `running-k` | matches added | prefix map after update | total |
+|-------|-----------|------------------|---------------|-------------------------|-------|
+| 1 | 1 | −1 | 0 | `{0:1, 1:1}` | 0 |
+| 1 | 2 | 0 | 1 | `{0:1, 1:1, 2:1}` | 1 |
+| 1 | 3 | 1 | 1 | `{0:1, 1:1, 2:1, 3:1}` | **2** |
+
+Expected output: `2`, for subarrays at indices `[0..1]` and `[1..2]`.
+
 **⏱️ Complexity.** All these idioms are **O(n)** time, **O(n)** space (or O(1) for a
 fixed alphabet). Grouping by sorted key is O(n·k log k); by count-signature O(n·k).
 
@@ -448,6 +567,31 @@ prefix + map.
   beats sort O(k log k) for long words; sorted key is simpler to write.
 - *"Top K frequent — better than sorting all counts?"* → bucket sort by frequency or
   a size-k heap → O(n) / O(n log k). (LC 347, worked below.)
+
+---
+
+## HashMap vs sorting vs count arrays
+
+These choices solve many of the same count, group, and duplicate problems. They
+work under different conditions.
+
+| Choice | Wins when | Loses when | Typical complexity |
+|--------|-----------|------------|--------------------|
+| **`HashMap` / `HashSet`** | Keys are large, strings, pairs, or spread across a large range; input order must stay unchanged | You need sorted/range queries, guaranteed worst-case time, or very low memory overhead | O(n) expected time, O(u) space, where `u` is the number of distinct keys |
+| **Sort then scan** | Reordering is allowed; equal or consecutive values become easy to scan when adjacent | Original indices/order must stay unchanged, or the target is strict O(n) time | O(n log n) time, O(1)–O(n) extra depending on the sort |
+| **Count array** | Keys are from a small known range (`'a'..'z'`, `0..1000`) | Values are unbounded, spread out, or made from several fields | O(n + range), O(range) space; usually the smallest constants |
+
+**Decision rule.**
+
+1. If the key range is fixed and small, start with an `IntArray` of counts.
+2. Otherwise, if exact membership/frequency is enough and order is irrelevant, use
+   hashing.
+3. If you need related values next to each other, range queries, or guaranteed
+   worst-case time, sort static data or use a tree for changing data.
+
+> A count array is not simply a faster map. It works only when every key becomes a
+> safe array index. Sorting is not simply a slower map. It places related values
+> next to each other and avoids hash collisions.
 
 ---
 
@@ -511,6 +655,28 @@ fun rabinKarp(text: String, pat: String): Int {
 }
 ```
 
+**Question signals and legal conditions.** Use rolling hash when many
+same-length substrings must be compared, or when every window must be checked.
+Rolling requires a fixed window length. A hash match must be verified unless the
+encoding is known to be collision-free.
+
+**Numbered procedure.**
+
+1. Compute `B^(k-1) mod M`; this is the weight of the outgoing first character.
+2. Build the hash of the pattern and the first length-`k` text window.
+3. If the hashes match, compare the actual characters before returning.
+4. To slide, remove the outgoing character, multiply by `B`, add the incoming
+   character, and take the modulus.
+
+**State trace** for `text = "xabcy"`, `pat = "abc"`:
+
+| window start | window | hash comparison | verification / state change |
+|--------------|--------|-----------------|-----------------------------|
+| 0 | `"xab"` | `H(xab) != H(abc)` | remove `x`, shift, add `c` |
+| 1 | `"abc"` | `H(abc) == H(abc)` | characters also match; return `1` |
+
+Expected output: `1`.
+
 ### ⚠ The collision caveat
 
 **A hash match is not a guarantee.** Two different substrings can share a hash (a
@@ -524,6 +690,14 @@ probability. Consequences:
   can *engineer* collisions. Mitigate with a **large random prime modulus** and/or
   **double hashing** (two independent hashes — collision odds become negligibly
   small).
+
+**Alternatives and differences.**
+
+| Method | Strength | Weakness |
+|--------|----------|----------|
+| Direct comparison at every start | simplest | O(n·k) in the worst case |
+| Knuth-Morris-Pratt (KMP) prefix matching | guaranteed O(n+k), no hash collisions | more preprocessing and a different invariant |
+| Rolling hash | O(1) hash update per window; useful for duplicate-substring checks | collisions require verification or two hashes |
 
 **⏱️ Complexity.** Preprocess O(k); scan O(n) hash rolls; verification O(k) per hit.
 Average **O(n + k)**; worst **O(n·k)** with adversarial collisions. Space O(1).
@@ -570,12 +744,13 @@ O(1) lookup. So anything that *needs* order or *needs* a guarantee is out:
 ### Adversarial hash collisions (and the fix)
 
 **🧠 The attack.** Competitive-programming judges (and real attackers — the 2011
-"hash-flooding" DoS) exploit that Java's `String.hashCode` is a **fixed, public
-formula**. Given the formula, you can generate thousands of distinct strings that
-all hash to the **same bucket**, collapsing a `HashMap<String, …>` to a single O(n)
-chain and turning an O(n) algorithm into **O(n²)** — a Time-Limit-Exceeded, or a
-server DoS. (This is why you sometimes see an otherwise-correct `HashMap` solution
-TLE on Codeforces but a `TreeMap` or sorted approach pass.)
+"hash-flooding" denial-of-service attack) exploit that Java's `String.hashCode` is
+a **fixed, public formula**. Given the formula, you can generate thousands of
+distinct strings that all hash to the **same bucket**, collapsing a
+`HashMap<String, …>` to a single O(n) chain and turning an O(n) algorithm into
+**O(n²)** — a Time-Limit-Exceeded, or a server denial of service. (This is why you
+sometimes see an otherwise-correct `HashMap` solution TLE on Codeforces but a
+`TreeMap` or sorted approach pass.)
 
 **The fixes:**
 
@@ -587,10 +762,22 @@ TLE on Codeforces but a `TreeMap` or sorted approach pass.)
 - **Custom hash for integer keys** (the "splitmix"/multiply-shift trick) when using
   `HashMap<Long, …>` on adversarial numeric inputs.
 
+**Defence procedure.**
+
+1. If guaranteed worst-case time is required, use `TreeMap`/`TreeSet`.
+2. If expected O(1) is acceptable, choose a random secret salt when the program
+   starts.
+3. Mix every key with the same salt on both `put` and `get`.
+4. Keep logical behaviour unchanged: inserting key `5` and then getting key `5`
+   must still return the stored value.
+
+Salting does not make collisions impossible. It makes a useful collision pattern
+hard for an outside input generator to predict.
+
 ```kotlin
 // Salted integer hashing to defeat crafted collisions on HashMap<Long, …>
 class SafeMap {
-    private val salt = System.nanoTime()               // unknown to the adversary
+    private val salt = java.security.SecureRandom().nextLong() // secret per process
     private fun mix(x: Long): Long {                    // splitmix64-style avalanche
         var z = x + salt + -0x61c8864680b583ebL
         z = (z xor (z ushr 30)) * -0x40a7b892e31b1a47L
@@ -631,19 +818,31 @@ Ordered easy → hard. ⭐ = must-do. Six worked in full; the rest are triggers.
 
 🔗 **[LeetCode 49 · Group Anagrams](https://leetcode.com/problems/group-anagrams/)** — *Medium*
 
-**Medium** — the canonical "group by a canonical key" problem.
+**Medium** — the standard "group by one normalised key" problem.
 
-**Restate.** Partition a list of words so that words which are anagrams of each other
-land in the same group.
+**Paraphrased statement.** Partition a list of words so that words which are
+anagrams of each other land in the same group.
 
-**The trigger.** "Group items that are rearrangements of each other" → map from a
-**normalised key** to the bucket of members.
+**Expected output.** For `["eat","tea","tan","ate","nat","bat"]`, one valid result
+is `[["eat","tea","ate"],["tan","nat"],["bat"]]`; group order and order inside a
+group are usually unrestricted.
 
-**Brute force.** Compare every pair for anagram-ness → **O(n²·k)**.
+**Clues from the question.** "Group items that are rearrangements of each other",
+lowercase-English-letter guarantee, and many words → map a **normalised key** (one
+standard form for every anagram) to its group.
+
+**Brute force.** Compare every pair by counting or sorting its letters →
+**O(n²·k)** or worse.
 
 **Key insight.** All anagrams share the same **sorted letters** (or the same
 26-letter count vector). Use that as a `HashMap` key; each word appends to its
 bucket in O(1) → one pass.
+
+**Alternatives and trade-offs.** Sorting each word gives the simplest key and works
+for any sortable characters, but costs O(k log k). Counting 26 letters costs O(k)
+and is faster when the input is lowercase English. `joinToString` still creates a
+new key string. Comparing every pair is too slow at O(n²·k). Do not use a raw
+`IntArray` as a key: on the JVM, arrays compare by object identity, not contents.
 
 ```kotlin
 fun groupAnagrams(strs: Array<String>): List<List<String>> {
@@ -657,6 +856,17 @@ fun groupAnagrams(strs: Array<String>): List<List<String>> {
     return groups.values.toList()
 }
 ```
+
+**Correctness invariant.** After `i` words, each map group contains exactly the
+processed words with that letter-count key. Two words have the same key exactly
+when every letter appears the same number of times, so they are anagrams.
+
+**Kotlin/state walkthrough.**
+1. Create a fresh `IntArray(26)` for the current word and count each letter.
+2. Join all 26 counts with separators. The separators stop different count lists
+   from producing the same text key.
+3. `getOrPut` obtains the unique bucket for that signature and appends the original
+   word; `values.toList()` returns all completed groups.
 
 **Dry run** on `["eat","tea","tan","ate","nat","bat"]`:
 
@@ -687,17 +897,30 @@ exactly the anagram classes.
 
 **Medium** — frequency map + selection; the "don't fully sort" insight.
 
-**Restate.** Return the `k` most frequent values in an array.
+**Paraphrased statement.** Return the `k` most frequent values in an array.
 
-**The trigger.** "k most frequent / common" → frequency map, then pick the top k.
+**Expected output.** For `nums = [1,1,1,2,2,3]` and `k = 2`, return `[1,2]` in any
+order.
+
+**Clues from the question.** "`k` most frequent/common", valid `1 ≤ k ≤` number of
+distinct values, and no required result order → frequency map, then partial
+selection rather than sorting the original array.
 
 **Brute force.** Count, then **sort** all distinct counts descending, take k →
 **O(n log n)**.
 
-**Key insight.** You don't need a full sort. Two better options: (a) a **size-k
-min-heap** of (count, value) → O(n log k); or (b) **bucket sort** by frequency —
-frequencies are in `1..n`, so index an array `buckets[freq]` and read from the top →
-**O(n)**.
+**Key insight.** You don't need a full sort. Two better options are: (a) a
+**size-`k` min-heap**, which keeps the smallest of the current top `k` easy to
+remove, for O(n log k); or (b) **bucket sort** by frequency. Frequencies are in
+`1..n`, so store values in `buckets[freq]` and read from high frequency to low.
+That takes **O(n)**.
+
+**Alternatives and trade-offs.** Let `u` be the number of distinct values. Sorting
+the `u` `(value,count)` pairs is O(u log u) and easy to write. A size-`k` min-heap
+keeps only the current best `k`; it costs O(u log k) and wins when `k` is much
+smaller than `u`. Quickselect partitions the values around a chosen count and is
+O(u) on average, but its worst case is slower and ties are harder. Frequency
+buckets always take O(n) time and are best when O(n) extra space is acceptable.
 
 ```kotlin
 // Bucket-sort approach: O(n)
@@ -712,6 +935,17 @@ fun topKFrequent(nums: IntArray, k: Int): IntArray {
     return res.take(k).toIntArray()
 }
 ```
+
+**Correctness invariant.** After counting, `freq[x]` is the exact number of times
+`x` appears. After bucketing, every distinct value appears in exactly
+`buckets[freq[value]]`. Scanning frequency indices downward therefore encounters
+values in non-increasing frequency order.
+
+**Kotlin/state walkthrough.**
+1. `merge(x, 1, Int::plus)` builds exact counts in one pass.
+2. Place each distinct value into the list indexed by its count.
+3. Walk `f` from `n` down, append whole buckets, and stop after at least `k`
+   results; `take(k)` handles a final bucket that crosses the limit.
 
 **Dry run** on `nums = [1,1,1,2,2,3]`, `k = 2`:
 
@@ -738,11 +972,14 @@ bucket sort is O(n):** frequencies are bounded by `n`, so bucketing avoids the
 
 **Medium** — the "O(n) with a hashset, not O(n log n) by sorting" classic.
 
-**Restate.** Given an unsorted array, find the length of the longest run of
-consecutive integers (e.g. `[100,4,200,1,3,2]` → `1,2,3,4` → 4).
+**Paraphrased statement.** Given an unsorted array, find the length of the longest
+run of consecutive integers (e.g. `[100,4,200,1,3,2]` → `1,2,3,4` → 4).
 
-**The trigger.** "Consecutive integers" + "**O(n)**" (so sorting's O(n log n) is too
-slow) → hashset membership.
+**Expected output.** For `[100,4,200,1,3,2]`, return `4`.
+
+**Clues from the question.** "Consecutive integers", unsorted input, duplicates
+allowed, and an explicit **O(n)** target (so sorting's O(n log n) is too slow) →
+hash-set membership.
 
 **Brute force.** Sort, then scan runs → **O(n log n)**. Correct but not optimal.
 
@@ -751,9 +988,15 @@ iff `x - 1` is **not** in the set. Only from those starts do you walk forward
 (`x, x+1, x+2, …`) counting. Each number is visited at most twice (once as a
 candidate, once during a walk) → **O(n)**.
 
+**Alternatives and trade-offs.** Sorting then scanning is O(n log n). It can use
+little extra space when changing the input is allowed. Another map-based method
+stores a run length at each run's two ends and merges runs as values arrive, but it
+needs more careful updates. The set walk is simpler and meets the expected O(n)
+time.
+
 ```kotlin
 fun longestConsecutive(nums: IntArray): Int {
-    val set = nums.toHashSet()
+    val set = nums.mapTo(HashSet<Long>()) { it.toLong() } // Long avoids x±1 overflow
     var best = 0
     for (x in set) {
         if (x - 1 in set) continue          // not a run start — skip
@@ -764,6 +1007,17 @@ fun longestConsecutive(nums: IntArray): Int {
     return best
 }
 ```
+
+**Correctness invariant.** Walk a run only when its previous value is absent.
+Therefore each full consecutive run is walked once, starting at its smallest
+value. `best` stores the longest completed run.
+
+**Kotlin/state walkthrough.**
+1. Convert to a `HashSet<Long>` to remove duplicates and make `x - 1` / `x + 1`
+   safe even for `Int.MIN_VALUE` and `Int.MAX_VALUE`.
+2. Skip any `x` with a predecessor; such an `x` cannot start a full run.
+3. From each start, advance `cur` while the next value exists, then update
+   `best = maxOf(best, len)`.
 
 **Dry run** on `[100, 4, 200, 1, 3, 2]`, set = {1,2,3,4,100,200}:
 
@@ -795,17 +1049,26 @@ sliding-window variant.
 **Medium** — the "split into halves and hash the complement" trick that turns O(n⁴)
 into O(n²).
 
-**Restate.** Given four arrays A, B, C, D of length n, count tuples `(i,j,k,l)` with
-`A[i] + B[j] + C[k] + D[l] == 0`.
+**Paraphrased statement.** Given four arrays A, B, C, D of length n, count tuples
+`(i,j,k,l)` with `A[i] + B[j] + C[k] + D[l] == 0`.
 
-**The trigger.** "Count quadruples summing to a target across separate arrays" →
-split into two pairs and use a complement map.
+**Expected output.** For `A=[1,2]`, `B=[-2,-1]`, `C=[-1,2]`, `D=[0,2]`, return
+`2`.
+
+**Clues from the question.** "Count indexed quadruples", four independent arrays,
+and sums to a fixed target → split into two pairs. Store how many index pairs make
+each sum, because equal sums from different pairs must all count.
 
 **Brute force.** Four nested loops → **O(n⁴)**.
 
 **Key insight.** Precompute **all pair sums of A and B** into a frequency map
 (`sumAB → count`). Then for each pair of C and D, the needed complement is
 `-(C[k] + D[l])`; add its stored frequency. Two O(n²) passes → **O(n²)** total.
+
+**Alternatives and trade-offs.** Four loops cost O(n⁴). You can build both lists of
+pair sums, sort them, and use two pointers. That takes O(n² log n) time and O(n²)
+space, but gives guaranteed running time. Hashing only one side takes O(n²)
+expected time and counts repeated pair sums directly, so it is usually better.
 
 ```kotlin
 fun fourSumCount(A: IntArray, B: IntArray, C: IntArray, D: IntArray): Int {
@@ -816,6 +1079,18 @@ fun fourSumCount(A: IntArray, B: IntArray, C: IntArray, D: IntArray): Int {
     return count
 }
 ```
+
+**Correctness invariant.** After the first two loops, `ab[s]` is the number of
+`A+B` index pairs whose sum is `s`. For one `C+D` pair, only the opposite sum can
+make zero. Adding its stored count includes every valid first pair and no invalid
+one.
+
+**Kotlin/state walkthrough.**
+1. Enumerate all `A+B` index pairs. `merge` increases the count when several pairs
+   make the same sum.
+2. Enumerate all `C+D` pairs and compute the one required opposite sum.
+3. Add the stored frequency because each matching first-half pair forms a distinct
+   quadruple with the current second-half pair.
 
 **Dry run** on `A=[1,2], B=[-2,-1], C=[-1,2], D=[0,2]`:
 
@@ -846,18 +1121,31 @@ sums generalises this halving idea.
 
 **Medium** — the flagship "HashMap + ordering structure" design problem.
 
-**Restate.** Build a cache with `get(key)` and `put(key, value)` both **O(1)** that
-evicts the **least-recently-used** entry when it exceeds a fixed capacity.
+**Paraphrased statement.** Build a cache with `get(key)` and `put(key, value)` both
+**O(1)** that evicts the **least-recently-used** entry when it exceeds a fixed
+positive capacity.
 
-**The trigger.** "O(1) get and put" + "evict least recently used" → hashmap for
-lookup + a structure that tracks recency order in O(1).
+**Expected output.** With capacity `2`, operations
+`put(1,1), put(2,2), get(1), put(3,3), get(2)` return `1` then `-1`; key `2` is
+evicted because key `1` was refreshed.
+
+**Clues from the question.** "O(1) get and put", "least recently used", updates to
+existing keys count as use, and fixed capacity → use a map for lookup and a list
+for most-recent-to-least-recent order.
 
 **Brute force.** A list with timestamps → finding the LRU is O(n) per eviction.
 
 **Key insight.** Combine two structures: a **HashMap** `key → node` for O(1) lookup,
-and a **doubly linked list** ordered most-recent → least-recent for O(1) move-to-front
-and O(1) tail eviction. (Java's `LinkedHashMap` in access-order mode does exactly
-this internally.) On the JVM you can lean on it directly:
+and a **doubly linked list**, where each node points to both its previous and next
+node. The list is ordered most-recent → least-recent, so moving a node to the front
+and removing the tail both take O(1). (Java's `LinkedHashMap` in access-order mode
+does exactly this internally.) On the JVM you can lean on it directly:
+
+**Alternatives and trade-offs.** Timestamps plus a list still need an O(n) scan to
+find the oldest key. A heap takes O(log n) per update and may keep old timestamp
+records that must later be skipped. Access-order `LinkedHashMap` is short and
+practical. The explicit map plus doubly linked list is better when the interviewer
+wants you to build the mechanism yourself.
 
 ```kotlin
 class LRUCache(private val capacity: Int) {
@@ -896,6 +1184,19 @@ class LRUCacheManual(private val cap: Int) {
 }
 ```
 
+**Correctness invariant.** The map and list contain the same live keys. Each map
+entry points to one list node. The most recently used node is next to `head`; the
+least recently used node is next to `tail`. Every successful access moves its node
+to the front and restores this order.
+
+**Kotlin/state walkthrough.**
+1. `get` finds the node through the map, removes it from its current list position,
+   moves it to the most-recently-used end, and returns its value.
+2. `put` removes an old node for the key if present, creates the new MRU node, and
+   updates the map reference.
+3. If size exceeds capacity, remove `tail.prev` in O(1) and delete the same key
+   from the map.
+
 **Dry run** (capacity 2): `put(1,1), put(2,2), get(1)→1, put(3,3) [evicts 2],
 get(2)→-1`.
 
@@ -907,8 +1208,9 @@ get(2)→-1`.
 | put(3,3) | 3,1 (2 evicted) | {1,3} | — |
 | get(2) | — | {1,3} | −1 |
 
-**Complexity.** O(1) `get` and `put`; O(capacity) space. **Why O(1):** map gives O(1)
-find; the doubly linked list gives O(1) unlink + push-front + tail-pop.
+**Complexity.** O(1) `get` and `put`; O(capacity) space. **Why O(1):** the map finds
+a node directly. The doubly linked list removes a node, adds it at the front, or
+removes the tail without scanning.
 
 **Variants.** LFU cache (LC 460) → frequency buckets, harder. TTL/expiry caches.
 Thread-safe LRU → concurrency concerns.
@@ -921,11 +1223,15 @@ Thread-safe LRU → concurrency concerns.
 
 **Medium** — showcases rolling hash / a fixed-window seen-set.
 
-**Restate.** Return all length-10 substrings that appear **more than once** in a DNA
-string over the alphabet `{A, C, G, T}`.
+**Paraphrased statement.** Return every distinct length-10 substring that occurs at
+least twice in a DNA string over the alphabet `{A, C, G, T}`.
 
-**The trigger.** "All repeated fixed-length substrings" → hash each window; a
-seen-set (or rolling hash) finds repeats in one pass.
+**Expected output.** For `"AAAAACCCCCAAAAACCCCCCAAAAAGGGTTT"`, return
+`["AAAAACCCCC","CCCCCAAAAA"]` in any order, with each repeated sequence listed once.
+
+**Clues from the question.** The window length is fixed at `10`, and there are only
+four bases. One base therefore fits in 2 bits. Use a rolling 20-bit code, plus
+`seen` and `added` sets so each repeated sequence is returned once.
 
 **Brute force.** Take every length-10 `substring` (O(n) of them, each O(10) to build
 and hash) into a set — actually O(n) here since the window is constant, but general
@@ -936,6 +1242,13 @@ readers should note `substring` copies. The instructive version uses a **rolling
 window is a **20-bit integer** — a perfect, collision-free rolling hash. Slide by
 masking off the top 2 bits and shifting in the new base. Track seen encodings; on the
 second sighting, record the substring.
+
+**Alternatives and trade-offs.** Storing every 10-character substring directly is
+already O(n), because 10 is constant. It is easy but creates many short strings. A
+general rolling hash uses multiplication and a **modulus** (the remainder after
+division); it works for other alphabets and lengths but two different windows can
+share a hash. The 20-bit code is better here because the given alphabet and length
+make every code exact.
 
 ```kotlin
 fun findRepeatedDnaSequences(s: String): List<String> {
@@ -953,9 +1266,27 @@ fun findRepeatedDnaSequences(s: String): List<String> {
 }
 ```
 
-**Dry run** (conceptual) on `"AAAAACCCCCAAAAACCCCC..."`: the encoding of the first
-`AAAAACCCCC` window recurs later; `seen.add` returns false on the repeat, `added`
-guards against reporting it twice.
+**Correctness invariant.** Once index `i ≥ 9` is processed, `hash` is exactly the
+2-bit encoding of `s[i-9..i]`; `seen` contains every completed window code so far,
+and `added` contains exactly the codes already emitted. Therefore a result is added
+once, on its second occurrence.
+
+**Kotlin/state walkthrough.**
+1. Map `A/C/G/T` to `0/1/2/3`; shift the prior code left two bits and append the
+   incoming base.
+2. `and mask` discards bits belonging to the base that just left, preserving
+   exactly ten bases.
+3. Starting at `i = 9`, `seen.add(hash)` distinguishes first from later sightings;
+   `added.add(hash)` suppresses the third and later copies.
+
+**Dry run** on `"AAAAACCCCCAAAAACCCCC..."` (codes abbreviated):
+
+| completed window | rolling action | `seen.add(code)` | `added.add(code)` | output |
+|------------------|----------------|------------------|-------------------|--------|
+| first `AAAAACCCCC` | build first 20-bit code | `true` | — | `[]` |
+| next windows | shift 2, append base, mask | `true` for new codes | — | `[]` |
+| second `AAAAACCCCC` | same exact 20-bit code returns | `false` | `true` | add once |
+| any later copy | same code returns again | `false` | `false` | unchanged |
 
 **Complexity.** O(n) time, O(n) space. **Why:** the 20-bit code is an O(1) rolling
 hash with no collisions (exact encoding), so each window is processed in O(1).

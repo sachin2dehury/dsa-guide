@@ -49,6 +49,20 @@ flowchart TD
     V -.->|"bug found"| R
 ```
 
+The output of each step should be a **visible artefact**, not just a thought:
+
+```mermaid
+flowchart LR
+    W["wording + constraints"] --> Q["decoded contract<br/>inputs · answer · guarantees"]
+    Q --> B["brute-force trace<br/>where is work repeated?"]
+    B --> I["improved invariant<br/>what state is sufficient?"]
+    I --> K["Kotlin variables<br/>that represent the state"]
+    K --> T["trace table<br/>state before/after each step"]
+    T --> X{"matches expected<br/>result + edge cases?"}
+    X -->|no| K
+    X -->|yes| D["final time + space<br/>with justification"]
+```
+
 > 💡 **Why brute force first, always.** Three reasons, and all three are scored:
 > (1) it guarantees you have *something* if you run out of time; (2) it proves you
 > understood the problem; (3) **the optimisation almost always comes from staring at
@@ -108,6 +122,23 @@ takes 30 seconds and it:
 > ⚠️ **The size constraint is not small talk.** `n ≤ 20` and `n ≤ 10⁶` are two
 > entirely different problems even with identical statements. If the interviewer
 > doesn't volunteer it, ask.
+
+### Reusable question-decoding box
+
+Fill this before naming a pattern. Unknowns stay as questions; do not silently
+invent guarantees.
+
+| Decode field | What to write |
+|---|---|
+| **Given inputs** | Types, shape, ordering, mutability, value ranges |
+| **Expected answer** | Exact return value, tie rule, and one tiny input → output |
+| **Constraints / guarantees** | Maximum sizes, negatives/duplicates, existence, uniqueness |
+| **Clues in the wording** | Words such as *contiguous*, *sorted*, *in place*, *minimum feasible* |
+| **Target complexity** | The slowest credible bound implied by the largest constraint |
+| **First safe move** | A correct baseline or tiny manual trace—not a guessed pattern |
+
+> **Copyable form:** `Inputs → Answer → Guarantees → Clues → Target → First move`.
+> If one cell is blank, that is usually the next clarification question.
 
 ---
 
@@ -185,6 +216,40 @@ flowchart TD
     I --> Z
 ```
 
+### A beginner-safe optimisation procedure
+
+Do not jump from “too slow” to a pattern name. Use the same five steps every time:
+
+1. **Name the repeated operation.** Example: “For every window, I scan `k`
+   elements to find the maximum.”
+2. **Count how often it repeats.** There are `n-k+1` windows, so the scan costs
+   O(n·k).
+3. **Ask what state would make that operation cheap.** For a window maximum, keep
+   only values that could still become the maximum.
+4. **Compare realistic tools.** A lazy max-heap gives O(n log n); a monotonic deque
+   gives O(n). Both are correct, but the deque uses the stronger “dominated values
+   never recover” observation.
+5. **State the proof and new bound before coding.** If you cannot explain why
+   discarded information is permanently useless, the optimisation is not ready.
+
+Small example: for `[1,3,-1,-3,5]`, `k = 3`, the expected maxima are `[3,3,5]`.
+When `5` arrives, index `1` (`3`) has already expired; `-3` and `-1` are still in
+range but are dominated by the newer `5`. This separates the two jobs a deque
+performs: **expire from the front, dominate from the back**.
+
+| Repeated work | Keep this state | Prefer it when | Alternative | Main pitfall |
+|---|---|---|---|---|
+| Membership / complement lookup | hash set or map | Order is not needed; average O(1) lookup is acceptable | sort + scan | Losing original indices by sorting |
+| Work on one moving contiguous range | sliding-window counts/sum | Adding/removing an endpoint updates state cheaply | prefix sums for fixed ranges | Using it when negatives destroy monotonic shrink/grow logic |
+| Many immutable range queries | prefix sums | Data does not change between queries | segment tree/BIT for updates | Off-by-one without a leading-zero prefix |
+| Repeated min/max | heap | Need the best item under insertions; O(log n) is enough | monotonic deque for window extrema | Assuming removal of an arbitrary heap item is O(log n) |
+| Next greater/smaller or window extreme | monotonic stack/deque | Dominated items can never become useful again | heap | Popping without stating why the item is permanently useless |
+| Same state solved repeatedly | memoisation / DP | The answer is built from overlapping smaller states | backtracking without caching | Memoising an incomplete state key |
+| First feasible value in an ordered answer space | binary search on the answer | Feasibility changes only once from false to true | linear scan of candidates | Searching without proving monotonicity |
+| Connectivity changes | Union-Find | Operations merge groups and ask whether items are connected | DFS/BFS per query | Using it when edges must be deleted |
+| Prefix-based string lookup | trie | Many keys share prefixes | hash set for whole-key lookup | Paying large memory overhead for a small data set |
+| Choice search | greedy or pruning | A choice can be proved safe, or a branch can be proved hopeless | DP/backtracking | Calling a heuristic “greedy” without an exchange/invariant proof |
+
 ### Say it out loud
 
 > *"The brute force recomputes the sum of every window from scratch — that's the
@@ -214,8 +279,8 @@ sentences naming *why* the shortcut is safe.
 
 | Technique | The sentence you need |
 |---|---|
-| **Two pointers** | "Moving the left pointer can only decrease the sum, and we need a larger sum, so no valid pair is skipped." |
-| **Sliding window** | "Once the window is invalid, growing it further can never make it valid again — so shrinking is safe." |
+| **Two pointers** | "On sorted input, if the sum is too small, moving the left pointer right is the only move that can increase it; if the sum is too large, moving the right pointer left is the only move that can decrease it." |
+| **Sliding window** | "For this monotone validity rule, once the window is invalid, growing it cannot repair it, so shrinking is safe." |
 | **Binary search on answer** | "Feasibility is monotone: if capacity `c` works, every `c' > c` also works. So the feasible set is a suffix and I can binary search its boundary." |
 | **Greedy** | "Exchange argument: given any optimal solution, I can swap in my greedy choice without making it worse — so a greedy-optimal solution exists." |
 | **DP** | "The optimal solution for `i` uses an optimal solution for a smaller index — optimal substructure — and the same subproblems recur, so memoising is both correct and efficient." |
@@ -223,6 +288,22 @@ sentences naming *why* the shortcut is safe.
 | **Dijkstra** | "With non-negative weights, once a node is popped with the smallest tentative distance, no later path can improve it." |
 | **Monotonic stack** | "The stack holds indices with strictly increasing values; anything popped has just found its answer and can never be an answer for anything later." |
 | **Heap for top-k** | "The min-heap's root is the smallest of the current best k; anything smaller than it can never be in the final k." |
+
+**Rubber-duck correctness check:**
+
+1. **State the invariant in plain language.** What is true before and after every
+   iteration?
+2. **Check the start.** Why is it true before any work?
+3. **Check one update.** Why does each branch preserve it?
+4. **Connect it to the answer.** When the loop stops, why does the invariant imply
+   the returned value is exactly right?
+5. **Try to break it.** Use the smallest awkward case: duplicates, all negatives,
+   one item, or an answer at a boundary.
+
+Example: in two-sum with a `seen` map, the invariant is “`seen` contains exactly
+the earlier values.” It starts empty, inserting after the lookup preserves it, and
+a found complement uses two different indices. Inserting before looking up would
+break the proof for `target = 2*x` because the current element could match itself.
 
 > 🎤 **The follow-up you should expect at Google:** *"How do you know that's
 > correct?"* If you have already answered it unprompted, you have converted a
@@ -415,6 +496,17 @@ That question demonstrates progress, self-awareness and a hypothesis. It reads a
 **Problem (paraphrased):** given an integer array `nums` and an integer `k`, return
 the maximum value in every contiguous window of size `k`, as an array.
 
+**Expected result:** `[1,3,-1,-3,5,3,6,7]`, `k = 3` → `[3,3,5,5,6,7]`.
+
+| Question decoding | Extracted information |
+|---|---|
+| **Given inputs** | `IntArray nums`, integer `k`; order matters |
+| **Expected answer** | One maximum per length-`k` contiguous window; output length `n-k+1` |
+| **Constraints / guarantees** | `1 ≤ k ≤ n`, negatives allowed, `n ≤ 10⁵` |
+| **Clues** | *contiguous windows*, adjacent windows overlap, repeatedly need a maximum |
+| **Target complexity** | O(n log n) is viable; O(n) is preferable; O(n·k) is not |
+| **First safe move** | Enumerate each window and scan it for a maximum |
+
 ### C — Clarify
 
 > *"Can `k` be larger than the array length? … Assume 1 ≤ k ≤ n. Can values be
@@ -489,6 +581,18 @@ fun maxSlidingWindow(nums: IntArray, k: Int): IntArray {
 }
 ```
 
+**Code-to-state walkthrough.**
+
+- `deque` stores **indices**, not values, because expiry depends on position.
+- The front-removal block restores the *inside the current window* part of the
+  invariant before the new answer is read.
+- The back-removal loop discards dominated candidates. For example, when `5`
+  arrives at index `4`, index `1` expires from the **front** first. Then indices
+  `3` and `2` are dominated by `5` and are popped from the **back**.
+- After `deque.addLast(i)`, values are decreasing front → back. Therefore
+  `nums[deque.first()]` is the current maximum, and
+  `i - k + 1` is exactly its output slot.
+
 `// Java note:` use `java.util.ArrayDeque<Integer>` with
 `peekFirst/pollFirst/peekLast/pollLast/offerLast`. Kotlin's `kotlin.collections.ArrayDeque`
 uses `first()/removeFirst()/last()/removeLast()/addLast()`.
@@ -503,7 +607,7 @@ uses `first()/removeFirst()/last()/removeLast()/addLast()`.
 | 1 | 3 | — | pop 0 (1 ≤ 3) | [1] | [3] | — |
 | 2 | −1 | — | — | [1,2] | [3,−1] | **3** |
 | 3 | −3 | — | — | [1,2,3] | [3,−1,−3] | **3** |
-| 4 | 5 | — | pop 3, 2, 1 | [4] | [5] | **5** |
+| 4 | 5 | pop 1 (expired) | pop 3, 2 (dominated) | [4] | [5] | **5** |
 | 5 | 3 | — | — | [4,5] | [5,3] | **5** |
 | 6 | 6 | — | pop 5, 4 | [6] | [6] | **6** |
 | 7 | 7 | — | pop 6 | [7] | [7] | **7** |
@@ -530,6 +634,17 @@ realistic interview and the one nobody practises.
 in order) and `days`, find the minimum ship capacity such that all packages ship
 within `days` days, shipping in the given order.
 
+**Expected result:** `weights = [1,2,3,1,1]`, `days = 4` → minimum capacity `3`.
+
+| Question decoding | Extracted information |
+|---|---|
+| **Given inputs** | Positive package weights in fixed order; number of available days |
+| **Expected answer** | The smallest integer capacity that finishes on time |
+| **Constraints / guarantees** | Contiguous daily loads, no reordering; `n` around `5×10⁴` |
+| **Clues** | *minimum feasible value* and increasing capacity can only help |
+| **Target complexity** | About O(n log range); scanning every capacity is too slow |
+| **First safe move** | Simulate shipping for one proposed capacity, then try all capacities |
+
 ### C — Clarify
 
 > *"Order is fixed, so I'm partitioning the array into `days` contiguous groups.
@@ -543,14 +658,12 @@ within `days` days, shipping in the given order.
 
 ### First idea — and why it fails
 
-> *"My instinct is a greedy: distribute weights to balance the days. But balance
-> isn't well-defined here, and I can't argue that any particular balancing is
-> optimal — and the groups must be contiguous, which balancing ignores. Let me look
-> for a counterexample before I commit… `[3,1,1,1,1]` with 2 days: a 'balanced'
-> split by total weight would put `[3]` and `[1,1,1,1]`, giving capacity 4, but the
-> split `[3,1]` / `[1,1,1]` gives capacity 4 too, and `[3]`/`[1,1,1,1]` is also 4 —
-> fine here, but I have no argument that it's always optimal. I'll discard greedy;
-> I can't prove it."*
+> *"My instinct is to split the packages into equally sized groups. But the groups
+> must be contiguous and package weights are uneven. Counterexample:
+> `[1,1,1,1,10,1]`, `days = 2`. Splitting three packages per day needs capacity
+> `12`; splitting after the fourth package needs only `11`. So balancing the number
+> of packages is not an optimisation rule. I will keep greedy only as the
+> feasibility check for a **fixed** capacity, where I can prove it."*
 
 **That paragraph is worth points.** Rejecting an approach *with a stated reason* is
 a positive signal. Silently guessing and hoping is not.
@@ -602,6 +715,19 @@ private fun canShip(weights: IntArray, days: Int, capacity: Int): Boolean {
 }
 ```
 
+**Code-to-state walkthrough.**
+
+- `lo` and `hi` are not array indices: they delimit the remaining **answer
+  values**. The invariant is that the minimum feasible capacity lies in
+  `[lo, hi]`.
+- `canShip` keeps only the state needed for one simulation: `load` on the current
+  day and `daysUsed`. Starting a new day before overflow packs every day as far as
+  possible.
+- A feasible `mid` keeps `mid` in the search (`hi = mid`) because it may be the
+  first feasible value. An infeasible `mid` is discarded (`lo = mid + 1`).
+- At termination the interval contains one value. The monotonicity proof turns
+  `lo == hi` from “search stopped” into “this is the minimum feasible capacity.”
+
 ### V — Verify
 
 `weights = [1,2,3,4,5,6,7,8,9,10]`, `days = 5`. `lo = 10`, `hi = 55`.
@@ -612,18 +738,17 @@ private fun canShip(weights: IntArray, days: Int, capacity: Int): Boolean {
 | 10 | 32 | 21 | ✅ | 3 | [10, 21] |
 | 10 | 21 | 15 | ✅ | 5 | [10, 15] |
 | 10 | 15 | 12 | ❌ | 6 | [13, 15] |
-| 13 | 15 | 14 | ✅ | 5 | [13, 14] |
-| 13 | 14 | 13 | ❌ | 6 | [14, 14] |
+| 13 | 15 | 14 | ❌ | 6 | [15, 15] |
 
-`lo == hi == 14` ✅
+`lo == hi == 15` ✅
 
 **Edge cases:** `days = 1` → `lo` converges to `sum` ✅. `days ≥ n` → converges to
 `max(weights)` ✅. Single package ✅. **Overflow:** `sum` of 5×10⁴ packages of weight
 500 is 2.5×10⁷, comfortably inside `Int` — but *"if weights could be up to 10⁹ I'd
 use `Long` for the sum"* is worth saying.
 
-**Complexity:** *"O(n log(sum − max)) time — each feasibility check is O(n) and we do
-log(range) of them. O(1) extra space."*
+**Complexity:** *"O(n log(sum − max + 1)) time — each feasibility check is O(n)
+and we do log(range size) of them. O(1) extra space."*
 
 ---
 

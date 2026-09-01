@@ -8,6 +8,9 @@
 > explains *why* it works.
 
 **In this chapter:**
+[Question decoder](#question-decoding-card) ·
+[Adapting templates](#how-to-adapt-any-template) ·
+[Worked adaptation](#worked-adaptation-first-and-last-occurrence) ·
 [Binary search](#1-binary-search) ·
 [Two pointers & window](#2-two-pointers-and-sliding-window) ·
 [Prefix sums](#3-prefix-sums-and-difference-arrays) ·
@@ -51,9 +54,26 @@ A few conventions used throughout:
 > pointing at the same list, which is empty by the time you return. This bug appears in
 > [§11](#11-backtracking) and is worth burning into memory now.
 
+### Question-decoding card
+
+Fill this before choosing or pasting a template. If a row is unknown, clarify it rather
+than encoding an assumption into the implementation.
+
+| Decode | Write down | Why it changes the template |
+|---|---|---|
+| **Given** | Types, shape, ordering, mutability, graph direction/weights | Determines legal operations and data structures. |
+| **Asked** | Exact value, boundary, count, path, ordering, or construction | Distinguishes search from enumeration and value from witness. |
+| **Constraints / guarantees** | `n`, value range, duplicates, positivity, sortedness, acyclicity | Sets the complexity budget and validates template preconditions. |
+| **Expected output shape** | Scalar, index, pair, list, path, modified input; empty-case sentinel | Determines return type, reconstruction, and tie handling. |
+| **Algorithm clue** | Contiguous, monotone, shortest, top-k, dependencies, repeated states | Produces a small candidate-template shortlist. |
+| **Target complexity** | Time and space justified from the largest constraint | Rejects attractive but unaffordable alternatives. |
+| **Verification** | One normal case, one boundary, one absent/impossible case, invariant check | Catches adaptation errors before submission. |
+
+### Template-selection flow
+
 ```mermaid
 flowchart TD
-    A["Read the problem. What is the shape?"] --> B{"Sorted input or<br/>monotonic answer?"}
+    A["Decode given, asked,<br/>output and constraints"] --> B{"Sorted input or<br/>monotonic answer?"}
     B -->|Yes| C["Binary search - section 1"]
     B -->|No| D{"Contiguous window<br/>or paired indices?"}
     D -->|Yes| E["Two pointers or window - section 2"]
@@ -64,31 +84,124 @@ flowchart TD
     H -->|No| J{"Try all valid<br/>configurations?"}
     J -->|Yes| K["Backtracking - section 11"]
     J -->|No| L["Greedy, math, or a design structure"]
+    C --> M["State the invariant;<br/>trace a boundary case"]
+    E --> M
+    G --> M
+    I --> M
+    K --> M
+    L --> M
 ```
+
+### How to adapt any template
+
+1. **Confirm every precondition.** Sorted input, positive window values, non-negative edge
+   weights, monotonic feasibility, and DAG guarantees are not cosmetic.
+2. **Match the contract.** Rename parameters and change the return type/sentinel first.
+   Decide whether the caller needs a value, index, count, path, or in-place mutation.
+3. **State the invariant in one sentence.** Keep the template's loop/state meaning; change
+   only the problem-specific predicate, transition, or aggregation.
+4. **Replace placeholders deliberately.** Define `feasible`, neighbours, validity checks,
+   DP state/transition, comparator keys, and tie-breaking from the decoded clues.
+5. **Promote arithmetic when needed.** Use `Long` for sums, distances, products, capacities,
+   and midpoint ranges that can exceed `Int`.
+6. **Add reconstruction only if asked.** Parent arrays, predecessor maps, and stored choices
+   cost memory; do not add them when only a distance/count is required.
+7. **Trace before polishing.** Use the smallest case that executes every branch, then test
+   empty/singleton, duplicate, absent/impossible, and maximum-value behaviour.
+8. **Re-state complexity after adaptation.** A costly predicate, copied state, or hidden
+   `substring`/front-removal can change the template's advertised bound.
+
+**Variable invariants worth saying aloud:**
+
+| Variables | Invariant to preserve |
+|---|---|
+| `lo`, `hi` in a lower/upper bound | The boundary remains in `[lo, hi]`; indices before `lo` fail the boundary test and indices at/after `hi` satisfy it. |
+| `left`, `right` in a valid window | After shrinking, `[left, right]` satisfies the window rule; discarded starts cannot improve the answer under the stated guarantees. |
+| `i`, `j` in opposite-end pointers | All pairs removed from consideration are provably too small, too large, or dominated. |
+| `queue`, `visited`, `dist` in BFS | Every enqueued node is already marked; first discovery has minimum edge count in an unweighted graph. |
+| monotonic `stack` / `deque` | Stored indices remain ordered by position and value; dominated candidates are removed permanently. |
+| `path`, `used`, constraint sets | They describe exactly the current recursion prefix; every `apply` has one matching `undo`. |
+| `dp[state]` / `memo[state]` | The value has one precise meaning and depends only on already-solved or strictly smaller states. |
+| bounded heap of size `k` | The heap contains the best `k` candidates seen so far; its root is the first candidate to replace. |
+
+**Similar shapes that are not interchangeable:**
+
+| Need | Choose | Not the neighbour because… |
+|---|---|---|
+| Any exact match | classic binary search | It may return any duplicate, not the first/last boundary. |
+| First `>= x` / insertion point | lower bound | Upper bound skips values equal to `x`. |
+| First `> x` / duplicate count endpoint | upper bound | Lower bound stops on the first equal value. |
+| Minimum/maximum feasible numeric answer | binary search on answer | There may be no searched array; the predicate must be monotone. |
+| Pair in sorted data | opposite-end pointers | A hash map is better when order is absent and extra O(n) space is allowed. |
+| Longest/shortest positive-sum contiguous range | variable window | With negative values, shrinking is not monotone; consider prefix sums/deque/hash map. |
+| Unweighted shortest path | BFS | Dijkstra adds a heap without improving correctness or complexity. |
+| Non-negative weighted shortest path | Dijkstra | BFS minimises edge count, not total weight. |
+| Static associative range query | sparse table / prefix sum | Fenwick/segment trees pay for updates you do not need. |
+| Point updates plus prefix/range sums | Fenwick tree | Segment tree is more general but larger and easier to mis-adapt. |
+| Each item used once | 0/1 knapsack, capacity downward | Upward iteration reuses the same item in the current row. |
+| Item reusable | unbounded knapsack, capacity upward | Downward iteration prevents reuse. |
+
+### Worked adaptation: first and last occurrence
+
+**Paraphrased prompt.** Given a sorted `IntArray` that may contain duplicates, return the
+inclusive first and last indices of a requested value. Return `[-1, -1]` when absent.
+
+**Sample contract:** `a = [1, 2, 2, 2, 5]`, `target = 2` → `[1, 3]`;
+`target = 4` → `[-1, -1]`.
+
+**Extracted clues:** sorted input; duplicate boundaries; output is an index pair; `n` may be
+large enough to require O(log n); absence needs an explicit sentinel.
+
+**Alternatives:** a linear scan is O(n); classic binary search is O(log n) for one match but
+walking left/right can degrade to O(n). Two boundary searches stay O(log n).
+
+```kotlin
+fun firstAndLast(a: IntArray, target: Int): IntArray {
+    val first = lowerBound(a, target)
+    if (first == a.size || a[first] != target) return intArrayOf(-1, -1)
+    val afterLast = upperBound(a, target)
+    return intArrayOf(first, afterLast - 1)
+}
+```
+
+**Step-by-step use:**
+
+1. Keep `lowerBound` and `upperBound` unchanged because their half-open invariants match the
+   needed boundaries.
+2. Adapt only the output contract: validate `first`, then convert the exclusive
+   `afterLast` boundary to an inclusive index.
+3. On `[1, 2, 2, 2, 5]`, lower bound narrows to `1`; upper bound narrows to `4`; return
+   `[1, 3]`.
+4. For target `4`, lower bound is `4`, but `a[4] != 4`, so return the absent sentinel.
+5. Verify duplicates at both ends (`[2, 2]`), one element, empty input, and values outside
+   the array range. Time is O(log n), space O(1).
 
 ---
 
 ## Template index
 
-| # | Section | Templates |
-|---|---|---|
-| 1 | [Binary search](#1-binary-search) | [Classic](#classic-binary-search) · [Lower bound](#lower-bound) · [Upper bound](#upper-bound) · [On the answer](#binary-search-on-the-answer) |
-| 2 | [Two pointers & window](#2-two-pointers-and-sliding-window) | [Opposite ends](#opposite-ends) · [Same direction](#same-direction-in-place-filter) · [Fixed window](#fixed-sliding-window) · [Variable window](#variable-sliding-window) · [At-most-k → exactly-k](#at-most-k-to-exactly-k) |
-| 3 | [Prefix sums](#3-prefix-sums-and-difference-arrays) | [1-D](#1-d-prefix-sum) · [2-D](#2-d-prefix-sum) · [Difference array](#difference-array) |
-| 4 | [Monotonic stack/deque](#4-monotonic-stack-and-deque) | [Monotonic stack](#monotonic-stack) · [Monotonic deque](#monotonic-deque-for-sliding-window-maximum) |
-| 5 | [Sorting toolkit](#5-sorting-toolkit) | [Comparators](#custom-comparators) · [Dutch flag](#dutch-national-flag) · [Quickselect](#quickselect) · [Inversions](#merge-sort-with-inversion-count) |
-| 6 | [Linked lists](#6-linked-lists) | [Node + dummy](#node-and-dummy-head) · [Reverse](#reverse-a-linked-list) · [Fast/slow](#fast-and-slow-pointers) · [Merge two](#merge-two-sorted-lists) |
-| 7 | [Trees](#7-trees) | [Node](#tree-node) · [DFS](#recursive-dfs-traversals) · [Iterative inorder](#iterative-inorder) · [BFS](#level-order-bfs) · [Morris](#morris-inorder) · [LCA](#lowest-common-ancestor) · [Serialize](#serialize-and-deserialize) |
-| 8 | [Heaps](#8-heaps) | [Top-k](#top-k-with-a-heap) · [Median](#two-heap-running-median) · [K-way merge](#k-way-merge) |
-| 9 | [Graphs](#9-graphs) | [Adjacency list](#build-an-adjacency-list) · [BFS path](#bfs-shortest-path) · [Multi-source](#multi-source-bfs) · [DFS](#dfs-recursive-and-iterative) · [Grid](#grid-traversal) · [Topo Kahn](#topological-sort-with-kahn) · [Topo DFS](#topological-sort-with-dfs) · [Cycle directed](#cycle-detection-in-a-directed-graph) · [Cycle undirected](#cycle-detection-in-an-undirected-graph) · [Dijkstra](#dijkstra) · [0-1 BFS](#0-1-bfs) · [Bellman-Ford](#bellman-ford) · [Floyd-Warshall](#floyd-warshall) · [Kruskal](#kruskal) · [Prim](#prim) · [Bipartite](#bipartite-check) |
-| 10 | [Union-Find](#10-union-find) | [Path compression + union by size](#union-find-with-path-compression-and-union-by-size) |
-| 11 | [Backtracking](#11-backtracking) | [Universal](#the-universal-template) · [Subsets](#subsets) · [Permutations](#permutations) · [Combinations](#combinations) · [Dedup](#duplicate-skipping) · [N-Queens](#n-queens) · [Word search](#grid-word-search) |
-| 12 | [Dynamic programming](#12-dynamic-programming) | [Memo](#top-down-memoisation) · [1-D](#1-d-tabulation) · [0/1 knapsack](#zero-one-knapsack) · [Unbounded](#unbounded-knapsack) · [LCS](#longest-common-subsequence) · [Edit distance](#edit-distance) · [LIS](#longest-increasing-subsequence) · [Interval](#interval-dp) · [Bitmask](#bitmask-dp) · [Digit](#digit-dp) |
-| 13 | [Trie](#13-trie) | [Prefix trie](#prefix-trie) · [Binary trie](#binary-trie-for-maximum-xor) |
-| 14 | [Range queries](#14-range-query-structures) | [Segment tree](#iterative-segment-tree-point-update-range-sum) · [Lazy segment tree](#lazy-segment-tree-range-add-range-sum) · [Fenwick](#fenwick-tree-binary-indexed-tree) · [Sparse table](#sparse-table-immutable-range-minimum) |
-| 15 | [Strings](#15-string-algorithms) | [KMP](#kmp-prefix-function-and-search) · [Rabin-Karp](#rabin-karp-rolling-hash) · [Manacher](#manacher-longest-palindromic-substring) · [Expand around centre](#expand-around-centre) |
-| 16 | [Math](#16-math) | [GCD/LCM](#gcd-and-lcm) · [Fast power](#fast-exponentiation) · [Modular inverse](#modular-inverse-fermat) · [Sieve](#sieve-of-eratosthenes) · [nCr mod p](#ncr-mod-p) · [Shuffle](#fisher-yates-shuffle) |
-| 17 | [Design](#17-design-templates) | [LRU (LinkedHashMap)](#lru-cache-with-linkedhashmap) · [LRU (from scratch)](#lru-cache-from-scratch) · [RandomizedSet](#randomizedset) · [Fast IO](#fast-io-for-contests) |
+Use each local entry for the code shape, trigger, cost, and nearby adaptation warning. Use
+the last column for the full what/when/why, proof, worked examples, pitfalls, and variants.
+
+| # | Section | Templates | Canonical detail |
+|---|---|---|---|
+| 1 | [Binary search](#1-binary-search) | [Classic](#classic-binary-search) · [Lower bound](#lower-bound) · [Upper bound](#upper-bound) · [On the answer](#binary-search-on-the-answer) | [07 · Binary Search](07-binary-search.md) |
+| 2 | [Two pointers & window](#2-two-pointers-and-sliding-window) | [Opposite ends](#opposite-ends) · [Same direction](#same-direction-in-place-filter) · [Fixed window](#fixed-sliding-window) · [Variable window](#variable-sliding-window) · [At-most-k → exactly-k](#at-most-k-to-exactly-k) | [06 · Two Pointers & Sliding Window](06-two-pointers-and-sliding-window.md) |
+| 3 | [Prefix sums](#3-prefix-sums-and-difference-arrays) | [1-D](#1-d-prefix-sum) · [2-D](#2-d-prefix-sum) · [Difference array](#difference-array) | [04 · Arrays & Strings](04-arrays-and-strings.md) |
+| 4 | [Monotonic stack/deque](#4-monotonic-stack-and-deque) | [Monotonic stack](#monotonic-stack) · [Monotonic deque](#monotonic-deque-for-sliding-window-maximum) | [09 · Stacks, Queues & Monotonic Structures](09-stacks-and-queues.md) |
+| 5 | [Sorting toolkit](#5-sorting-toolkit) | [Comparators](#custom-comparators) · [Dutch flag](#dutch-national-flag) · [Quickselect](#quickselect) · [Inversions](#merge-sort-with-inversion-count) | [08 · Sorting & Intervals](08-sorting-and-intervals.md) |
+| 6 | [Linked lists](#6-linked-lists) | [Node + dummy](#node-and-dummy-head) · [Reverse](#reverse-a-linked-list) · [Fast/slow](#fast-and-slow-pointers) · [Merge two](#merge-two-sorted-lists) | [10 · Linked Lists](10-linked-lists.md) |
+| 7 | [Trees](#7-trees) | [Node](#tree-node) · [DFS](#recursive-dfs-traversals) · [Iterative inorder](#iterative-inorder) · [BFS](#level-order-bfs) · [Morris](#morris-inorder) · [LCA](#lowest-common-ancestor) · [Serialize](#serialize-and-deserialize) | [11 · Trees & BST](11-trees-and-bst.md) |
+| 8 | [Heaps](#8-heaps) | [Top-k](#top-k-with-a-heap) · [Median](#two-heap-running-median) · [K-way merge](#k-way-merge) | [12 · Heaps & Priority Queues](12-heaps-and-priority-queues.md) |
+| 9 | [Graphs](#9-graphs) | [Adjacency list](#build-an-adjacency-list) · [BFS path](#bfs-shortest-path) · [Multi-source](#multi-source-bfs) · [DFS](#dfs-recursive-and-iterative) · [Grid](#grid-traversal) · [Topo Kahn](#topological-sort-with-kahn) · [Topo DFS](#topological-sort-with-dfs) · [Cycle directed](#cycle-detection-in-a-directed-graph) · [Cycle undirected](#cycle-detection-in-an-undirected-graph) · [Dijkstra](#dijkstra) · [0-1 BFS](#0-1-bfs) · [Bellman-Ford](#bellman-ford) · [Floyd-Warshall](#floyd-warshall) · [Kruskal](#kruskal) · [Prim](#prim) · [Bipartite](#bipartite-check) | [13 · Fundamentals](13-graphs-fundamentals.md) · [14 · Advanced](14-graphs-advanced.md) |
+| 10 | [Union-Find](#10-union-find) | [Path compression + union by size](#union-find-with-path-compression-and-union-by-size) | [20 · Advanced Data Structures](20-advanced-data-structures.md) |
+| 11 | [Backtracking](#11-backtracking) | [Universal](#the-universal-template) · [Subsets](#subsets) · [Permutations](#permutations) · [Combinations](#combinations) · [Dedup](#duplicate-skipping) · [N-Queens](#n-queens) · [Word search](#grid-word-search) | [15 · Recursion & Backtracking](15-recursion-and-backtracking.md) |
+| 12 | [Dynamic programming](#12-dynamic-programming) | [Memo](#top-down-memoisation) · [1-D](#1-d-tabulation) · [0/1 knapsack](#zero-one-knapsack) · [Unbounded](#unbounded-knapsack) · [LCS](#longest-common-subsequence) · [Edit distance](#edit-distance) · [LIS](#longest-increasing-subsequence) · [Interval](#interval-dp) · [Bitmask](#bitmask-dp) · [Digit](#digit-dp) | [17 · Dynamic Programming](17-dynamic-programming.md) |
+| 13 | [Trie](#13-trie) | [Prefix trie](#prefix-trie) · [Binary trie](#binary-trie-for-maximum-xor) | [20 · Advanced Data Structures](20-advanced-data-structures.md) |
+| 14 | [Range queries](#14-range-query-structures) | [Segment tree](#iterative-segment-tree-point-update-range-sum) · [Lazy segment tree](#lazy-segment-tree-range-add-range-sum) · [Fenwick](#fenwick-tree-binary-indexed-tree) · [Sparse table](#sparse-table-immutable-range-minimum) | [20 · Advanced Data Structures](20-advanced-data-structures.md) |
+| 15 | [Strings](#15-string-algorithms) | [KMP](#kmp-prefix-function-and-search) · [Rabin-Karp](#rabin-karp-rolling-hash) · [Manacher](#manacher-longest-palindromic-substring) · [Expand around centre](#expand-around-centre) | [04 · Arrays & Strings](04-arrays-and-strings.md) |
+| 16 | [Math](#16-math) | [GCD/LCM](#gcd-and-lcm) · [Fast power](#fast-exponentiation) · [Modular inverse](#modular-inverse-fermat) · [Sieve](#sieve-of-eratosthenes) · [nCr mod p](#ncr-mod-p) · [Shuffle](#fisher-yates-shuffle) | [19 · Math, Number Theory & Geometry](19-math-and-number-theory.md) |
+| 17 | [Design](#17-design-templates) | [LRU (LinkedHashMap)](#lru-cache-with-linkedhashmap) · [LRU (from scratch)](#lru-cache-from-scratch) · [RandomizedSet](#randomizedset) · [Fast IO](#fast-io-for-contests) | [05 · Hashing](05-hashing.md) · [09 · Stacks & Queues](09-stacks-and-queues.md) · [20 · Advanced Structures](20-advanced-data-structures.md) · [24 · Competitive Programming](24-competitive-programming.md) |
 
 ## 1. Binary search
 
@@ -598,6 +711,10 @@ private fun sortCount(a: IntArray, tmp: IntArray, lo: Int, hi: Int): Long {
 
 ### Node and dummy head
 
+🎯 **Adaptation contract:** match the judge's node field names and constructor, then keep
+`tail` on the last real node while building. The dummy is never returned; `dummy.next` is.
+It costs O(1) extra space and removes head-specific branches.
+
 ```kotlin
 class ListNode(var value: Int) {
     var next: ListNode? = null
@@ -699,6 +816,11 @@ fun mergeTwoLists(l1: ListNode?, l2: ListNode?): ListNode? {
 > (pre/in/post) and **what** you thread through the recursion.
 
 ### Tree node
+
+🎯 **Adaptation contract:** match the supplied node type; add parent or metadata fields only
+if the output needs them. Defining or accessing one node is O(1); traversal cost is about
+visited nodes, not this wrapper. Keep `null` as the empty subtree and avoid creating
+accidental parent-child cycles.
 
 ```kotlin
 class TreeNode(var value: Int) {
@@ -1430,6 +1552,10 @@ class UnionFind(n: Int) {
 
 ### The universal template
 
+🎯 **Use when:** choices form a search tree and invalid partial states can be rejected.
+Adapt `state`, `choices`, `valid`, and the completion test; preserve choose–recurse–undo.
+Time is output/search-tree dependent, and recursion depth is the number of decisions.
+
 ```kotlin
 // Pseudocode shape shared by every backtracker below.
 // fun backtrack(state) {
@@ -1572,7 +1698,7 @@ fun totalNQueens(n: Int): Int {
 }
 ```
 
-⏱️ Exponential (heavily pruned).
+⏱️ **O(n!)** search-tree upper bound, heavily pruned; O(n) recursion/constraint space.
 
 ### Grid word search
 

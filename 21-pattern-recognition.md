@@ -5,6 +5,7 @@
 **In this chapter:**
 
 - [🧭 The Thesis](#-the-thesis)
+- [🧪 Raw Prompt → Algorithm Walkthrough](#-raw-prompt--algorithm-walkthrough)
 - [📏 The Constraint Table](#-the-constraint-table)
 - [🔑 The Keyword → Tool Table](#-the-keyword--tool-table)
 - [🗺️ Decision Flowcharts](#-decision-flowcharts)
@@ -30,6 +31,117 @@ This is a *learnable* skill, and it is far more valuable than memorising 500 sol
 The rest of this chapter is that mapping, made explicit and drilled: constraints → complexity, keywords → tools, the flowcharts that branch from problem-shape to algorithm-family, the **legality conditions** that tell you when a tool is *unsound* (the #1 way strong-looking candidates fail), the confusable pairs people mix up, the standard brute-force→optimal upgrades, and ten drills to practise the reflex.
 
 > 💡 **How to train this:** after solving any problem, don't just note the solution — note **the signal that should have pointed you there**. "n was 20 → bitmask DP." "It said *contiguous* → sliding window." Build your own signal→tool table. This chapter is a starting one; your reps personalise it.
+
+---
+
+## 🧪 Raw Prompt → Algorithm Walkthrough
+
+Pattern recognition is **constraint solving**, not keyword bingo. A word such as “substring” proposes a family; the guarantees decide whether a member of that family is legal.
+
+### The question-decoding card
+
+| Decoder field | What to extract verbatim or paraphrase | What it does to the search space |
+|---|---|---|
+| **What is given / asked?** | Input shape, permitted operations, exact output, tie-breaking | Separates “return a value” from “return a witness/path/configuration” |
+| **Constraints / guarantees** | `n`, value range, sortedness, positivity, graph direction/weights, online/static | Establishes the target complexity and legality conditions |
+| **Extracted signals** | Contiguous, order preserved, repeated queries, threshold, dependencies, nearest, top-k | Produces 2–3 candidates—not a verdict |
+| **Legal tools** | Candidate + invariant/precondition stated in one sentence | Removes attractive but unsound choices |
+| **Target complexity** | Maximum acceptable time and space at the largest input | Rejects brute force quantitatively |
+| **Next diagnostic move** | Tiny counterexample, monotonicity check, draw state graph, or trace one operation | Breaks ties between the surviving candidates |
+
+```mermaid
+flowchart LR
+    A["Raw prompt"] --> B["Rewrite given + asked"]
+    B --> C["Read constraints<br/>and guarantees"]
+    C --> D["Generate 2-3 candidates"]
+    D --> E{"Can I state each<br/>legality condition?"}
+    E -->|"no"| F["Reject or find a counterexample"]
+    E -->|"yes"| G["Match target complexity"]
+    G --> H["Trace a tiny sample"]
+    H --> I["Commit to algorithm"]
+```
+
+### Concrete walkthrough: do not stop at the word “subarray”
+
+**Paraphrased prompt.** Given up to `100,000` **positive** package weights and a target `S`, return the minimum length of a contiguous block whose total is at least `S`; return `0` if no block qualifies.
+
+**Sample / expected output.** `weights=[2,3,1,2,4,3]`, `S=7` → `2`, because `[4,3]` is the shortest qualifying block.
+
+| Decoder field | Filled-in reasoning |
+|---|---|
+| **Given / asked** | Positive array; find a minimum-length **contiguous** interval satisfying a lower-bound sum |
+| **Constraints / guarantees** | `n≤10^5` rules out checking all `O(n²)` intervals; positivity means removing the left item never increases the sum |
+| **Extracted signals** | “contiguous” suggests window/prefix sums; “minimum satisfying” suggests shrink aggressively once valid |
+| **Legal tools** | Variable sliding window is legal **because all values are positive**, so right expansion never lowers the sum and left shrinking never raises it |
+| **Target complexity** | `O(n)` or `O(n log n)` time; `O(1)` extra space is available |
+| **Next diagnostic move** | Ask whether negative values are allowed. If yes, this window proof collapses |
+
+**Brute force.** Start every left endpoint, extend right until the sum reaches `S`, and keep the minimum: `O(n²)` time. Prefix sums reduce each interval sum to `O(1)` but still leave `O(n²)` intervals.
+
+**Competing algorithms and trade-offs.**
+
+- Positive values: sliding window is `O(n)` and simplest.
+- Non-negative prefix sums: binary-search the first sufficient prefix for each left endpoint, `O(n log n)`.
+- Arbitrary negative values: neither ordinary window nor monotone prefix binary search is legal; a prefix-sum + monotonic deque approach handles the harder variant.
+
+**Correctness idea.** For each right endpoint, after the inner loop finishes, the window has been shrunk through every valid left boundary, so the shortest qualifying window ending at that right endpoint was considered. Positivity guarantees a discarded left endpoint can never become useful again.
+
+**State walkthrough.**
+
+| `right` / added | Sum before shrinking | Shrink actions | Best |
+|---|---:|---|---:|
+| `0 / 2` | 2 | none | — |
+| `1 / 3` | 5 | none | — |
+| `2 / 1` | 6 | none | — |
+| `3 / 2` | 8 | record length 4; remove 2 → sum 6 | 4 |
+| `4 / 4` | 10 | record 4; remove 3 → 7, record 3; remove 1 → 6 | 3 |
+| `5 / 3` | 9 | record 3; remove 2 → 7, record 2; remove 4 → 3 | **2** |
+
+**Kotlin core.**
+
+```kotlin
+fun minLengthAtLeast(target: Long, a: IntArray): Int {
+    var left = 0
+    var sum = 0L
+    var best = Int.MAX_VALUE
+    for (right in a.indices) {
+        sum += a[right]
+        while (sum >= target) {
+            best = minOf(best, right - left + 1)
+            sum -= a[left++]
+        }
+    }
+    return if (best == Int.MAX_VALUE) 0 else best
+}
+```
+
+> ⚠️ **Keyword-only failure mode:** seeing “subarray” and reflexively writing a window is wrong when negative numbers can make shrinking increase the future potential. The decisive signal was not the noun; it was the **positivity guarantee that proved monotonic movement legal**.
+
+### Named-tool translation for beginners
+
+This is a **synthesis chapter**, so it does not repeat every implementation.
+When a surname or short label appears, first translate it into the plain action
+below, then follow the teaching link for the invariant, template, and edge
+cases.
+
+| Name used here | Plain-language meaning | Use / failure check | Teaching chapter |
+|---|---|---|---|
+| **Kadane's algorithm** | Keep the best subarray sum ending here; discard a negative running prefix | Maximum-sum **contiguous** range; it is not a subsequence algorithm | [04 · Arrays](04-arrays-and-strings.md#kadanes-algorithm) |
+| **Cyclic sort / index marking** | Use a bounded value as an array position | Legal only when values map safely into a known index range; mutation rules matter | [04 · Arrays](04-arrays-and-strings.md#cyclic-sort-and-the-index-as-hash-trick) |
+| **Quickselect** | Partition around pivots until the wanted rank lands in place | One in-memory rank; expected `O(n)`, worst `O(n²)`, usually mutates input | [08 · Sorting](08-sorting-and-intervals.md#-quickselect--the-k-th-order-statistic-in-on) |
+| **Floyd's cycle detection** | Move one pointer one step and another two steps in a deterministic next-pointer graph | Every state must have one next state; this is different from Floyd–Warshall | [10 · Linked Lists](10-linked-lists.md#-fast--slow-pointers) |
+| **Floyd–Warshall** | Repeatedly allow each vertex as an intermediate in all-pairs paths | `O(V³)`; useful only for fairly small graphs | [14 · Advanced Graphs](14-graphs-advanced.md#floydwarshall) |
+| **Kahn's algorithm** | Repeatedly remove directed vertices with indegree zero | Produces a topological order; leftover vertices mean a directed cycle | [13 · Graphs](13-graphs-fundamentals.md#topological-sort) |
+| **Dijkstra / Bellman–Ford** | Relax distance estimates; Dijkstra finalises cheapest non-negative frontiers, Bellman–Ford repeats all edges | Any negative edge makes ordinary Dijkstra illegal | [14 · Advanced Graphs](14-graphs-advanced.md#dijkstras-algorithm) |
+| **Kruskal / Prim** | Grow a minimum spanning tree by cheapest safe edge / cheapest edge leaving the built tree | Connect all vertices at minimum total edge cost; not a shortest-path tree | [14 · Advanced Graphs](14-graphs-advanced.md#mst--the-cut-and-cycle-properties) |
+| **Held–Karp** | Bitmask DP whose state is “visited set + last city” | Travelling-salesman-sized inputs around `n≤18–20`; still exponential | [17 · Dynamic Programming](17-dynamic-programming.md#travelling-salesman-bitmask-heldkarp) |
+| **Reservoir sampling** | Keep a uniform random sample while reading an unknown-length stream once | Requires correct replacement probabilities and a trustworthy RNG | [19 · Math and Probability](19-math-and-number-theory.md#reservoir-sampling--uniform-pick-from-a-stream-of-unknown-length) |
+| **Meet-in-the-middle** | Split about 40 choices into two halves, enumerate each half, then match compatible half-results | Cuts `2^n` to roughly `2^(n/2)`, but still needs memory and a way to combine halves | Explained here; compare [17 · Bitmask DP](17-dynamic-programming.md#family-7--bitmask-dp) |
+| **Matrix-chain / interval DP** | Solve every interval `[l,r]` by trying its final split point | Only when subproblems are contiguous intervals and `O(n³)` fits | [17 · Dynamic Programming](17-dynamic-programming.md#matrix-chain-multiplication-classic) |
+| **Matrix exponentiation / fast doubling** | Jump through a recurrence in powers of two instead of advancing one term at a time | Useful for huge recurrence indices; arithmetic overflow or missing modulus is the common failure | [19 · Math](19-math-and-number-theory.md#matrix-exponentiation--linear-recurrences-in-olog-n) |
+| **Sieve of Eratosthenes** | Mark multiples to find every prime up to `n` in one batch | Use when the whole range is bounded; memory is `O(n)` and a one-number primality test may be cheaper | [19 · Math](19-math-and-number-theory.md#sieve-of-eratosthenes--all-primes-up-to-n) |
+| **Minimax / Grundy** | Model a game state and assume each player chooses their best future result; Grundy numbers are a specialist shortcut for impartial games | The state must include everything affecting future legal moves; cycles need explicit handling | Explained here; [24 · CP](24-competitive-programming.md) gives Grundy awareness |
+| **Branch-and-bound** | Enumerate choices but stop a branch when a proven bound says it cannot beat the best answer | Can be fast on friendly inputs but keeps exponential worst-case time | [15 · Backtracking](15-recursion-and-backtracking.md) |
 
 ---
 
@@ -80,7 +192,7 @@ This is the densest, most-referenced table in the guide: **literal phrases from 
 | "**sliding window maximum**" | **Monotonic deque** | [09](09-stacks-and-queues.md#-the-monotonic-deque--sliding-window-maximum) | Deque evicts stale + dominated |
 | "**palindrome**" | Expand-around-centre / DP | [04](04-arrays-and-strings.md#string-specific-techniques), [17](17-dynamic-programming.md) | Symmetry from centre, or `dp[i][j]` |
 | "**in-place** / O(1) extra space" | Pointers, XOR, index-as-hash, cyclic sort | [04](04-arrays-and-strings.md), [18](18-bit-manipulation.md) | The array itself is your storage |
-| "**duplicates in 1..n**" / "missing number 1..n" | Cyclic sort / negation marking / Floyd | [04](04-arrays-and-strings.md#cyclic-sort-and-the-index-as-hash-trick) | Values are indices — abuse that |
+| "**duplicates in 1..n**" / "missing number 1..n" | Cyclic sort / negation marking / Floyd cycle detection | [04](04-arrays-and-strings.md#cyclic-sort-and-the-index-as-hash-trick), [10](10-linked-lists.md#-fast--slow-pointers) | Values may be indices; no-mutation + O(1)-space may force Floyd |
 | "**anagram** / grouping by letters" | HashMap of counts / sorted key | [05](05-hashing.md) | Frequency signature |
 | "**prefix** / autocomplete / dictionary" | **Trie** | [20](20-advanced-data-structures.md#-trie-prefix-tree) | Shared-prefix structure |
 
@@ -103,7 +215,7 @@ This is the densest, most-referenced table in the guide: **literal phrases from 
 |---|---|---|---|
 | "**shortest path**" (unweighted) | **BFS** | [13](13-graphs-fundamentals.md#breadth-first-search-bfs) | BFS layers = shortest hop count |
 | "**shortest path**" (non-negative weights) | **Dijkstra** | [14](14-graphs-advanced.md#dijkstras-algorithm) | Greedy on a min-heap |
-| "shortest path with **negative** edges" | **Bellman–Ford** / SPFA | [14](14-graphs-advanced.md#bellmanford) | Dijkstra is unsound with negatives |
+| "shortest path with **negative** edges" | **Bellman–Ford** | [14](14-graphs-advanced.md#bellmanford) | Dijkstra is unsound with negatives |
 | "**all pairs** shortest path", `n ≤ 400` | **Floyd–Warshall** | [14](14-graphs-advanced.md#floydwarshall) | `O(n³)` triple loop |
 | "**prerequisites / ordering / dependencies**" | **Topological sort** | [13](13-graphs-fundamentals.md#topological-sort) | DAG linearisation (Kahn / DFS) |
 | "**connected / groups / merge accounts / provinces**" | **Union-Find** or DFS/BFS flood | [20](20-advanced-data-structures.md#-union-find-disjoint-set-union), [13](13-graphs-fundamentals.md) | Dynamic connectivity ⇒ DSU |
@@ -120,7 +232,7 @@ This is the densest, most-referenced table in the guide: **literal phrases from 
 | "**count the ways** / number of ways" | **Dynamic programming** (counting) | [17](17-dynamic-programming.md) | Ways add over sub-choices |
 | "**minimum / maximum cost** to ..." | DP or greedy (check greedy-choice) | [17](17-dynamic-programming.md), [16](16-greedy.md) | Overlapping subproblems ⇒ DP |
 | "**mod 1e9+7**" | Counting DP / combinatorics | [19](19-math-and-number-theory.md#modular-arithmetic) | Huge count ⇒ they want it counted, not listed |
-| "**game**, both play **optimally**" | **Minimax DP** / Grundy | [17](17-dynamic-programming.md) | State = whose turn + position |
+| "**game**, both play **optimally**" | Game-state DP / **minimax** | [17](17-dynamic-programming.md), [24](24-competitive-programming.md) | State includes the position and whose turn; Grundy is a later impartial-game special case |
 | "all **permutations / combinations / subsets**" | **Backtracking** | [15](15-recursion-and-backtracking.md) | Enumerate the decision tree |
 | "**partition** into k / equal sum" | Backtracking or bitmask DP | [15](15-recursion-and-backtracking.md), [17](17-dynamic-programming.md#family-7--bitmask-dp) | `n` small ⇒ bitmask |
 | "longest / shortest **path in a DAG**" | DP over topological order | [14](14-graphs-advanced.md#shortest-and-longest-path-in-a-dag) | DAG ⇒ no cycles ⇒ DP legal |
@@ -133,7 +245,7 @@ This is the densest, most-referenced table in the guide: **literal phrases from 
 | "range **min/max** with updates" | **Segment tree** | [20](20-advanced-data-structures.md#-segment-tree) | Min/max not invertible ⇒ not BIT |
 | "range sum, **no updates**" | **Prefix sums** | [04](04-arrays-and-strings.md#prefix-sums-1d) | Static ⇒ don't over-engineer |
 | "**count smaller / inversions**" | BIT / merge sort | [20](20-advanced-data-structures.md#-fenwick-tree-binary-indexed-tree), [08](08-sorting-and-intervals.md) | Count-while-sweeping |
-| "**stream / online** / one pass" | Heap, ordered map, **reservoir sampling** | [12](12-heaps-and-priority-queues.md), [20](20-advanced-data-structures.md#-ordered-structures-on-the-jvm) | Can't see the future |
+| "**stream / online** / one pass" | Heap, ordered map, **reservoir sampling** | [12](12-heaps-and-priority-queues.md), [20](20-advanced-data-structures.md#-ordered-structures-on-the-jvm), [19](19-math-and-number-theory.md#reservoir-sampling--uniform-pick-from-a-stream-of-unknown-length) | Choose by output: top-k, ordered neighbour, or uniform random sample |
 | "**maximum XOR** of a pair" | **Binary trie** | [20](20-advanced-data-structures.md#-trie-prefix-tree) | Greedy bit-walk |
 | "dedup / count uniques **at scale**" | Bloom filter / HyperLogLog (design round) | [20](20-advanced-data-structures.md#-probabilistic-structures) | Space-vs-exactness trade |
 
@@ -195,7 +307,7 @@ flowchart TD
     B -->|"list every configuration"| G["Backtracking"]
     A --> H{"Other signals?"}
     H -->|"min-max with monotone feasibility"| I["Binary search on the answer"]
-    H -->|"two players, optimal"| J["Minimax or Grundy DP"]
+    H -->|"two players, optimal"| J["Game-state DP or minimax"]
     H -->|"n <= 20, pick a subset"| K["Bitmask DP"]
     H -->|"partition or arrange, n small"| L["Backtracking"]
 ```
@@ -320,6 +432,21 @@ These are the tool pairs people mix up under pressure. Each row gives the distin
 ## 🎓 Ten "Name the Tool" Drills
 
 Active recall beats re-reading tables. For each statement below, **name the tool and the signal that points to it before expanding the answer.** The reveal explains the *reasoning*, not just the name — that reasoning is the skill.
+
+The drill prompt is the **paraphrased statement**. Before opening a reveal, also predict a sample output, the brute force, one competitor, and the first two state transitions. This audit table supplies those pieces so each drill can be studied as a compact worked example rather than as a keyword flashcard.
+
+| # | Sample → expected | Brute force | Competing algorithms / trade-off | Correctness idea + representative state trace |
+|---:|---|---|---|---|
+| 1 | 4-city symmetric matrix `[[0,10,15,20],[10,0,35,25],[15,35,0,30],[20,25,30,0]]` → tour cost `80` | Enumerate `(n-1)!` tours | Held–Karp `O(2^n n²)`; branch-and-bound may prune well but has exponential worst case | `dp[mask][v]` is the cheapest path from city 0 visiting exactly `mask` and ending at `v`; e.g. `dp[0011][1]=10`, then extend to city 3 |
+| 2 | `nums=[1,2,5,9]`, threshold `6` → divisor `5` | Test every divisor `1..max(nums)` | Sort does not create the needed answer; binary search is legal because feasibility changes only false→true | At `d=5`, sum is `1+1+1+2=5` (feasible); at `d=3`, it is `1+1+2+3=7` (not), so move the lower bound above 3 |
+| 3 | `[1,1,1,2,2,3]`, `k=2` → `{1,2}` in any order | Recount every value, then repeatedly scan for the largest | Heap `O(n log k)` is good for streaming/small `k`; buckets give `O(n)` but use `O(n)` slots; full sort is `O(u log u)` | Count map becomes `{1:3,2:2,3:1}`; a size-2 min-heap evicts **value 3** (frequency 1) and retains **values 1 and 2** |
+| 4 | stream `[1,2,3]` → medians `[1.0,1.5,2.0]` | Append, sort the whole prefix after every arrival | An order-statistic tree also works but is not in the Kotlin standard library; two heaps are direct | Invariant: all `lower≤upper`, sizes differ by at most 1; after 1,2: `lower=[1]`, `upper=[2]`; after 3 rebalance to `lower=[2,1]`, `upper=[3]` |
+| 5 | `n=4` → `5` ways | Enumerate every sequence of 1/2 steps | Memoisation, tabulation, or two rolling variables share `O(n)` time; matrix exponentiation matters only for huge `n` | Every route to `i` ends with 1 from `i-1` or 2 from `i-2`; states `1,2,3,5` for steps `1..4` |
+| 6 | `numCourses=4`, prerequisites `[[1,0],[2,0],[3,1],[3,2]]` → `[0,1,2,3]` or `[0,2,1,3]` | Try every course permutation and validate prerequisites | Kahn's BFS exposes indegrees; DFS postorder is compact but needs 3-colour cycle detection | Only indegree-0 courses are legal next; queue starts `[0]`, removing 0 unlocks 1 and 2, and removing both unlocks 3 |
+| 7 | `"eceba"`, `k=2` → `3` (`"ece"`) | Enumerate all substrings and count distinct characters | Last-seen maps can optimise related no-repeat windows; ordinary DP is unnecessary | Counts track exactly the current window; after adding `b`, distinct becomes 3, so remove left chars until valid; best remains length 3 |
+| 8 | `["Ana","a@x","b@x"]` and `["Ana","b@x","c@x"]` → `["Ana","a@x","b@x","c@x"]` | Compare every pair of accounts, then repeatedly merge overlaps | DFS over an email graph is ideal if groups must be traversed; DSU is lean for repeated unions | Shared email defines an equivalence relation; union first account's email with each sibling, then group by root |
+| 9 | `[73,74,75,71,69,72,76,73]` → `[1,1,4,2,1,1,0,0]` | Scan right from every day | Reverse scan with a jump table is possible; monotonic stack is the canonical amortised `O(n)` method | Stack stores unresolved indices in decreasing temperatures: push 73; reading 74 pops 73 and writes distance 1 |
+| 10 | `[1,3,4,2,2]` → duplicate `2` | Compare all pairs; a hash set gives `O(n)` space | Sorting/modification and index marking violate the contract; binary search on value counts is `O(n log n)` and `O(1)` space | Array indices form a functional graph; slow/fast meet inside the cycle, then resetting one pointer makes their next meeting the entrance value 2 |
 
 **Drill 1.** *"You have `n ≤ 18` cities and a distance between every pair. Find the shortest tour that visits every city exactly once and returns home."*
 

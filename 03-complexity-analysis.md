@@ -36,6 +36,23 @@ Three distinct reasons, and only the first is obvious:
 > eliminates most wrong directions before you take them. See
 > [§8](#8-reading-constraints-backwards).
 
+### Reusable question-decoding box
+
+Complexity analysis starts with the contract, not the loops. Use this before
+choosing an algorithm:
+
+| Decode field | What to record |
+|---|---|
+| **Given inputs** | Independent sizes (`n`, `m`, `V`, `E`, value range), data shape, mutability |
+| **Expected answer** | Value/index/count/collection, plus one tiny input → output |
+| **Constraints / guarantees** | Maximum sizes, sortedness, uniqueness, value bounds, number of queries |
+| **Clues** | *all pairs*, *contiguous*, *many queries*, *stream*, *minimum feasible* |
+| **Target complexity** | Candidate bounds that fit the largest case, including body and I/O costs |
+| **First safe move** | Write the obvious correct method and count its operations before optimising |
+
+> Keep sizes separate until the end. A loop over `n` items nested inside a loop
+> over `m` items is O(n·m), not automatically O(n²).
+
 ---
 
 ## 2. The notations: O, Omega, Theta
@@ -78,6 +95,25 @@ The last distinction is a genuinely good follow-up answer:
 > pivot choices, not over the input, so no adversary can force the bad case by
 > choosing the input. Its worst case is still O(n²), which is why median-of-medians
 > exists if you need a worst-case guarantee."*
+
+**Beginner contract — reporting a bound.**
+
+1. Name the input sizes: “`n` numbers and `m` queries.”
+2. Choose the case: default to **worst case** unless you explicitly mean average,
+   expected, or amortised.
+3. Count the dominant work and state the tight growth class.
+4. Report auxiliary space separately, including recursion.
+5. Give one reason, not just a label.
+
+Example: two full scans of an `n`-element array perform about `2n` visits. The
+expected report is: **Θ(n) time and Θ(1) extra space, because the scans are
+sequential, not nested.** Saying only “O(n)” is less useful because it hides both
+the tightness and the reason.
+
+Use **O** for a safe upper bound, **Ω** for a lower-bound argument, and **Θ** when
+the upper and lower growth rates match. The common pitfall is mixing cases:
+“hash lookup is O(1)” normally means average/expected behavior, not an
+unqualified worst-case guarantee.
 
 ---
 
@@ -184,6 +220,35 @@ flowchart TD
     F --> G["Drop constants,<br/>keep dominant term"]
 ```
 
+For a nested-looking two-pointer loop, make the **movement budget** visible:
+
+```mermaid
+flowchart LR
+    S["start<br/>i=0, j=0"] --> O["outer advances i<br/>at most n times"]
+    O --> I["inner advances j<br/>at most n times TOTAL<br/>because j never resets"]
+    I --> L["operation ledger<br/>n outer + n inner + O(1) each"]
+    L --> T["T(n) ≤ c1*n + c2*n + c3"]
+    T --> R["Θ(n), not Θ(n²)"]
+```
+
+The diagram is a proof obligation: if `j` can move backwards or reset for every
+`i`, the `n`-movement budget is false and the linear conclusion no longer follows.
+
+**Numbered procedure for non-recursive code:**
+
+1. Give every independent input its own symbol (`n`, `m`, `L`).
+2. Count each loop's actual iterations. Do not infer the answer from indentation.
+3. Multiply work that is truly nested; add work that runs one phase after another.
+4. Multiply by the cost of the body, including copies, hashing, sorting, and
+   output construction.
+5. Simplify only at the end: remove constants and lower-order terms.
+
+Small trace: if phase A scans `n` items, phase B sorts them, and phase C scans
+again, the ledger is `n + n log n + n`. The expected result is **Θ(n log n)**.
+An alternative implementation that uses counting sort may be Θ(n+k), but only
+when keys lie in a small range of size `k`. The pitfall is replacing a real body
+cost with O(1) because the source line looks short.
+
 ---
 
 ## 4. The complexity zoo, with a feel for scale
@@ -233,6 +298,13 @@ entire reason this subject exists.
 
 Write the recurrence, then count: **how much work per level × how many levels**.
 
+Use this four-step method:
+
+1. Write `T(n)` as **recursive calls + non-recursive work**.
+2. Draw two or three levels and total the work on each level.
+3. Count the number of levels until the base case.
+4. Sum the level costs, then separately report maximum recursion depth for space.
+
 **Merge sort:** `T(n) = 2T(n/2) + O(n)`
 
 ```mermaid
@@ -255,6 +327,12 @@ flowchart TD
 
 **log n levels × n work each = O(n log n).** ✅
 
+For `n = 8`, the levels contain subproblems `8`, then `4+4`, then
+`2+2+2+2`. Each non-leaf level still merges a total of 8 elements. There are
+`log₂8 = 3` merge levels, so the expected total is `3 × 8`, or Θ(n log n).
+The recursion stack follows only one branch at a time, so its depth is Θ(log n),
+not Θ(n).
+
 **Naive Fibonacci:** `T(n) = T(n−1) + T(n−2) + O(1)` — a tree of depth n where each
 node has ~2 children, giving roughly `2ⁿ` nodes. (The precise bound is
 O(φⁿ) ≈ O(1.618ⁿ), and saying that is a nice touch.) Memoising collapses it to
@@ -265,6 +343,11 @@ O(φⁿ) ≈ O(1.618ⁿ), and saying that is a nice touch.) Memoising collapses 
 
 For `T(n) = a·T(n/b) + f(n)` with `a ≥ 1`, `b > 1`, compare `f(n)` against
 `n^(log_b a)`:
+
+1. Read `a` as the number of recursive calls and `b` as the shrink factor.
+2. Compute the leaf-growth term `n^(log_b a)`.
+3. Compare `f(n)` with that term.
+4. Use the matching case only if the recurrence has the required form.
 
 | Case | Condition | Result | Intuition |
 |------|-----------|--------|-----------|
@@ -287,6 +370,12 @@ For `T(n) = a·T(n/b) + f(n)` with `a ≥ 1`, `b > 1`, compare `f(n)` against
 > tree** answer — "log n levels, n work per level" — is the one that lands. Know the
 > theorem so you're not surprised; use the tree to explain.
 
+**When to use which method.** Prefer a recursion tree when you can see level
+costs; use the Master Theorem for standard equal-size divide-and-conquer; use
+unrolling when the input shrinks by one or the recurrence does not fit the
+theorem. A common pitfall is forcing `T(n-1)` into the Master Theorem—it requires
+subproblems of size `n/b`, not `n-1`.
+
 ### Method 3 — Substitution / unrolling
 
 For non-standard recurrences, unroll a few terms and find the pattern:
@@ -295,6 +384,12 @@ For non-standard recurrences, unroll a few terms and find the pattern:
 `T(n) = T(n−1) + 1` → **O(n)** *(and note: O(n) stack depth too)*
 `T(n) = 2T(n−1) + 1` → **O(2ⁿ)** *(Towers of Hanoi, subsets)*
 `T(n) = n·T(n−1)` → **O(n!)** *(permutations)*
+
+The steps are: expand two or three times, identify the resulting sum/product,
+stop at the base case, then bound the expression. For
+`T(n)=T(n-1)+n`, expansion gives `n+(n-1)+...+1`; the expected result is
+`n(n+1)/2 = Θ(n²)`. Unrolling is slower than the Master Theorem on standard
+divide-and-conquer, but it works on more recurrence shapes.
 
 ### Complexity of backtracking
 
@@ -306,6 +401,21 @@ Count the **leaves** of the decision tree, then multiply by the work per leaf:
 | All permutations of n items | n! orderings | **O(n · n!)** |
 | Combinations C(n, k) | C(n,k) leaves | **O(k · C(n,k))** |
 | [N-Queens](https://leetcode.com/problems/n-queens/) | n choices per row, heavily pruned | **O(n!)** upper bound; far better in practice |
+
+Beginner procedure:
+
+1. Count choices at each depth.
+2. Count the maximum depth.
+3. Bound the number of leaves.
+4. Add work done at each node and the cost of copying each completed answer.
+5. Report stack/path space separately from the size of the returned answers.
+
+For subsets of `[a,b]`, the decision trace has two choices per item
+(exclude/include), so it returns `[ ], [a], [b], [a,b]`: `2² = 4` leaves.
+Generating the choices is Θ(2ⁿ); materialising every length-up-to-`n` list costs
+Θ(n·2ⁿ). Memoisation is an alternative only when different branches reach the
+same reusable state. Pruning helps runtime in practice but does not improve the
+worst-case bound unless you can prove how many branches it removes.
 
 ⚠️ **Don't forget the copy cost.** `result.add(current.toList())` inside a backtracker
 is O(n) per solution, not O(1) — which is exactly why subsets is `n · 2ⁿ` and not
@@ -343,6 +453,23 @@ That's a geometric series, so **total work for n appends is O(n)**, giving
 flowchart LR
     A["append ×1<br/>copy 1"] --> B["append ×2<br/>copy 2"] --> C["append ×4<br/>copy 4"] --> D["append ×8<br/>copy 8"] --> E["…sum &lt; 2n"]
 ```
+
+For capacities `1 → 2 → 4 → 8`, appending five values has per-operation costs
+`1, 2, 3, 1, 5` if a write costs 1 and each resize copies the old elements.
+One append costs Θ(n), but the five-app sequence costs 12, which is still linear
+in the number of appends. The expected conclusion is **Θ(1) amortised append,
+Θ(n) worst case for one unlucky append**.
+
+To prove an amortised bound:
+
+1. Choose a whole sequence of operations, not a random input.
+2. Count how many times one item can cause expensive work.
+3. Sum that work across the sequence.
+4. Divide by the number of operations.
+
+Aggregate counting is usually simplest. The accounting method below is an
+alternative proof of the same guarantee. The pitfall is calling amortised
+analysis “average case”; no probability assumption is involved.
 
 > 💡 **Why *doubling* specifically?** Growing by a constant amount (say +10) gives
 > resizes at 10, 20, 30, … and total copy work `10 + 20 + … + n = O(n²)` — an
@@ -384,6 +511,19 @@ A, one to push to B); every operation is then paid for. **O(1) amortised.**
 
 Space complexity is **auxiliary space**: extra memory your algorithm allocates
 beyond the input.
+
+Audit it in this order:
+
+1. Fixed scalars and indices.
+2. Containers whose size grows with input.
+3. Temporary copies made by library calls.
+4. Maximum recursion depth × per-call state.
+5. Required output, stated separately by convention.
+
+Example: recursive DFS on a chain of `n` nodes has Θ(n) stack space; iterative DFS
+replaces that with an explicit Θ(n) stack. The alternative avoids JVM stack
+overflow but does **not** change the asymptotic memory bound. A common pitfall is
+calling recursion “free” because no collection was allocated in the source.
 
 | Source | Counts? | Note |
 |--------|---------|------|
@@ -441,6 +581,18 @@ that the right answer depends on context.
 ⭐ **The highest-leverage table in this guide.** The constraints tell you the
 intended solution.
 
+Use constraints as an elimination process:
+
+1. Multiply the largest independent sizes.
+2. Reject candidates that clearly exceed the operation budget.
+3. Use value/alphabet/order guarantees to identify cheaper operations.
+4. Compare remaining algorithms on memory, worst-case guarantees, and constants.
+5. Recheck hidden costs such as output size and string length.
+
+Example: with `n = 100,000`, all pairs mean about `10¹⁰` checks, so Θ(n²) is out.
+Sorting at about `n log₂n ≈ 1.7×10⁶` comparisons remains plausible, and a hash
+scan is even cheaper if extra memory and average-case hashing are acceptable.
+
 | Constraint on n | Target complexity | Likely technique |
 |---|---|---|
 | n ≤ 10–12 | O(n!) | Permutations, brute-force TSP, [backtracking](15-recursion-and-backtracking.md) |
@@ -472,6 +624,83 @@ intended solution.
 > O(n²) approach is out. That points me at sorting, a hash map, or binary search."*
 > You have just narrowed the search space out loud, which is exactly the behaviour
 > the problem-solving axis rewards.
+
+Here is that elimination as a decision trace for `n = 100,000`:
+
+```mermaid
+flowchart TD
+    C["n = 100,000<br/>budget roughly 10^7–10^8 simple ops"] --> A{"candidate"}
+    A -->|"all pairs: ~10^10"| N["reject O(n²)"]
+    A -->|"sort: ~1.7*10^6 comparisons"| S["keep O(n log n)"]
+    A -->|"one scan / hash / pointers: ~10^5"| L["prefer O(n) when valid"]
+    A -->|"binary search × scan: n log R"| B["keep if feasibility is monotone"]
+    N --> Q["ask what repeated pair work<br/>can be indexed or ordered"]
+    S --> V["verify constants + space"]
+    L --> V
+    B --> V
+```
+
+### Worked constraint decode: many immutable range sums
+
+**Problem (paraphrased).** Given an integer array and many inclusive `[l, r]`
+queries, return the sum for every requested range. The array never changes.
+
+**Expected result.** For `a = [3,-1,4,2]` and queries `[[0,2],[1,3]]`, return
+`[6,5]`.
+
+| Question decoding | Extracted information |
+|---|---|
+| **Given inputs** | `n` integers and `q` index ranges |
+| **Expected answer** | One sum per query, preserving query order |
+| **Constraints / guarantees** | Suppose `n,q ≤ 200,000`; queries are valid; no updates |
+| **Clues** | *many queries*, same immutable array, overlapping ranges |
+| **Target complexity** | Near O(n+q); O(n·q) can reach `4×10¹⁰` additions |
+| **First safe move** | Sum `a[l..r]` separately for each query |
+
+**Approach comparison.**
+
+| Approach | Time | Space | Decision |
+|---|---:|---:|---|
+| Scan each queried range | O(n·q) worst case | O(1) extra | Correct baseline; eliminated by constraints |
+| Build a prefix sum once | O(n+q) | O(n) | Best fit for immutable data |
+| Fenwick/segment tree | O((n+q) log n) | O(n) | Unnecessary unless updates are interleaved |
+
+**Algorithm steps.**
+
+1. Build a leading-zero prefix array.
+2. For each query `[l,r]`, subtract `prefix[l]` from `prefix[r+1]`.
+3. Store each result in the same order as the queries.
+
+The repeated work is summing the same prefixes. Store
+`prefix[i] = a[0] + ... + a[i-1]`; then every shared prefix cancels:
+`sum(l..r) = prefix[r+1] - prefix[l]`.
+
+```kotlin
+fun rangeSums(a: IntArray, queries: Array<IntArray>): LongArray {
+    val prefix = LongArray(a.size + 1)
+    for (i in a.indices) {
+        prefix[i + 1] = prefix[i] + a[i]
+    }
+
+    return LongArray(queries.size) { qi ->
+        val l = queries[qi][0]
+        val r = queries[qi][1]
+        prefix[r + 1] - prefix[l]
+    }
+}
+```
+
+**Correctness idea.** `prefix[r+1]` contains every value through `r`;
+`prefix[l]` contains exactly the values before `l`. Subtracting removes those
+earlier values and leaves precisely `a[l..r]`.
+
+**Code/state walkthrough.** Building from `[3,-1,4,2]` changes `prefix` as
+`[0] → [0,3] → [0,3,2] → [0,3,2,6] → [0,3,2,6,8]`. Query `[1,3]`
+reads `prefix[4] - prefix[1] = 8 - 3 = 5`. `LongArray` protects the accumulated
+sum even though each input element is an `Int`.
+
+**Complexity.** O(n+q) time and O(n) auxiliary space, plus O(q) required output.
+The lower bound is Ω(n+q): the algorithm must read the array and every query.
 
 ---
 
