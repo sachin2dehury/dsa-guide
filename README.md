@@ -1,5 +1,7 @@
 # 🧠 Data Structures & Algorithms — The Big-Tech Interview Guide
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 A **deeply detailed, Kotlin-first** guide to data structures, algorithms and
 problem-solving for interviews at **Google, Meta, Amazon, Microsoft, Apple,
 Netflix** and other top product companies — plus competitive programming.
@@ -302,6 +304,13 @@ pitfalls live in [00 · How to Use This Guide](00-how-to-use-this-guide.md),
 - **Kotlin docs** — <https://kotlinlang.org/docs/home.html>
 - *Introduction to Algorithms* (CLRS) for proofs; *Algorithm Design Manual* (Skiena)
   for intuition; *Competitive Programmer's Handbook* (Laaksonen, free) for CP.
+
+---
+
+## 📄 License
+
+This guide is released under the [MIT License](LICENSE) — free to use, share, and
+adapt, with attribution.
 
 ---
 
