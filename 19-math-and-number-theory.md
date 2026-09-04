@@ -1677,7 +1677,7 @@ a safe digit prefix, a remaining bijective-base quotient, a permanent composite
 mark, `result · base^e`, equal-width probability intervals, or a canonical
 direction count from one anchor.
 
-### 🧩 Worked: 7. Reverse Integer ⭐
+### 🧩 Worked: 1. Reverse Integer ⭐
 
 🔗 **[LeetCode 7 · Reverse Integer](https://leetcode.com/problems/reverse-integer/)** — *Medium*
 
@@ -1731,7 +1731,7 @@ returning `0`. Palindrome Number (LC 9) — reverse half to avoid overflow entir
 
 ---
 
-### 🧩 Worked: 168. Excel Sheet Column Title
+### 🧩 Worked: 2. Excel Sheet Column Title
 
 🔗 **[LeetCode 168 · Excel Sheet Column Title](https://leetcode.com/problems/excel-sheet-column-title/)** — *Easy*
 
@@ -1781,7 +1781,7 @@ the bijective-base-26 rule; without it, `26` wrongly yields a `0` digit.
 
 ---
 
-### 🧩 Worked: 204. Count Primes ⭐
+### 🧩 Worked: 3. Count Primes ⭐
 
 🔗 **[LeetCode 204 · Count Primes](https://leetcode.com/problems/count-primes/)** — *Medium*
 
@@ -1839,7 +1839,7 @@ segmented sieve for a high range `[L, R]`.
 
 ---
 
-### 🧩 Worked: 50. Pow(x, n) ⭐
+### 🧩 Worked: 4. Pow(x, n) ⭐
 
 🔗 **[LeetCode 50 · Pow(x, n)](https://leetcode.com/problems/powx-n/)** — *Medium*
 
@@ -1893,7 +1893,7 @@ recurrences.
 
 ---
 
-### 🧩 Worked: 528. Random Pick with Weight ⭐
+### 🧩 Worked: 5. Random Pick with Weight ⭐
 
 🔗 **[LeetCode 528 · Random Pick with Weight](https://leetcode.com/problems/random-pick-with-weight/)** — *Medium*
 
@@ -1954,7 +1954,7 @@ streams; Rand10 from Rand7 (LC 470) for rejection sampling.
 
 ---
 
-### 🧩 Worked: 149. Max Points on a Line
+### 🧩 Worked: 6. Max Points on a Line
 
 🔗 **[LeetCode 149 · Max Points on a Line](https://leetcode.com/problems/max-points-on-a-line/)** — *Hard*
 

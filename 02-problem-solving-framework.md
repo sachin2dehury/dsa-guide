@@ -691,7 +691,7 @@ a positive signal. Silently guessing and hoping is not.
 ```kotlin
 fun shipWithinDays(weights: IntArray, days: Int): Long {
     require(weights.isNotEmpty() && weights.all { it > 0 } && days > 0)
-    var lo = weights.max().toLong()          // can't be smaller than the heaviest package
+    var lo = weights.maxOrNull()!!.toLong()  // can't be smaller than the heaviest package
     var hi = weights.sumOf { it.toLong() }   // one day: carry everything
 
     while (lo < hi) {               // converge on the FIRST feasible capacity

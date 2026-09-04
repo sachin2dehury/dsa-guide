@@ -1776,7 +1776,7 @@ fun countSmaller(nums: IntArray): List<Int> {
 
 **Correctness idea.** At bit `b`, obtaining XOR bit `1` contributes `2^b`, which exceeds the maximum contribution of all lower bits combined. Therefore, whenever an opposite-bit branch exists, every optimal partner must prefer it over a same-bit branch; if it does not exist, the same-bit branch is forced.
 
-**Solution.** The `BinaryTrie` + `findMaximumXOR` from the [binary-trie section](#-trie-prefix-tree) — insert each number, then query its best partner as you go.
+**Solution.** The `BinaryTrie` + `findMaximumXOR` from the [binary-trie section](#-binary-trie--maximum-xor-of-two-numbers-lc-421) — insert each number, then query its best partner as you go.
 
 **Step-by-step state/code walkthrough**, `nums=[3,10,5,25,2,8]`: after the earlier values are inserted, query `25 (11001₂)` from high bit to low bit. Prefer `0` against its leading `1`, then prefer opposite branches whenever present; the surviving path spells `5 (00101₂)`. The accumulated XOR bits are `11100₂ = 28`, which becomes the running maximum.
 

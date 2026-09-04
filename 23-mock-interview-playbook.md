@@ -138,7 +138,7 @@ Window](06-two-pointers-and-sliding-window.md).
 
 **Why/cost/pitfall:** non-negative values make pointer movement safe. Both
 pointers move only forward, at most `n` times each, so the nested `while` is
-**O(n) amortized**, not O(n²); extra space is O(1). Updating `best` after
+**O(n) amortised**, not O(n²); extra space is O(1). Updating `best` after
 removing the left value is the common off-by-one bug.
 
 ### A concrete 45-minute mock: what a strong candidate produces
@@ -597,8 +597,8 @@ iteration — and check it holds. For binary search:
 
 Narrating the invariant proves *correctness*, not just *passing-my-examples*.
 That is the difference between the "verification" rubric scoring you a pass
-versus a strong signal. (The invariant-first mindset is built in
-[02 · Problem-Solving Framework](02-problem-solving-framework.md).)
+versus a strong signal. The invariant-first mindset is built in
+[02 · Problem-Solving Framework](02-problem-solving-framework.md).
 
 For a normal sorted-array search with inclusive bounds:
 
@@ -671,9 +671,9 @@ length `2`.
 
 Big-tech interviewers don't score on vibes — they fill out a structured rubric
 and write a recommendation. The axis *names* differ by company and change over
-time, but almost every coding round maps to roughly **four dimensions**. (This
+time, but almost every coding round maps to roughly **four dimensions**. This
 mirrors the four scoring axes in [01 · The Interview
-Landscape](01-interview-landscape.md).)
+Landscape](01-interview-landscape.md).
 
 | Dimension | The question it answers | Weak signal | Strong signal |
 |-----------|-------------------------|-------------|---------------|

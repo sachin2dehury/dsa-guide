@@ -129,7 +129,7 @@ flowchart TD
     A["What is blocking progress?"] --> B{"Need to learn<br/>the concept?"}
     B -->|Yes| C["Guide chapter or course"]
     B -->|No| D{"Need to see state<br/>change step by step?"}
-    D -->|Yes| E["Visualizer"]
+    D -->|Yes| E["Visualiser"]
     D -->|No| F{"Need an exact API,<br/>proof or implementation detail?"}
     F -->|Yes| G["Official docs / reference site"]
     F -->|No| H["Choose an index problem"]

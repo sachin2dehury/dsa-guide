@@ -424,7 +424,7 @@ comparators such as `{ a, b -> a.score - b.score }`, which can overflow; use
 ## 4. Deque / Stack / Queue
 
 Prefer **`kotlin.collections.ArrayDeque`** or **`java.util.ArrayDeque`** over the
-legacy `java.util.Stack`. Both provide amortized O(1) insertion/removal at the
+legacy `java.util.Stack`. Both provide amortised O(1) insertion/removal at the
 ends; choose one API and use its verb set consistently.
 
 The two `ArrayDeque`s have **different method names** — mixing them up costs real time,
@@ -732,7 +732,7 @@ sb.insert(1, 'B')                 // "aBC"
 sb.toString()                     // "aBC"
 ```
 
-Appending is amortized O(1) per small item; materialising `toString()` is O(n).
+Appending is amortised O(1) per small item; materialising `toString()` is O(n).
 Inserting/deleting away from the end shifts characters and is O(n). Use a
 `CharArray` instead when the final length is fixed and positions are overwritten.
 
@@ -746,7 +746,7 @@ Inserting/deleting away from the end shifts characters and is O(n). Use a
 | `s.split(",")` | `List<String>` | vararg delimiters allowed |
 | `s.split(Regex("\\s+"))` | split on regex | whitespace-runs |
 | `s.trim()` | strip surrounding whitespace | `trimStart`/`trimEnd` too |
-| `s.joinToString("")` (on a list) | concatenate | default separator is `", "` |
+| `list.joinToString("")` | concatenate | default separator is `", "` |
 | `s.toCharArray()` | `CharArray` | mutable working copy |
 | `String(charArray)` | `CharArray` → `String` | also `charArray.concatToString()` |
 | `s.compareTo(t)` | `<0`, `0`, `>0` lexicographic | powers sorting |
@@ -1088,7 +1088,7 @@ flowchart TD
    lazy deletion.
 6. Check recursion depth and per-test state reset.
 
-Small behavior examples:
+Small behaviour examples:
 
 ```kotlin
 import java.util.PriorityQueue

@@ -129,7 +129,7 @@ class ListNode(var `val`: Int) {
 ```
 
 For your own structures you'd name it normally (`value`), but on LeetCode you're stuck
-writing `node.`val`` — a small tax worth remembering so it doesn't surprise you.
+writing ``node.`val``` — a small tax worth remembering so it doesn't surprise you.
 
 ### ⚠ Nullability makes pointer code *safer* but *noisier*
 

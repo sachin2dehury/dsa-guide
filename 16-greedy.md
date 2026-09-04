@@ -732,7 +732,7 @@ fun leastInterval(tasks: CharArray, n: Int): Int {
     if (tasks.isEmpty()) return 0
     val freq = IntArray(26)
     for (t in tasks) freq[t - 'A']++
-    val maxFreq = freq.max()
+    val maxFreq = freq.maxOrNull()!!
     val k = freq.count { it == maxFreq }             // #tasks tied at the top
     val skeleton = (maxFreq - 1) * (n + 1) + k
     return maxOf(skeleton, tasks.size)               // task-bound vs cooldown-bound
@@ -1369,7 +1369,7 @@ types tie for maximum; the tail must include `k`.
 fun leastInterval(tasks: CharArray, n: Int): Int {
     if (tasks.isEmpty()) return 0
     val freq = IntArray(26); for (t in tasks) freq[t - 'A']++
-    val maxFreq = freq.max(); val k = freq.count { it == maxFreq }
+    val maxFreq = freq.maxOrNull()!!; val k = freq.count { it == maxFreq }
     return maxOf((maxFreq - 1) * (n + 1) + k, tasks.size)
 }
 ```

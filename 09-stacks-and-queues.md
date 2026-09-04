@@ -1047,7 +1047,8 @@ left. That is why its maximum width becomes known exactly at pop time.
 - **Brute force:** move everything between two stacks on *every* operation — O(n) per
   op.
 - **Key insight:** two stacks (`in`, `out`); transfer **only when `out` is empty** →
-  each element moves ≤ 3 times → **amortised O(1)**.
+  each element is transferred at most once and performs ≤ 4 primitive stack
+  operations overall → **amortised O(1)**.
 - **Solution / complexity:** see
   [Queue using two stacks](#queue-using-two-stacks--the-amortised-o1-classic).
   Amortised O(1).

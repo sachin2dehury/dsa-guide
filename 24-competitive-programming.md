@@ -629,9 +629,9 @@ Improvement in CP is not mysterious. Two rules produce almost all of it:
 
 > 💡 **The two rules of climbing:**
 > 1. **Practise slightly beyond your reliable solve range**—hard enough to need
->    a new idea, not so hard that you cannot form a hypothesis. (This is
+>    a new idea, not so hard that you cannot form a hypothesis. This is
 >    deliberate practice, exactly as in
->    [22 · Study Plan](22-study-plan-and-problem-sets.md#1-how-to-actually-learn-dsa).)
+>    [22 · Study Plan](22-study-plan-and-problem-sets.md#1-how-to-actually-learn-dsa).
 > 2. **Upsolve every contest** — after each contest, solve the problems you
 >    *couldn't* during it. That's where the biggest gains hide (see [§7](#7-upsolving-and-stress-testing)).
 

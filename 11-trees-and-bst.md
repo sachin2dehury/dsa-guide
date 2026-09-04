@@ -140,8 +140,8 @@ class TreeNode(var `val`: Int) {
 }
 ```
 
-- The value is `` `val` `` — access it as `node.` + `` `val` ``. Ugly, but it is what
-  the judge gives you. Many people alias it locally: `val v = node.` + `` `val` ``.
+- The value is `` `val` `` — access it as ``node.`val```. Ugly, but it is what
+  the judge gives you. Many people alias it locally: ``val v = node.`val```.
 - `left` / `right` are **nullable** (`TreeNode?`). Null = "no child here". Almost
   every bug in this chapter is a missing null check, so lean on Kotlin's `?.`,
   `?:`, and `!!` deliberately.

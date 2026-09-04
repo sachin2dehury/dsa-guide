@@ -319,7 +319,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     A["Design or streaming problem"] --> B{"What is the access pattern?"}
-    B -->|"O#40;1#41; get and put with eviction"| C["LRU or LFU cache"]
+    B -->|"O(1) get and put with eviction"| C["LRU or LFU cache"]
     B -->|"nearest, floor, ceiling"| D["TreeMap or TreeSet"]
     B -->|"kth or median as data arrives"| E["Heap, or two heaps"]
     B -->|"range query with updates"| F{"Sum or min-max?"}
