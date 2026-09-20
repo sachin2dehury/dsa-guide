@@ -82,7 +82,7 @@ A useful coding-practice rubric uses these four axes. Several employer guides us
 similar categories, but names and weights vary. Understanding the axes tells you
 what evidence to practise showing.
 
-> **🌍 Real-world analogy.** A driving-test score sheet. The examiner does not record
+> 🌍 **Real-world analogy.** A driving-test score sheet. The examiner does not record
 > one overall impression; observation, control and signalling are marked separately,
 > so you can drive smoothly for forty minutes and still fail because you never checked
 > a mirror. A four-axis interview rubric behaves the same way: one empty column can
@@ -522,3 +522,4 @@ the method you run on every problem.
 | ← Prev | Home | Next → |
 |--------|------|--------|
 | [00 · How to Use This Guide](00-how-to-use-this-guide.md) | [README](README.md) | [02 · Problem-Solving Framework](02-problem-solving-framework.md) |
+

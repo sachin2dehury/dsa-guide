@@ -30,7 +30,7 @@
 Get this vocabulary exact. Interviewers use it precisely, and a single confusion
 (**depth vs height**) causes more off-by-one bugs than anything else in this topic.
 
-**🌍 Real-world analogy.** A company organisational hierarchy. The chief executive
+> 🌍 **Real-world analogy.** A company organisational hierarchy. The chief executive
 is the root with no manager; department heads are internal nodes managing teams;
 individual contributors with no direct reports are leaves. Every employee reports to
 exactly one manager, so there are no reporting cycles.
@@ -131,7 +131,7 @@ graph TD
     end
 ```
 
-**🏭 Where this is actually used.** Filesystem directory trees (`/usr/local/bin`),
+> 🏭 **Where this is actually used.** Filesystem directory trees (`/usr/local/bin`),
 the browser HTML Document Object Model (DOM), and compiler Abstract Syntax Trees
 (ASTs) representing structured code expressions.
 
@@ -195,7 +195,7 @@ recursing into the two subtrees:
 - **Inorder** (infix / symmetric order): left → root → right (**between** children).
 - **Postorder** (postfix order): left → right → root (**after** children).
 
-**🌍 Real-world analogy.** Touring an exhibition hall with branching wings. In
+> 🌍 **Real-world analogy.** Touring an exhibition hall with branching wings. In
 preorder, you log the gallery entrance hall before touring its rooms. In postorder,
 a facility manager inspects both display wings and turns off their lights before
 locking up the central hallway. Inorder walks an exhibit arranged chronologically
@@ -573,7 +573,7 @@ fun widthOfBinaryTree(root: TreeNode?): Int {
 }
 ```
 
-**🏭 Where this is actually used.** Preorder copies directory trees and serializes
+> 🏭 **Where this is actually used.** Preorder copies directory trees and serializes
 ASTs; postorder computes folder disk usage (`du`) and frees heap memory in garbage
 collection; level-order BFS broadcasts packets across network hops and generates web
 crawler frontiers.
@@ -604,7 +604,7 @@ A **binary search tree (BST)** adds one rule to a binary tree:
 **This single fact drives half of all BST problems.** Learn to *see* it: an inorder
 traversal of a BST emits keys in **strictly ascending order**.
 
-**🌍 Real-world analogy.** A Dewey Decimal library shelf. Every book shelved to your
+> 🌍 **Real-world analogy.** A Dewey Decimal library shelf. Every book shelved to your
 left has a smaller catalog number, and every book to your right has a larger catalog
 number. Walking left-to-right along the shelf visits books in strictly sorted order
 without any extra sorting step.
@@ -685,7 +685,7 @@ it when it is available.
 | kth smallest | Traverse/collect and select | Inorder early-stop, or subtree-size augmentation |
 | Worst case | Traversal remains `O(n)` | Plain BST can still have `h=n`; balance is not guaranteed |
 
-**🏭 Where this is actually used.** Database B-tree index range scans (PostgreSQL,
+> 🏭 **Where this is actually used.** Database B-tree index range scans (PostgreSQL,
 SQLite), sorted collections (`java.util.TreeSet`, C++ `std::set`), and any order book
 or price ladder that must be read in price order.
 
@@ -701,7 +701,7 @@ This is the **single most transferable idea in the chapter.** Most "hard" tree
 problems are one recursion where the only real decision is: **what does each call
 return to its parent?** Get that contract right and the code writes itself.
 
-**🌍 Real-world analogy.** An annual corporate budget roll-up. Each regional vice
+> 🌍 **Real-world analogy.** An annual corporate budget roll-up. Each regional vice
 president asks branch offices for their figures, combines them with local costs,
 records the single highest-performing branch on the executive leaderboard, but reports
 only the single consolidated bottom-line total upward to the board.
@@ -826,7 +826,7 @@ fun isBalanced(root: TreeNode?): Boolean {
   different from your answer?"* — if you can articulate the through-vs-return split
   crisply, you have demonstrated the exact insight they are testing.
 
-**🏭 Where this is actually used.** Decision trees in machine learning, minimax game
+> 🏭 **Where this is actually used.** Decision trees in machine learning, minimax game
 tree evaluation with alpha-beta pruning in chess engines, and UI layout engines
 computing component box dimensions bottom-up.
 
@@ -841,7 +841,7 @@ The **lowest common ancestor (LCA)** of nodes `p` and `q` is the **deepest** nod
 in the tree that has both `p` and `q` as descendants (a node is defined as its own
 ancestor). Four situations, four techniques:
 
-**🌍 Real-world analogy.** Finding the closest shared junction switch in a railway
+> 🌍 **Real-world analogy.** Finding the closest shared junction switch in a railway
 network where two converging branch lines merge into a single main track, or
 identifying the most recent shared ancestor language (Vulgar Latin) between Spanish
 and Italian on an Indo-European linguistic family tree.
@@ -914,7 +914,7 @@ lifting** (`up[k][v]` = the `2^k`-th ancestor of `v`) for `O(n log n)` build and
 `O(1)` per query. That machinery lives in
 [20 · Advanced data structures](20-advanced-data-structures.md).
 
-**🏭 Where this is actually used.** Phylogenetic evolutionary trees and hierarchical
+> 🏭 **Where this is actually used.** Phylogenetic evolutionary trees and hierarchical
 access-control inheritance in directory services (LDAP / Active Directory). `git
 merge-base` answers the same question on a commit **DAG**, which needs the harder
 DAG generalisation rather than this tree algorithm.
@@ -931,7 +931,7 @@ string or byte sequence; to **deserialize** is to reconstruct the original ident
 from that stream (LC 297). The clean, canonical solution is **preorder with explicit
 null markers**.
 
-**🌍 Real-world analogy.** Packing a modular flat-pack shelving unit into a shipping
+> 🌍 **Real-world analogy.** Packing a modular flat-pack shelving unit into a shipping
 crate. You write down the exact sequence of assembly joints and put a blank placeholder
 tag at every socket where an optional shelf was omitted, so the recipient can rebuild
 the exact same unit without guessing.
@@ -1045,7 +1045,7 @@ fun buildTreePost(inorder: IntArray, postorder: IntArray): TreeNode? {
 }
 ```
 
-**🏭 Where this is actually used.** Network remote procedure calls (Protocol
+> 🏭 **Where this is actually used.** Network remote procedure calls (Protocol
 Buffers, gRPC, JSON APIs), browser DOM snapshot serialization for server-side
 rendering, and game state save files storing hierarchical scene graphs.
 
@@ -1143,7 +1143,7 @@ fun goodNodes(root: TreeNode?): Int {
 }
 ```
 
-**🏭 Where this is actually used.** Auditing financial transaction trees for
+> 🏭 **Where this is actually used.** Auditing financial transaction trees for
 suspicious cumulative transfers, packet route validation across networks, and static
 analysis checkers verifying security policy constraints on code paths.
 
@@ -1241,7 +1241,7 @@ fun deleteNode(root: TreeNode?, key: Int): TreeNode? {
   which is exactly why the inorder or `(min, max)` methods are correct and the
   "compare only to children" method is wrong.
 
-**🏭 Where this is actually used.** Dynamic symbol tables in compilers, in-memory
+> 🏭 **Where this is actually used.** Dynamic symbol tables in compilers, in-memory
 key-value caches, and network routing lookup tables where IP prefixes or keys are
 inserted and retired continuously.
 
@@ -1264,7 +1264,7 @@ A plain BST built from sorted input degrades to an `O(n)` spine (shown
 `O(1)`-ish local restructurings (**rotations**) on insert/delete to *guarantee*
 `O(log n)` height — no matter the insertion order.
 
-**🌍 Real-world analogy.** A mechanical balance scale or suspension bridge. When weight
+> 🌍 **Real-world analogy.** A mechanical balance scale or suspension bridge. When weight
 accumulates excessively on one arm, an automated counterweight shifts across the pivot
 (a rotation) to restore balance and prevent the entire structure from listing.
 
@@ -1281,7 +1281,7 @@ and after). That "inorder is preserved" property is why rotations are safe.
 
 An **AVL tree** (named after Soviet mathematicians Georgy Adelson-Velsky and Evgenii
 Landis, who introduced it in 1962) enforces strict balance. A **red-black tree**
-uses node colors to maintain looser, cheaper-to-update balance.
+uses node colours to maintain looser, cheaper-to-update balance.
 
 | Property | **AVL tree** | **Red-black tree** |
 |----------|--------------|--------------------|
@@ -1308,7 +1308,7 @@ Kotlin/JVM has no *balanced BST literal*, but `java.util.TreeMap` / `TreeSet` gi
 you one with `firstKey`, `lastKey`, `floorKey`, `ceilingKey`, `headMap`, `tailMap`,
 `subMap` — all `O(log n)`.
 
-**🏭 Where this is actually used.** The Linux kernel's Completely Fair Scheduler ordered
+> 🏭 **Where this is actually used.** The Linux kernel's Completely Fair Scheduler ordered
 runnable tasks in a red-black tree, and the EEVDF scheduler that replaced it in Linux 6.6
 keeps a red-black tree too; `java.util.TreeMap`, C++
 `std::map`, and database B-tree storage engines (PostgreSQL, SQLite, MySQL InnoDB)
@@ -2177,3 +2177,4 @@ you will see in a loop.
 | ← Prev | Home | Next → |
 |--------|------|--------|
 | [10 · Linked Lists](10-linked-lists.md) | [README](README.md) | [12 · Heaps & Priority Queues](12-heaps-and-priority-queues.md) |
+

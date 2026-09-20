@@ -106,7 +106,7 @@ fun buildAdjacencyList(vertexCount: Int, edges: Array<IntArray>): Array<MutableL
 }
 ```
 
-For weighted graphs, store pairs: `Array(n) { mutableListOf<IntArray>() }` where each
+For weighted graphs, store pairs: `Array(vertexCount) { mutableListOf<IntArray>() }` where each
 entry is `intArrayOf(neighbour, weight)`.
 
 ### Adjacency matrix — for dense graphs & O(1) edge tests
@@ -197,7 +197,7 @@ solution is *recognising the hidden graph*.
 edges are *described by a rule*, and you compute a vertex's neighbours on demand
 instead of storing an `adjacency` array.
 
-**🌍 Real-world analogy.** A London Underground map is drawn as coloured lines, but
+> 🌍 **Real-world analogy.** A London Underground map is drawn as coloured lines, but
 what you actually use is a graph: each station is a node, each "one stop along this
 line" is an edge, and "fewest changes to Paddington" is a shortest-path query. Nobody
 hands you an adjacency list — you read it off the picture. An implicit graph is the
@@ -268,7 +268,7 @@ flowchart LR
 > different key set is a genuinely different state, and collapsing them loses real
 > solutions.
 
-**🏭 Where this is actually used.** Puzzle and game engines search move-states exactly
+> 🏭 **Where this is actually used.** Puzzle and game engines search move-states exactly
 this way, and model checkers explore a program's reachable configurations as an
 implicit graph far too large to store. Route planners do the same with
 `(junction, time-of-day)` states rather than pre-building every variant of the map.
@@ -312,7 +312,7 @@ shortest path.
 
 Generalising that argument is a one-line induction on the distance layer `d`:
 
-- **Base (`d = 0`):** only the source, `dist[source] = 0`. Correct.
+- **Base (`d = 0`):** only `start`, `dist[start] = 0`. Correct.
 - **Inductive step:** assume every vertex at distance `≤ d` was enqueued with the
   correct `dist` and *before* any vertex at distance `d + 1`. Take any vertex `far`
   with true distance `d + 1`. It has a neighbour `near` at distance `d` lying on a
@@ -320,7 +320,7 @@ Generalising that argument is a one-line induction on the distance layer `d`:
   `near` is dequeued it labels `far` with `dist[near] + 1 = d + 1` (if not already
   labelled). `far` cannot have been given anything smaller earlier, because a smaller
   label would require a neighbour at distance `< d`, contradicting
-  `d(source, far) = d + 1`. The **FIFO** order
+  `d(start, far) = d + 1`. The **FIFO** order
   guarantees all distance-`d` vertices are dequeued before any distance-`(d+1)` one. ∎
 
 Weights break this: a 1-edge "shortcut" of weight 10 should lose to a 3-edge path of
@@ -503,7 +503,7 @@ It's the conceptual midpoint between BFS and [Dijkstra](14-graphs-advanced.md).
 "level by level", or an *unweighted* graph where you need distance. If the graph is
 **weighted**, it's Dijkstra, not BFS.
 
-**🏭 Where this is actually used.** Web crawlers fetch pages in BFS order so that
+> 🏭 **Where this is actually used.** Web crawlers fetch pages in BFS order so that
 pages near the seed URL are indexed first, and social networks compute "degrees of
 separation" and friend-of-a-friend suggestions as BFS layers. Network tools report hop
 counts the same way.
@@ -677,7 +677,7 @@ interleaved edge additions and connectivity queries, Union-Find avoids retravers
 the graph. For dependency order, plain BFS is insufficient—the in-degree state is
 what turns it into Kahn's topological algorithm.
 
-**🏭 Where this is actually used.** Build tools and package managers run DFS over a
+> 🏭 **Where this is actually used.** Build tools and package managers run DFS over a
 dependency graph to find import cycles, and tracing garbage collectors mark live
 objects by depth-first traversal from the roots. Maze generators, constraint solvers
 and file-system walkers are all DFS.
@@ -770,7 +770,7 @@ adjacency list—every ordinary undirected edge contributes in-degree at both en
 even a two-node tree would incorrectly look blocked. Use parent-aware DFS/BFS or
 Union-Find for undirected cycles.
 
-**🏭 Where this is actually used.** Build systems and package managers report
+> 🏭 **Where this is actually used.** Build systems and package managers report
 "circular dependency" errors by exactly this test, and module bundlers and linkers use
 it to reject import cycles. Spreadsheet engines run it to catch circular formula
 references before recalculating.
@@ -789,7 +789,7 @@ A **topological order** of a directed graph is a linear ordering of vertices suc
 **every edge `from → to` has `from` before `to`**. Think "valid order to take courses
 given prerequisites", "build order given dependencies".
 
-**🌍 Real-world analogy.** Getting dressed. Socks before shoes, shirt before jumper,
+> 🌍 **Real-world analogy.** Getting dressed. Socks before shoes, shirt before jumper,
 trousers before belt — but socks and shirt have no relationship, so either may come
 first. A topological order is any complete get-dressed sequence that never violates a
 "before" rule. If someone insisted the belt goes on before the trousers *and* the
@@ -903,7 +903,7 @@ DFS hits a grey node and rejects before returning an order.
 **Course Schedule** (LC 207) is "is it a DAG?" (cycle detection); **Course Schedule
 II** (LC 210) is "give a valid order" (topo sort). Both are Kahn's verbatim.
 
-**🏭 Where this is actually used.** Build systems topologically sort a task dependency
+> 🏭 **Where this is actually used.** Build systems topologically sort a task dependency
 graph and fail loudly on a cycle — Make, Gradle and Bazel all do this — and package
 managers (apt, npm) use it to choose install order. Spreadsheets recalculate cells in
 topological order so a formula never reads a stale input.
@@ -920,7 +920,7 @@ undirected graph. Counting them, or labelling each vertex's component, is a brea
 butter DFS/BFS: **start a fresh traversal from every unvisited vertex; each new start
 is a new component.**
 
-**🌍 Real-world analogy.** A party where people stand in conversation circles. Pick
+> 🌍 **Real-world analogy.** A party where people stand in conversation circles. Pick
 anyone, follow every conversation they are part of, then everyone those people talk
 to, until no new faces appear — that is one circle. Then look for someone you have not
 met yet; they must be the start of a different circle. The number of times you have to
@@ -979,7 +979,7 @@ Component reasoning drives a family of grid and graph problems:
   `n − 1` edges** *and* the graph is **connected** (one component). The edge count
   rules out extra cycles; connectivity rules out a forest. Check both.
 
-**🏭 Where this is actually used.** Computer vision labels connected components to
+> 🏭 **Where this is actually used.** Computer vision labels connected components to
 separate objects from background in a binary image — the same scan that counts islands
 counts cells in a microscope photo. Social platforms use it to find isolated clusters,
 and network monitoring uses it to spot partitioned segments.
@@ -996,7 +996,7 @@ inside a group** — every edge crosses between them. Equivalently, it's **2-col
 you can paint every vertex one of two colours so no edge ever joins two same-coloured
 vertices.
 
-**🌍 Real-world analogy.** Seating quarrelling relatives at two long tables. Every
+> 🌍 **Real-world analogy.** Seating quarrelling relatives at two long tables. Every
 quarrel is an edge, and the rule is that the two people in any quarrel must sit at
 different tables. Sometimes it works; sometimes three people who all dislike each
 other make it impossible — that trio is an odd cycle.
@@ -1048,7 +1048,7 @@ fun isBipartite(graph: Array<IntArray>): Boolean {
 - **Problems:** *Is Graph Bipartite?* (785), *Possible Bipartition* (886 — "split
   people so enemies differ" is literally bipartiteness).
 
-**🏭 Where this is actually used.** Any "split into two non-conflicting sides" task:
+> 🏭 **Where this is actually used.** Any "split into two non-conflicting sides" task:
 assigning jobs to two shifts that must not clash, allocating two radio frequencies to
 transmitters that interfere, or checking that a test suite can run in two parallel
 groups without two mutually incompatible tests sharing a group.
@@ -1109,7 +1109,7 @@ use **bidirectional BFS** (next section's *Word Ladder*) — two searches grown 
 start and the target, each expanding whichever **frontier** is currently smaller, and
 stopping when they meet.
 
-**🏭 Where this is actually used.** Flood fill is the paint-bucket tool in image
+> 🏭 **Where this is actually used.** Flood fill is the paint-bucket tool in image
 editors and the "magic wand" selection in photo software. Game engines path-find over
 tile grids with the same template, and vision pipelines use it to label connected
 regions of pixels.

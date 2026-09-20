@@ -582,10 +582,10 @@ All four directions come from two switches — **iteration direction** and **com
 
 | I want, for each index… | Iterate | Pop while | Answer is |
 |---|---|---|---|
-| Next greater to the **right** | left → right | `numbers[top] < numbers[index]` | set when popped: `index` |
-| Next smaller to the **right** | left → right | `numbers[top] > numbers[index]` | set when popped: `index` |
-| Previous greater to the **left** | left → right | `numbers[top] <= numbers[index]` | `if (stack.isEmpty()) -1 else stack.last()` before pushing |
-| Previous smaller to the **left** | left → right | `numbers[top] >= numbers[index]` | `if (stack.isEmpty()) -1 else stack.last()` before pushing |
+| Next greater to the **right** | left → right | `numbers[stack.last()] < numbers[index]` | set when popped: `index` |
+| Next smaller to the **right** | left → right | `numbers[stack.last()] > numbers[index]` | set when popped: `index` |
+| Previous greater to the **left** | left → right | `numbers[stack.last()] <= numbers[index]` | `if (stack.isEmpty()) -1 else stack.last()` before pushing |
+| Previous smaller to the **left** | left → right | `numbers[stack.last()] >= numbers[index]` | `if (stack.isEmpty()) -1 else stack.last()` before pushing |
 
 > Use `<` / `>` for **strict** neighbours and `<=` / `>=` when equal values should not
 > block each other. Getting this wrong is the #1 monotonic-stack bug.
@@ -2110,8 +2110,8 @@ fun editDistance(first: String, second: String): Int {
 
 ### Longest increasing subsequence
 
-🎯 **Use when:** the O(n log n) LIS is needed — patience sorting. `tails[index]` is the
-smallest possible tail of an increasing subsequence of length `index + 1`; search its slot.
+🎯 **Use when:** the O(n log n) LIS is needed — patience sorting. Each slot in `tails` is the
+smallest possible tail for its subsequence length; binary-search the slot.
 
 ```kotlin
 fun longestIncreasingSubsequenceLength(numbers: IntArray): Int {
@@ -2134,8 +2134,9 @@ fun longestIncreasingSubsequenceLength(numbers: IntArray): Int {
 ### Interval DP
 
 🎯 **Use when:** fixed boundaries enclose an interval split at k, as in burst balloons.
-Fill by **increasing gap**. Unlike [17](17-dynamic-programming.md)'s closed-range
-`dp[i][k] + dp[k + 1][j]`, this uses open `(i, j)` and `dp[i][k] + dp[k][j]`.
+Fill by **increasing gap**. Unlike [17](17-dynamic-programming.md)'s closed-range recurrence
+that splits at an inclusive middle, this template uses open `(left, right)` and
+`minimumCosts[left][split] + minimumCosts[split][right]`.
 
 ```kotlin
 // Skeleton: minimumCosts[left][right] = minimum cost inside boundaries left and right (excluded).

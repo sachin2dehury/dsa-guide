@@ -31,7 +31,7 @@ which fills left to right) obeying the **heap property**:
 > **Min-heap property:** every node's key is `≤` both of its children's keys.
 > (Max-heap: `≥`.) Therefore the **minimum sits at the root**, always.
 
-**🌍 Real-world analogy.** A hospital emergency waiting room. The triage nurse always
+> 🌍 **Real-world analogy.** A hospital emergency waiting room. The triage nurse always
 knows who is seen next — the most urgent patient — and can name them instantly. But
 nobody has ranked the whole room from most to least urgent, and nobody needs to. When
 a new patient arrives, the nurse only re-compares them against a handful of others to
@@ -88,7 +88,7 @@ The heap property is **weaker than sorting** — siblings are unordered, and the
 is *not* sorted. That weakness is the point: maintaining the full sort costs
 `O(n log n)`; maintaining only "root is the min" costs `O(log n)` per update.
 
-**🏭 Where this is actually used.** Operating-system process schedulers pick the
+> 🏭 **Where this is actually used.** Operating-system process schedulers pick the
 next runnable thread from a priority queue, and discrete-event simulators (network
 models, queueing models, circuit simulators) keep pending events in a min-heap keyed
 by timestamp so the next event to happen is always one `poll` away.
@@ -413,7 +413,7 @@ tames the sum.
 > tree, opposite direction, different complexity class. **`Heapsort`** uses this
 > `O(n)` build followed by `n` extract-max for `O(n log n)` total, in-place.
 
-**🏭 Where this is actually used.** Any system that loads a large batch and then
+> 🏭 **Where this is actually used.** Any system that loads a large batch and then
 wants repeated extremes builds the heap this way rather than inserting one by one —
 Python's `heapq.heapify`, C++'s `std::make_heap`, and the build phase of heapsort
 inside sorting libraries all take the `O(n)` bottom-up route.
@@ -538,7 +538,7 @@ duplicates (a `TreeSet` can't hold them). See
 "Find the k largest / smallest / most frequent" is the single most common heap cue.
 The key realisation: a **size-`k` min-heap** yields the **k largest** elements.
 
-**🌍 Real-world analogy.** A talent show with only three trophies on the table. As
+> 🌍 **Real-world analogy.** A talent show with only three trophies on the table. As
 each act finishes you compare them against the *weakest* act currently holding a
 trophy — and only that one. If the newcomer is better, the weakest act hands their
 trophy over and leaves; otherwise the newcomer leaves. You never rank all 500 acts,
@@ -623,7 +623,7 @@ fun topKFrequent(numbers: IntArray, topCount: Int): IntArray {
 Bucket sort solves this in `O(n)` (index buckets by frequency `0..n`) — mention it as
 the optimal follow-up when `k` is large.
 
-**🏭 Where this is actually used.** "Trending now" feeds, game leaderboards and
+> 🏭 **Where this is actually used.** "Trending now" feeds, game leaderboards and
 "top 10 slowest endpoints" dashboards are top-K over a stream too large to
 sort, and a bounded heap per window — discarding everything that cannot beat its
 root — is the standard way to compute them.
@@ -641,7 +641,7 @@ report the median in `O(1)`. Re-sorting is `O(n log n)` per query — far too sl
 This pattern is usually called **median maintenance**: keeping the middle of a
 growing collection continuously available without ever sorting it.
 
-**🌍 Real-world analogy.** A school photograph where the class must line up by
+> 🌍 **Real-world analogy.** A school photograph where the class must line up by
 height. Rather than re-sorting the whole line each time a pupil joins, keep two
 groups: the shorter half and the taller half, each facing the gap in the middle. Only
 the *tallest of the short group* and the *shortest of the tall group* stand at the
@@ -715,7 +715,7 @@ removal directly. A plain `TreeSet<Int>` is wrong because equal window values wo
 collapse into one entry. This is a genuinely harder problem — flag the deletion
 issue explicitly in an interview.
 
-**🏭 Where this is actually used.** Latency dashboards face this problem for percentiles:
+> 🏭 **Where this is actually used.** Latency dashboards face this problem for percentiles:
 a rolling p50/p95/p99 over a metrics stream is median maintenance with the split moved
 off centre. Production monitoring backends more often use a bounded histogram or sketch
 than two heaps, but the goal is the same — never buffer every request time.
@@ -732,7 +732,7 @@ holds the current front of each sequence, so the global next-smallest is always 
 heap's root. This is the **k-way merge**: merge sort combines two runs at a time, and
 this generalises that step to `k` at once.
 
-**🌍 Real-world analogy.** Three queues of people already standing in order of
+> 🌍 **Real-world analogy.** Three queues of people already standing in order of
 ticket number, and you must serve everyone in global ticket order. You never look
 past the front of each queue — the next person to serve is always one of the three
 people currently at the front. Serve one, and that queue's next person steps forward.
@@ -809,7 +809,7 @@ Other k-way problems: **Smallest Range Covering Elements from K Lists** (632 —
 one element per list in the heap, track the min/max spread) and **Find K Pairs with
 Smallest Sums** (373).
 
-**🏭 Where this is actually used.** External sorting merges sorted chunks that were
+> 🏭 **Where this is actually used.** External sorting merges sorted chunks that were
 each small enough to fit in memory, and log-structured merge trees (the storage engine
 under Cassandra, RocksDB and LevelDB) merge sorted on-disk segments exactly this way.
 Log aggregators merge per-host files into one timeline with the same heap.
@@ -825,7 +825,7 @@ Log aggregators merge per-host files into one timeline with the same heap.
 A heap turns many greedy strategies into clean code: *"always process the most urgent
 / most frequent / cheapest thing next"* is exactly a `poll`.
 
-**🌍 Real-world analogy.** A hotel receptionist with a rack of room keys. Guests
+> 🌍 **Real-world analogy.** A hotel receptionist with a rack of room keys. Guests
 arrive in check-in order (that is the sort), and the receptionist only ever looks at
 the key whose room frees up soonest (that is the heap top). If that room is already
 clean by the time this guest arrives, reuse it; otherwise open another room. The
@@ -869,7 +869,7 @@ More greedy-heap classics:
 > the other.** IPO sorts by capital and heaps by profit; Meeting Rooms II sorts by
 > start and heaps by end. Spotting "two competing dimensions" is the trigger.
 
-**🏭 Where this is actually used.** Sizing a worker pool for overlapping jobs — cluster
+> 🏭 **Where this is actually used.** Sizing a worker pool for overlapping jobs — cluster
 schedulers, CI runners — is the Meeting Rooms II shape, and Huffman coding, the "fuse the
 two cheapest" greedy behind DEFLATE (ZIP) and JPEG, is a min-heap loop.
 
@@ -971,7 +971,7 @@ fun getSkyline(buildings: Array<IntArray>): List<List<Int>> {
   **top** of the heap; we purge it exactly then, so it never pollutes a `currentMax`
   reading. Buried marked heights sit harmlessly until they surface.
 
-**🏭 Where this is actually used.** The same sweep renders histogram and chart
+> 🏭 **Where this is actually used.** The same sweep renders histogram and chart
 outlines in plotting libraries, computes the union of rectangles in computational
 geometry, and drives VLSI layout checks where overlapping metal shapes must be merged
 into one silhouette.
@@ -1629,3 +1629,4 @@ scheduling, and the sweep.
 | ← Prev | Home | Next → |
 |--------|------|--------|
 | [11 · Trees & BST](11-trees-and-bst.md) | [README](README.md) | [13 · Graphs — Fundamentals](13-graphs-fundamentals.md) |
+

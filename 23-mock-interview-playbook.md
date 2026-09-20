@@ -276,7 +276,7 @@ narrated one is a strong one.
 **In one line.** If you think it, say it — they cannot give you credit for a
 thought that never left your head.
 
-**🌍 Real-world analogy.** A pilot calls out each checklist item so the co-pilot
+> 🌍 **Real-world analogy.** A pilot calls out each checklist item so the co-pilot
 can catch a missed switch. Narrating your plan is the same: the interviewer
 hears the next step in time to redirect you. Silence is a cockpit with no
 call-outs — they cannot tell a careful pause from a stall.
@@ -1153,3 +1153,4 @@ optional accelerator: contests, speed, and the topic ladder beyond interview DSA
 | ← Prev | Home | Next → |
 |--------|------|--------|
 | [22 · Study Plan & Problem Sets](22-study-plan-and-problem-sets.md) | [README](README.md) | [24 · Competitive Programming](24-competitive-programming.md) |
+

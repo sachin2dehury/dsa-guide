@@ -83,7 +83,7 @@ explain why one half is impossible, do not write the binary search yet.
 exists, it is inside `[low, high]`"**, and each step throw away a half that provably
 *cannot* contain it — until the range is one element.
 
-**🌍 Real-world analogy.** Guessing a number in 1–100 where each guess is told
+> 🌍 **Real-world analogy.** Guessing a number in 1–100 where each guess is told
 "higher" or "lower". You never re-guess a number you've ruled out; each answer
 eliminates half the remaining range. Seven guesses cover 100 numbers because
 `2⁷ = 128 > 100`. That "halve the survivors" move is the entire algorithm.
@@ -97,7 +97,7 @@ This gives O(log n) steps. **No monotonicity means no binary search.**
 
 ```mermaid
 flowchart LR
-    answerRange["[low ......... high]<br/>answer ∈ here"] --> decision{"decide from numbers[middle]"}
+    answerRange["[low ......... high]<br/>answer ∈ here"] --> decision{"decide from predicate(middle)"}
     decision -->|"answer not in right half"| keepLeftRange["high = middle or middle-1"]
     decision -->|"answer not in left half"| keepRightRange["low = middle or middle+1"]
     keepLeftRange --> preservedRange["range halved,<br/>invariant preserved"]
@@ -175,7 +175,7 @@ infinite loops, wrong bound updates, off-by-one, non-monotone space. Read it.
 - *"What's the search space here?"* (for a BS-on-answer problem) → the *answer's*
   range, not the array's indices.
 
-**🏭 Where this is actually used.** Ordered indexes search this way: a B-tree node keeps
+> 🏭 **Where this is actually used.** Ordered indexes search this way: a B-tree node keeps
 its keys sorted, so the engine bisects within the node before descending — though many
 engines instead use hash, bitmap or LSM-tree indexes, for which this loop does not apply.
 `git bisect` applies the same *idea* — halve a monotone search space — to a commit DAG
@@ -372,7 +372,7 @@ footgun?" check (Microsoft/Google).
 first index with `numbers[index] > target`; and `count(target) = upperBound − lowerBound` falls out for
 free.
 
-**🌍 Real-world analogy.** A filing cabinet of dated invoices. "Where does January's
+> 🌍 **Real-world analogy.** A filing cabinet of dated invoices. "Where does January's
 first invoice sit?" is a lower bound; "where does January end?" is the upper bound of
 the same month. You never count the January invoices one by one — you find the two
 dividers and subtract their positions.
@@ -469,7 +469,7 @@ Relying on the built-in for the *first* duplicate.
   `upperBound(target) − 1`. Avoid `lowerBound(target + 1)` because `target + 1` overflows at
   `Int.MAX_VALUE`.
 
-**🏭 Where this is actually used.** Range queries in databases and time-series stores
+> 🏭 **Where this is actually used.** Range queries in databases and time-series stores
 are two bound lookups and a subtraction: "all rows between these timestamps" is
 `upperBound(end) − lowerBound(start)` over a sorted index. Log search tools locate a
 time window in a sorted file the same way.
@@ -509,7 +509,7 @@ The loops look similar, but they answer different questions.
 candidate answer `X` feasible?" — and feasibility is **monotone** in `X` — binary
 search over the **range of possible answers**.
 
-**🌍 Real-world analogy.** Finding the lightest backpack that still holds all your
+> 🌍 **Real-world analogy.** Finding the lightest backpack that still holds all your
 gear. You don't try every gram; you guess a capacity, check "does everything fit?",
 and halve: too small → go bigger, fits → try smaller. The "does it fit?" test is a
 yes/no with a single flip point, so binary search nails the threshold.
@@ -656,7 +656,7 @@ exponential/greedy-search problems into near-linear ones.
 - *"Minimise the maximum vs maximise the minimum?"* → firstTrue vs lastTrue on the
   flipped predicate.
 
-**🏭 Where this is actually used.** This is the everyday shape of capacity planning in
+> 🏭 **Where this is actually used.** This is the everyday shape of capacity planning in
 site-reliability work: "what is the smallest instance count / connection-pool size /
 timeout that still keeps the error budget?" is a feasibility check you can run, and
 the answer is monotone, so you bisect it instead of trying every value. Rate-limit
@@ -677,7 +677,7 @@ index — the **pivot** — and had its two pieces swapped, so it is *two* sorte
 at each `middle` **one half is still fully sorted** — detect which, and you can decide
 where the target (or the minimum) lives.
 
-**🌍 Real-world analogy.** A ring of numbered seats in a theatre. The numbers still
+> 🌍 **Real-world analogy.** A ring of numbered seats in a theatre. The numbers still
 ascend as you walk round, but wherever you happen to start you will pass exactly one
 seam where the count drops back to 1. Standing anywhere, you can always see that one
 side of you is climbing normally — that side is safe to reason about, the other side
@@ -805,7 +805,7 @@ two-element sorted half. Not rotated at all (still works). Single element.
 - *"Two sorted halves — how do you know which is sorted?"* → compare `numbers[low]` and
   `numbers[middle]`.
 
-**🏭 Where this is actually used.** Fixed-size ring buffers — the circular logs that
+> 🏭 **Where this is actually used.** Fixed-size ring buffers — the circular logs that
 flight recorders, kernel `dmesg` and high-throughput services write into — are
 physically a rotated sorted array of timestamps. Locating "the record at time *t*"
 inside one is exactly this search, and finding the wrap point is how you recover the
@@ -825,7 +825,7 @@ search a virtual 1D array in O(log mn). A **row- and column-sorted** matrix (row
 increase, columns increase, but rows aren't globally ordered) → **staircase** search
 from the top-right corner in O(m + n).
 
-**🌍 Real-world analogy.** A seating plan where prices rise left-to-right along every
+> 🌍 **Real-world analogy.** A seating plan where prices rise left-to-right along every
 row and rise front-to-back down every column. Stand at the top-right seat: it is the
 dearest in its row and the cheapest in its column. Too expensive? The whole column
 behind it is worse — step left. Too cheap? The whole row to its left is worse — step
@@ -944,7 +944,7 @@ Starting the staircase at the wrong corner (top-left doesn't work). `middle % co
 - *"k-th smallest in a sorted matrix?"* → binary search on the *value* + count-≤-x
   via staircase (LC 378) — a BS-on-answer hybrid.
 
-**🏭 Where this is actually used.** Any store that keeps data on a two-key grid —
+> 🏭 **Where this is actually used.** Any store that keeps data on a two-key grid —
 spreadsheet ranges, tiled map and image pyramids, sorted column blocks in an
 analytics engine — uses the flattened form when the tiles are laid out in one global
 order, and the staircase when only each axis is individually sorted.
@@ -963,40 +963,40 @@ order, and the staircase when only each axis is individually sorted.
 arrays so the combined left half holds the smaller half of all elements, with every
 left element ≤ every right element. O(log(min(firstSize, secondSize))).
 
-**🧠 Why it works — the partition invariant.** Cut array `firstArray` after `firstCut` elements and
-`secondArray` after `secondCut` elements with **`firstCut + secondCut = ⌈(firstSize+secondSize)/2⌉`** — so the two left parts together
+**🧠 Why it works — the partition invariant.** Cut array `firstNumbers` after `firstCut` elements and
+`secondNumbers` after `secondCut` elements with **`firstCut + secondCut = ⌈(firstSize+secondSize)/2⌉`** — so the two left parts together
 are exactly the lower half (plus the middle for odd totals). The partition is
 **correct** when *both* cross-conditions hold:
 
 ```
-firstArray[firstCut-1] ≤ secondArray[secondCut]   AND   secondArray[secondCut-1] ≤ firstArray[firstCut]
+firstNumbers[firstCut-1] ≤ secondNumbers[secondCut]   AND   secondNumbers[secondCut-1] ≤ firstNumbers[firstCut]
 ```
 
 This guarantees **everything on the left ≤ everything on the right**. When it holds,
 the median is read straight off the boundary: for an odd total it's
-`max(firstArray[firstCut-1], secondArray[secondCut-1])` (the largest left element); for even it's the average of that
-and `min(firstArray[firstCut], secondArray[secondCut])` (the smallest right element). We binary-search `firstCut` (over the
+`max(firstNumbers[firstCut-1], secondNumbers[secondCut-1])` (the largest left element); for even it's the average of that
+and `min(firstNumbers[firstCut], secondNumbers[secondCut])` (the smallest right element). We binary-search `firstCut` (over the
 **smaller** array, so the range is `[0, firstSize]` and `secondCut` is determined): if
-`firstArray[firstCut-1] > secondArray[secondCut]`, we took too many from `firstArray` → move `firstCut` left; if `secondArray[secondCut-1] > firstArray[firstCut]`, too
+`firstNumbers[firstCut-1] > secondNumbers[secondCut]`, we took too many from `firstNumbers` → move `firstCut` left; if `secondNumbers[secondCut-1] > firstNumbers[firstCut]`, too
 few → move `firstCut` right. Sentinels `±∞` handle the edges where a partition sits at an
 array's start or end.
 
 ```mermaid
 flowchart LR
-    subgraph firstArray
-      firstLeftPart["firstArray[..firstCut-1]"] --- firstRightPart["firstArray[firstCut..]"]
+    subgraph firstNumbers
+      firstLeftPart["firstNumbers[..firstCut-1]"] --- firstRightPart["firstNumbers[firstCut..]"]
     end
-    subgraph secondArray
-      secondLeftPart["secondArray[..secondCut-1]"] --- secondRightPart["secondArray[secondCut..]"]
+    subgraph secondNumbers
+      secondLeftPart["secondNumbers[..secondCut-1]"] --- secondRightPart["secondNumbers[secondCut..]"]
     end
-    validPartition["valid when firstArray[firstCut-1] ≤ secondArray[secondCut] AND secondArray[secondCut-1] ≤ firstArray[firstCut]"] --> medianValue["median from the 4 boundary values"]
+    validPartition["valid when firstNumbers[firstCut-1] ≤ secondNumbers[secondCut] AND secondNumbers[secondCut-1] ≤ firstNumbers[firstCut]"] --> medianValue["median from the 4 boundary values"]
 ```
 
 **Numbered procedure.**
 
-1. Make `firstArray` the smaller array so every tested cut in `firstArray` gives a valid cut range in
-   `secondArray`.
-2. Choose `firstCut`, the number taken from `firstArray`'s left side. Set `secondCut = halfSize - firstCut`.
+1. Make `firstNumbers` the smaller array so every tested cut in `firstNumbers` gives a valid cut range in
+   `secondNumbers`.
+2. Choose `firstCut`, the number taken from the left side of `firstNumbers`. Set `secondCut = halfSize - firstCut`.
 3. Read the four values beside the cuts, using `-∞` or `+∞` when one side is empty.
 4. If both cross-checks hold, compute the median. If `firstLeft > secondRight`, move `firstCut`
    left; otherwise move `firstCut` right.
@@ -1026,10 +1026,10 @@ fun findMedianSortedArrays(firstNumbers: IntArray, secondNumbers: IntArray): Dou
 ```
 
 **Dry run** on inputs `[1,3]` and `[2]`: the initial guard swaps them, so
-`firstArray=[2]`, `secondArray=[1,3]`, `firstSize=1`, `secondSize=2`, and `halfSize=2`. The invariant `firstCut + secondCut = halfSize` holds on
+`firstNumbers=[2]`, `secondNumbers=[1,3]`, `firstSize=1`, `secondSize=2`, and `halfSize=2`. The invariant `firstCut + secondCut = halfSize` holds on
 every row, so the left side always has exactly two of the three values.
 
-| firstCut | secondCut=2−firstCut | firstArray side `(firstLeft, firstRight)` | secondArray side `(secondLeft, secondRight)` | decision |
+| firstCut | secondCut=2−firstCut | firstNumbers side `(firstLeft, firstRight)` | secondNumbers side `(secondLeft, secondRight)` | decision |
 |---|-------|--------------------------|--------------------------|----------|
 | 0 | 2 | `(−∞, 2)` | `(3, +∞)` | `secondLeft > firstRight` → move `firstCut` right |
 | 1 | 1 | `(2, +∞)` | `(1, 3)` | both cross-conditions hold |
@@ -1059,7 +1059,7 @@ a merge is far simpler — reach for this only when logarithmic is required.
 - This is a well-known *hard* problem; interviewers care more about the **partition
   invariant explanation** than flawless first-try code.
 
-**🏭 Where this is actually used.** Distributed query engines need percentiles across
+> 🏭 **Where this is actually used.** Distributed query engines need percentiles across
 sorted shards without shipping every row to one machine; the partition trick gives
 the exact median from the shard boundaries alone. The same idea powers "k-th value
 across sorted files" in external merge tooling.
@@ -1156,7 +1156,7 @@ average depending on the required side.
 floating-point arithmetic can stall; fixed iterations is robust. *"How many
 iterations for 1e-6?"* → ~`log2(range / 1e-6)`, ~50 is plenty.
 
-**🏭 Where this is actually used.** Numerical libraries bracket a root this way before
+> 🏭 **Where this is actually used.** Numerical libraries bracket a root this way before
 handing off to a faster method, and physics/graphics engines bisect a collision time
 inside a frame — "were the objects already overlapping at time *t*?" is a monotone
 predicate on a real interval.
@@ -1642,7 +1642,7 @@ logarithmic time requirement → search how many values to take from the smaller
 array's left side. We are searching a split position, not a target value.
 
 **Key insight.** Binary-search a cut `firstCut` in the **smaller** array; `secondCut = halfSize − firstCut` is
-forced. The cut is correct when `firstArray[firstCut-1] ≤ secondArray[secondCut]` **and** `secondArray[secondCut-1] ≤ firstArray[firstCut]` (left ≤
+forced. The cut is correct when `firstNumbers[firstCut-1] ≤ secondNumbers[secondCut]` **and** `secondNumbers[secondCut-1] ≤ firstNumbers[firstCut]` (left ≤
 right); read the median off the four boundary values.
 
 **Alternatives and trade-offs.** A full merge is easiest and takes O(m+n) time and
@@ -1683,7 +1683,7 @@ The values beside the split therefore determine the median.
 3. Move left if too many `firstNumbers` values were taken, right if too few; at a valid
    cut, return the largest left value or the average of the two middle boundaries.
 
-**Dry run** on `firstArray=[1,3]`, `secondArray=[2]`: the function swaps them, so `firstArray=[2]`, `secondArray=[1,3]`,
+**Dry run** on `firstNumbers=[1,3]`, `secondNumbers=[2]`: the function swaps them, so `firstNumbers=[2]`, `secondNumbers=[1,3]`,
 `halfSize=2`. The invariant `firstCut + secondCut == halfSize` holds on every row.
 
 | `low..high` | `firstCut` / `secondCut` | `(firstLeft, firstRight)` | `(secondLeft, secondRight)` | decision |
@@ -1884,7 +1884,7 @@ have the code.
 - **Signal.** "Median", "two sorted arrays", and an explicit logarithmic bound.
 - **Approach.** Worked in full [above](#-worked-6-median-of-two-sorted-arrays-).
   Binary search the cut position `firstCut` in the smaller array; `secondCut` is forced by
-  `firstCut + secondCut = halfSize`. The predicate "did I take too many from `firstArray`?" is monotone in `firstCut`,
+  `firstCut + secondCut = halfSize`. The predicate "did I take too many from `firstNumbers`?" is monotone in `firstCut`,
   and the boundary returned is the one valid cut, off which the median is read.
 - **Complexity.** O(log(min(m, n))) time, O(1) space.
 

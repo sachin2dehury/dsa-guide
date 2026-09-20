@@ -83,7 +83,7 @@ or returning the final active count instead of the **maximum** active count.
 structural guarantee — `a[i] <= a[i+1]` — and almost every efficient array technique
 is really a way to *exploit that guarantee*.
 
-**🌍 Real-world analogy.** Put receipts in date order before checking for missing
+> 🌍 **Real-world analogy.** Put receipts in date order before checking for missing
 days. Each neighbouring pair now answers a question that once needed a search.
 
 ```mermaid
@@ -114,7 +114,7 @@ irrelevant, or when the input is a stream you cannot buffer. Sorting costs
 O(n log n); if a single linear pass with a `HashMap` solves it, don't pay for the
 sort — see [hashing](05-hashing.md).
 
-**🏭 Where this is actually used.** Database query planners choose sort-based plans
+> 🏭 **Where this is actually used.** Database query planners choose sort-based plans
 for ordered results, grouping and deduplication: equal keys become neighbours.
 Sorting edge weights also enables a **minimum spanning tree (MST)** — the cheapest
 set of edges connecting all vertices — via [Kruskal](14-graphs-advanced.md).
@@ -204,7 +204,7 @@ this proof; the decision tree models every comparison-only implementation.
 > ⚠️ The bound assumes arbitrary order with no extra information. Small key ranges
 > and promises about existing order change the problem; they do not disprove it.
 
-**🏭 Where this is actually used.** It explains why general-purpose database sorts
+> 🏭 **Where this is actually used.** It explains why general-purpose database sorts
 cannot promise linear comparison work, while specialised integer-key plans can.
 
 > 📖 **Go deeper:** [Sorting algorithms · complexity](https://en.wikipedia.org/wiki/Sorting_algorithm)
@@ -282,7 +282,7 @@ precise bound: even one badly displaced item can require many shifts.
 - `>=` instead of `>` in the `while` → **breaks stability**.
 - Forgetting the final `a[j + 1] = key` (off-by-one on where the gap ends up).
 
-**🏭 Where this is actually used.** Hybrid library sorts use insertion sorting for
+> 🏭 **Where this is actually used.** Hybrid library sorts use insertion sorting for
 short runs, avoiding recursion overhead on tiny pieces.
 
 > 📖 **Go deeper:** [VisuAlgo · Sorting](https://visualgo.net/en/sorting)
@@ -405,7 +405,7 @@ This same skeleton solves **Count of Smaller Numbers After Self** (LC 315) and
   a constant `1`. Off here is the classic mistake.
 - Inversion count can overflow `Int` (up to ~`n²/2`) → accumulate in **`Long`**.
 
-**🏭 Where this is actually used.** External merge sort orders data larger than
+> 🏭 **Where this is actually used.** External merge sort orders data larger than
 random-access memory (RAM), and merging combines timestamp-sorted log streams.
 Log-structured merge-tree (LSM-tree) compaction similarly combines sorted runs.
 
@@ -518,7 +518,7 @@ at **O(log n)** — without it, a bad pivot streak can blow the stack at O(n) de
 > ⚠️ Randomisation does not cure duplicate-heavy Lomuto partitions. A **time limit
 > exceeded (TLE)** result on equal keys calls for the three-way partition below.
 
-**🏭 Where this is actually used.** Runtime primitive-array sorts use quicksort
+> 🏭 **Where this is actually used.** Runtime primitive-array sorts use quicksort
 variants in their hybrids; exact choices depend on the runtime version.
 
 > 📖 **Go deeper:** [Quicksort](https://en.wikipedia.org/wiki/Quicksort)
@@ -531,7 +531,7 @@ variants in their hybrids; exact choices depend on the runtime version.
 Build a **max-heap**, then repeatedly swap the root (the max) to the end and
 sift-down the reduced heap — sorted in place, no extra memory.
 
-**🌍 Real-world analogy.** A tournament always exposes its tallest contestant at
+> 🌍 **Real-world analogy.** A tournament always exposes its tallest contestant at
 the top. Move that winner to the end of the queue, then repair the tournament
 among the remaining contestants; the completed queue grows from the right.
 
@@ -582,7 +582,7 @@ Now compare the mechanisms you have seen:
 Quicksort's expected bound assumes distinct keys for the shown two-way partition;
 its stack bound follows from recursing only on the smaller side.
 
-**🏭 Where this is actually used.** Introspective sorting hybrids fall back to
+> 🏭 **Where this is actually used.** Introspective sorting hybrids fall back to
 heapsort when partition recursion becomes too deep, retaining an O(n log n) bound.
 
 > 📖 **Go deeper:** [Heap mechanics and heapify](12-heaps-and-priority-queues.md) ·
@@ -602,7 +602,7 @@ and distribution, though it may still compare values inside each bucket.
 Count how many times each key value appears, then rebuild the array straight from the
 tallies — no comparisons at all.
 
-**🌍 Real-world analogy.** Put numbered raffle tickets into trays labelled by
+> 🌍 **Real-world analogy.** Put numbered raffle tickets into trays labelled by
 number, then empty the trays in order. Counting each tray tells you how much room
 to reserve for that number in the output.
 
@@ -646,7 +646,7 @@ Bounded small keys: ages, lowercase letters (26 counts, indices `0..25`), scores
 0–100, and — crucially
 — as the **stable inner pass of radix sort**.
 
-**🏭 Where this is actually used.** Histogram-based ordering groups records with
+> 🏭 **Where this is actually used.** Histogram-based ordering groups records with
 small integer categories, and counting is the stable digit pass in radix sorting.
 
 > 📖 **Go deeper:** [Sorting algorithms · non-comparison sorts](https://en.wikipedia.org/wiki/Sorting_algorithm)
@@ -710,7 +710,7 @@ fixed-width integer/string datasets** — the classic answer to *"sort a billion
 > (most-significant first) recurses per bucket and suits **variable-length strings**
 > (like a trie), but is fiddlier. Say "LSD" unless the interviewer wants strings.
 
-**🏭 Where this is actually used.** Bulk integer-key sorting can process fixed-width
+> 🏭 **Where this is actually used.** Bulk integer-key sorting can process fixed-width
 identifiers a byte at a time, avoiding pairwise comparison work.
 
 > 📖 **Go deeper:** [Sorting algorithms · radix sorting](https://en.wikipedia.org/wiki/Sorting_algorithm)
@@ -723,7 +723,7 @@ identifiers a byte at a time, avoiding pairwise comparison work.
 Scatter values into `n` buckets by range, sort each bucket, then concatenate — O(n)
 average when the input is roughly **uniformly distributed**.
 
-**🌍 Real-world analogy.** Sort coins into trays by diameter range, then order the
+> 🌍 **Real-world analogy.** Sort coins into trays by diameter range, then order the
 coins within each tray. Emptying the trays from smallest range to largest works
 because no coin in an earlier tray is larger than a coin in a later one.
 
@@ -771,7 +771,7 @@ See the problem set for the width argument.
 | Radix (LSD) | huge `n`, fixed-width keys | O(d·(n + k)) | O(n + k) | with stable digit passes |
 | Bucket (shown) | independent uniform reals | expected O(n), worst O(n log n) | O(n) | with stable bucket sorts |
 
-**🏭 Where this is actually used.** Range partitioning divides numeric records
+> 🏭 **Where this is actually used.** Range partitioning divides numeric records
 into locally sortable groups; uneven distributions create overloaded buckets.
 
 > 📖 **Go deeper:** [Sorting algorithms · bucket sorting](https://en.wikipedia.org/wiki/Sorting_algorithm)
@@ -872,7 +872,7 @@ It's rarely coded (large constant), but explain that guaranteed discard fraction
 - Forgetting to **randomise** the pivot → sorted input degrades to O(n²).
 - Infinite loop if `partition` boundaries are wrong and `lo`/`hi` never converge.
 
-**🏭 Where this is actually used.** Batch latency analysis can select a p95 or p99
+> 🏭 **Where this is actually used.** Batch latency analysis can select a p95 or p99
 threshold without fully sorting every recorded request duration.
 
 > 📖 **Go deeper:** [Quicksort and partitioning](https://en.wikipedia.org/wiki/Quicksort) ·
@@ -887,7 +887,7 @@ A sort is **stable** if elements with **equal keys keep their original relative
 order**. It's invisible for bare integers, but decisive the moment records carry
 *more than* the sort key.
 
-**🌍 Real-world analogy.** First line up envelopes by recipient, then stably group
+> 🌍 **Real-world analogy.** First line up envelopes by recipient, then stably group
 them by street. Each street's envelopes still appear in recipient order because
 the second pass never overtakes an envelope with the same street.
 
@@ -957,7 +957,7 @@ then `y` only within `x=1`; `sortPoints` returns `[(1,2),(1,3),(2,0)]` ✓.
 these returned lists; comparing strings also costs time proportional to the
 characters inspected.
 
-**🏭 Where this is actually used.** Report generators and user-interface tables
+> 🏭 **Where this is actually used.** Report generators and user-interface tables
 use stable multi-key ordering so tied rows do not unexpectedly shuffle.
 
 > 📖 **Go deeper:** [Kotlin · Collection ordering](https://kotlinlang.org/docs/collection-ordering.html) ·
@@ -971,7 +971,7 @@ use stable multi-key ordering so tied rows do not unexpectedly shuffle.
 **In one line.** A comparator answers "before, tied, or after" with a negative,
 zero or positive result; those answers must describe one consistent order.
 
-**🌍 Real-world analogy.** Three people queue by height. If the usher places Ana
+> 🌍 **Real-world analogy.** Three people queue by height. If the usher places Ana
 before Ben and Ben before Cal, Ana must also go before Cal. A rule that instead
 puts Cal before Ana gives the usher a cycle, not a queue.
 
@@ -1038,7 +1038,7 @@ O(n log n) comparisons and O(n) additional storage for the returned list.
 > branches must handle NaN consistently; standard floating-point comparators do.
 > Returning only `0`/`1` or reading mutable external state can also violate the contract.
 
-**🏭 Where this is actually used.** Sorting records and ordered sets/maps depend on
+> 🏭 **Where this is actually used.** Sorting records and ordered sets/maps depend on
 the same contract; a wrong comparator can misorder results or collapse distinct keys.
 
 > 📖 **Go deeper:** [Kotlin · Collection ordering](https://kotlinlang.org/docs/collection-ordering.html) ·
@@ -1055,7 +1055,7 @@ the same contract; a wrong comparator can misorder results or collapse distinct 
 Sort an array of only `{0, 1, 2}` **in one pass, in place** by maintaining three
 regions with three pointers — a 3-way partition.
 
-**🌍 Real-world analogy.** Sort red, white and blue counters on a table. Push red
+> 🌍 **Real-world analogy.** Sort red, white and blue counters on a table. Push red
 ones left and blue ones right; inspect any counter brought back from the right
 before moving on. The unexamined middle shrinks until nothing remains.
 
@@ -1120,7 +1120,7 @@ private fun IntArray.swap(i: Int, j: Int) {
 **⏱️** O(n) time, O(1) space, one pass. The same 3-way partition speeds up quicksort
 on duplicate-heavy inputs.
 
-**🏭 Where this is actually used.** Three-way quicksort and quickselect avoid
+> 🏭 **Where this is actually used.** Three-way quicksort and quickselect avoid
 reprocessing large groups of equal keys by settling the whole equal region at once.
 
 ---
@@ -1131,7 +1131,7 @@ reprocessing large groups of equal keys by settling the whole equal region at on
 To make the **largest number** by concatenating the inputs, sort strings by the
 comparator "`a` before `b` iff `a+b > b+a`."
 
-**🌍 Real-world analogy.** Arrange numbered tiles to display the largest possible
+> 🌍 **Real-world analogy.** Arrange numbered tiles to display the largest possible
 number. For any two neighbouring tiles, compare the two possible joined readings;
 the better pair order stays better regardless of the tiles outside the pair.
 
@@ -1173,7 +1173,7 @@ number of digits per value: each comparison constructs and compares concatenatio
 > ⚠️ **Edge case:** input `[0, 0]` → sorted `"0","0"` → naive join `"00"`. Guard: if the
 > largest string starts with `"0"`, the answer is `"0"`.
 
-**🏭 Where this is actually used.** This is a specialised numeric-label arrangement
+> 🏭 **Where this is actually used.** This is a specialised numeric-label arrangement
 task, not a normal numeric or alphabetical sort; the objective determines the order.
 
 > 📖 **Go deeper:** [Kotlin · Custom ordering](https://kotlinlang.org/docs/collection-ordering.html)
@@ -1266,7 +1266,7 @@ Intervals are the highest-frequency "sorting unlocks it" family in big-tech loop
 **In one line.** An interval describes every point between two endpoints; the
 task decides whether those endpoints themselves belong to the range.
 
-**🌍 Real-world analogy.** Lay appointment slips along a clock face. Joining
+> 🌍 **Real-world analogy.** Lay appointment slips along a clock face. Joining
 overlapping slips finds busy blocks; selecting slips that finish earliest fits
 the most appointments. Those are different goals and need different choices.
 
@@ -1294,7 +1294,7 @@ flowchart TD
 Sort by start; then sweep, extending the current interval whenever the next one
 overlaps, otherwise closing it off.
 
-**🌍 Real-world analogy.** Overlay strips marking busy times on a paper calendar.
+> 🌍 **Real-world analogy.** Overlay strips marking busy times on a paper calendar.
 Keep extending the current strip until the next one starts beyond its end; that
 gap means the busy block is finished.
 
@@ -1336,7 +1336,7 @@ fun merge(intervals: Array<IntArray>): Array<IntArray> {
 > ⚠️ **Overlap test:** use `next.start <= cur.end`. Whether *touching* intervals
 > (`[1,2]`,`[2,3]`) merge depends on the problem's closed/open convention — clarify it.
 
-**🏭 Where this is actually used.** Calendar software combines overlapping
+> 🏭 **Where this is actually used.** Calendar software combines overlapping
 bookings into busy blocks before displaying availability.
 
 ---
@@ -1348,7 +1348,7 @@ Into an **already-sorted, non-overlapping** list, splice one new interval in thr
 phases: copy those entirely before it, merge all that overlap it, copy those entirely
 after.
 
-**🌍 Real-world analogy.** Insert a new strip into an already tidy calendar. Leave
+> 🌍 **Real-world analogy.** Insert a new strip into an already tidy calendar. Leave
 earlier strips untouched, join only those the new strip reaches, then copy the
 later strips without comparing them again.
 
@@ -1387,7 +1387,7 @@ fun insert(intervals: Array<IntArray>, newInterval: IntArray): Array<IntArray> {
 **⏱️** O(n), O(n) output. The three-phase structure is the whole trick — recognise the
 "already sorted, insert one" shape.
 
-**🏭 Where this is actually used.** An availability cache can incorporate one new
+> 🏭 **Where this is actually used.** An availability cache can incorporate one new
 booking without sorting its existing disjoint busy blocks again.
 
 ---
@@ -1398,7 +1398,7 @@ booking without sorting its existing disjoint busy blocks again.
 To remove the **fewest** intervals so none overlap, greedily **keep the interval that
 ends earliest** at each step.
 
-**🌍 Real-world analogy.** Choose talks to attend without clashes. When two talks
+> 🌍 **Real-world analogy.** Choose talks to attend without clashes. When two talks
 compete for the next slot, leaving earlier cannot block a later talk that leaving
 later would have allowed; the exchange proof makes that intuition precise.
 
@@ -1437,7 +1437,7 @@ Arrows to Burst Balloons** (LC 452) also sorts by end, but shoots at the earlies
 end and starts a new arrow only when `start > arrow`: touching balloons share an
 arrow. Do not copy the `>=` test from activity selection.
 
-**🏭 Where this is actually used.** Unweighted meeting-room booking uses this
+> 🏭 **Where this is actually used.** Unweighted meeting-room booking uses this
 selection rule when the goal is to accept the greatest number of compatible requests.
 
 
@@ -1449,7 +1449,7 @@ selection rule when the goal is to accept the greatest number of compatible requ
 **I:** can one person attend all meetings? Sort by start, check no adjacent overlap.
 **II:** minimum rooms = the **maximum number of meetings in progress at any instant**.
 
-**🌍 Real-world analogy.** At a venue, keep one return-time ticket per room. Give
+> 🌍 **Real-world analogy.** At a venue, keep one return-time ticket per room. Give
 the next group the earliest free room; if even that room is still occupied, every
 other room is busy too and another room is necessary.
 
@@ -1509,7 +1509,7 @@ fun minMeetingRoomsSweep(intervals: Array<IntArray>): Int {
 **⏱️** Both O(n log n). Allocated heap size / running-sum peak = rooms. The heap version
 cross-links to **[12 · Heaps](12-heaps-and-priority-queues.md)**. Both use O(n) space.
 
-**🏭 Where this is actually used.** Meeting-room capacity planning sizes the room
+> 🏭 **Where this is actually used.** Meeting-room capacity planning sizes the room
 pool by peak demand, rather than by the total number of bookings in a day.
 
 
@@ -1521,7 +1521,7 @@ pool by peak demand, rather than by the total number of bookings in a day.
 Given **two** start-sorted, internally disjoint lists of closed intervals, find
 their overlaps by advancing whichever pointer's interval **ends first**.
 
-**🌍 Real-world analogy.** Slide two strips of marked availability beside each
+> 🌍 **Real-world analogy.** Slide two strips of marked availability beside each
 other. Record their shared part; once one strip ends, only the next strip on that
 side can add any new overlap.
 
@@ -1556,7 +1556,7 @@ fun intervalIntersection(A: Array<IntArray>, B: Array<IntArray>): Array<IntArray
 **⏱️** O(m + n) time, O(1) auxiliary space beyond output. Each pointer only moves
 forward; this is the interval cousin of the [two-pointer merge](06-two-pointers-and-sliding-window.md).
 
-**🏭 Where this is actually used.** Booking systems intersect two already-merged
+> 🏭 **Where this is actually used.** Booking systems intersect two already-merged
 availability lists to find times when both resources are available.
 
 ---
@@ -1567,13 +1567,13 @@ availability lists to find times when both resources are available.
 Flatten **all** employees' busy intervals, sort by start, **merge**, and the **gaps
 between merged blocks** are the common free time.
 
-**🌍 Real-world analogy.** Shade everyone's busy periods on the same wall calendar.
+> 🌍 **Real-world analogy.** Shade everyone's busy periods on the same wall calendar.
 Only unshaded gaps between the shaded blocks are finite windows when everyone is free.
 
 #### 🧠 Why it works
 "Everyone is free" = "no one is busy." Pool every interval from every employee, merge
-them (Merge Intervals above), and each gap `merged[i].end < merged[i+1].start` is an
-interval nobody is busy in → common free time. Sorting is what makes the gaps visible.
+them (Merge Intervals above); whenever the next start is beyond the running `end`, the gap is
+an interval nobody is busy in → common free time. Sorting is what makes the gaps visible.
 
 ```kotlin
 // LC 759 — Employee Free Time (schedule: list of each employee's busy intervals)
@@ -1601,7 +1601,7 @@ fun employeeFreeTime(schedule: List<List<IntArray>>): List<IntArray> {
 **⏱️** O(n log n) time, O(n) space for `n` total busy intervals. A min-heap merge
 across the `k` already-sorted lists gets the same result in O(n log k).
 
-**🏭 Where this is actually used.** Team calendar booking finds common free windows
+> 🏭 **Where this is actually used.** Team calendar booking finds common free windows
 by merging everyone's busy periods, not by summing their individual free time.
 
 > 📖 **Go deeper:** [Interval scheduling](https://en.wikipedia.org/wiki/Interval_scheduling) ·
@@ -1616,7 +1616,7 @@ Turn interval endpoints into **`+1` / `−1` events on a timeline**, sort the ev
 and sweep left-to-right maintaining a running count — the general tool behind rooms,
 platforms, car pooling, and skylines.
 
-**🌍 Real-world analogy.** A door attendant records people entering and leaving
+> 🌍 **Real-world analogy.** A door attendant records people entering and leaving
 a hall. Add arrivals and subtract departures in time order; the largest running
 total tells you the busiest moment, without following each person around.
 
@@ -1670,7 +1670,7 @@ reaching them. **⏱️ Complexity:** O(n + R) time and O(R) space for `R=1001` 
 > room / platform). The **Skyline** problem needs a max-heap of active heights and is
 > covered with heaps in **[12](12-heaps-and-priority-queues.md)**.
 
-**🏭 Where this is actually used.** Booking systems track peak occupancy with
+> 🏭 **Where this is actually used.** Booking systems track peak occupancy with
 endpoint events; CPU (central processing unit) scheduling simulations similarly
 process ordered arrivals and completions to track resource occupancy.
 
@@ -1689,7 +1689,7 @@ Order: easy → hard. ⭐ = must-do (high frequency in big-tech loops).
 
 **Easy–Medium · the canonical "sort by start" problem — everything else is a variant.**
 
-**🌍 Real-world analogy.** Collapse overlapping calendar bookings into busy blocks.
+> 🌍 **Real-world analogy.** Collapse overlapping calendar bookings into busy blocks.
 
 - **Restate:** given intervals, combine every set that overlaps into one.
 - **Expected answer:** a list of disjoint intervals covering the same points. For
@@ -1732,7 +1732,7 @@ the merged ranges themselves.
 
 **Medium · the one-pass in-place 3-way partition every interviewer loves.**
 
-**🌍 Real-world analogy.** Sort three colours of counters without making extra piles.
+> 🌍 **Real-world analogy.** Sort three colours of counters without making extra piles.
 
 - **Restate:** sort an array of `0/1/2` in place, one pass, O(1) space.
 - **Expected answer:** mutate the same array into non-decreasing order. For
@@ -1776,7 +1776,7 @@ used inside quicksort and quickselect.
 
 **Medium · Quickselect — the average-O(n) selection every "top-k" question rests on.**
 
-**🌍 Real-world analogy.** Find the second-tallest person without ordering the whole queue.
+> 🌍 **Real-world analogy.** Find the second-tallest person without ordering the whole queue.
 
 - **Restate:** return the k-th largest value (not the k-th distinct).
 - **Expected answer:** one value. For `[3,2,1,5,6,4]` with `k=2`, return `5`.
@@ -1812,7 +1812,7 @@ The random pivots in this particular run are `4`, then `5`:
 
 **Medium · the greedy "sort by END" archetype with a clean exchange-argument proof.**
 
-**🌍 Real-world analogy.** Cancel as few clashing appointments as possible.
+> 🌍 **Real-world analogy.** Cancel as few clashing appointments as possible.
 
 - **Restate:** remove the fewest intervals so the remainder don't overlap.
 - **Expected answer:** the minimum removal **count**, not the remaining intervals.
@@ -1848,7 +1848,7 @@ The random pivots in this particular run are `4`, then `5`:
 
 **Medium · peak-concurrency; the heap ↔ sweep-line duality is the teachable moment.**
 
-**🌍 Real-world analogy.** Work out how many rooms a conference venue must open.
+> 🌍 **Real-world analogy.** Work out how many rooms a conference venue must open.
 
 - **Restate:** minimum rooms so no two overlapping meetings share one.
 - **Expected answer:** the peak number of simultaneous meetings. For
@@ -1885,7 +1885,7 @@ The random pivots in this particular run are `4`, then `5`:
 
 **Hard · merge sort's counting twist — the "sorting has a side effect" insight.**
 
-**🌍 Real-world analogy.** In a queue of priced items, count cheaper items behind each one.
+> 🌍 **Real-world analogy.** In a queue of priced items, count cheaper items behind each one.
 
 - **Restate:** for each index, how many elements to its right are smaller.
 - **Expected answer:** one count per original index. For `[5,2,6,1]`, return

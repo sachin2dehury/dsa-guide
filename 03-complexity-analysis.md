@@ -38,7 +38,7 @@ Three distinct reasons, and only the first is obvious:
 > eliminates most wrong directions before you take them. See
 > [§8](#8-reading-constraints-backwards).
 
-**🏭 Where this is actually used.** Outside interviews, complexity is how capacity
+> 🏭 **Where this is actually used.** Outside interviews, complexity is how capacity
 planning and service-level-objective (SLO) budgeting are argued: "requests grow 10×
 next quarter, so does this stay inside the 200 ms budget?" is a growth-rate question.
 A database query planner picks an index (O(log n) descent) over a full table scan
@@ -72,7 +72,7 @@ All three symbols describe **asymptotic** behaviour — how the running time gro
 `n` heads towards infinity, ignoring machine speed and one-off setup costs. They
 answer *"what shape is the curve?"*, never *"how many milliseconds?"*.
 
-**🌍 Real-world analogy.** Three ways to describe your commute. *"It never takes
+> 🌍 **Real-world analogy.** Three ways to describe your commute. *"It never takes
 more than an hour"* is an upper bound: **O**. *"It always takes at least twenty
 minutes"* is a lower bound: **Ω**. *"It takes about forty minutes"* pins both ends
 at once — a **tight bound**, written **Θ**. All three statements are true; only the
@@ -373,7 +373,7 @@ growth class.
 **In one line.** Draw the calls as a tree, total the work on each level, then
 multiply by the number of levels.
 
-**🌍 Real-world analogy.** You have 8 exam papers to mark. You hand 4 to each of two
+> 🌍 **Real-world analogy.** You have 8 exam papers to mark. You hand 4 to each of two
 assistants, who each hand 2 to two of theirs, and so on. At every layer of that
 hierarchy the *whole* pile of 8 papers is still being handled — just by more people
 holding fewer each. Work per layer is therefore constant, and the only remaining
@@ -571,7 +571,7 @@ worst-case bound unless you can prove how many branches it removes.
 is O(n) per solution, not O(1) — which is exactly why subsets is `n · 2ⁿ` and not
 `2ⁿ`.
 
-**🏭 Where this is actually used.** Divide-and-conquer recurrences are what a
+> 🏭 **Where this is actually used.** Divide-and-conquer recurrences are what a
 database or query engine is reasoning about when it costs a merge join against a
 nested-loop join, and what makes external merge sort the standard way to sort a file
 larger than memory. The exponential-tree shape is the one to recognise in the wild:
@@ -591,7 +591,7 @@ those subresults is the same fix.
 operations. It is not the same as average-case: there's no probability involved and
 no assumption about the input. It's a guarantee.
 
-**🌍 Real-world analogy.** You pay your car insurance once a year, not per journey.
+> 🌍 **Real-world analogy.** You pay your car insurance once a year, not per journey.
 The day the bill lands is expensive, but nobody says "driving costs £600 per trip" —
 they divide the bill across the year's driving. Amortised analysis is that division,
 with one extra guarantee: the big bill provably cannot arrive more often than the
@@ -698,7 +698,7 @@ the final pop from B. Every unit of work is then prepaid. **O(1) amortised.**
 > run each index is pushed once and popped at most once, so the total is O(n) and
 > the amortised per-element cost is O(1)."* Say **both halves** of that sentence.
 
-**🏭 Where this is actually used.** Growable buffers rely on this proof: `ArrayList`,
+> 🏭 **Where this is actually used.** Growable buffers rely on this proof: `ArrayList`,
 Go slices, C++ `std::vector`, and the resizing of a `HashMap`'s bucket table. It is
 also why latency dashboards report p99 as well as a
 mean — an amortised-O(1) structure has a genuinely slow tail, and a request unlucky
@@ -922,7 +922,7 @@ sum even though each input element is an `Int`.
 **Complexity.** O(n+q) time and O(n) auxiliary space, plus O(q) required output.
 The lower bound is Ω(n+q): the algorithm must read the array and every query.
 
-**🏭 Where this is actually used.** This is the reading that capacity planning runs
+> 🏭 **Where this is actually used.** This is the reading that capacity planning runs
 on: "peak traffic triples at Christmas" is a constraint, and the question of whether
 your current design survives it is a growth-rate question with a fixed budget. It is
 also how a database decides between an index descent and a full table scan — the
@@ -1226,3 +1226,4 @@ decision engine first.
 | ← Prev | Home | Next → |
 |--------|------|--------|
 | [02 · Problem-Solving Framework](02-problem-solving-framework.md) | [README](README.md) | [04 · Arrays & Strings](04-arrays-and-strings.md) |
+

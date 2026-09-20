@@ -83,7 +83,7 @@ always match the current interval exactly.
 comparison, move the one that *can only make things worse if left alone* — the
 answer is guaranteed to survive inside the shrinking interval.
 
-**🌍 Real-world analogy.** Two people tuning a duet from opposite ends of a piano.
+> 🌍 **Real-world analogy.** Two people tuning a duet from opposite ends of a piano.
 If the chord is too low, only the low player can help by moving up; if too high,
 only the high player moves down. Neither ever moves in a way that could skip the
 perfect chord — they close in on it.
@@ -293,7 +293,7 @@ pair-sum is the loudest signal.
 - *"3Sum closest?"* → track the minimal `|sum − target|` while sweeping (LC 16).
 - *"Trapping rain water in O(1) space?"* → the two-pointer leftMax/rightMax version.
 
-**🏭 Where this is actually used.** Converging pointers over sorted data are the merge
+> 🏭 **Where this is actually used.** Converging pointers over sorted data are the merge
 comparison inside external sort and inside log-merging pipelines, and the same
 "discard one endpoint per comparison" idea drives capacity and threshold tuning in
 [binary search on the answer](07-binary-search.md#binary-search-on-the-answer).
@@ -312,7 +312,7 @@ comparison inside external sort and inside log-merging pipelines, and the same
 pointer scans ahead; or a fast pointer moves 2× a slow one to find midpoints and
 cycles.
 
-**🌍 Real-world analogy.** Tidying a shelf of books without a second shelf to work
+> 🌍 **Real-world analogy.** Tidying a shelf of books without a second shelf to work
 on. One hand (`fast`) runs along the row inspecting every book; the other hand
 (`slow`) stays at the first slot that still needs filling. Keepers get placed at
 `slow`, which then moves on by one. Neither hand ever goes back, and you never
@@ -428,7 +428,7 @@ problem; off-by-one in "return length" (`slow + 1` vs `slow`).
 *"Detect and locate a cycle's start?"* → Floyd's, then reset one pointer to head
 (see [linked lists](10-linked-lists.md#detect-a-cycle--and-prove-where-it-starts)).
 
-**🏭 Where this is actually used.** Log deduplication pipelines compact a sorted
+> 🏭 **Where this is actually used.** Log deduplication pipelines compact a sorted
 run of records in place exactly like `removeDuplicates`, and garbage collectors use
 the same write-pointer sweep when compacting a heap region. Floyd's cycle detection
 is used to spot loops in linked structures such as symbolic-link chains and
@@ -447,7 +447,7 @@ pseudorandom-number sequences.
 exactly `k` consecutive elements. To slide, **add the entering element and remove
 the leaving one** — no re-scan.
 
-**🌍 Real-world analogy.** A moving average on a stock chart. To get the next 5-day
+> 🌍 **Real-world analogy.** A moving average on a stock chart. To get the next 5-day
 average you don't re-add five prices — you add today's and drop the price from six
 days ago. One in, one out.
 
@@ -518,7 +518,7 @@ is `i − k`, not `i − k − 1`.
 switch to the variable window below. *"Sliding window **maximum** (not sum)?"* → a
 monotonic deque (LC 239) — a different tool.
 
-**🏭 Where this is actually used.** "Last 5 minutes" dashboard metrics are commonly
+> 🏭 **Where this is actually used.** "Last 5 minutes" dashboard metrics are commonly
 kept as a fixed window advanced one bucket at a time rather than re-summed. Audio and
 video players buffer a fixed number of frames the same way — one frame in at the
 front, one out at the back — and moving averages in charting libraries do exactly
@@ -538,7 +538,7 @@ the `+arriving − leaving` update shown above.
 **violates** the constraint, advance `left` until it's valid again — recording the
 best valid (or counting) as you go.
 
-**🌍 Real-world analogy.** Filling a moving bus that has a rule (say, "at most 3
+> 🌍 **Real-world analogy.** Filling a moving bus that has a rule (say, "at most 3
 standing passengers"). You keep letting people on at the back (`right`); the moment
 the rule breaks, you make people get off at the front (`left`) until it holds again.
 The bus never reverses; everyone boards once and alights once.
@@ -621,7 +621,7 @@ for a frequency map.
 > windows adds `right − left + 1` per position (each new right contributes that many
 > valid windows ending at it).
 
-**🏭 Where this is actually used.** A sliding-window rate limiter is precisely this
+> 🏭 **Where this is actually used.** A sliding-window rate limiter is precisely this
 loop: requests enter at `right`, requests older than the window are evicted at
 `left`, and the "constraint" is the request cap. TCP's congestion window and
 streaming systems' watermarking both grow and shrink a live interval the same way.
@@ -642,7 +642,7 @@ window** — and getting this wrong is the most common silent bug in the techniq
 can only help and growing it can only hurt* — because then `left` never has a reason
 to go back.
 
-**🌍 Real-world analogy.** A dimmer switch versus a switch wired by a prankster.
+> 🌍 **Real-world analogy.** A dimmer switch versus a switch wired by a prankster.
 Turning a dimmer clockwise **always** brightens the room, so "turn until it is bright
 enough" is a strategy — you never overshoot and have to double back.
 
@@ -769,7 +769,7 @@ sound.
 - *"Shortest subarray with sum ≥ K, negatives allowed?"* → prefix sums + monotonic
   deque, not a window (LC 862).
 
-**🏭 Where this is actually used.** This is the check an engineer makes before
+> 🏭 **Where this is actually used.** This is the check an engineer makes before
 trusting a windowed aggregate in production. Counting *requests* in a time window is
 monotone and safe to slide; summing *signed* values such as account credits and
 debits, or latency deltas that can be negative, is not — those are computed from
@@ -790,7 +790,7 @@ clothes.
 ("no repeats", "cover all of `t`", "at most k distinct"), the window state is a
 **frequency map**, updated `+1` on entry and `−1` on exit.
 
-**🌍 Real-world analogy.** A nightclub door with a tally sheet. The bouncer does not
+> 🌍 **Real-world analogy.** A nightclub door with a tally sheet. The bouncer does not
 re-count the whole room every time someone arrives — they add a mark when a person
 enters and rub one out when a person leaves, so the sheet always describes exactly
 who is inside right now. "Are there too many people in red shirts?" is then a glance
@@ -929,7 +929,7 @@ anagram in a string" (fixed window + counts, LC 567/438).
 - *"Permutation in string?"* → fixed-size window of `|p|` + count match (LC 567).
 - *"At most k distinct vs exactly k distinct?"* → the subtraction trick below.
 
-**🏭 Where this is actually used.** Log-deduplication and intrusion-detection systems
+> 🏭 **Where this is actually used.** Log-deduplication and intrusion-detection systems
 keep a frequency map over a recent window to answer "have I seen this signature too
 often lately?" without rescanning the stream. The same `+1` on entry / `−1` on exit
 bookkeeping backs per-user quota counters in rate limiters.
@@ -946,7 +946,7 @@ bookkeeping backs per-user quota counters in rate limiters.
 monotone), but **"at most k"** *is* monotone — so compute
 `exactly(k) = atMost(k) − atMost(k−1)`.
 
-**🌍 Real-world analogy.** Suppose a queue of people and you want to know how many
+> 🌍 **Real-world analogy.** Suppose a queue of people and you want to know how many
 are *exactly* 30 years old. Asking each person their age as the queue shifts is
 fiddly. But two easy signs exist: "aged 30 or under" and "aged 29 or under". Count
 the heads under each sign and subtract — everyone 29 or under was counted twice and
@@ -1043,7 +1043,7 @@ Counting (not longest) uses `res += right − left + 1`.
 map odd→1/even→0, `atMost(k) − atMost(k−1)` (LC 1248). *"Why can't you window
 'exactly k' directly?"* → not monotone; "at most" is.
 
-**🏭 Where this is actually used.** This is the analytics idiom of "cumulative
+> 🏭 **Where this is actually used.** This is the analytics idiom of "cumulative
 buckets, then difference": dashboards store *at-most* totals (requests under 100 ms,
 under 200 ms) and subtract adjacent buckets to get the exact band. Histogram and
 percentile backends are built on the same cancellation.
@@ -1059,7 +1059,7 @@ percentile backends are built on the same cancellation.
 **In one line.** Walk both sorted sequences at once, always consuming from whichever
 side currently shows the smaller value.
 
-**🌍 Real-world analogy.** Two people each holding a pile of alphabetised index
+> 🌍 **Real-world analogy.** Two people each holding a pile of alphabetised index
 cards, building one combined pile. Nobody re-reads their stack: each time, whoever's
 top card comes first alphabetically plays it and reveals the next. The merged pile
 comes out sorted after a single pass through both hands.
@@ -1135,7 +1135,7 @@ duplicates: LC 350 keeps multiplicity (advance both on tie), LC 349 wants unique
 log k). *"Intersection preserving counts?"* → advance both on equal (LC 350);
 unsorted → hashmap of counts.
 
-**🏭 Where this is actually used.** This is the merge step of external sort, so it
+> 🏭 **Where this is actually used.** This is the merge step of external sort, so it
 runs whenever a database sorts more data than fits in memory, and it is how
 log-aggregation tools interleave timestamped files into one stream. Search engines
 intersect sorted posting lists the same way to answer multi-term queries.
@@ -1157,7 +1157,7 @@ step may occasionally be expensive, as long as those expensive steps are paid fo
 cheap ones and the *total* across `n` steps stays O(n). It is a statement about the
 whole sequence of operations, never about any single one.
 
-**🌍 Real-world analogy.** A monthly travel pass. One journey might be a three-hour
+> 🌍 **Real-world analogy.** A monthly travel pass. One journey might be a three-hour
 trip across the city and another a single stop, but you paid once for the month, so
 the cost *per journey* is the monthly fee divided by however many trips you took —
 not the price of the longest trip multiplied by the number of days. Charging the
@@ -1994,3 +1994,4 @@ explain *why* it is correct to someone else, then go and write it yourself.
 | ← Prev | Home | Next → |
 |--------|------|--------|
 | [05 · Hashing](05-hashing.md) | [README](README.md) | [07 · Binary Search](07-binary-search.md) |
+

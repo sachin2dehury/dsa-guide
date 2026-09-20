@@ -68,7 +68,7 @@ first `processedCount` items.
 to a bucket in O(1), and a collision-handling scheme deals with two keys landing in
 the same bucket (a **collision** occurs when two distinct keys produce the same bucket index).
 
-**🌍 Real-world analogy.** A cloakroom with 16 numbered racks. Instead of searching
+> 🌍 **Real-world analogy.** A cloakroom with 16 numbered racks. Instead of searching
 every coat, the attendant computes a rack number from your ticket
 (`ticket mod 16`) and walks straight there. Usually your coat is alone on the rack
 (O(1)); occasionally two tickets map to the same rack and a few coats hang together
@@ -213,7 +213,7 @@ buckets + load factor + treeify.
 **In one line.** `equals` decides identity; `hashCode` decides the bucket — and they
 **must agree**, or the map loses your entries.
 
-**🌍 Real-world analogy.** A library catalog card with a call number. The call number
+> 🌍 **Real-world analogy.** A library catalog card with a call number. The call number
 (`hashCode`) directs the librarian to a specific shelf; the title and author (`equals`)
 distinguish the exact book from others on that shelf. If someone rewrites the call number
 on the card after the book is shelved, you will search the wrong shelf and conclude the book
@@ -345,7 +345,7 @@ average *plus* the per-key hashing/allocation constant.
 insertion/access order → `LinkedHashMap`; sorted order & range queries → `TreeMap`;
 membership only → `HashSet`.
 
-**🌍 Real-world analogy.** A phone contacts app (`HashMap` — instantaneous direct lookup by name),
+> 🌍 **Real-world analogy.** A phone contacts app (`HashMap` — instantaneous direct lookup by name),
 a recent-calls log (`LinkedHashMap` — maintains the chronological order of interactions for quick eviction),
 a volume of an encyclopedia (`TreeMap` — ordered alphabetically so you can find the nearest topic or scan
 a range), and a VIP party guest list (`HashSet` — only answers whether someone is on the list).
@@ -637,34 +637,37 @@ work under different conditions.
 
 **In one line.** Treat a substring as a number in some base; sliding the window one
 character updates the hash in **O(1)** (drop the leading digit, shift, add the new
-digit) instead of re-hashing O(k) characters.
+digit) instead of re-hashing `O(patternLength)` characters.
 
-**🌍 Real-world analogy.** An odometer with a fixed number of wheels. Moving one
+> 🌍 **Real-world analogy.** An odometer with a fixed number of wheels. Moving one
 character forward is like the odometer rolling: the leftmost wheel drops off, every
 wheel shifts up a place, and a new digit clicks in on the right. You don't re-read
 the whole number — you adjust it.
 
-**🧠 Why it works.** Encode window `s[i..i+k-1]` as a base-`B` number:
-`hash = s[i]·B^(k-1) + s[i+1]·B^(k-2) + … + s[i+k-1]`, all modulo a large prime `M`
+**🧠 Why it works.** Encode the window
+`text[windowStart .. windowStart + patternLength - 1]` as a base-`base` number:
+`windowHash = text[windowStart]·base^(patternLength-1) + … + text[windowStart + patternLength - 1]`,
+all modulo a large prime `modulus`
 (a **polynomial hash**, where characters act as coefficients of a polynomial evaluated
-at base `B`; the prime `M` acts as the **modulus**, the divisor whose remainder keeps
-arithmetic within `Long` bounds). Sliding to `s[i+1..i+k]`:
+at base `base`; the prime `modulus` is the divisor whose remainder keeps
+arithmetic within `Long` bounds). Sliding one place right:
 
 ```
-newHash = ( (hash − s[i]·B^(k-1)) · B + s[i+k] )  mod M
+windowHash = ( (windowHash − text[windowStart]·base^(patternLength-1)) · base
+               + text[windowStart + patternLength] )  mod modulus
 ```
 
-Subtract the outgoing character's contribution, multiply by `B` to shift all places
+Subtract the outgoing character's contribution, multiply by `base` to shift all places
 up, add the incoming character. Each step is a constant number of arithmetic ops →
 **O(1) per slide**, O(n) to scan all windows. This powers **Rabin–Karp** substring
 search and duplicate-substring detection.
 
 ```mermaid
 flowchart LR
-    currentWindowHash["hash of s[i..i+k-1]"] -->|"− s[i]·B^(k-1)"| dropLeadingCharacter["drop leading char"]
-    dropLeadingCharacter -->|"× B"| shiftPlaces["shift places up"]
-    shiftPlaces -->|"+ s[i+k]"| addIncomingCharacter["add new char"]
-    addIncomingCharacter --> nextWindowHash["hash of s[i+1..i+k]  (mod M)"]
+    currentWindowHash["hash of text[windowStart .. windowStart+patternLength-1]"] -->|"− text[windowStart]·base^(patternLength-1)"| dropLeadingCharacter["drop leading char"]
+    dropLeadingCharacter -->|"× base"| shiftPlaces["shift places up"]
+    shiftPlaces -->|"+ text[windowStart+patternLength]"| addIncomingCharacter["add new char"]
+    addIncomingCharacter --> nextWindowHash["hash of the next window  (mod modulus)"]
 ```
 
 **Kotlin template.**
@@ -703,18 +706,18 @@ encoding is known to be collision-free.
 
 **Numbered procedure.**
 
-1. Compute `B^(k-1) mod M`; this is the weight of the outgoing first character.
-2. Build the hash of the pattern and the first length-`k` text window.
+1. Compute `base^(patternLength-1) mod modulus`; this is the weight of the outgoing first character.
+2. Build the hash of the pattern and the first length-`patternLength` text window.
 3. If the hashes match, compare the actual characters before returning.
-4. To slide, remove the outgoing character, multiply by `B`, add the incoming
+4. To slide, remove the outgoing character, multiply by `base`, add the incoming
    character, and take the modulus.
 
-**State trace** for `text = "xabcy"`, `pat = "abc"` (`B = 256`, `M = 1_000_000_007`, `k = 3`):
+**State trace** for `text = "xabcy"`, `pattern = "abc"` (`base = 256`, `modulus = 1_000_000_007`, `patternLength = 3`):
 
-- **Precomputed:** `highPow = B^(k-1) mod M = 256² = 65,536`.
-- **Target hash:** `patHash = H("abc") = ('a'·65536 + 'b'·256 + 'c') mod M = (97·65536 + 98·256 + 99) = 6,382,179`.
+- **Precomputed:** `highestPlacePower = base^(patternLength-1) mod modulus = 256² = 65,536`.
+- **Target hash:** `patternHash = H("abc") = ('a'·65536 + 'b'·256 + 'c') mod modulus = (97·65536 + 98·256 + 99) = 6,382,179`.
 
-| window start | window | `winHash` computation | hash comparison | verification / action |
+| window start | window | `windowHash` computation | hash comparison | verification / action |
 |---|---|---|---|---|
 | 0 | `"xab"` | `(120·65536 + 97·256 + 98) = 7,889,250` | `7,889,250 != 6,382,179` | drop `'x'`, shift `×256`, add `'c'` |
 | 1 | `"abc"` | `((7889250 - 120·65536)·256 + 99) = 6,382,179` | `6,382,179 == 6,382,179` | characters match; return `1` |
@@ -758,12 +761,12 @@ equality". Rolling hash also underlies **binary-search-on-length + hashing** for
 "longest repeated substring" (LC 1044).
 
 **🐛 Bugs & edge cases.**
-- **Modular subtraction can go negative** — add `M` before the final `% M` (see
-  `+ M` in the template).
+- **Modular subtraction can go negative** — add `modulus` before the final `% modulus` (see
+  `+ modulus` in the template).
 - Forgetting to **verify** on a hash match → false positives.
-- `int` overflow: do arithmetic in `Long` with a prime `M ≤ ~10⁹` so
-  `winHash * B` stays within `Long`.
-- Off-by-one in the roll bound (`if (i < n - k)`), or re-rolling past the last window.
+- `int` overflow: do arithmetic in `Long` with a prime `modulus ≤ ~10⁹` so
+  `windowHash * base` stays within `Long`.
+- Off-by-one in the roll bound (`if (windowStart < textLength - patternLength)`), or re-rolling past the last window.
 
 **🎤 How interviewers probe it.**
 - *"What if two substrings hash the same?"* → verify, or double-hash; state the
@@ -918,8 +921,8 @@ fun groupAnagrams(words: Array<String>): List<List<String>> {
 }
 ```
 
-**Correctness invariant.** After `i` words, each map group contains exactly the
-processed words with that letter-count key. Two words have the same key exactly
+**Correctness invariant.** After processing any prefix of the input, each map group contains exactly
+the processed words with that letter-count key. Two words have the same key exactly
 when every letter appears the same number of times, so they are anagrams.
 
 **Kotlin/state walkthrough.**
@@ -958,29 +961,29 @@ exactly the anagram classes.
 
 **Real-world task:** Generating a real-time leaderboard or identifying the top-k most frequent error codes in high-volume server logs.
 
-**Paraphrased statement.** Return the `k` most frequent values in an array.
+**Paraphrased statement.** Return the `topCount` most frequent values in an array.
 
-**Expected output.** For `nums = [1,1,1,2,2,3]` and `k = 2`, return `[1,2]` in any
+**Expected output.** For `numbers = [1,1,1,2,2,3]` and `topCount = 2`, return `[1,2]` in any
 order.
 
-**Clues from the question.** "`k` most frequent/common", valid `1 ≤ k ≤` number of
+**Clues from the question.** "`topCount` most frequent/common", valid `1 ≤ topCount ≤` number of
 distinct values, and no required result order → frequency map, then partial
 selection rather than sorting the original array.
 
-**Brute force.** Count, then **sort** all distinct counts descending, take k →
+**Brute force.** Count, then **sort** all distinct counts descending, take `topCount` →
 **O(n log n)**.
 
 **Key insight.** You don't need a full sort. Two better options are: (a) a
-**size-`k` min-heap**, which keeps the smallest of the current top `k` easy to
+**size-`topCount` min-heap**, which keeps the smallest of the current top `topCount` easy to
 remove, for O(n log k); or (b) **bucket sort** by frequency. Frequencies are in
-`1..n`, so store values in `buckets[freq]` and read from high frequency to low.
+`1..n`, so store values in `buckets[frequency]` and read from high frequency to low.
 That takes **O(n)**.
 
 **Alternatives and trade-offs.** Let `distinctCount` be the number of distinct values. Sorting
-the `distinctCount` `(value,count)` pairs is O(u log u) and easy to write. A size-`topCount` min-heap
-keeps only the current best `topCount`; it costs O(u log k) and wins when `topCount` is much
+the `distinctCount` `(value, frequency)` pairs is O(distinctCount log distinctCount) and easy to write. A size-`topCount` min-heap
+keeps only the current best `topCount`; it costs O(distinctCount log topCount) and wins when `topCount` is much
 smaller than `distinctCount`. Quickselect partitions the values around a chosen count and is
-O(u) on average, but its worst case is slower and ties are harder. Frequency
+O(distinctCount) on average, but its worst case is slower and ties are harder. Frequency
 buckets always take O(n) time and are best when O(n) extra space is acceptable.
 
 ```kotlin
@@ -1000,24 +1003,24 @@ fun topKFrequent(numbers: IntArray, topCount: Int): IntArray {
 }
 ```
 
-**Correctness invariant.** After counting, `freq[x]` is the exact number of times
-`x` appears. After bucketing, every distinct value appears in exactly
-`buckets[freq[value]]`. Scanning frequency indices downward therefore encounters
+**Correctness invariant.** After counting, `frequencyByValue[value]` is the exact number of times
+`value` appears. After bucketing, every distinct value appears in exactly
+`buckets[frequencyByValue[value]]`. Scanning frequency indices downward therefore encounters
 values in non-increasing frequency order.
 
 **Kotlin/state walkthrough.**
-1. `merge(x, 1, Int::plus)` builds exact counts in one pass.
+1. `merge(number, 1, Int::plus)` builds exact counts in one pass.
 2. Place each distinct value into the list indexed by its count.
-3. Walk `f` from `n` down, append whole buckets, and stop after at least `k`
-   results; `take(k)` handles a final bucket that crosses the limit.
+3. Walk `frequency` from `numbers.size` down, append whole buckets, and stop after at
+   least `topCount` results; `take(topCount)` handles a final bucket that crosses the limit.
 
-**Dry run** on `nums = [1,1,1,2,2,3]`, `k = 2`:
+**Dry run** on `numbers = [1,1,1,2,2,3]`, `topCount = 2`:
 
 | step | state |
 |------|-------|
-| freq | {1→3, 2→2, 3→1} |
-| buckets | idx3→[1], idx2→[2], idx1→[3] |
-| read f=6..1 | f=3→add 1; f=2→add 2 → size 2, stop |
+| `frequencyByValue` | {1→3, 2→2, 3→1} |
+| `buckets` | idx3→[1], idx2→[2], idx1→[3] |
+| read `frequency` = 6..1 | 3→add 1; 2→add 2 → size 2, stop |
 
 Answer `[1, 2]`. ✓
 
@@ -1048,9 +1051,9 @@ hash-set membership.
 
 **Brute force.** Sort, then scan runs → **O(n log n)**. Correct but not optimal.
 
-**Key insight.** Put everything in a hashset. A number `x` is the **start** of a run
-iff `x - 1` is **not** in the set. Only from those starts do you walk forward
-(`x, x+1, x+2, …`) counting. Each number is visited at most twice (once as a
+**Key insight.** Put everything in a hashset. A `number` is the **start** of a run
+iff `number - 1` is **not** in the set. Only from those starts do you walk forward
+(`number, number+1, number+2, …`) counting. Each number is visited at most twice (once as a
 candidate, once during a walk) → **O(n)**.
 
 **Alternatives and trade-offs.** Sorting then scanning is O(n log n). It can use
@@ -1078,20 +1081,20 @@ fun longestConsecutive(numbers: IntArray): Int {
 
 **Correctness invariant.** Walk a run only when its previous value is absent.
 Therefore each full consecutive run is walked once, starting at its smallest
-value. `best` stores the longest completed run.
+value. `bestLength` stores the longest completed run.
 
 **Kotlin/state walkthrough.**
-1. Convert to a `HashSet<Long>` to remove duplicates and make `x - 1` / `x + 1`
+1. Convert to a `HashSet<Long>` to remove duplicates and make `number - 1` / `number + 1`
    safe even for `Int.MIN_VALUE` and `Int.MAX_VALUE`.
-2. Skip any `x` with a predecessor; such an `x` cannot start a full run.
-3. From each start, advance `cur` while the next value exists, then update
-   `best = maxOf(best, len)`.
+2. Skip any `number` with a predecessor; such a `number` cannot start a full run.
+3. From each start, advance `currentNumber` while the next value exists, then update
+   `bestLength = maxOf(bestLength, length)`.
 
 **Dry run** on `[100, 4, 200, 1, 3, 2]`, set = {1,2,3,4,100,200}:
 
-| x | x−1 in set? | action | run len |
+| number | number−1 in set? | action | length |
 |---|-------------|--------|---------|
-| 1 | 0? no | walk 1→2→3→4 | 4 → best 4 |
+| 1 | 0? no | walk 1→2→3→4 | 4 → `bestLength = 4` |
 | 2 | 1? yes | skip | — |
 | 3 | 2? yes | skip | — |
 | 4 | 3? yes | skip | — |
@@ -1163,21 +1166,21 @@ fun fourSumCount(
 }
 ```
 
-**Correctness invariant.** After the first two loops, `sumCountsAB[s]` is the number of
-`A+B` index pairs whose sum is `s`. For one `C+D` pair, only the opposite sum can
-make zero. Adding its stored count includes every valid first pair and no invalid
-one.
+**Correctness invariant.** After the first two loops, `firstPairSumCounts[sum]` is the number of
+`first + second` index pairs whose total is `sum`. For one `third + fourth` pair, only the
+opposite sum can make zero. Adding its stored count includes every valid first pair and no
+invalid one.
 
 **Kotlin/state walkthrough.**
-1. Enumerate all `A+B` index pairs. `merge` increases the count when several pairs
+1. Enumerate all `first + second` index pairs. `merge` increases the count when several pairs
    make the same sum.
-2. Enumerate all `C+D` pairs and compute the one required opposite sum.
+2. Enumerate all `third + fourth` pairs and compute the one required opposite sum.
 3. Add the stored frequency because each matching first-half pair forms a distinct
    quadruple with the current second-half pair.
 
-**Dry run** on `A=[1,2], B=[-2,-1], C=[-1,2], D=[0,2]`:
+**Dry run** on `firstNumbers=[1,2]`, `secondNumbers=[-2,-1]`, `thirdNumbers=[-1,2]`, `fourthNumbers=[0,2]`:
 
-`sumCountsAB` (A+B sums): 1+(−2)=−1, 1+(−1)=0, 2+(−2)=0, 2+(−1)=1 → {−1:1, 0:2, 1:1}.
+`firstPairSumCounts` (first+second sums): 1+(−2)=−1, 1+(−1)=0, 2+(−2)=0, 2+(−1)=1 → {−1:1, 0:2, 1:1}.
 
 | c | d | need = −(c+d) | sumCountsAB[need] | count |
 |---|---|---------------|-------------------|-------|
@@ -1278,7 +1281,7 @@ to the front and restores this order.
    moves it to the most-recently-used end, and returns its value.
 3. `put` removes an old node for the key if present, creates the new MRU node, and
    updates the map reference.
-4. If size exceeds capacity, remove `tail.prev` in O(1) and delete the same key
+4. If size exceeds capacity, remove `tail.previous` in O(1) and delete the same key
    from the map.
 
 **Dry run** (capacity 2): `put(1,1), put(2,2), get(1)→1, put(3,3) [evicts 2],
@@ -1357,9 +1360,9 @@ fun findRepeatedDnaSequences(dna: String): List<String> {
 }
 ```
 
-**Correctness invariant.** Once index `i ≥ 9` is processed, `hash` is exactly the
-2-bit encoding of `s[i-9..i]`; `seen` contains every completed window code so far,
-and `added` contains exactly the codes already emitted. Therefore a result is added
+**Correctness invariant.** Once index `index ≥ 9` is processed, `rollingCode` is exactly the
+2-bit encoding of `dna[index-9..index]`; `seenCodes` contains every completed window code so far,
+and `reportedCodes` contains exactly the codes already emitted. Therefore a result is added
 once, on its second occurrence.
 
 **Kotlin/state walkthrough.**
@@ -1367,12 +1370,12 @@ once, on its second occurrence.
    incoming base.
 2. `and mask` discards bits belonging to the base that just left, preserving
    exactly ten bases.
-3. Starting at `i = 9`, `seen.add(hash)` distinguishes first from later sightings;
-   `added.add(hash)` suppresses the third and later copies.
+3. Starting at `index = 9`, `seenCodes.add(rollingCode)` distinguishes first from later
+   sightings; `reportedCodes.add(rollingCode)` suppresses the third and later copies.
 
 **Dry run** on `"AAAAACCCCCAAAAACCCCC..."` (codes abbreviated):
 
-| completed window | rolling action | `seen.add(code)` | `added.add(code)` | output |
+| completed window | rolling action | `seenCodes.add(rollingCode)` | `reportedCodes.add(rollingCode)` | output |
 |------------------|----------------|------------------|-------------------|--------|
 | first `AAAAACCCCC` | build first 20-bit code | `true` | — | `[]` |
 | next windows | shift 2, append base, mask | `true` for new codes | — | `[]` |

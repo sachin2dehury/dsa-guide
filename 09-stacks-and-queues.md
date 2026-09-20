@@ -64,7 +64,7 @@ strictly warmer temperature occurs; return zero if none exists.*
 6. **Invariant:** temperatures at stack indices are non-increasing from bottom to
    top; each index is pushed and popped at most once, so total time is `O(n)`.
 
-That final invariant is the difference between recognizing a memorized title and
+That final invariant is the difference between recognising a memorised title and
 being able to derive the algorithm from an unfamiliar prompt.
 
 ---
@@ -149,7 +149,7 @@ amortised O(1)). Space O(n).
 | Memory | one array, low overhead | a node + pointer per element |
 | Verdict | **default choice** | only if you need node-splicing (see [linked lists](10-linked-lists.md)) |
 
-**🏭 Where this is actually used.** Text editors use stacks for undo/redo buffers,
+> 🏭 **Where this is actually used.** Text editors use stacks for undo/redo buffers,
 while web browsers maintain them for back/forward page navigation. Compilers and
 language runtimes use call stacks to manage subroutine scopes and evaluate nested
 arithmetic expressions.
@@ -234,7 +234,7 @@ class MyCircularQueue(private val capacity: Int) {
 All ends O(1). Ring buffer is O(1) time and **O(capacity) fixed space** — no garbage
 collection (GC) churn, which is why real-time systems love it.
 
-**🏭 Where this is actually used.** Operating system schedulers use FIFO queues to dispatch
+> 🏭 **Where this is actually used.** Operating system schedulers use FIFO queues to dispatch
 threads fairly, and web servers use bounded request queues to absorb traffic spikes.
 Real-time media pipelines and network drivers use circular ring buffers to stream audio
 and network packets without garbage collection pauses.
@@ -319,7 +319,7 @@ class MyStack {
 }
 ```
 
-**🏭 Where this is actually used.** Persistent collections in functional languages use
+> 🏭 **Where this is actually used.** Persistent collections in functional languages use
 Okasaki's banker's queue — two singly-linked stacks — for amortised constant-time FIFO;
 Clojure's `PersistentQueue` is built on a front/rear pair of this kind.
 
@@ -383,7 +383,7 @@ class MinStack {
 - *"Support `popMax` in O(log n)?"* → that's **Max Stack** (LC 716), needs a balanced
   tree / two heaps — a different structure.
 
-**🏭 Where this is actually used.** A min-tracking stack fits any nested-scope structure
+> 🏭 **Where this is actually used.** A min-tracking stack fits any nested-scope structure
 that must report the extreme over the currently open frames in O(1) — resource or limit
 stacks in interpreters, for instance — rather than rescanning the whole stack each query.
 
@@ -545,7 +545,7 @@ For `1-(2-3)`, the expected answer is `2`:
 | Min Add to Make Parens Valid | 921 | Count unmatched openers/closers |
 | Remove All Adjacent Duplicates | 1047 | Push; if top equals current, pop instead |
 
-**🏭 Where this is actually used.** Editors, linters and parsers track delimiter pairs
+> 🏭 **Where this is actually used.** Editors, linters and parsers track delimiter pairs
 with a stack, which is how an unbalanced bracket is reported at the point it goes wrong.
 Expression and formula evaluators use operator stacks via Dijkstra's shunting-yard
 algorithm to turn infix arithmetic into a tree or postfix form.
@@ -586,20 +586,20 @@ The four canonical queries map to a *direction* and a *pop rule*:
 
 ```mermaid
 flowchart TD
-    queryChoice["What do you need for each element?"] --> nextGreaterChoice["Next GREATER →<br/>non-increasing stack<br/>pop while top < numbers[index]"]
-    queryChoice --> nextSmallerChoice["Next SMALLER →<br/>non-decreasing stack<br/>pop while top > numbers[index]"]
-    queryChoice --> previousGreaterChoice["Prev GREATER →<br/>decreasing stack<br/>pop while top ≤ numbers[index], then top is answer"]
-    queryChoice --> previousSmallerChoice["Prev SMALLER →<br/>increasing stack<br/>pop while top ≥ numbers[index], then top is answer"]
+    queryChoice["What do you need for each element?"] --> nextGreaterChoice["Next GREATER →<br/>non-increasing stack<br/>pop while numbers[stack.last()] < numbers[index]"]
+    queryChoice --> nextSmallerChoice["Next SMALLER →<br/>non-decreasing stack<br/>pop while numbers[stack.last()] > numbers[index]"]
+    queryChoice --> previousGreaterChoice["Prev GREATER →<br/>decreasing stack<br/>pop while numbers[stack.last()] ≤ numbers[index], then stack.last() is answer"]
+    queryChoice --> previousSmallerChoice["Prev SMALLER →<br/>increasing stack<br/>pop while numbers[stack.last()] ≥ numbers[index], then stack.last() is answer"]
 ```
 
 > 🤔 **In plain English — the four-way table**
 
 | You want, for each value | Stack (bottom→top) | While pushing `index`, pop while | Answer is computed… |
 |------------------------|--------------------|------------------------------|---------------------|
-| **Next greater** | non-increasing (equals may remain) | `numbers[top] < numbers[index]` | …**on pop**: popped's next-greater = `numbers[index]` |
-| **Next smaller** | non-decreasing (equals may remain) | `numbers[top] > numbers[index]` | …**on pop**: popped's next-smaller = `numbers[index]` |
-| **Previous greater** | strictly decreasing | `numbers[top] ≤ numbers[index]` | …**on push**: new top (after popping) = prev-greater of `numbers[index]` |
-| **Previous smaller** | strictly increasing | `numbers[top] ≥ numbers[index]` | …**on push**: new top (after popping) = prev-smaller of `numbers[index]` |
+| **Next greater** | non-increasing (equals may remain) | `numbers[stack.last()] < numbers[index]` | …**on pop**: popped's next-greater = `numbers[index]` |
+| **Next smaller** | non-decreasing (equals may remain) | `numbers[stack.last()] > numbers[index]` | …**on pop**: popped's next-smaller = `numbers[index]` |
+| **Previous greater** | strictly decreasing | `numbers[stack.last()] ≤ numbers[index]` | …**on push**: new stack top (after popping) = prev-greater of `numbers[index]` |
+| **Previous smaller** | strictly increasing | `numbers[stack.last()] ≥ numbers[index]` | …**on push**: new stack top (after popping) = prev-smaller of `numbers[index]` |
 
 Two rules of thumb collapse the table: **"next" answers are found when an element is
 *popped*; "previous" answers are found when an element is *pushed*.** And **greater ⇒
@@ -625,7 +625,7 @@ fun nextGreater(numbers: IntArray): IntArray {
 
 **Dry run** on `numbers = [2, 1, 2, 4, 3]`:
 
-| index | numbers[index] | Action (pop while `numbers[top] < numbers[index]`, push `index`) | stack (indices [values]) | result so far |
+| index | numbers[index] | Action (pop while `numbers[stack.last()] < numbers[index]`, push `index`) | stack (indices [values]) | result so far |
 |---|---|---|---|---|
 | 0 | 2 | stack empty → push `0` | `[0]` `([2])` | `[-1, -1, -1, -1, -1]` |
 | 1 | 1 | `2 < 1` false → push `1` | `[0, 1]` `([2, 1])` | `[-1, -1, -1, -1, -1]` |
@@ -643,7 +643,7 @@ larger value appeared to their right.
 - **Next Greater Element II** (LC 503) — array is **circular**; iterate `i` over
   `0 until 2n` and index with `i % n` so wrap-around answers are found.
 - **Daily Temperatures** (LC 739) — "days until a warmer temperature" is literally
-  *next greater*, but store the **index distance** `i − poppedIndex`.
+  *next greater*, but store the **index distance** between today and the popped earlier day.
 - **Online Stock Span** (LC 901) — *previous **strictly** greater*, computed on push:
   calculates a price's **span** (the number of consecutive preceding days with price
   `<= today`). Pop while `stackTopPrice <= today`, so equal or smaller prices are
@@ -664,13 +664,13 @@ both boundaries at the moment we pop.
 
 When we reach the current `index` with `heights[index]` **shorter** than the stack
 top, the top bar can't extend any further right — `index` is its **right boundary
-(exclusive)**. Pop it as `height = heights[poppedIndex]`. With the code below, the
+(exclusive)**. Pop it as `height = heights[stack.removeLast()]`. With the code below, the
 new stack top is the nearest earlier bar whose height is `≤ height`; everything
 between it and `index` is `≥ height`. Therefore:
 
 - If the stack is **empty** after popping → `height` extends all the way to index 0,
   so **`width = index`**.
-- Otherwise → **`width = index − stack.top − 1`** (everything strictly between the new
+- Otherwise → **`width = index − stack.last() − 1`** (everything strictly between the new
   top and `index` is `≥ height`).
 
 Equal heights form a plateau because the loop pops only on `>`. A later equal bar
@@ -782,7 +782,7 @@ Total sum = `3 + 6 + 4 + 4 = 17 ✓`. **⏱️** O(n) time, O(n) space. The mirr
 Water sits in **horizontal layers** bounded by a left and right wall. A decreasing
 stack holds "walls waiting for a taller wall on the right." When `height[index]` is taller
 than the top, the popped bar is a **basin floor**; the water above it is
-`(min(leftWall, height[index]) − floor) × width`.
+`(min(height[leftWallIndex], height[index]) − floor) × width`.
 
 ```kotlin
 // LC 42 — Trapping Rain Water (stack; there is also an O(1)-space two-pointer version)
@@ -808,7 +808,7 @@ fun trap(height: IntArray): Int {
 > ends, always advancing the side with the smaller wall, accumulating `wall − height`.
 > Mention both — the interviewer often asks for O(1) extra space as the follow-up.
 
-**🏭 Where this is actually used.** Financial trading platforms use monotonic stacks
+> 🏭 **Where this is actually used.** Financial trading platforms use monotonic stacks
 to calculate rolling stock span and technical breakout indicators in real time. CAD
 layout engines and geographic elevation models use them to construct 2D skyline
 silhouettes and maximal unobstructed surface rectangles.
@@ -844,7 +844,7 @@ Each index is added once and removed once → **O(n)** total, O(windowSize) spac
 
 ```mermaid
 flowchart LR
-    windowSlides["window slides →"] --> pushIndex["push index: pop back while numbers[back] ≤ numbers[index]"]
+    windowSlides["window slides →"] --> pushIndex["push index: pop back while numbers[deque.last()] ≤ numbers[index]"]
     pushIndex --> decreasingDeque["deque stays DECREASING"]
     decreasingDeque --> evictFront["front out of window? removeFirst"]
     evictFront --> currentMaximum["front = current window max"]
@@ -893,7 +893,7 @@ approach and the O(nk) brute force.
 - Any "for each element, scan left/right until a condition" that *looks* O(n²) → suspect
   a monotonic pass collapses it to O(n).
 
-**🏭 Where this is actually used.** Monotonic deques are the standard way to keep a
+> 🏭 **Where this is actually used.** Monotonic deques are the standard way to keep a
 sliding-window maximum or minimum — rolling peak latency or packet loss over a recent
 window — in O(1) amortised time per event, without retaining the raw events.
 
@@ -966,7 +966,7 @@ fun dfsIterative(start: Int, adjacency: List<List<Int>>): List<Int> {
 > overflow from recursion depth; convert to an explicit-stack iterative version**
 > (or `tailrec` if it's a tail call). A very common Google/Meta follow-up.
 
-**🏭 Where this is actually used.** Production garbage collectors (like the JVM's ZGC
+> 🏭 **Where this is actually used.** Production garbage collectors (like the JVM's ZGC
 and V8) use explicit-stack depth-first traversal to mark reachable object graphs without
 crashing on deep recursive object structures. CPU profilers sample thread call stacks to
 generate execution flame graphs for performance tuning.
@@ -1074,7 +1074,7 @@ overflow and harder to explain, so prefer the paired-state design in interviews.
 - **Trigger:** "days until warmer", "next greater to the right", "how far until…".
 - **Brute force:** for each day scan forward to the next warmer day — O(n²).
 - **Key insight:** a **decreasing** monotonic stack of **indices**; when today is
-  warmer than the stack top, that day's wait = `today − poppedIndex`.
+  warmer than the stack top, that day's wait = `today − earlierDay`.
 
 ```kotlin
 // LC 739 — Daily Temperatures
@@ -1281,7 +1281,7 @@ the correct FIFO order. Waiting until `outStack` is empty is what gives amortise
 
 - **What it asks.** Given a non-negative integer represented as a string `num` and an integer `k`, return the smallest possible integer after removing `k` digits.
 - **Signal.** "Smallest number after removing k digits", greedy place-value reduction.
-- **Approach.** To minimize a number, smaller digits must appear at the highest place values (leftmost positions). Iterate through digits using a monotonic increasing stack. When the current digit is smaller than the stack top and removals remain (`k > 0`), pop the larger top: replacing a larger digit with a smaller digit at that position always produces a smaller overall number. After the loop, drop any remaining `k` digits from the stack top, strip leading zeros, and return `"0"` if empty.
+- **Approach.** To minimise a number, smaller digits must appear at the highest place values (leftmost positions). Iterate through digits using a monotonic increasing stack. When the current digit is smaller than the stack top and removals remain (`k > 0`), pop the larger top: replacing a larger digit with a smaller digit at that position always produces a smaller overall number. After the loop, drop any remaining `k` digits from the stack top, strip leading zeros, and return `"0"` if empty.
 - **Complexity.** `O(n)` time, `O(n)` space.
 - **Watch out.** All-zero results or empty stacks after stripping leading zeros must return `"0"`, not an empty string.
 

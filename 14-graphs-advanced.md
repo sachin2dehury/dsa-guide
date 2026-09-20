@@ -178,7 +178,7 @@ single source, repeatedly *settle* the nearest un-settled vertex and relax its
 outgoing edges; because weights are non-negative, a settled distance is final
 forever.
 
-**🌍 Real-world analogy.** Water flooding out of a spring through a network of
+> 🌍 **Real-world analogy.** Water flooding out of a spring through a network of
 pipes. The wavefront reaches the *closest* junction first, and once the water has
 arrived somewhere it never "un-arrives" — there is no way for a later, longer
 route to beat the one that already got there. Dijkstra is that flood, simulated
@@ -375,7 +375,7 @@ for all nodes to receive a signal*, *cheapest cost*, *shortest travel time*.
 - Using a **visited set that blocks re-relaxation** *and* having negative edges →
   silently wrong. (With non-negative edges a visited set is fine, but the lazy
   guard is cleaner.)
-- Initialising `dist[src]` but forgetting to push it.
+- Initialising `dist[source]` but forgetting to push it.
 - Integer overflow on `dist[vertex] + weight`.
 - Reporting unreachable nodes as `Int.MAX_VALUE` instead of `-1` when the problem
   asks for `-1`.
@@ -621,7 +621,7 @@ fun minimumEffortPath(heights: Array<IntArray>): Int {
 to a **Kruskal-style union-find** that adds cells/edges in increasing weight until
 source and target connect — see [minimax via union-find](#kruskals-algorithm).)
 
-**🏭 Where this is actually used.** Road-network route planners search shortest paths of
+> 🏭 **Where this is actually used.** Road-network route planners search shortest paths of
 this family, though at map scale they add preprocessing layers such as contraction
 hierarchies rather than running plain Dijkstra. Link-state routing
 protocols such as **OSPF** and **IS-IS** run Dijkstra on each router to build its
@@ -639,7 +639,7 @@ forwarding table.
 a **double-ended queue**: push 0-weight neighbours to the *front*, 1-weight
 neighbours to the *back*. Same shortest paths, but O(V+E).
 
-**🌍 Real-world analogy.** A metro map where staying on the same line is *free*
+> 🌍 **Real-world analogy.** A metro map where staying on the same line is *free*
 (cost 0) and every line change costs one ticket (cost 1). To find the fewest
 changes, you fully explore everything reachable for free *before* spending a
 ticket — a deque naturally keeps the "free now" stops ahead of the "costs one"
@@ -721,7 +721,7 @@ Implementations that remove old deque entries can reduce queue space to O(V).
 returns non-shortest paths; forgetting the improvement check
 `nextDistance < dist[neighbour]` lets a vertex thrash.
 
-**🏭 Where this is actually used.** Grid pathfinding in games and robot motion
+> 🏭 **Where this is actually used.** Grid pathfinding in games and robot motion
 planning, wherever some moves are free and others cost exactly one — continuing
 straight versus turning, or sliding along a wall versus stepping off it.
 
@@ -737,7 +737,7 @@ straight versus turning, or sliding along a wall versus stepping off it.
 **every** edge, **V−1** times. No greedy, no heap — brute relaxation that is
 immune to negative edges and can **detect negative cycles**.
 
-**🌍 Real-world analogy.** Currency arbitrage. Each "edge" is an exchange rate;
+> 🌍 **Real-world analogy.** Currency arbitrage. Each "edge" is an exchange rate;
 negative-weight cycles are money-printing loops. Bellman–Ford is the auditor who
 re-checks *every* conversion repeatedly until nothing improves — and if something
 *still* improves after the books should have settled, they've found the illegal
@@ -873,7 +873,7 @@ queue-based Bellman–Ford that only re-relaxes vertices whose distance just cha
 Often fast in practice but **still O(V·E) worst case** — mention it, don't rely on
 it.
 
-**🏭 Where this is actually used.** Distance-vector routing protocols such as
+> 🏭 **Where this is actually used.** Distance-vector routing protocols such as
 **RIP** are Bellman–Ford run in a distributed way, one router at a time. The
 negative-cycle test is also the standard formulation of **currency arbitrage** — a loop
 of exchange rates whose product exceeds 1.
@@ -891,7 +891,7 @@ shortest paths by dynamic programming over *"which intermediate vertices am I
 allowed to route through?"* — three nested loops, the **intermediate loop
 outermost**.
 
-**🌍 Real-world analogy.** A flight-connections table. You start with only direct
+> 🌍 **Real-world analogy.** A flight-connections table. You start with only direct
 flights, then ask: *"if I'm allowed a layover in city 0, does any route get
 shorter?"* Update the table. *"Now also allow layovers in city 1…"* After you've
 allowed every city as a possible layover, the table holds every optimal route.
@@ -977,7 +977,7 @@ city with the fewest reachable neighbours within a distance threshold" (LeetCode
 answers); overflow from adding two sentinels; forgetting the diagonal is 0;
 negative cycle shows up as a negative diagonal.
 
-**🏭 Where this is actually used.** Anywhere a small, dense distance matrix is
+> 🏭 **Where this is actually used.** Anywhere a small, dense distance matrix is
 computed once and then queried constantly — transit journey-time tables, and the
 **transitive-closure** (reachability) step inside static analysers and query
 planners, which is the same triple loop with `min/+` swapped for `OR/AND`.
@@ -993,7 +993,7 @@ planners, which is the same triple loop with `min/+` swapped for `OR/AND`.
 **topological order** and relax edges once; every vertex is final when you reach
 it — even with negative weights — in **O(V+E)**.
 
-**🌍 Real-world analogy.** A project schedule of tasks with dependencies. Because
+> 🌍 **Real-world analogy.** A project schedule of tasks with dependencies. Because
 a task can't start before its prerequisites, if you tackle tasks in dependency
 order, by the time you reach a task you already know the earliest/latest it can
 happen. No cycles means no chicken-and-egg, so no iteration is needed.
@@ -1068,7 +1068,7 @@ dependency order*. This is the **bridge to
 [dynamic programming](#topological-order-dp--the-bridge-to-dp)**: most DP *is*
 longest/shortest path on the implicit DAG of subproblems.
 
-**🏭 Where this is actually used.** Project-management tools compute a schedule's
+> 🏭 **Where this is actually used.** Project-management tools compute a schedule's
 **critical path** exactly this way — the longest path through the task DAG is the
 shortest possible project duration, and every task on it is one that cannot slip
 without delaying delivery.
@@ -1087,7 +1087,7 @@ weight** (exactly `V−1` edges). Both classic algorithms — Kruskal and Prim �
 *greedy*, and both are correct for the **same** reason: two structural facts about
 MSTs. Learn the properties; the algorithms are corollaries.
 
-**🌍 Real-world analogy.** You must run a single water pipe to every house in a
+> 🌍 **Real-world analogy.** You must run a single water pipe to every house in a
 village, and you are paying by the metre. You do not care how long any one
 household's route to the reservoir ends up being — only that the **total** length
 of trench you dig is as small as possible. The cut property is the surveyor's rule
@@ -1141,7 +1141,7 @@ flowchart LR
 algorithm is optimal on any matroid. That's the deep "why Kruskal works" — see the
 [greedy chapter](16-greedy.md#greedy-and-the-matroid-cut-property-intuition).
 
-**🏭 Where this is actually used.** Minimum spanning trees lay telecommunications
+> 🏭 **Where this is actually used.** Minimum spanning trees lay telecommunications
 cable, power lines and pipelines at minimum total cost, and route wiring on
 circuit boards. They are also the backbone of **single-linkage clustering** in
 data analysis.
@@ -1163,7 +1163,7 @@ structure that answers it comes first.
 near-O(1) operations: `find(node)` ("which set is `node` in?") and
 `union(nodeA, nodeB)` ("merge these two sets").
 
-**🌍 Real-world analogy.** Company mergers. Every company has exactly one CEO;
+> 🌍 **Real-world analogy.** Company mergers. Every company has exactly one CEO;
 `find` walks an employee up the management chain until it reaches that CEO, and
 `union` merges two companies by making one CEO report to the other. Two people
 work for the same company precisely when they reach the same CEO.
@@ -1262,7 +1262,7 @@ Valid Tree*, and the cycle check inside Kruskal — which is the next section.
 > represent one-way reachability, so it is the wrong tool for directed graphs and
 > for "remove this edge, now what?" queries.
 
-**🏭 Where this is actually used.** It is the engine inside Kruskal's MST for
+> 🏭 **Where this is actually used.** It is the engine inside Kruskal's MST for
 network design, inside **connected-component labelling** for image segmentation,
 and inside **percolation** models in physics, which ask at what density a random
 medium first conducts from one side to the other.
@@ -1279,7 +1279,7 @@ medium first conducts from one side to the other.
 ascending; add each edge that connects two *different* components (checked with
 the **Union-Find** structure above); stop at `V−1` edges.
 
-**🌍 Real-world analogy.** Laying the cheapest possible fibre between towns. Rank
+> 🌍 **Real-world analogy.** Laying the cheapest possible fibre between towns. Rank
 every candidate cable by cost, lay them cheapest-first, but **skip** any cable
 whose two endpoints are already linked (directly or indirectly) — that would waste
 money closing a loop.
@@ -1381,7 +1381,7 @@ stop the moment `find(source) == find(target)` — the last edge added is the
 answer. This is the union-find alternative for *Path with Minimum Effort* and
 *Swim in Rising Water*.
 
-**🏭 Where this is actually used.** The textbook application is laying cable or
+> 🏭 **Where this is actually used.** The textbook application is laying cable or
 pipeline between towns for the least total cost. The same sorted-edge sweep drives
 **single-linkage clustering**: stop early, and the components you are left with
 are the clusters.
@@ -1398,7 +1398,7 @@ are the clusters.
 from an arbitrary start vertex, repeatedly pulling in the **cheapest edge that
 leaves the tree** (via a min-heap), until all vertices are in.
 
-**🌍 Real-world analogy.** A power grid expanding outward from one station. At
+> 🌍 **Real-world analogy.** A power grid expanding outward from one station. At
 each step you build the single cheapest line that reaches a **not-yet-powered**
 town, never a town you already power.
 
@@ -1499,7 +1499,7 @@ each node has an *individual* cost as well as pairwise connection costs, invent 
 single super-node and turn the individual costs into edges to it. Then the problem
 is a plain MST.
 
-**🏭 Where this is actually used.** Preferred wherever the graph is dense or
+> 🏭 **Where this is actually used.** Preferred wherever the graph is dense or
 geometric and the edge list would be enormous — connecting every pad on a circuit
 board, or every building on a campus, where any two points could in principle be
 joined.
@@ -1517,7 +1517,7 @@ is a maximal set of vertices where **everyone can reach everyone** (mutually
 reachable). Collapsing each SCC to a single node turns any digraph into a **DAG**
 — that collapsed graph is called the **condensation**.
 
-**🌍 Real-world analogy.** A city centre of one-way streets. A **strongly connected
+> 🌍 **Real-world analogy.** A city centre of one-way streets. A **strongly connected
 component** is a block of streets where you can drive from any point to any other
 *and back again* without breaking the law. Between two such blocks, traffic may
 only ever flow one way — once you leave, you cannot drive back in. Shrink each
@@ -1647,7 +1647,7 @@ you run DAG algorithms (topo-order DP, longest path) on top — the standard mov
 reach everyone", "collapse cycles"; a preprocessing step before topo-order DP on a
 cyclic digraph.
 
-**🏭 Where this is actually used.** Compilers and static analysers collapse
+> 🏭 **Where this is actually used.** Compilers and static analysers collapse
 **mutually recursive** functions into a single unit so the call graph becomes
 acyclic and can be processed in dependency order. Module and package tooling runs
 the same analysis to report circular imports.
@@ -1664,7 +1664,7 @@ the same analysis to report circular imports.
 **articulation point** is a vertex whose removal does. Both are found in one DFS
 using **discovery times and low-link** values.
 
-**🌍 Real-world analogy.** A country's road map. A **bridge** is the single causeway
+> 🌍 **Real-world analogy.** A country's road map. A **bridge** is the single causeway
 to an island: drop it and the island is cut off, because there is no other way
 across. An **articulation point** is the one roundabout that every route between
 two halves of a town passes through — close it for roadworks and the town is split
@@ -1765,7 +1765,7 @@ With two parallel edges between the same pair, DFS enters on one and must see th
 other as a back edge, giving `lowLink[neighbour] ≤ discovery[node]`; neither copy
 is a bridge. Also do not mix up `>` (bridge) with `≥` (articulation).
 
-**🏭 Where this is actually used.** Network, power-grid and transport operators run
+> 🏭 **Where this is actually used.** Network, power-grid and transport operators run
 this as a reliability audit: which single cable, substation or road link, if lost,
 would split the system into disconnected pieces that can no longer reach each
 other.
@@ -1781,7 +1781,7 @@ other.
 is an Eulerian path that returns to start. **Hierholzer's algorithm** (Carl
 Hierholzer, 1873) builds one in **O(E)**.
 
-**🌍 Real-world analogy.** The *Seven Bridges of Königsberg*: can you walk a route
+> 🌍 **Real-world analogy.** The *Seven Bridges of Königsberg*: can you walk a route
 crossing every bridge exactly once? Euler proved when it's possible — and a mail
 carrier who must traverse every street once is solving the same problem today.
 
@@ -1896,7 +1896,7 @@ implementation.
 street", "one continuous route covering all connections". Contrast with
 **Hamiltonian** path (every *vertex* once), which is NP-hard.
 
-**🏭 Where this is actually used.** The **route-inspection** problem — planning
+> 🏭 **Where this is actually used.** The **route-inspection** problem — planning
 street-sweeping, postal-delivery and snow-plough rounds that must cover every
 street — is Eulerian. Genome assemblers also walk Eulerian paths through **de
 Bruijn graphs** to reconstruct a sequence from overlapping fragments.
@@ -1914,7 +1914,7 @@ subproblems.** The subproblem "states" are vertices; a dependency "solve `A` bef
 `B`" is a directed edge `A → B`; the DP recurrence is exactly *relaxation in
 topological order*.
 
-**🌍 Real-world analogy.** Assembling flat-pack furniture. Each step is a
+> 🌍 **Real-world analogy.** Assembling flat-pack furniture. Each step is a
 subproblem, and the instruction booklet is a dependency order: you cannot attach
 the door until the frame is built, and you cannot build the frame until the panels
 are screwed together. Work through the steps in booklet order and every step you
@@ -1993,7 +1993,7 @@ either recurse-with-memo or sort topologically and sweep — they're the same
 computation. This is the doorway to
 [17 · Dynamic Programming](17-dynamic-programming.md).
 
-**🏭 Where this is actually used.** Build systems (Make, Gradle, Bazel) and package
+> 🏭 **Where this is actually used.** Build systems (Make, Gradle, Bazel) and package
 managers topologically sort a dependency graph, do the work in that order, and
 fail loudly on a cycle. Spreadsheets recalculate the same way — formula
 dependencies form a DAG, and a circular reference is a detected cycle.
@@ -2016,7 +2016,7 @@ edge **capacities**. The **maximum flow** from `S` to `T` equals the **minimum c
 (the least-capacity set of edges whose removal disconnects `S` from `T`) — the
 **max-flow min-cut theorem**.
 
-**🌍 Real-world analogy.** A city's water mains between a reservoir and a factory.
+> 🌍 **Real-world analogy.** A city's water mains between a reservoir and a factory.
 Every pipe has a diameter, so it can carry only so many litres per second. No
 matter how you open the valves, the total reaching the factory is capped by the
 *narrowest complete set of pipes* you could cut to sever reservoir from factory —
@@ -2134,7 +2134,7 @@ residual edges.
 disjoint pairs", "minimum edges/vertices to cut/cover", capacities on edges. If you
 spot a **bipartite assignment** or a **cut/cover duality**, flow is lurking.
 
-**🏭 Where this is actually used.** Logistics and supply-chain planners use max-flow
+> 🏭 **Where this is actually used.** Logistics and supply-chain planners use max-flow
 to locate throughput bottlenecks, bipartite matching assigns staff to shifts or
 students to schools, and computer-vision **graph cuts** segment an image by
 computing a minimum cut between foreground and background.
@@ -2157,7 +2157,7 @@ algorithms without repeating their full sections.
 | **Prim** | same triangle → MST cost `3` | tree `{A}`; cheapest crossing edge is `AB`, then cheapest edge leaving `{A,B}` is `BC` | choosing the globally cheapest unused edge without a cycle check is not a complete algorithm |
 | **Union-Find** | union `(0,1)`, `(1,2)` among four items → two components | `find` names the current set; successful union reduces component count by one | DSU cannot represent directed reachability or answer deletions without extra machinery |
 | **SCC** | `0↔1, 1→2, 2↔3` → SCCs `{0,1}` and `{2,3}` | finish order identifies which component to peel next on the transpose | an undirected/weak component would merge all four and lose direction |
-| **Articulation point** | chain `0-1-2` → vertex `1` | child `2` has `lowLink[2] ≥ discovery[1]`, so its subtree cannot bypass `1`; DFS root needs two children | using the bridge test `lowLink[child] > discovery[node]` without the root rule misses vertex cases |
+| **Articulation point** | chain `0-1-2` → vertex `1` | child `2` has `lowLink[2] ≥ discovery[1]`, so its subtree cannot bypass `1`; DFS root needs two children | using the bridge test `lowLink[neighbour] > discovery[node]` without the root rule misses vertex cases |
 
 ---
 
@@ -2649,7 +2649,7 @@ fun criticalConnections(vertexCount: Int, connections: List<List<Int>>): List<Li
 
 **Low-link dry run** — one valid DFS order is `0→1→2`, then `1→3`:
 
-| Return from child | `discovery[parent]` | child's `lowLink` after back edges | bridge test | decision |
+| Return from child | `discovery[node]` | `lowLink[neighbour]` after back edges | bridge test | decision |
 |---|---:|---:|---|---|
 | `2 → 1` | 1 | 0 (via `2→0`) | `0 > 1` false | `1-2` lies on a cycle |
 | `3 → 1` | 1 | 3 | `3 > 1` true | record `1-3` |
@@ -2666,7 +2666,7 @@ route reaches `node` or above, so deleting `(node, neighbour)` separates the
 subtree. Otherwise a back edge supplies a cycle around it.
 
 **Variants** — **articulation points** (the same DFS, but asking about *vertices*:
-`lowLink[child] ≥ discovery[node]` instead of `>`, plus the separate rule for the
+`lowLink[neighbour] ≥ discovery[node]` instead of `>`, plus the separate rule for the
 DFS root);
 **biconnected components** (group the edges *between* articulation points, so each
 group survives any single vertex failure); *Find Bridges* in a road network (the
@@ -3001,3 +3001,4 @@ already fully worked above, **787 Cheapest Flights Within K Stops** and
 | ← Prev | Home | Next → |
 |--------|------|--------|
 | [13 · Graphs — Fundamentals](13-graphs-fundamentals.md) | [README](README.md) | [15 · Recursion & Backtracking](15-recursion-and-backtracking.md) |
+

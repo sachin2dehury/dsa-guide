@@ -30,7 +30,7 @@ algorithms (DSA) interview tests generation.
 something you can produce unaided. **Active recall**, also called **retrieval
 practice**, means trying to reconstruct an answer before looking at it.
 
-**🌍 Real-world analogy.** Re-reading a map makes the route look obvious; walking
+> 🌍 **Real-world analogy.** Re-reading a map makes the route look obvious; walking
 it without the map reveals which turns you actually remember. The map is the
 editorial, and finding the turns unaided is reconstructing the solution.
 
@@ -126,7 +126,7 @@ flowchart TD
 reconstruct the approach and invariant from a blank page; recognising old code
 does not advance the schedule.
 
-**🌍 Real-world analogy.** Walk the same route again a few days later, then after
+> 🌍 **Real-world analogy.** Walk the same route again a few days later, then after
 a longer gap. If you need the map at a junction, practise that turn and return
 sooner; a successful unaided journey earns a longer gap.
 
@@ -193,7 +193,7 @@ This is the single most important operational rule in the chapter. Run it on
 > problems but *closing and re-implementing* every one is how you actually get
 > ready. Ten problems learned this way beat fifty skimmed.
 
-**🏭 Where this is actually used.** [Anki](https://apps.ankiweb.net/) schedules
+> 🏭 **Where this is actually used.** [Anki](https://apps.ankiweb.net/) schedules
 spaced-repetition flashcards using your recall feedback. For DSA, use the prompt
 to reconstruct an invariant or approach, not merely recognise a code screenshot.
 
@@ -1131,3 +1131,4 @@ convert all this preparation into a hire in the 45 minutes that count.
 | ← Prev | Home | Next → |
 |--------|------|--------|
 | [21 · Pattern Recognition](21-pattern-recognition.md) | [README](README.md) | [23 · The Interview Playbook](23-mock-interview-playbook.md) |
+

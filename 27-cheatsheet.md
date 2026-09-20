@@ -598,3 +598,4 @@ loud, and dry-run one small example before you claim it works.
 | ← Prev | Home | Next → |
 |--------|------|--------|
 | [26 · Copy-Paste Templates](26-templates.md) | [README](README.md) | [28 · Resources & Master Problem Index](28-resources-and-links.md) |
+

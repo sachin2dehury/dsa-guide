@@ -117,7 +117,7 @@ flowchart LR
     H["head"] --> A["10 · next"] --> B["20 · next"] --> C["30 · next"] --> N["null"]
 ```
 
-**🏭 Where this is actually used.** Allocator free lists, LRU recency order, and
+> 🏭 **Where this is actually used.** Allocator free lists, LRU recency order, and
 graph adjacency lists all splice a node in O(1) once you hold it — the job
 arrays cannot do.
 
@@ -195,7 +195,7 @@ fun pointerIdioms(
 Allocate a throwaway node **before** the real head so that "insert/delete at the front"
 stops being a special case — the list *never* looks empty from the builder's side.
 
-**🌍 Real-world analogy.** A rail of coat hangers with an empty hook bolted at the
+> 🌍 **Real-world analogy.** A rail of coat hangers with an empty hook bolted at the
 far left that never holds a coat. Every coat hangs after some hook that already
 exists — including the first real coat, which hangs after the empty one. When
 you are done you ignore the empty hook; the first real coat is the start of the
@@ -232,7 +232,7 @@ Use it whenever you **build** a list (merge, partition, add-two-numbers) or **de
 nodes that might include the head (remove-nth, remove-duplicates). It's the single
 highest-value habit in this chapter — treat it as reflexive.
 
-**🏭 Where this is actually used.** Allocator free lists and LRU caches keep dummy
+> 🏭 **Where this is actually used.** Allocator free lists and LRU caches keep dummy
 head (and often dummy tail) nodes so insert and delete at either end are the same
 splice as a middle node.
 
@@ -249,7 +249,7 @@ splice as a middle node.
 Walk the list once, flipping each node's `next` to point **backwards**, carrying three
 pointers: `prev`, `cur`, and a saved `next`.
 
-**🌍 Real-world analogy.** A line of people holding the shoulders of the person
+> 🌍 **Real-world analogy.** A line of people holding the shoulders of the person
 in front. To turn the line around, each person lets go and grabs whoever was
 behind — but they must glance forward first, or the rest of the line walks off
 and is lost.
@@ -356,7 +356,7 @@ version when constant extra space or deep-input safety is required.
 segment in place. Getting the four boundary links right (before-left, the two ends of
 the reversed run, after-right) is the entire difficulty — draw it.
 
-**🏭 Where this is actually used.** Undo buffers and one-way event logs reverse a
+> 🏭 **Where this is actually used.** Undo buffers and one-way event logs reverse a
 chain so the most recent action is visited first, without storing a `prev`
 pointer on every node.
 
@@ -373,7 +373,7 @@ moves **one** step, another **two**. Their *relative* speed exposes the middle,
 **cycles** (a loop where following `next` never hits null), and cycle entrances —
 all in **O(1) space**.
 
-**🌍 Real-world analogy.** Two walkers on a footpath, one taking twice as long a
+> 🌍 **Real-world analogy.** Two walkers on a footpath, one taking twice as long a
 stride. On a dead-end path the faster walker hits the fence first and the slower
 one is halfway. On a circular track they must meet.
 
@@ -491,7 +491,7 @@ Return `start` = node **2**. ✓
   repeat *is* the entrance. Simpler to derive but **O(n) space** — Floyd's O(1) space is
   the expected answer, so know both and state the trade-off.
 
-**🏭 Where this is actually used.** Cycle detection in pointer structures —
+> 🏭 **Where this is actually used.** Cycle detection in pointer structures —
 corrupted allocator free lists, and any chain that should end at null. The same
 tortoise-and-hare idea finds a repeated index in an implicit functional graph.
 
@@ -504,7 +504,7 @@ tortoise-and-hare idea finds a repeated index in an implicit functional graph.
 
 ### Merge Two Sorted Lists
 
-**🌍 Real-world analogy.** Two stacks of already-sorted exam scripts. You always
+> 🌍 **Real-world analogy.** Two stacks of already-sorted exam scripts. You always
 take the lower mark from the two tops and lay it on a new pile. When one stack
 runs out, you dump the rest of the other on the end.
 
@@ -561,7 +561,7 @@ fun mergeKLists(lists: Array<ListNode?>): ListNode? {
 **⏱️** O(N log k) time; heap version O(k) space, D&C version O(1) extra. See
 [heaps](12-heaps-and-priority-queues.md) for the priority-queue mechanics.
 
-**🏭 Where this is actually used.** External sort of data larger than RAM, and
+> 🏭 **Where this is actually used.** External sort of data larger than RAM, and
 log-structured merge trees, merge sorted runs this way. OS process schedulers
 and top-K feeds use the same "always take the current min" idea with a heap of
 `k` heads.
@@ -576,7 +576,7 @@ and top-K feeds use the same "always take the current min" idea with a heap of
 
 ### Remove Nth Node From End — one pass, the gap technique
 
-**🌍 Real-world analogy.** A queue at a ticket window. You send a friend `n + 1`
+> 🌍 **Real-world analogy.** A queue at a ticket window. You send a friend `n + 1`
 places ahead; when they walk out the door, you are standing immediately behind
 the person who should leave, so you can tap that person's shoulder without
 counting the whole queue.
@@ -656,7 +656,7 @@ fun partition(head: ListNode?, x: Int): ListNode? {
 as rotating by `k % len`; connect tail→head into a ring, then break it `len − k%len`
 nodes along.
 
-**🏭 Where this is actually used.** Dropping the nth-oldest entry from a recency
+> 🏭 **Where this is actually used.** Dropping the nth-oldest entry from a recency
 list, or the nth-from-last request in a buffer, in one pass — the same splice an
 LRU cache uses to unlink a node.
 
@@ -671,7 +671,7 @@ LRU cache uses to unlink a node.
 Find the middle, **reverse the second half**, compare the two halves node-by-node —
 O(n) time, O(1) space.
 
-**🌍 Real-world analogy.** Folding a strip of printed tickets in half to check both
+> 🌍 **Real-world analogy.** Folding a strip of printed tickets in half to check both
 halves match. You can only read the strip forwards, so you turn the back half
 around first, then walk both halves together.
 
@@ -747,7 +747,7 @@ Restore: reverse `1→2` back onto `firstHalfEnd.next`. Return `true`. ✓
 > space (copy values to an array, two-pointer check). Naming this trade-off unprompted
 > scores points.
 
-**🏭 Where this is actually used.** Validating a sequence that can only be read
+> 🏭 **Where this is actually used.** Validating a sequence that can only be read
 forwards — a tape, a singly linked log — without copying it into an array.
 
 > 📖 **Go deeper:** [VisuAlgo · Linked List](https://visualgo.net/en/list)
@@ -760,7 +760,7 @@ forwards — a tape, a singly linked log — without copying it into an array.
 Two pointers, each walking **its own list then the other**, meet at the intersection —
 or at `null` together if there is none.
 
-**🌍 Real-world analogy.** Two hiking trails that share the last stretch into town.
+> 🌍 **Real-world analogy.** Two hiking trails that share the last stretch into town.
 Walk your trail then your friend's, and they walk theirs then yours: both cover
 the same total distance and meet at the junction — or at the car park if the
 trails never join.
@@ -796,7 +796,7 @@ fun getIntersectionNode(headA: ListNode?, headB: ListNode?): ListNode? {
 **⏱️** O(m + n) time, O(1) space, where `m` and `n` are the full list lengths.
 Use **`!==`** (identity), never `!=` (value equality).
 
-**🏭 Where this is actually used.** Finding a shared object in two ownership
+> 🏭 **Where this is actually used.** Finding a shared object in two ownership
 chains; persistent lists that share a tail so two versions do not copy the
 common suffix.
 
@@ -810,7 +810,7 @@ common suffix.
 Deep-copy a list where each node also has a `random` pointer to *any* node — either
 with an O(n) **hashmap** (original → copy) or an O(1)-extra **interleaving** weave.
 
-**🌍 Real-world analogy.** Photocopying a scavenger hunt: each original card has a
+> 🌍 **Real-world analogy.** Photocopying a scavenger hunt: each original card has a
 next-clue arrow and a random extra arrow. Slip a blank copy behind every original
 first, then copy the random arrows — each copy sits immediately after its source,
 so "the card after the original's random card" is the copy you want.
@@ -867,7 +867,7 @@ fun copyRandomList(head: Node?): Node? {
 **⏱️** Map: O(n) time, O(n) space. Interleaving: O(n) time, **O(1)** extra (besides the
 output). The interleaving version is the "impress the interviewer" answer.
 
-**🏭 Where this is actually used.** Deep-copying an object graph with aliasing
+> 🏭 **Where this is actually used.** Deep-copying an object graph with aliasing
 (extra pointers that are not the spine), so every link in the clone points
 inside the clone.
 
@@ -1014,7 +1014,7 @@ child is visited next. Each node is pushed and popped once: `O(n)` time and
 `O(d)` auxiliary space, where `d` is the number of deferred sibling lists
 (at most `O(n)`).
 
-**🏭 Where this is actually used.** Digit lists are interview-sized big-integer
+> 🏭 **Where this is actually used.** Digit lists are interview-sized big-integer
 arithmetic. Flattening a child pointer is the same splice as expanding a nested
 document spine; DFS of this shape is also how garbage collectors mark reachable
 objects.
@@ -1123,7 +1123,7 @@ Return `node.value` = `1`. ✓ Overflow eviction is the mirror image: `lru = tai
 > needs a frequency-bucketed structure — see
 > [20 · Advanced Data Structures](20-advanced-data-structures.md).
 
-**🏭 Where this is actually used.** Recency-ordered eviction is the shape behind browser,
+> 🏭 **Where this is actually used.** Recency-ordered eviction is the shape behind browser,
 operating-system page and in-memory caches — but exact LRU is often too costly to
 maintain, so hardware caches typically use pseudo-LRU or random replacement, and Redis's
 `allkeys-lru` samples a few candidates to approximate it alongside several other
@@ -1140,7 +1140,7 @@ configurable policies.
 Sort in **O(n log n)** with **O(1)** extra space using *bottom-up* merge sort — split
 into runs of size 1, 2, 4, … and merge pairs on each pass.
 
-**🌍 Real-world analogy.** Sorting a long row of envelopes by repeatedly merging
+> 🌍 **Real-world analogy.** Sorting a long row of envelopes by repeatedly merging
 neighbouring sorted piles: first singles into pairs, then pairs into fours, until
 one pile remains. You never jump to a random envelope — you only look at the
 front of each pile.
@@ -1226,7 +1226,7 @@ Shape: `1→2→3→4`. `size = 4` is not `< n`, stop. Return `dummy.next` = `1�
 merge sort is easier to write but uses O(log n) stack — mention both; bottom-up is the
 O(1)-space answer.
 
-**🏭 Where this is actually used.** External sort of data larger than RAM, and
+> 🏭 **Where this is actually used.** External sort of data larger than RAM, and
 log-structured merge trees, merge sorted runs bottom-up for the same reason a
 linked list cannot cheaply pivot.
 
@@ -1615,3 +1615,4 @@ node before the dummy tail from **both** the list and map.
 | ← Prev | Home | Next → |
 |--------|------|--------|
 | [09 · Stacks, Queues & Monotonic Structures](09-stacks-and-queues.md) | [README](README.md) | [11 · Trees & BST](11-trees-and-bst.md) |
+

@@ -78,7 +78,7 @@ If `bᵢ` is bit `i`, the signed value is
 `-b₃₁·2³¹ + Σ(i=0..30) bᵢ·2ⁱ`. Do not sum all 32 positions as positive powers
 unless you explicitly mean the unsigned `UInt` interpretation.
 
-**🌍 Real-world analogy.** A row of 32 light switches with printed price tags:
+> 🌍 **Real-world analogy.** A row of 32 light switches with printed price tags:
 `…, 8, 4, 2, 1`. The number is the total of the tags under the switches that are
 ON. There is no "twelve" switch — you make 12 by flipping ON the 8 and the 4.
 
@@ -107,7 +107,7 @@ mechanical:
 > **To negate `x`: flip every bit, then add 1.** That is exactly what
 > `x.inv() + 1` computes, and it is why in Kotlin `-x == x.inv() + 1`.
 
-**🌍 Real-world analogy.** A car odometer that rolls over. Wind a six-digit
+> 🌍 **Real-world analogy.** A car odometer that rolls over. Wind a six-digit
 odometer back one click from `000000` and it reads `999999` — which, in that
 wrap-around world, *is* "minus one". Two's complement does the same with 32 binary
 wheels: the patterns sitting just below the roll-over point are the negatives, so
@@ -158,7 +158,7 @@ Sign-and-magnitude would need a separate subtractor and has *two* zeros (`+0` an
 wrap is usually a bug — but it is precisely what makes the operator-free adder in
 [Sum of Two Integers](#-worked-3-sum-of-two-integers-371) correct.
 
-**🏭 Where this is actually used.** Two's complement is the signed-integer format
+> 🏭 **Where this is actually used.** Two's complement is the signed-integer format
 of essentially every modern CPU and of the `int`/`long` types in C, Java, Kotlin,
 Go and Rust — which is why one adder circuit serves signed and unsigned work
 alike. Its silent wraparound is equally the root of real integer-overflow bugs,
@@ -272,7 +272,7 @@ The four logical operators, bit by bit:
 | 1 | 0 | 0 | 1 | 1 | 0 |
 | 1 | 1 | 1 | 1 | 0 | 0 |
 
-**🌍 Real-world analogy.** A stencil laid over a sheet of paper. `and` is the
+> 🌍 **Real-world analogy.** A stencil laid over a sheet of paper. `and` is the
 stencil itself — only the cut-out holes let the page show through and everything
 else is blanked out. `or` is a rubber stamp that inks those holes on regardless of
 what was underneath. `xor` is a light switch beneath each hole: sweep the stencil
@@ -295,7 +295,7 @@ with a mask **keeps** the masked bits and zeroes the rest; `or` with a mask
 **forces** those bits on; `xor` with a mask **flips** them. Almost every idiom
 below is "construct the right mask, then `and`/`or`/`xor` with it".
 
-**🏭 Where this is actually used.** Masking and shifting is how binary file and
+> 🏭 **Where this is actually used.** Masking and shifting is how binary file and
 network formats get read: pulling the version, flags and TTL out of an IPv4
 header, or the exponent and mantissa out of a floating-point word, is exactly
 "select these bit columns". Graphics code does the same to pack and unpack the
@@ -407,7 +407,7 @@ interviewers deliberately pass `0` and negatives to catch it.
 **Brian Kernighan's algorithm** — loop, clearing the lowest set bit each time; the
 number of iterations *is* the number of set bits:
 
-**🌍 Real-world analogy.** Counting the lit bulbs on a long string of fairy
+> 🌍 **Real-world analogy.** Counting the lit bulbs on a long string of fairy
 lights. Instead of walking the whole string and inspecting all 32 sockets, you
 repeatedly switch off the *lowest* lit bulb and make a tally mark. When the string
 goes dark the tally is your answer — and you did exactly as much work as there
@@ -485,7 +485,7 @@ broken when both names alias the same storage** (e.g. `swap(arr, i, j)` when
 Kotlin's `a = b.also { b = a }`) is clearer, just as fast, and correct. **Reach
 for the temp; the XOR swap is a trivia answer, not production code.**
 
-**🏭 Where this is actually used.** Population count matters enough to be a
+> 🏭 **Where this is actually used.** Population count matters enough to be a
 dedicated CPU instruction (`POPCNT` on x86, `CNT` on ARM); database bitmap indexes
 use it to size a result set without materialising it, and chess engines use it to
 count the pieces held in a 64-bit board mask. The power-of-two test and the
@@ -503,7 +503,7 @@ resizing, where capacities are deliberately kept to powers of two.
 XOR (`xor`) is the workhorse of interview bit problems because of four properties
 that let terms **cancel**:
 
-**🌍 Real-world analogy.** The two-way light switch on a staircase. Either switch
+> 🌍 **Real-world analogy.** The two-way light switch on a staircase. Either switch
 flips the lamp, and flipping the same switch twice puts everything back exactly as
 it was — the second flip undoes the first, whatever anyone else did in between.
 That "apply it twice and it cancels" behaviour *is* XOR.
@@ -679,7 +679,7 @@ every level to maximise the XOR. Full worked solution
 [below](#-worked-5-maximum-xor-of-two-numbers-in-an-array-421); the trie itself is
 covered in [advanced data structures](20-advanced-data-structures.md).
 
-**🏭 Where this is actually used.** RAID 5 stores the XOR of its data blocks as a
+> 🏭 **Where this is actually used.** RAID 5 stores the XOR of its data blocks as a
 parity block, so any one failed drive can be rebuilt by XOR-ing the survivors back
 together. The same self-inverse property underlies simple checksums and the
 one-time pad, where encrypting and decrypting are the identical operation.
@@ -696,7 +696,7 @@ one-time pad, where encrypting and decrypting are the identical operation.
 "element `i` is present" ⇔ "bit `i` is 1". Set operations become single machine
 instructions.
 
-**🌍 Real-world analogy.** A 32-slot key ring where each slot is either holding a
+> 🌍 **Real-world analogy.** A 32-slot key ring where each slot is either holding a
 key or empty. Union two rings = `or`; the keys on both = `and`; symmetric
 difference = `xor`. You compare two whole key rings in one comparison.
 
@@ -829,7 +829,7 @@ neither → 3 choices) — the classic bound behind **bitmask DP** for problems 
 targets", "assign every X to some Y", "count/optimise over all subsets". The tiny
 `n` with exponential flavour is the tell.
 
-**🏭 Where this is actually used.** Unix file permissions are a bitmask — the
+> 🏭 **Where this is actually used.** Unix file permissions are a bitmask — the
 `755` in `chmod 755` is three octal digits of read/write/execute bits, tested with
 AND. Feature flags, CPU capability registers and the 64-bit "bitboards" inside
 chess engines all pack a set of yes/no facts into one integer for the same reason.
@@ -846,7 +846,7 @@ chess engines all pack a set of yes/no facts into one integer for the same reaso
 
 Adding without `+` forces you to rebuild the hardware adder.
 
-**🌍 Real-world analogy.** Adding two numbers on paper the way you were taught at
+> 🌍 **Real-world analogy.** Adding two numbers on paper the way you were taught at
 school. First write the column sums while ignoring every carry, then write the
 carries on a second row shifted one place to the left, then add those two rows
 together — repeating until there are no carries left. In binary the first row is
@@ -901,7 +901,7 @@ same wrap that is a bug elsewhere is the mechanism here. (In a language that tra
 on overflow you'd need to mask to 32 bits each step.) Subtraction is
 `getSum(a, getSum(b.inv(), 1))` — i.e. `a + (-b)`.
 
-**🏭 Where this is actually used.** This *is* the adder inside a CPU's arithmetic
+> 🏭 **Where this is actually used.** This *is* the adder inside a CPU's arithmetic
 logic unit: ripple-carry and carry-lookahead adders compute exactly these XOR sums
 and shifted-AND carries in hardware. The same shift-and-add decomposition is how
 multiplication and division are implemented in software on embedded cores that
@@ -942,7 +942,7 @@ it was a 1 is `i and 1`. So `bits(i) = bits(i/2) + (i mod 2)`.
 The reflected binary (Gray) code of `i` is `i xor (i shr 1)`; consecutive codes
 differ in exactly one bit:
 
-**🌍 Real-world analogy.** The pattern printed on a rotary position dial. If the
+> 🌍 **Real-world analogy.** The pattern printed on a rotary position dial. If the
 angle were encoded in plain binary, the step from `0111` to `1000` would flip four
 tracks at once, and a sensor reading caught mid-transition could report a wildly
 wrong angle. Gray code arranges the positions so each step changes exactly one
@@ -1128,7 +1128,7 @@ from overflowing on large arrays. `ushr` makes the fixed-width/raw-bit intent
 clear and correctly exposes the sign bit of negative inputs. If a platform
 requires an `Int` return, convert only after its constraints prove the total fits.
 
-**🏭 Where this is actually used.** Gray code is the encoding printed on rotary
+> 🏭 **Where this is actually used.** Gray code is the encoding printed on rotary
 and linear position encoders, precisely so a sensor caught mid-transition is wrong
 by at most one step. Hamming distance is the measure behind error-detecting and
 error-correcting codes, and behind comparing perceptual hashes to find
@@ -1815,3 +1815,4 @@ arithmetic, which between them unlock most bit questions you'll see in a loop.
 | ← Prev | Home | Next → |
 |--------|------|--------|
 | [17 · Dynamic Programming](17-dynamic-programming.md) | [README](README.md) | [19 · Math, Number Theory & Geometry](19-math-and-number-theory.md) |
+

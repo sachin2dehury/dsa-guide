@@ -53,7 +53,7 @@ drills practise choosing between survivors.
 Pattern recognition is **constraint solving**, not keyword bingo. A word such as
 “substring” proposes a family; the guarantees decide whether a member is legal.
 
-**🌍 Real-world analogy.** To lift the shortest qualifying run of parcels from a
+> 🌍 **Real-world analogy.** To lift the shortest qualifying run of parcels from a
 shelf, you must take neighbours, not cherry-pick parcels. Positive weights mean
 adding a parcel cannot lighten the run: that physical fact justifies the search.
 
@@ -263,7 +263,7 @@ Near the limit, prefer primitive arrays, consider iteration over recursion, and
 avoid unnecessary per-element hashing or allocation. See
 [25 · Kotlin Toolkit](25-kotlin-toolkit.md#11-jvm-performance-traps-that-cause-tle).
 
-**🏭 Where this is actually used.** Engineers sizing batch jobs and in-memory
+> 🏭 **Where this is actually used.** Engineers sizing batch jobs and in-memory
 indexes use this same triage: estimate operations and storage before selecting a
 structure, then measure the real implementation.
 
@@ -353,7 +353,7 @@ global optimum. Without that proof, "minimum" or "maximum" does not justify gree
 > follows. Neither that word nor “sorted” proves a tool correct: check the
 > [legality conditions](#-the-reverse-map--when-is-this-tool-even-legal).
 
-**🏭 Where this is actually used.** Build dependencies suggest topological order;
+> 🏭 **Where this is actually used.** Build dependencies suggest topological order;
 streaming metrics suggest windows. Senior engineers make the same choice from
 required operations and guarantees, rather than a familiar data-structure name.
 
@@ -518,7 +518,7 @@ median-of-medians is a pivot strategy guaranteeing balanced enough partitions.
 > predicate, an unproven greedy rule, or a negative edge. Recognising a candidate
 > tool is only the start; proving it is legal prevents confident wrong answers.
 
-**🏭 Where this is actually used.** The same precondition check matters in a
+> 🏭 **Where this is actually used.** The same precondition check matters in a
 service design: a cache with deletions, a mutable analytics range, and an
 append-only connectivity feed need different update guarantees.
 
@@ -930,3 +930,4 @@ narrate choices in [23 · Mock Interviews](23-mock-interview-playbook.md), and u
 | ← Prev | Home | Next → |
 |--------|------|--------|
 | [20 · Advanced Data Structures](20-advanced-data-structures.md) | [README](README.md) | [22 · Study Plan and Problem Sets](22-study-plan-and-problem-sets.md) |
+

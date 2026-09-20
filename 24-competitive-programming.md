@@ -169,7 +169,7 @@ resource points you at Kick Start as a current contest, it's out of date.
 Contest results depend on strategy as well as knowledge. Good triage and
 submission discipline can separate two people with similar technical skill.
 
-**🌍 Real-world analogy.** Contest triage is hospital triage. Patients do not
+> 🌍 **Real-world analogy.** Contest triage is hospital triage. Patients do not
 arrive in order of severity, and a doctor who works strictly front-to-back loses
 people. You walk the whole queue first, treat what you can treat quickly, and
 park anything that would swallow the rest of your shift.
@@ -922,7 +922,7 @@ smallest.
 > inputs" is exactly how you *verify* an optimisation is correct when you can't
 > prove it on the spot.
 
-**🏭 Where this is actually used.** This is property-based and differential
+> 🏭 **Where this is actually used.** This is property-based and differential
 testing under another name: production test suites compare a fast implementation
 against a slow reference, and compilers, database engines and serialisation
 libraries are routinely fuzzed exactly this way — random inputs, two
@@ -995,3 +995,4 @@ that experience into visible interview signal.
 | ← Prev | Home | Next → |
 |--------|------|--------|
 | [23 · The Interview Playbook](23-mock-interview-playbook.md) | [README](README.md) | [25 · Kotlin Toolkit](25-kotlin-toolkit.md) |
+

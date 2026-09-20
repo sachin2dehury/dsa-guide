@@ -73,7 +73,7 @@ On the JVM every `Int` is 32 bits of **two's complement**; arithmetic that leave
 the range **wraps around silently** instead of throwing — so the first skill in any
 math problem is knowing *when your numbers can escape the box.*
 
-**🌍 Real-world analogy.** A five-digit car odometer rolls from `99999` back to
+> 🌍 **Real-world analogy.** A five-digit car odometer rolls from `99999` back to
 `00000` with no warning. A CPU register is the same odometer in binary — add one
 past the top value and you land on the *most negative* number, not on "too big".
 
@@ -219,7 +219,7 @@ overflows; widen to `Long` or handle separately. Trailing/leading spaces and lon
 - *"What is `Math.abs(Int.MIN_VALUE)`?"* — still `Int.MIN_VALUE` (negative!); a
   famous trap. Commonly seen in Microsoft/Amazon screens.
 
-**🏭 Where this is actually used.** Money, counters and timestamps are held in 64-bit
+> 🏭 **Where this is actually used.** Money, counters and timestamps are held in 64-bit
 integers or fixed-point decimals precisely because a silent 32-bit wrap corrupts data
 with no error. The 1996 Ariane 5 Flight 501 failure came from exactly this class of
 bug — an out-of-range numeric conversion in the inertial-reference software.
@@ -237,7 +237,7 @@ is `0` — the fastest way known to find the **greatest common divisor (GCD)**.
 The algorithm is named after the ancient Greek mathematician **Euclid of Alexandria**
 (c. 300 BC), who presented it in Book VII of his *Elements*.
 
-**🌍 Real-world analogy.** You want the largest square tile that paves a
+> 🌍 **Real-world analogy.** You want the largest square tile that paves a
 `1071 × 462` floor with no cutting. Tile along the long wall with `462`-side tiles; a
 `147`-wide strip is left. Tile *that* strip the same way. The last non-zero strip
 width is the biggest tile that works — that width is the GCD.
@@ -398,7 +398,7 @@ Euclid.
 - *"Why divide before multiplying in LCM?"* — overflow. A frequent Amazon follow-up.
 - *"Which volumes can two jugs measure?"* — multiples of the GCD; explain via Bézout.
 
-**🏭 Where this is actually used.** Mechanical engineers use GCD/LCM to work out gear
+> 🏭 **Where this is actually used.** Mechanical engineers use GCD/LCM to work out gear
 and pulley ratios and the period after which two rotating parts realign; schedulers
 use the same maths to find when two repeating jobs collide, and rational-number
 libraries reduce a fraction by dividing both terms by their GCD.
@@ -450,7 +450,7 @@ named after the physical sieve that separates grains from debris. The
 **Sieve of Eratosthenes** is named after the ancient Greek polymath
 **Eratosthenes of Cyrene** (c. 276–194 BC), who devised it around 240 BC.
 
-**🌍 Real-world analogy.** Lay the numbers `2…n` out as pebbles in a long row. Walk
+> 🌍 **Real-world analogy.** Lay the numbers `2…n` out as pebbles in a long row. Walk
 the row counting in twos and flip every pebble you land on; walk it again counting in
 threes, then fives, and so on. You never inspect a pebble to judge whether it is
 prime — you only flip the ones that are a multiple of something. Whatever is still
@@ -561,7 +561,7 @@ fun divisorCountAndSum(factorisation: Map<Int, Int>): Pair<Long, Long> {
 divisors", "factorise many queries", "sum of divisors", "distinct prime factors" →
 sieve family. "Just one primality test" → trial division to √n.
 
-**🐛 Bugs & edge cases.** `n < 2` (no primes; `0` and `1` are not prime); `i*i`
+**🐛 Bugs & edge cases.** `n < 2` (no primes; `0` and `1` are not prime); `candidate*candidate`
 overflow; sieving with `Int` multiples near `Int.MAX`; off-by-one in "primes below
 `n`" vs "up to `n`".
 
@@ -576,7 +576,7 @@ overflow; sieving with `Int` multiples near `Int.MAX`; off-by-one in "primes bel
 - *"Factorise massive composites beyond trial division."* — **Pollard's rho
   algorithm** (invented by John Pollard), an expected O(n^(1/4)) cycle-finding method.
 
-**🏭 Where this is actually used.** Cryptographic key generation (RSA, DSA) sieves out
+> 🏭 **Where this is actually used.** Cryptographic key generation (RSA, DSA) sieves out
 small prime factors before spending time on an expensive probabilistic primality test,
 and the difficulty of factorising a large semiprime is the security assumption RSA
 rests on. Hash functions and hash-table sizes are chosen as primes for the same
@@ -599,7 +599,7 @@ checkable.
 above `10⁹`/below `2³⁰`. Any two reduced values (`< m`) multiply to `< 10¹⁸` —
 safely inside `Long` — **provided you cast to `Long` first**.
 
-**🌍 Real-world analogy.** A twelve-hour clock face. Nine hours after eight o'clock is
+> 🌍 **Real-world analogy.** A twelve-hour clock face. Nine hours after eight o'clock is
 one o'clock; the hands never run off the dial no matter how many hours you add.
 Working "mod `m`" is the same dial with `m` marks — you keep only the position on the
 dial and throw away the number of complete laps, so the value can never grow.
@@ -660,7 +660,7 @@ multiplication) rather than allowing `Long` multiplication to wrap.
 exponent each step. In modular arithmetic, this is known as **modular exponentiation**
 when performed modulo `m`.
 
-**🌍 Real-world analogy.** Folding a sheet of paper. One fold makes two layers, two
+> 🌍 **Real-world analogy.** Folding a sheet of paper. One fold makes two layers, two
 folds make four, and ten folds make 1024 — you reach a thousand layers with ten
 actions rather than a thousand. Squaring doubles the exponent at each step in exactly
 the same way.
@@ -714,7 +714,7 @@ fun power(base: Long, exponentValue: Long, modulus: Long): Long {
 | `currentPower = mulMod(currentPower, currentPower, modulus)` | advance `currentPower` from `a^(2^k)` to `a^(2^(k+1))` |
 | `exponent = exponent shr 1` | drop the bit we just processed |
 
-**🏭 Where this is actually used.** RSA and classical finite-field Diffie–Hellman compute
+> 🏭 **Where this is actually used.** RSA and classical finite-field Diffie–Hellman compute
 `base^exp mod m` with this square-and-multiply loop, which is why constant-time variants
 matter for side-channel resistance. Modern TLS has largely moved to elliptic-curve
 Diffie–Hellman, and TLS 1.3 removed RSA key exchange altogether, so the same
@@ -790,7 +790,7 @@ invert zero.
   **Chinese remainder theorem (CRT)** uniquely reconstructs the solution
   modulo the product of the moduli.
 
-**🏭 Where this is actually used.** Hash functions, checksums and hash-table probing
+> 🏭 **Where this is actually used.** Hash functions, checksums and hash-table probing
 reduce modulo a large prime so that values spread evenly, and databases route a row to
 a shard with `key mod shardCount`. A modular inverse is how RSA derives its private
 exponent from the public one during key generation.
@@ -804,7 +804,7 @@ exponent from the public one during key generation.
 **Combinatorics** is the branch of discrete mathematics concerned with counting,
 arranging, and selecting items from finite sets without exhaustive enumeration.
 
-**🌍 Real-world analogy.** Picking a five-a-side team from a squad of twelve. If you
+> 🌍 **Real-world analogy.** Picking a five-a-side team from a squad of twelve. If you
 only care *who* takes the pitch, that is a combination. If you also hand out numbered
 shirts, the same five people now count as many different line-ups — that is a
 permutation. Combinatorics counts the team sheets without writing any of them out.
@@ -960,7 +960,7 @@ overflow in both the final answer **and intermediate products**; Pascal ascendin
 - *"Count strings avoiding a pattern."* — inclusion–exclusion.
 - *"Prove two people in a room share a birthday-month among 13."* — pigeonhole.
 
-**🏭 Where this is actually used.** Counting arrangements is the foundation of applied
+> 🏭 **Where this is actually used.** Counting arrangements is the foundation of applied
 probability and statistics: A/B-test significance, lottery and card-game odds, and
 error-correcting-code design all reduce to "how many ways". Test engineers use the
 same counts to size combinatorial configuration matrices.
@@ -977,7 +977,7 @@ probability. When analysing randomised algorithms, linearity of expectation is
 one of the most powerful tools available because it holds even when variables
 are dependent.
 
-**🌍 Real-world analogy.** A village raffle. You do not need to know how the tickets
+> 🌍 **Real-world analogy.** A village raffle. You do not need to know how the tickets
 were drawn to work out your average winnings — multiply each prize by its chance and
 add them up. That sum *is* the expectation, and linearity says you may total several
 raffles separately even when entering one changes your odds in another.
@@ -1050,13 +1050,13 @@ fun reservoirSample(stream: Iterator<Int>, sampleSize: Int): IntArray {
 
 Contract details: `sampleSize` must be non-negative. If the stream contains fewer than
 `sampleSize` items, the result contains every item and has that shorter length; it does not
-return zero-filled fake samples. A `Long` count avoids the `i + 1` overflow that an
+return zero-filled fake samples. A `Long` count avoids the `seen + 1` overflow that an
 `Int` counter can hit on a very long stream. Time is `O(n)`, memory is
 `O(min(k,n))`, and for `n >= k` every item is included with probability `k/n`.
 
 ### Random Pick with Weight (LC 528) — prefix sums + binary search
 
-Pick index `i` with probability `weights[i] / Σweights`. Build the **prefix sums**; draw a
+Pick an `index` with probability `weights[index] / Σweights`. Build the **prefix sums**; draw a
 uniform target in `[1, total]`; the winning index is the **first prefix ≥ target** —
 a textbook [binary search on the answer](07-binary-search.md).
 
@@ -1082,8 +1082,8 @@ class WeightedPicker(weights: IntArray) {
 }
 ```
 
-Index `i` owns the target range `(prefix[i-1], prefix[i]]` of width exactly `weights[i]`,
-so it is chosen with probability `weights[i]/total`. See
+Each `index` owns the target range `(prefix[index-1], prefix[index]]` of width exactly `weights[index]`,
+so it is chosen with probability `weights[index]/total`. See
 [binary search](07-binary-search.md) for the lower-bound template.
 
 ### Shuffle an Array / Fisher–Yates (LC 384) — and the bias trap
@@ -1164,7 +1164,7 @@ randomness).
 - *"Expected `rand7` calls for `rand10`?"* — `2·49/40 = 2.45`.
 - *"Weighted random pick?"* — prefix sums + binary search (LC 528).
 
-**🏭 Where this is actually used.** Fisher–Yates shuffling gives fair card deals, music
+> 🏭 **Where this is actually used.** Fisher–Yates shuffling gives fair card deals, music
 shuffle and randomised A/B-test assignment. Reservoir sampling is how log pipelines and
 telemetry agents keep a uniform sample of an unbounded stream, and weighted picking
 drives load balancing and ad selection.
@@ -1393,7 +1393,7 @@ private fun multiplyMatrices(leftMatrix: Array<LongArray>, rightMatrix: Array<Lo
 ```
 
 > ⚠️ Fibonacci overflows `Long` at `F(93)`. For large `position` do every matrix multiply **mod `m`**
-> (reduce each `product[i][j]`). The O(log n) matrix trick shines when the recurrence index
+> (reduce each `product[row][col]`). The O(log n) matrix trick shines when the recurrence index
 > is huge (e.g. `n = 10¹⁸`) and you want the answer mod a prime.
 
 ### Newton's method for integer sqrt — LC 69
@@ -1444,7 +1444,7 @@ three core concepts: the **cross product** (measuring signed parallelogram area
 and turn direction), **collinear** points (points on the same straight line),
 and the **convex hull** (the smallest convex polygon enclosing a set of points).
 
-**🌍 Real-world analogy.** Stand at point `A` and face point `B`. Is point `C` to your
+> 🌍 **Real-world analogy.** Stand at point `A` and face point `B`. Is point `C` to your
 left or your right? The cross product answers that with a single integer — positive
 for left, negative for right, zero for dead ahead. The convex hull is the shape a
 rubber band snaps into when you stretch it around a board of nails.
@@ -1775,7 +1775,7 @@ hull (keep vs drop collinear); using `sqrt` where squared distance suffices.
 - *"Why not store slopes as doubles?"* — precision; use reduced gcd pairs.
 - *"Convex hull in O(n log n)?"* — monotone chain; each point pushed/popped once.
 
-**🏭 Where this is actually used.** Orientation and cross-product tests drive collision
+> 🏭 **Where this is actually used.** Orientation and cross-product tests drive collision
 detection in game and physics engines and polygon overlay in CAD and GIS packages
 (area, containment, clipping). Convex hulls give cheap bounding shapes that reject
 most intersection tests before any expensive check runs.
@@ -2066,16 +2066,16 @@ O(log n) time.
 **Medium** — the marriage of prefix sums and binary search; a very common
 "design a sampler" question.
 
-**Restate.** Given weights `weights`, return index `i` with probability `weights[i] / Σweights`.
+**Restate.** Given weights `weights`, return an `index` with probability `weights[index] / Σweights`.
 
 **The trigger.** "pick index proportional to weight", "called many times" →
 precompute **prefix sums** once, then **binary-search** a random target per call.
 
-**Brute force.** Expand each index `weights[i]` times into a big array and pick a random
+**Brute force.** Expand each index `weights[index]` times into a big array and pick a random
 slot → O(Σweights) memory; explodes for large weights.
 
-**Key insight.** Prefix sums carve `[1, total]` into consecutive bands; band `i` has
-width exactly `weights[i]`. Draw a uniform `target ∈ [1, total]`; the winner is the **first
+**Key insight.** Prefix sums carve `[1, total]` into consecutive bands; band `index` has
+width exactly `weights[index]`. Draw a uniform `target ∈ [1, total]`; the winner is the **first
 prefix ≥ target** (lower-bound binary search).
 
 ```kotlin
@@ -2111,8 +2111,8 @@ class Solution(weights: IntArray) {
 Index 1 covers 3 of 6 targets → probability `3/6 = weights[1]/total` ✓.
 
 **Complexity.** O(n) build, **O(log n)** per pick, O(n) space. **Why it works:** each
-index owns a contiguous target range of width `weights[i]`; a uniform target hits it with
-probability `weights[i]/total`; lower-bound search returns that owner. See
+`index` owns a contiguous target range of width `weights[index]`; a uniform target hits it with
+probability `weights[index]/total`; lower-bound search returns that owner. See
 [binary search](07-binary-search.md).
 
 **Variants.** Shuffle an Array (LC 384): Fisher–Yates swaps in `[0, i]` produce all

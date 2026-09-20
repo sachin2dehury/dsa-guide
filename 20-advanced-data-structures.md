@@ -57,7 +57,7 @@ flowchart TD
 
 **In one line.** A tree where each edge is one character, so every path from the root spells a prefix, and shared prefixes are stored exactly once.
 
-**🌍 Real-world analogy.** Picture a paper dictionary cabinet with one drawer for each
+> 🌍 **Real-world analogy.** Picture a paper dictionary cabinet with one drawer for each
 first letter, then dividers for the second letter, then the third. Opening `c`, then `a`
 puts every `cat`, `car`, and `card` entry together without scanning unrelated words. Each
 drawer and divider is one trie node; the route through them is the prefix.
@@ -337,7 +337,7 @@ node along that key's path.
 
 **In one line.** Store each integer as its 32-bit path from the **most significant bit (MSB)** down to the **least significant bit (LSB)** in a trie with two children per node (`0` and `1`); then for any query number you can **greedily walk toward the opposite bit** to maximise XOR.
 
-**🌍 Real-world analogy.** Imagine a corridor of 32 two-way gates labelled `0` and `1`.
+> 🌍 **Real-world analogy.** Imagine a corridor of 32 two-way gates labelled `0` and `1`.
 At each gate, taking the side opposite your current label wins a prize whose value halves
 at every later gate. You always take the opposite side when it exists because no collection
 of later prizes can outweigh the current one.
@@ -405,7 +405,7 @@ A standard trie wastes a node per character even along non-branching chains (`c 
 
 > 💡 **Interview line:** "For memory-bound tries over long, sparse keys I'd compress non-branching chains into a radix tree — same `O(L)` lookup, node count drops from total-characters to number-of-keys." You rarely have to *implement* one; knowing *when* it matters is the signal.
 
-**🏭 Where this is actually used.** Tries power autocomplete, search suggestions, spell
+> 🏭 **Where this is actually used.** Tries power autocomplete, search suggestions, spell
 checkers, and longest-prefix matching in IP routing tables.
 
 > 📖 **Go deeper:** [USFCA · Trie](https://www.cs.usfca.edu/~galles/visualization/Trie.html) · [copy-paste trie template](26-templates.md#prefix-trie) · [binary trie template](26-templates.md#13-trie)
@@ -415,7 +415,7 @@ checkers, and longest-prefix matching in IP routing tables.
 
 **In one line.** A structure that maintains a partition of `n` elements into disjoint sets and answers "are `a` and `b` in the same set?" plus "merge the sets of `a` and `b`" in near-constant time.
 
-**🌍 Real-world analogy.** Merging friend groups at a party. Everyone starts alone. Each time two people shake hands, their whole groups fuse. To check if two people are already in the same group, you follow each person to their group's self-appointed "representative" and see if it's the same one. You never re-poll everybody — you just chase representatives.
+> 🌍 **Real-world analogy.** Merging friend groups at a party. Everyone starts alone. Each time two people shake hands, their whole groups fuse. To check if two people are already in the same group, you follow each person to their group's self-appointed "representative" and see if it's the same one. You never re-poll everybody — you just chase representatives.
 
 **🧠 Why it works.** Model the partition as a **forest of trees**: each element points at a parent, and the **root of a tree is that set's representative**. Two invariants make it fast:
 
@@ -540,7 +540,7 @@ only the tree's shape did. That is why reads make later reads cheaper.
 
 **🐛 Bugs & edge cases.**
 
-- **Forgetting to union roots, not elements** — `parent[find(a)] = find(b)`, never `parent[a] = b`. Unioning raw elements corrupts the forest.
+- **Forgetting to union roots, not elements** — `parent[find(nodeA)] = find(nodeB)`, never `parent[nodeA] = nodeB`. Unioning raw elements corrupts the forest.
 - **Recursive `find` stack overflow** — a pathological chain plus recursion blows the stack; use iterative halving.
 - **Off-by-one on grid problems** — mapping `(r, c)` to `r * cols + c`; get the width right.
 - **Counting components wrong** — decrement only on a *successful* union (`ra != rb`).
@@ -559,7 +559,7 @@ only the tree's shape did. That is why reads make later reads cheaper.
 
 Most DSU problems are the template above plus a **mapping** from the problem's objects to integers. Here is the catalogue, easy to hard.
 
-**Number of Provinces (LC 547).** An adjacency matrix; `union(i, j)` whenever `isConnected[i][j] == 1`. Answer is `components`. The canonical "count connected components" problem.
+**Number of Provinces (LC 547).** An adjacency matrix; `union(cityA, cityB)` whenever `isConnected[cityA][cityB] == 1`. Answer is `components`. The canonical "count connected components" problem.
 
 **Redundant Connection (LC 684, undirected).** Add edges one by one; the **first edge whose `union` returns `false`** connects two already-connected nodes — it closes a cycle and is the answer. This is DSU's cycle-detection superpower in one line.
 
@@ -593,13 +593,13 @@ Most DSU problems are the template above plus a **mapping** from the problem's o
 
 ### ⚖ Weighted DSU / DSU-with-parity
 
-Sometimes you must track **a relationship to the representative**, not just membership. Store a `weight[x]` = value relative to `parent[x]`; accumulate it during `find`'s compression.
+Sometimes you must track **a relationship to the representative**, not just membership. Store `weight[element] = value(element) / value(parent[element])`; accumulate it during `find`'s compression.
 
-**🌍 Real-world analogy.** Imagine joining chains of measuring cups where each card says
+> 🌍 **Real-world analogy.** Imagine joining chains of measuring cups where each card says
 how many units one cup holds relative to the next. Joining two chains must preserve every
 existing ratio, and walking to the master cup lets you compare any two cups in the chain.
 
-**Evaluate Division (LC 399).** Given `a / b = 2.0`, `b / c = 3.0`, answer `a / c`. Model each variable as a node with `weight[x] = value(x) / value(parent[x])`. `find` multiplies weights along the path (and compresses); if two queried variables share a root, the answer is the ratio of their accumulated weights, else `-1`.
+**Evaluate Division (LC 399).** Given `a / b = 2.0`, `b / c = 3.0`, answer `a / c`. Model each variable as a node with `weight[element] = value(element) / value(parent[element])`. `find` multiplies weights along the path (and compresses); if two queried variables share a root, the answer is the ratio of their accumulated weights, else `-1`.
 
 ```kotlin
 class WeightedDSU {
@@ -638,11 +638,11 @@ class WeightedDSU {
 }
 ```
 
-**Bipartite checking / parity DSU.** For "can these be split into two camps?" (LC 886 Possible Bipartition, or detecting odd cycles), store `weight[x] ∈ {0, 1}` = parity relative to the root. Two nodes forced to *differ* must have different parity; if a union demands equal parity where the structure says they must differ, the graph is **not** bipartite. Same machinery as Evaluate Division with XOR instead of multiply.
+**Bipartite checking / parity DSU.** For "can these be split into two camps?" (LC 886 Possible Bipartition, or detecting odd cycles), store `weight[element] ∈ {0, 1}` = parity relative to the root. Two nodes forced to *differ* must have different parity; if a union demands equal parity where the structure says they must differ, the graph is **not** bipartite. Same machinery as Evaluate Division with XOR instead of multiply.
 
 > 💡 **Interview line:** "Plain DSU tracks *which* set; weighted DSU also tracks *how you relate* to the representative — a ratio for Evaluate Division, a parity bit for bipartite checks. `find` folds the relation in while it compresses."
 
-**🏭 Where this is actually used.** Union-Find supports Kruskal's minimum spanning tree
+> 🏭 **Where this is actually used.** Union-Find supports Kruskal's minimum spanning tree
 in network design, connected-component image segmentation, and percolation models.
 Weighted variants model ratio and parity constraints between connected items.
 
@@ -653,7 +653,7 @@ Weighted variants model ratio and parity constraints between connected items.
 
 **In one line.** A binary tree over array *ranges* where each node stores an aggregate (sum/min/max/…) of its slice, giving `O(log n)` range queries **and** `O(log n)` point/range updates on mutable data.
 
-**🌍 Real-world analogy.** A corporate org chart of sales totals. Each manager node caches the total sales of everyone beneath them. When one salesperson's number changes, you only update that person and their chain of managers up to the CEO — not the whole company. Asking "total sales for these three regions" reads a handful of manager caches instead of summing every employee.
+> 🌍 **Real-world analogy.** A corporate org chart of sales totals. Each manager node caches the total sales of everyone beneath them. When one salesperson's number changes, you only update that person and their chain of managers up to the CEO — not the whole company. Asking "total sales for these three regions" reads a handful of manager caches instead of summing every employee.
 
 **🧠 Why it works.** Build a balanced binary tree where each leaf is one array element and each internal node covers the **union of its two children's ranges**, storing their combined aggregate. Two facts give the `O(log n)` bound:
 
@@ -680,7 +680,7 @@ graph TD
 |---|---|
 | Root `[0,3] sum=17` | Aggregate over the whole array |
 | `[0,1]` and `[2,3]` | The array split in half; each caches its slice's sum |
-| Leaves `[i,i]` | Individual array elements |
+| Leaves where `low == high` | Individual array elements |
 | Query `[1,2]` | Combines leaf `[1,1]=2` and leaf `[2,2]=7` → 9 (two nodes, not a scan) |
 | `update(3, 7)` | Set leaf `[3,3]` from 3 to 7, then fix `[2,3]` and the root |
 
@@ -814,7 +814,7 @@ old `26` plus the `+7` delta.
 
 **The problem.** "Add 5 to every element in `[left, right]`" by touching each leaf is `O(n)`. Lazy propagation defers the work.
 
-**🌍 Real-world analogy.** A landlord raises the rent for every flat in one wing but writes
+> 🌍 **Real-world analogy.** A landlord raises the rent for every flat in one wing but writes
 one adjustment on the wing's noticeboard instead of replacing every tenant's card
 immediately. The adjustment is copied to smaller floors only when someone asks for a
 specific flat; the wing total already reflects it.
@@ -912,7 +912,7 @@ class IterativeSegTree(data: IntArray) {
 
 > 💡 The iterative version uses only `2n` space (no `4n`) and no recursion, but lazy propagation on it is fiddlier. Use recursive for lazy/range-assign; use iterative for tight point-update + range-query loops in CP.
 
-**🏭 Where this is actually used.** Segment and Fenwick trees maintain range statistics
+> 🏭 **Where this is actually used.** Segment and Fenwick trees maintain range statistics
 over mutable data, including analytics rollups and workloads with frequent point or range
 updates. They are also standard competitive-programming tools.
 
@@ -923,27 +923,27 @@ updates. They are also standard competitive-programming tools.
 
 **In one line.** A compact array that supports **prefix-sum queries** and **point updates** in `O(log n)` using the binary representation of indices — smaller and faster than a segment tree, but less general.
 
-**🌍 Real-world analogy.** A tiered odometer. Each digit wheel covers a different power-of-ten span. To read the total mileage you read a few wheels; to add a mile you nudge a few wheels. A BIT does this in binary: each slot is responsible for a range whose length is a power of two, determined by the lowest set bit of its index.
+> 🌍 **Real-world analogy.** A tiered odometer. Each digit wheel covers a different power-of-ten span. To read the total mileage you read a few wheels; to add a mile you nudge a few wheels. A BIT does this in binary: each slot is responsible for a range whose length is a power of two, determined by the lowest set bit of its index.
 
-**🧠 Why it works.** Index `i` (1-based) is responsible for the range **`(i − lowbit(i), i]`**, where `lowbit(i) = i and (-i)` isolates the lowest set bit. This partitions any prefix `[1, i]` into `O(log n)` such ranges — one per set bit of `i`.
+**🧠 Why it works.** A 1-based `index` is responsible for the range **`(index − lowbit(index), index]`**, where `lowbit(index) = index and (-index)` isolates the lowest set bit. This partitions any prefix `[1, index]` into `O(log n)` such ranges — one per set bit of `index`.
 
-- **Query `prefixSum(index)`**: start with `i = index`, add `tree[i]`, then strip the lowest set bit (`i -= i and (-i)`) and repeat until `0`. Each step jumps to the range covering the next lower chunk.
-- **Update `update(index, delta)`**: start with `i = index`, add `delta` to `tree[i]`, then *add* the lowest set bit (`i += i and (-i)`) to move to the next slot that includes `index`, until you pass the array.
+- **Query `prefixSum(index)`**: start with `cursor = index`, add `tree[cursor]`, then strip the lowest set bit (`cursor -= cursor and (-cursor)`) and repeat until `0`. Each step jumps to the range covering the next lower chunk.
+- **Update `update(index, delta)`**: start with `cursor = index`, add `delta` to `tree[cursor]`, then *add* the lowest set bit (`cursor += cursor and (-cursor)`) to move to the next slot that includes `index`, until you pass the array.
 
-> 💡 **Why `i and (-i)` is the lowest set bit.** In two's complement, `-i` is `~i + 1`, which flips all bits above the lowest set bit and leaves that bit set; `AND`-ing with `i` keeps exactly that one bit. This one-liner is the entire mechanical heart of a BIT — be ready to explain it.
+> 💡 **Why `cursor and (-cursor)` is the lowest set bit.** In two's complement, `-cursor` is `~cursor + 1`, which flips all bits above the lowest set bit and leaves that bit set; `AND`-ing with `cursor` keeps exactly that one bit. This one-liner is the entire mechanical heart of a BIT — be ready to explain it.
 
-**The diagram.** Responsibility ranges for a size-8 BIT. Slot `i` covers `lowbit(i)` elements ending at `i`.
+**The diagram.** Responsibility ranges for a size-8 BIT. Slot `index` covers `lowbit(index)` elements ending at `index`.
 
 ```mermaid
 graph TD
-    T8["idx 8 covers [1..8]"]
-    T4["idx 4 covers [1..4]"]
-    T6["idx 6 covers [5..6]"]
-    T7["idx 7 covers [7..7]"]
+    T8["index 8 covers [1..8]"]
+    T4["index 4 covers [1..4]"]
+    T6["index 6 covers [5..6]"]
+    T7["index 7 covers [7..7]"]
     T8 --> T4
     T8 --> T6
     T6 --> T7
-    T2["idx 2 covers [1..2]"]
+    T2["index 2 covers [1..2]"]
     T4 --> T2
 ```
 
@@ -951,9 +951,9 @@ graph TD
 
 | What you see | What it means |
 |---|---|
-| `idx 8 covers [1..8]` | `lowbit(8)=8`, so slot 8 stores the sum of 8 elements |
-| `idx 6 covers [5..6]` | `lowbit(6)=2`, so slot 6 stores 2 elements |
-| `idx 7 covers [7..7]` | `lowbit(7)=1`, a single element |
+| `index 8 covers [1..8]` | `lowbit(8)=8`, so slot 8 stores the sum of 8 elements |
+| `index 6 covers [5..6]` | `lowbit(6)=2`, so slot 6 stores 2 elements |
+| `index 7 covers [7..7]` | `lowbit(7)=1`, a single element |
 | `prefixSum(7)` | reads slots 7, 6, 4 → `[7]+[5..6]+[1..4]` = `[1..7]` (3 reads) |
 | `update(5, delta)` | touches slots 5, 6, 8 (climb by adding lowbit) |
 
@@ -1060,14 +1060,14 @@ bit and walk left, updates add it and walk right.**
 
 ### 🎋 Range update / point query via a difference array
 
-A plain BIT does *point update + range query*. Flip it to **range update + point query** by storing a **difference array** in the BIT: to add `value` to `[left, right]`, do `update(left, +value)` and `update(right + 1, −value)`; then the value at position `i` is `prefixSum(i)`.
+A plain BIT does *point update + range query*. Flip it to **range update + point query** by storing a **difference array** in the BIT: to add `value` to `[left, right]`, do `update(left, +value)` and `update(right + 1, −value)`; then the value at position `index` is `prefixSum(index)`.
 
 ```kotlin
 // add value to [left, right]:  fenwick.update(left, value);  fenwick.update(right + 1, -value)
 // point value at index:  fenwick.prefixSum(index)
 ```
 
-> 💡 With **two** BITs you can support *both* range-update and range-query in `O(log n)` — a standard trick (maintain `Σ diff` and `Σ diff·(i−1)`). Mention it exists; you rarely have to derive it live.
+> 💡 With **two** BITs you can support *both* range-update and range-query in `O(log n)` — a standard trick (maintain `Σ diff` and `Σ diff·(index−1)`). Mention it exists; you rarely have to derive it live.
 
 ### 🎋 2-D BIT
 
@@ -1128,7 +1128,7 @@ one-line reason a BIT cannot do them.
 
 > 💡 **One-sentence rule:** *If subtraction can undo the aggregate (sums, counts), a BIT is the leaner choice; if it can't (min, max, gcd, assignment), you need a segment tree.*
 
-**🏭 Where this is actually used.** Fenwick trees maintain mutable cumulative counts and
+> 🏭 **Where this is actually used.** Fenwick trees maintain mutable cumulative counts and
 range statistics with small memory overhead, especially in analytics rollups and
 order-statistic counting.
 
@@ -1139,12 +1139,12 @@ order-statistic counting.
 
 **In one line.** Precompute answers for every power-of-two-length block so an **idempotent** range query (min, max, gcd) is answered in `O(1)` after an `O(n log n)` build — at the cost of no updates.
 
-**🌍 Real-world analogy.** A surveyor prepares cards recording the lowest elevation over
+> 🌍 **Real-world analogy.** A surveyor prepares cards recording the lowest elevation over
 every 1-, 2-, 4-, and 8-metre stretch of a fixed trail. To find the lowest point in any
 interval, place the two longest cards that cover its ends; their overlap is harmless
 because seeing the same low point twice does not change the minimum.
 
-**🧠 Why it works.** `table[k][i]` stores the aggregate of the block starting at `i` of length `2^k`. Build by **doubling**: a length-`2^k` block is two length-`2^(k−1)` blocks, so `table[k][i] = merge(table[k-1][i], table[k-1][i + 2^(k-1)])`. To answer `[left, right]`, pick the largest `k` with `2^k ≤ (right − left + 1)` and merge **two blocks that may overlap** — one anchored at `left`, one ending at `right`:
+**🧠 Why it works.** `table[level][index]` stores the aggregate of the block starting at `index` of length `2^level`. Build by **doubling**: a length-`2^level` block is two length-`2^(level−1)` blocks, so `table[level][index] = merge(table[level-1][index], table[level-1][index + 2^(level-1)])`. To answer `[left, right]`, pick the largest `level` with `2^level ≤ (right − left + 1)` and merge **two blocks that may overlap** — one anchored at `left`, one ending at `right`:
 
 ```
 answer = merge( table[level][left], table[level][right − 2^level + 1] )
@@ -1241,9 +1241,9 @@ Their overlap is harmless for `min`, so `queryMin(0, 4) == 2`. ✓
 
 ### ⚡ Binary lifting — LCA and kth ancestor in O(log n)
 
-**The idea.** Precompute `up[k][node]` = the `2^k`-th ancestor of `node`. Then any ancestor jump of length `d` is done by **binary decomposition of `d`**: jump by the powers of two set in `d`. This turns "walk up `d` steps" from `O(d)` into `O(log d)`.
+**The idea.** Precompute `up[level][node]` = the `2^level`-th ancestor of `node`. Then any ancestor jump of length `steps` is done by **binary decomposition of `steps`**: jump by the powers of two set in `steps`. This turns "walk up `steps` steps" from `O(steps)` into `O(log steps)`.
 
-**🌍 Real-world analogy.** A family-history chart gives every person shortcuts to their
+> 🌍 **Real-world analogy.** A family-history chart gives every person shortcuts to their
 parent, grandparent, fourth-generation ancestor, eighth-generation ancestor, and so on.
 To move back 13 generations, follow the 8-, 4-, and 1-generation shortcuts instead of
 climbing thirteen names one by one.
@@ -1325,9 +1325,9 @@ fun lca(
 
 **⏱️ Complexity.** Build `O(n log n)`, each LCA / kth-ancestor query `O(log n)`, space `O(n log n)`. Compare with the [Euler-tour + sparse-table LCA](11-trees-and-bst.md#lowest-common-ancestor) (`O(1)` query, heavier build) and the [Tarjan offline LCA](14-graphs-advanced.md) approaches.
 
-> 💡 **Binary lifting generalises** beyond ancestors: any time you repeatedly apply a *deterministic* function (functional graph, "successor after k steps"), precompute `up[k]` and jump in `O(log k)`. That's the transferable insight — LCA is just the famous instance.
+> 💡 **Binary lifting generalises** beyond ancestors: any time you repeatedly apply a *deterministic* function (functional graph, "successor after `steps` steps"), precompute `up[level]` and jump in `O(log steps)`. That's the transferable insight — LCA is just the famous instance.
 
-**🏭 Where this is actually used.** Sparse-table preprocessing serves static range-minimum
+> 🏭 **Where this is actually used.** Sparse-table preprocessing serves static range-minimum
 workloads; binary lifting accelerates repeated ancestor queries over immutable trees such
 as hierarchy and version-tree indexes.
 
@@ -1347,7 +1347,7 @@ asked constantly, so get them cold.
 
 **In one line.** A fixed-capacity cache that evicts the **least-recently-used** entry, with `get` and `put` both `O(1)`.
 
-**🌍 Real-world analogy.** A desk with room for `k` papers. Every time you read or place a paper, you move it to the top of the pile. When you need room, you toss the paper at the **bottom** — the one you haven't touched longest.
+> 🌍 **Real-world analogy.** A desk with room for `k` papers. Every time you read or place a paper, you move it to the top of the pile. When you need room, you toss the paper at the **bottom** — the one you haven't touched longest.
 
 **🧠 Why it works.** You need two things in `O(1)`: **look up a key** (→ hash map) and **reorder by recency** (→ **doubly-linked list (DLL)**, a list where each node stores both its `prev` and its `next`). Combine them: the hash map maps `key → node`, and the node lives in a DLL ordered most-recently-used (**MRU**) at the front to least-recently-used at the back. **Every access unlinks a node and re-inserts it at the front in `O(1)` (a DLL node knows its neighbours); eviction removes the tail in `O(1)`.** *Sentinels* — permanent dummy `head` and `tail` nodes that never hold real data — kill all the null-checking, because a real node always has a neighbour on both sides.
 
@@ -1453,7 +1453,7 @@ class LruByLinkedHashMap(capacity: Int) : LinkedHashMap<Int, Int>(capacity, 0.75
 
 **In one line.** Evict the **least-frequently-used** entry; break ties by **least-recently-used** among the minimum frequency — all in `O(1)`.
 
-**🌍 Real-world analogy.** A small workshop shelf holds only a few tools. When it is full,
+> 🌍 **Real-world analogy.** A small workshop shelf holds only a few tools. When it is full,
 the craftsperson removes the tool used least often; if several have the same count, the one
 left untouched longest goes first. Each use moves a tool to a higher frequency-labelled
 tray while preserving age order within that tray.
@@ -1545,7 +1545,7 @@ at count 2 and key `2` at count 1, so `evict()` reads `buckets[minFreq]` — buc
 holds only key `2` — and drops it.
 
 Row 6 is the `minFreq` advance in action. `touch(3)` removes key `3` from bucket 1, that
-bucket is now empty, and `f == minFreq`, so `minFreq++` makes it 2. Had bucket 1 still
+bucket is now empty, and `frequency == minFreq`, so `minFreq++` makes it 2. Had bucket 1 still
 held another key, `minFreq` would have stayed at 1 — which is why the emptiness test is
 part of the condition and not an unconditional increment.
 
@@ -1553,7 +1553,7 @@ part of the condition and not an unconditional increment.
 
 **Is this worth learning for my target company?** **Learn it if you're targeting Amazon, Meta, or any senior/L5+ loop.** LFU is a step up from LRU in difficulty and shows up as the "hard cache" follow-up. It's less universal than LRU, but because it's a favourite *senior* design question at **Amazon and Meta**, do LRU first, then LFU if you have room. Skip only if you're time-boxed and targeting new-grad loops.
 
-**🏭 Where this is actually used.** LRU-family eviction policies appear in CPU, browser,
+> 🏭 **Where this is actually used.** LRU-family eviction policies appear in CPU, browser,
 and operating-system page caches and in systems such as Redis and Memcached — though
 hardware and large-scale caches usually approximate recency (pseudo-LRU, random, or
 sampled eviction) rather than maintain an exact order. LFU-style
@@ -1566,7 +1566,7 @@ policies suit caches where sustained popularity matters more than the latest acc
 
 **In one line.** `TreeMap` / `TreeSet` are red-black-tree-backed sorted maps/sets that give you `O(log n)` **"nearest key" navigation** — the interview substitute for a hand-rolled balanced BST.
 
-**🌍 Real-world analogy.** A well-organised bookshelf sorted by height. You never scan the whole shelf: you can instantly point at "the tallest book no taller than 30cm" (floor) or "the shortest book taller than 30cm" (ceiling). `TreeMap` gives you those pointers in `O(log n)`.
+> 🌍 **Real-world analogy.** A well-organised bookshelf sorted by height. You never scan the whole shelf: you can instantly point at "the tallest book no taller than 30cm" (floor) or "the shortest book taller than 30cm" (ceiling). `TreeMap` gives you those pointers in `O(log n)`.
 
 **🧠 Why it works.** A `TreeMap` keeps keys in a **balanced binary search tree** (red-black), so it maintains sorted order under insertion/deletion and supports **predecessor/successor navigation** in `O(log n)`. That navigation — *floor, ceiling, higher, lower* — is the whole reason you reach for it instead of a `HashMap`: a hash map answers "is `x` present?" but **not** "what's the nearest key to `x`?" The tree answers both.
 
@@ -1666,7 +1666,7 @@ fun containsNearbyAlmostDuplicate(
 This avoids `Int` overflow near either endpoint. The ordered-window solution is
 `O(n log k)`; a bucket approach gives expected `O(n)` and is a useful follow-up.
 
-**🏭 Where this is actually used.** Ordered maps and sets back standard-library sorted
+> 🏭 **Where this is actually used.** Ordered maps and sets back standard-library sorted
 collections and interval indexes that need predecessor, successor, floor, and ceiling
 queries while data changes.
 
@@ -1681,7 +1681,7 @@ Both are answers to the same question — *"how do you keep a set sorted with `O
 
 **In one line.** A stack of linked lists where higher levels skip over more nodes, giving **probabilistic** `O(log n)` search without any tree rotations.
 
-**🌍 Real-world analogy.** A railway has a local line stopping at every station, an express
+> 🌍 **Real-world analogy.** A railway has a local line stopping at every station, an express
 line stopping at roughly every second station, and a super-express stopping at still fewer.
 Start on the fastest line, travel until the next stop would overshoot, then drop to a
 slower line to close the remaining distance.
@@ -1707,7 +1707,7 @@ The other family uses deterministic balancing; the best-known examples are
 
 **In one line.** Binary search trees that **rebalance via rotations** on insert/delete to keep height `O(log n)`, guaranteeing worst-case `O(log n)` operations. **AVL** is named for its inventors Adelson-Velsky and Landis; red-black trees colour each node red or black and keep the colours legal instead of tracking heights.
 
-**🌍 Real-world analogy.** An alphabetised filing cabinet becomes slow if every new folder
+> 🌍 **Real-world analogy.** An alphabetised filing cabinet becomes slow if every new folder
 is stuffed into a long chain on one side. A balanced tree periodically pivots whole folder
 groups around a new centre, preserving their order while keeping every drawer only a few
 steps from the front.
@@ -1724,7 +1724,7 @@ steps from the front.
 
 **Is this worth learning for my target company?** **Conceptual only — do not memorise rotation code.** No sane FAANG interviewer asks you to implement a red-black tree from scratch; they ask you to *know what it guarantees and when to use it* (that's the `TreeMap` section above). Skip list is even rarer — worth a one-paragraph mental model for the "have you heard of…" moment and LC 1206. **Spend your implementation time on Trie/DSU/heap, not on tree rotations.**
 
-**🏭 Where this is actually used.** Java's `ConcurrentSkipListMap` provides a concurrent
+> 🏭 **Where this is actually used.** Java's `ConcurrentSkipListMap` provides a concurrent
 ordered map, while `TreeMap` uses a red-black tree for worst-case logarithmic operations.
 Balanced trees also appear in schedulers and ordered indexes.
 
@@ -1740,7 +1740,7 @@ Balanced trees also appear in schedulers and ordered indexes.
 
 **What it is.** A bit array plus `k` hash functions. To add an element, set the `k` bits it hashes to. To test membership, check whether **all** `k` bits are set.
 
-**🌍 Real-world analogy.** A club checks several shared stamp boards before admitting a
+> 🌍 **Real-world analogy.** A club checks several shared stamp boards before admitting a
 guest. If even one required mark is blank, the guest definitely never checked in; if all
 are marked, those marks may belong to other guests, so the answer is only "possibly."
 
@@ -1752,7 +1752,7 @@ are marked, those marks may belong to other guests, so the answer is only "possi
 
 **What it is.** A 2-D array of counters with `d` rows, each with its own hash function. To add, increment one counter per row; to estimate a count, take the **minimum** across the rows (min reduces the effect of collisions).
 
-**🌍 Real-world analogy.** Several ushers count arriving teams on separate tally boards,
+> 🌍 **Real-world analogy.** Several ushers count arriving teams on separate tally boards,
 but each usher groups team names into buckets differently. A bucket may include strangers
 and overcount a team; taking the smallest of the independent tallies limits that collision
 error.
@@ -1763,7 +1763,7 @@ error.
 
 **What it is.** A cardinality estimator: hash each element and track the **maximum number of leading zeros** seen (bucketed). Long runs of leading zeros are rare, so seeing one implies many distinct elements.
 
-**🌍 Real-world analogy.** Ask people to flip coins until the first head and record the
+> 🌍 **Real-world analogy.** Ask people to flip coins until the first head and record the
 longest tails streak. A very long streak is unlikely in a small crowd, so seeing one is
 evidence that many independent people tried; several groups of records smooth the estimate.
 
@@ -1781,7 +1781,7 @@ evidence that many independent people tried; several groups of records smooth th
 
 **Is this worth learning for my target company?** **Yes for the *system-design* round; no for the *coding* round.** If you're interviewing at a level with a system-design loop (**most L4+/senior roles at Amazon, Google, Meta, Uber, Netflix**), you should be able to *name and justify* these in one sentence each — they're standard answers to "dedup / count uniques / track heavy hitters at scale." You almost never implement them in code. **Learn the one-line trade for each; skip the implementations.**
 
-**🏭 Where this is actually used.** Bloom filters skip disk reads for absent keys in
+> 🏭 **Where this is actually used.** Bloom filters skip disk reads for absent keys in
 SSTable lookups (Cassandra, Bigtable), and Chrome Safe Browsing historically used one
 locally before the design changed. Count-Min sketches support streaming frequency
 estimates, while HyperLogLog powers distinct-count analytics such as Redis `PFCOUNT`.
@@ -1797,14 +1797,14 @@ The interview-relevant core is **Knuth–Morris–Pratt (KMP)**, named for its t
 
 **In one line.** Find a pattern in a text in `O(n + m)` by precomputing, for the pattern, **how far to fall back on a mismatch** so you never re-examine a text character.
 
-**🌍 Real-world analogy.** Slide a cardboard motif along patterned wallpaper. After a
+> 🌍 **Real-world analogy.** Slide a cardboard motif along patterned wallpaper. After a
 mismatch, do not restart with the motif's first mark under the next wall mark; align the
 longest beginning of the motif that already matches the ending you just inspected. The
 prefix table tells you exactly how far that safe slide is.
 
-**🧠 Why it works — what `pi[i]` actually means.** The prefix function `pi[i]` = **the length of the longest proper prefix of `s[0..i]` that is also a suffix of `s[0..i]`.** ("Proper" = not the whole string.) It answers: *"if I've matched `i+1` characters and the next one fails, what's the longest already-matched piece I can reuse without rescanning?"* On a mismatch you jump the pattern pointer to `pi[j-1]` — that prefix is guaranteed to already match the text, so you skip re-checking it.
+**🧠 Why it works — what `prefixTable[index]` actually means.** The prefix function entry `prefixTable[index]` = **the length of the longest proper prefix of `text[0..index]` that is also a suffix of `text[0..index]`.** ("Proper" = not the whole string.) It answers: *"if I've matched `matched` characters and the next one fails, what's the longest already-matched piece I can reuse without rescanning?"* On a mismatch you jump the pattern pointer to `prefixTable[matched - 1]` — that prefix is guaranteed to already match the text, so you skip re-checking it.
 
-> 🧠 **Why the two-pointer build is `O(n)`, not `O(n²)`.** In the build loop, `j` increases by at most 1 per character (so at most `n` total increments), and every `j = pi[j-1]` fallback *strictly decreases* `j`. Since `j` can't decrease more times than it increased, the total fallback work across the whole string is `≤ n`. That amortised argument — *total decreases ≤ total increases* — is the same shape as the monotonic-stack and two-pointer analyses; recognising it is worth more than the code.
+> 🧠 **Why the two-pointer build is `O(n)`, not `O(n²)`.** In the build loop, `border` increases by at most 1 per character (so at most `n` total increments), and every `border = prefixTable[border - 1]` fallback *strictly decreases* `border`. Since `border` can't decrease more times than it increased, the total fallback work across the whole string is `≤ n`. That amortised argument — *total decreases ≤ total increases* — is the same shape as the monotonic-stack and two-pointer analyses; recognising it is worth more than the code.
 
 ```kotlin
 fun prefixFunction(text: String): IntArray {
@@ -1832,7 +1832,7 @@ fun strStr(haystack: String, needle: String): Int {   // LC 28
 }
 ```
 
-**🤔 `pi` on the string `"ababa"` in plain English:**
+**🤔 `prefixTable` on the string `"ababa"` in plain English:**
 
 | index | prefix `text[0..index]` | longest proper prefix = suffix | `prefixTable[index]` |
 |---|---|---|---|
@@ -1844,18 +1844,18 @@ fun strStr(haystack: String, needle: String): Int {   // LC 28
 
 **⏱️ Complexity.** Build `O(m)`, search `O(n)`, total `O(n + m)` time, `O(m)` space. Beats naive `O(n·m)` matching.
 
-**🎯 How to recognise it.** Substring search, **"repeated pattern"**, **"shortest prefix/suffix to add to make it a palindrome"**, **"longest border"**, periodicity questions. The giveaway is anything about **prefixes that are also suffixes** — that's `pi` by definition.
+**🎯 How to recognise it.** Substring search, **"repeated pattern"**, **"shortest prefix/suffix to add to make it a palindrome"**, **"longest border"**, periodicity questions. The giveaway is anything about **prefixes that are also suffixes** — that's `prefixTable` by definition.
 
 ### 🔤 Z-algorithm
 
-**In one line.** `z[i]` = length of the longest substring starting at `i` that **matches a prefix of the whole string**; computed in `O(n)` using a half-open `[left, right)` window of the rightmost match.
+**In one line.** `matchLength[index]` = length of the longest substring starting at `index` that **matches a prefix of the whole string**; computed in `O(n)` using a half-open `[left, right)` window of the rightmost match.
 
-**🌍 Real-world analogy.** Lay a transparent stencil of a ribbon's beginning over every
+> 🌍 **Real-world analogy.** Lay a transparent stencil of a ribbon's beginning over every
 later point and count how many symbols line up. Once one placement matches a long stretch,
 placements inside that stretch can reuse the already-aligned portion instead of checking
 every symbol again.
 
-It's the "mirror image" of the prefix function and often more intuitive for problems phrased in terms of *"how much of the prefix reappears here?"* Concatenate `pattern + separator + text` and scan for `z[i] == pattern.length` to find matches.
+It's the "mirror image" of the prefix function and often more intuitive for problems phrased in terms of *"how much of the prefix reappears here?"* Concatenate `pattern + separator + text` and scan for `matchLength[index] == pattern.length` to find matches.
 
 ```kotlin
 fun zFunction(text: String): IntArray {
@@ -1882,7 +1882,7 @@ fun zFunction(text: String): IntArray {
 
 **In one line.** Hash the pattern and every length-`m` window of the text with a **rolling hash** so each window's hash updates in `O(1)`; compare hashes, verify on collision.
 
-**🌍 Real-world analogy.** A fixed-length tray of numbered weights moves along a conveyor.
+> 🌍 **Real-world analogy.** A fixed-length tray of numbered weights moves along a conveyor.
 To score the next tray, remove the outgoing weight, shift the remaining place values, and
 add the incoming weight instead of weighing everything again. Two different trays can
 share a score, so a matching score still needs a direct check.
@@ -1911,13 +1911,13 @@ it.
 
 **Implement strStr() (LC 28).** The canonical KMP application (code above). Also solvable with the built-in `haystack.indexOf(needle)` — but the interviewer wants the algorithm.
 
-**Repeated Substring Pattern (LC 459).** A string is a repetition of a block **iff** `n % (n − pi[n−1]) == 0` and `pi[n−1] != 0`. The smallest period is `n − pi[n−1]`; if it divides `n`, the string tiles. (Slick alternative: `s` is periodic iff it's a non-trivial rotation of itself, i.e. `(s + s).substring(1, 2n−1).contains(s)`.)
+**Repeated Substring Pattern (LC 459).** If `prefixTable` is built for `s`, a string is a repetition of a block **iff** `s.length % (s.length − prefixTable[s.lastIndex]) == 0` and `prefixTable[s.lastIndex] != 0`. The smallest period is `s.length − prefixTable[s.lastIndex]`; if it divides `s.length`, the string tiles. (Slick alternative: `s` is periodic iff it's a non-trivial rotation of itself, i.e. `(s + s).substring(1, 2 * s.length − 1).contains(s)`.)
 
-**Shortest Palindrome (LC 214).** Add the fewest characters **in front** to make `s` a palindrome. Build `s + "#" + reverse(s)` and take the prefix function of the whole thing: `pi[last]` is the longest palindromic **prefix** of `s`; prepend the reverse of the remaining suffix. `O(n)`.
+**Shortest Palindrome (LC 214).** Add the fewest characters **in front** to make `s` a palindrome. Build `s + "#" + reverse(s)` and take the prefix function of the whole thing: `prefixTable.last()` is the longest palindromic **prefix** of `s`; prepend the reverse of the remaining suffix. `O(n)`.
 
-**Longest Happy Prefix (LC 1392).** Literally *"the longest proper prefix that is also a suffix"* — that is `pi[n−1]` by definition. Return `s.substring(0, pi[n−1])`. One-liner once you see it's the prefix function.
+**Longest Happy Prefix (LC 1392).** Literally *"the longest proper prefix that is also a suffix"* — that is `prefixTable[s.lastIndex]` by definition. Return `s.substring(0, prefixTable[s.lastIndex])`. One-liner once you see it's the prefix function.
 
-**🏭 Where this is actually used.** Exact string matching appears in text search,
+> 🏭 **Where this is actually used.** Exact string matching appears in text search,
 DNA-sequence matching, and intrusion-detection signatures. Rolling hashes support rsync
 delta transfer, plagiarism or duplicate detection, and content-defined chunking.
 
@@ -1994,8 +1994,8 @@ Trace for pattern `aba` in text `ababa`:
 
 | Method | Representative state | Match result |
 |---|---|---|
-| KMP | matched length `j`: `1,2,3` at text index 2; after reporting/fallback, the border lets matching continue | starts `0` and `2` |
-| Z | build `aba#ababa`; positions whose `z` value reaches `3` identify aligned copies | combined-string positions `4` and `6` → text starts `0` and `2` |
+| KMP | matched length `matched`: `1,2,3` at text index 2; after reporting/fallback, the border lets matching continue | starts `0` and `2` |
+| Z | build `aba#ababa`; positions whose `matchLength` value reaches `3` identify aligned copies | combined-string positions `4` and `6` → text starts `0` and `2` |
 | Rolling hash | compare the pattern hash with windows `aba`, `bab`, `aba`; verify characters when hashes agree | windows starting `0` and `2` |
 
 ---
@@ -2094,7 +2094,7 @@ Result: `[true, false, true, false]`. ✓
 
 **Difficulty:** Medium — the canonical Union-Find "count components" problem.
 
-**Restated.** `isConnected[i][j] == 1` means cities `i` and `j` are directly connected. A province is a maximal connected group. Count the provinces.
+**Restated.** `isConnected[cityA][cityB] == 1` means `cityA` and `cityB` are directly connected. A province is a maximal connected group. Count the provinces.
 
 **🌍 Real-world framing.** This is counting how many separate networks remain after a merger: each "these two offices have a direct link" fact fuses two groups, and the answer is the number of islands of connectivity left over.
 
@@ -2103,13 +2103,13 @@ needs to count how many disconnected service regions those roads create.
 
 **Sample / expected output.** For `[[1,1,0],[1,1,0],[0,0,1]]`, cities `0` and `1` form one group and city `2` forms another, so return `2`.
 
-**Constraints and clues.** The matrix is square and symmetric, and diagonal entries are self-connections. Scanning only `j > i` avoids processing every undirected edge twice.
+**Constraints and clues.** The matrix is square and symmetric, and diagonal entries are self-connections. Scanning only `cityB > cityA` avoids processing every undirected edge twice.
 
 **Trigger.** *"Connected groups", "how many groups"* → Union-Find (or DFS/BFS flood fill). Because connections are given as pairs and we only ask "how many groups," DSU is the crispest.
 
 **Brute force first.** DFS/BFS from each unvisited city, marking its whole component, incrementing a counter — perfectly valid, `O(n²)` over the matrix.
 
-**Key insight.** `union(i, j)` for every edge; the answer is the live `components` count. No traversal, no visited array — the counter falls out of the merges.
+**Key insight.** `union(cityA, cityB)` for every edge; the answer is the live `components` count. No traversal, no visited array — the counter falls out of the merges.
 
 **Competing algorithms.** DFS/BFS is equally `O(n²)` here because reading the matrix dominates, and it is preferable if we must list each province's members. DSU is preferable when the input is an edge stream or later queries ask whether arbitrary pairs are connected.
 
@@ -2281,7 +2281,7 @@ Result: the two `sumRange(0,2)` calls return `9L`, then `8L`. ✓
 
 **Difficulty:** Hard — the archetypal "BIT for counting" problem; also solvable with a merge-sort or segment tree.
 
-**Restated.** For each `nums[i]`, count how many elements to its **right** are strictly smaller.
+**Restated.** For each `nums[index]`, count how many elements to its **right** are strictly smaller.
 
 **🌍 Real-world framing.** This measures how far out of order a list already is — for each item, how many items after it should have come before it. Summed, that is the classic inversion count used to score "sortedness" and to estimate how much work a merge will cost.
 
@@ -2294,13 +2294,13 @@ later quotes are cheaper without rescanning the entire future for every price.
 
 **Trigger.** *"Count smaller/greater elements to one side"* → **BIT/segment tree over values** after coordinate compression (or merge sort counting inversions).
 
-**Brute force first.** Nested loops: for each `i`, scan the right — `O(n²)`. Fine for `n ≤ 1000`, but likely to exceed the time limit (**TLE**) beyond that.
+**Brute force first.** Nested loops: for each `index`, scan the right — `O(n²)`. Fine for `n ≤ 1000`, but likely to exceed the time limit (**TLE**) beyond that.
 
-**Key insight.** Sweep **right-to-left**, maintaining a BIT indexed by *value rank*. Before inserting `nums[i]`, query how many already-seen values (all to its right) have a smaller rank — that's `prefixSum(rank − 1)`. Then insert `nums[i]`. Coordinate-compress values to `1..k` first so ranks fit the BIT.
+**Key insight.** Sweep **right-to-left**, maintaining a BIT indexed by *value rank*. Before inserting `nums[index]`, query how many already-seen values (all to its right) have a smaller rank — that's `prefixSum(compressedRank − 1)`. Then insert `nums[index]`. Coordinate-compress values to `1..sorted.size` first so ranks fit the BIT.
 
 **Competing algorithms.** Modified merge sort also gives `O(n log n)` and naturally counts how many right-half elements move before each original index; it avoids a BIT but has trickier index bookkeeping. A segment tree is more general but heavier. A balanced ordered multiset needs subtree sizes, which Kotlin's standard `TreeMap` does not provide.
 
-**Correctness idea.** Before processing index `i`, the BIT contains exactly the multiset `nums[i+1..]`, counted by compressed rank. Thus the prefix through `rank(nums[i])-1` counts exactly the right-side values strictly smaller than `nums[i]`; inserting afterward preserves the invariant for `i-1`.
+**Correctness idea.** Before processing `index`, the BIT contains exactly the multiset to the right of `nums[index]`, counted by compressed rank. Thus the prefix through `compressedRank - 1` counts exactly the right-side values strictly smaller than `nums[index]`; inserting afterward preserves the invariant for the previous index.
 
 **Solution.**
 
@@ -2327,8 +2327,8 @@ fun countSmaller(nums: IntArray): List<Int> {
 ```
 
 **Dry run** on `nums = [5,2,6,1]`. Coordinate compression maps the sorted distinct values
-`[1,2,5,6]` to ranks `{1→1, 2→2, 5→3, 6→4}`. The loop runs right-to-left, so when index
-`i` is processed the BIT holds exactly the values to its right:
+`[1,2,5,6]` to ranks `{1→1, 2→2, 5→3, 6→4}`. The loop runs right-to-left, so when each
+`index` is processed the BIT holds exactly the values to its right:
 
 | `index` | `nums[index]` | `compressedRank` | `fenwick.prefixSum(compressedRank - 1)` | `result` so far |
 |---|---|---|---|---|
@@ -2337,7 +2337,7 @@ fun countSmaller(nums: IntArray): List<Int> {
 | 1 | 2 | 2 | `prefixSum(1) = 1` (rank 1 seen) | `[_,1,1,0]` |
 | 0 | 5 | 3 | `prefixSum(2) = 2` (ranks 1, 2 seen) | `[2,1,1,0]` |
 
-Each row queries **before** it inserts, which is what keeps `nums[i]` itself out of its own
+Each row queries **before** it inserts, which is what keeps `nums[index]` itself out of its own
 count. And the query is `prefixSum(compressedRank - 1)`, not `prefixSum(compressedRank)` — the `−1` is what makes
 "smaller" strict rather than "smaller or equal".
 
@@ -2348,7 +2348,7 @@ Result: `countSmaller(nums) == [2,1,1,0]`. ✓
 **Variants.**
 
 - **Count of Range Sum (LC 327)** — the same right-to-left BIT sweep, but the values you compress and insert are *prefix sums*, because "a subarray sum lies in `[lo, hi]`" becomes "a previous prefix lies in `[p − hi, p − lo]`".
-- **Reverse Pairs (LC 493)** — identical machinery with a scaled query: instead of `rank(nums[i]) − 1` you ask how many already-seen values are below `nums[i] / 2`, so you must compress both `nums[i]` and `2·nums[i]`.
+- **Reverse Pairs (LC 493)** — identical machinery with a scaled query: instead of `rank(nums[index]) − 1` you ask how many already-seen values are below `nums[index] / 2`, so you must compress both `nums[index]` and `2·nums[index]`.
 - **Create Sorted Array through Instructions (LC 1649)** — inserts arrive left-to-right and each costs `min(smaller, larger)`, so you run *two* prefix queries per step on the same BIT.
 - **Inversion count** — the plain special case: total inversions is just the sum of this problem's output array.
 
@@ -2358,7 +2358,7 @@ Result: `countSmaller(nums) == [2,1,1,0]`. ✓
 
 **Difficulty:** Medium (Hard to see) — the canonical **binary trie** problem.
 
-**Restated.** Find the maximum `nums[i] XOR nums[j]` over all pairs.
+**Restated.** Find the maximum XOR over all pairs of array entries.
 
 **🌍 Real-world framing.** Treat each number as a 32-question yes/no form. You are looking for the two respondents who disagree on the earliest — and therefore most heavily weighted — questions, which is why the search runs from the top bit downwards.
 
@@ -2385,7 +2385,7 @@ differ as strongly as possible, with disagreements on higher-value switches coun
 processed — by then `3`, `10`, `5` and `25` are in the trie. Written in five bits,
 those are `00011`, `01010`, `00101`, `11001`; the query `num = 25` is `11001`:
 
-| `b` | `bit` of 25 | `want` | is `child[want]` present? | `best` |
+| `bitIndex` | `bitValue` of 25 | `wantedBit` | is `child[wantedBit]` present? | `best` |
 |---|---|---|---|---|
 | 31…5 | 0 | 1 | no — every stored value is 0 up here | 0 |
 | 4 | 1 | 0 | yes → subtree `{3, 10, 5}` | 16 |
@@ -2497,7 +2497,7 @@ the trick is correct — enough to attempt the problem unaided, not enough to co
 
 - **What it asks.** Given equations `a / b = value` and a list of queries `x / y`, return each implied ratio, or `-1.0` when the ratio is not determined.
 - **Signal.** Transitive **numeric relations** between named variables, not just grouping.
-- **Approach.** Plain DSU answers "same group?", but here you need "how do these two relate?". Store `weight[x] = value(x) / value(parent[x])` and multiply the weights along the path while `find` compresses it, so afterwards `weight[x]` is the ratio of `x` to its **root**. Two variables under the same root then answer in one division, `weight[a] / weight[b]`, because the shared root cancels out of the fraction. Different roots mean no chain of equations connects them, so the answer is `-1.0`.
+- **Approach.** Plain DSU answers "same group?", but here you need "how do these two relate?". Store `weight[element] = value(element) / value(parent[element])` and multiply the weights along the path while `find` compresses it, so afterwards `weight[element]` is the ratio of that element to its **root**. Two variables under the same root then answer in one division, `weight[nodeA] / weight[nodeB]`, because the shared root cancels out of the fraction. Different roots mean no chain of equations connects them, so the answer is `-1.0`.
 - **Complexity.** `O(q·α)` after the equations are processed.
 
 #### [460 · LFU Cache](https://leetcode.com/problems/lfu-cache/) — Hard
@@ -2541,7 +2541,7 @@ the trick is correct — enough to attempt the problem unaided, not enough to co
 
 - **What it asks.** Given each node's parent, answer many queries for the `k`-th ancestor of a node, returning `-1` when it does not exist.
 - **Signal.** Repeated ancestor jumps of arbitrary length.
-- **Approach.** Climbing one parent at a time costs `O(k)` per query. Precompute `up[j][v]`, the `2^j`-th ancestor, from `up[j][v] = up[j-1][up[j-1][v]]` — two half-jumps compose into one full jump. Every `k` is a sum of distinct powers of two, so a query consumes the set bits of `k` and takes one table lookup per bit. Filled table and a worked query in [Binary lifting](#-binary-lifting--lca-and-kth-ancestor-in-olog-n).
+- **Approach.** Climbing one parent at a time costs `O(steps)` per query. Precompute `up[level][node]`, the `2^level`-th ancestor, from `up[level][node] = up[level-1][up[level-1][node]]` — two half-jumps compose into one full jump. Every `steps` is a sum of distinct powers of two, so a query consumes the set bits of `steps` and takes one table lookup per bit. Filled table and a worked query in [Binary lifting](#-binary-lifting--lca-and-kth-ancestor-in-olog-n).
 - **Complexity.** Build `O(n log n)`, query `O(log n)`, space `O(n log n)`.
 - **Watch out.** Propagate `-1` the moment a jump falls off the root, or a later lookup indexes with a negative node.
 
@@ -2549,7 +2549,7 @@ the trick is correct — enough to attempt the problem unaided, not enough to co
 
 - **What it asks.** Return the index of the first occurrence of `needle` in `haystack`, or `-1` when it does not occur.
 - **Signal.** Plain substring search where the interviewer wants the algorithm rather than `indexOf`.
-- **Approach.** Naive matching re-examines text characters after every mismatch. Knuth–Morris–Pratt precomputes `pi[i]`: the length of the longest proper prefix of the pattern that is also a suffix of `pattern[0..i]`. After `j` matched characters fail, setting `j = pi[j-1]` is safe because that shorter prefix is *already known* to match the text immediately before the current position — so the text pointer never moves backwards and the scan is linear. Code in [KMP and the prefix function](#-kmp-and-the-prefix-function).
+- **Approach.** Naive matching re-examines text characters after every mismatch. Knuth–Morris–Pratt precomputes `prefixTable[index]`: the length of the longest proper prefix of the pattern that is also a suffix of `pattern[0..index]`. After `matched` characters fail, setting `matched = prefixTable[matched - 1]` is safe because that shorter prefix is *already known* to match the text immediately before the current position — so the text pointer never moves backwards and the scan is linear. Code in [KMP and the prefix function](#-kmp-and-the-prefix-function).
 - **Complexity.** `O(n + m)` time, `O(m)` space.
 
 #### [1206 · Design Skiplist](https://leetcode.com/problems/design-skiplist/) — Hard

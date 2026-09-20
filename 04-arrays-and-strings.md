@@ -45,7 +45,7 @@ variable sliding window. Decode these facts before choosing a template.
 at a position you can *compute*, so reading it is one arithmetic step, not a
 search.
 
-**🌍 Real-world analogy.** A street of identical houses with consecutive numbers.
+> 🌍 **Real-world analogy.** A street of identical houses with consecutive numbers.
 To visit house #47 you don't knock on every door — you know the first house's
 location and each house is the same width, so you walk straight to
 `start + 47 × width`. That single multiply-and-add is the whole magic.
@@ -88,7 +88,7 @@ flowchart LR
 | `base + index*4` | Address of `numbers[index]` — computed, never searched. |
 | cache line | The ~64-byte chunk the CPU loads around any access. |
 
-**🏭 Where this is actually used.** Audio and image processing keep samples in
+> 🏭 **Where this is actually used.** Audio and image processing keep samples in
 dense buffers, combining direct indexed access with cache-friendly sequential scans.
 
 > 📖 **Go deeper:** [Kotlin arrays](https://kotlinlang.org/docs/arrays.html)
@@ -116,7 +116,7 @@ This is the fundamental array trade-off:
 **In one line.** A fixed array cannot grow; a **dynamic array** wraps it with a
 `size` and replaces it when full (`ArrayList`, C++ `vector`, Python `list`).
 
-**🌍 Real-world analogy.** Put books into a crate until it fills, then move them
+> 🌍 **Real-world analogy.** Put books into a crate until it fills, then move them
 all into a much larger crate. Most new books just drop into spare space; only
 occasionally must you carry every old book again. Growing by a factor leaves
 room for many cheap additions before the next move.
@@ -193,7 +193,7 @@ including the search needed to reach the position.
 - *"How do you get O(1) delete from the middle if order doesn't matter?"* →
   swap the target with the last element, then remove the last (no shift).
 
-**🏭 Where this is actually used.** Java/Kotlin's `ArrayList` uses this growth
+> 🏭 **Where this is actually used.** Java/Kotlin's `ArrayList` uses this growth
 strategy to collect an initially unknown number of records without reallocating
 on every append.
 
@@ -208,7 +208,7 @@ on every append.
 **In one line.** `IntArray` is a real primitive `int[]`; `Array<Int>` is
 `Integer[]` — a box around every element, and boxes cost.
 
-**🌍 Real-world analogy.** An unboxed array is a numbered tray holding coins
+> 🌍 **Real-world analogy.** An unboxed array is a numbered tray holding coins
 directly in its slots. A boxed array keeps claim tickets in those slots, with
 the coins in envelopes elsewhere; reaching a coin means following its ticket first.
 
@@ -289,7 +289,7 @@ fun buildWithBuilder(characters: CharArray): String {
 flowchart TD
     Slice["text.substring(start, end)"] --> Allocate["allocate new char[end-start]"]
     Allocate --> Copy["copy chars start..end-1"]
-    Copy --> Cost["O(j - i) time & space"]
+    Copy --> Cost["O(end - start) time & space"]
 ```
 
 **🤔 In plain English.**
@@ -302,7 +302,7 @@ flowchart TD
 | `list.add(0, value)` in a loop | O(n) shift each time | append + reverse, or `ArrayDeque` (a deque supports adding/removing at either end) |
 
 **⏱️ Complexity summary.** `StringBuilder.append` amortised O(1); `toString()` O(n);
-`substring(start,end)` O(j−i); `IntArray` access O(1) with no boxing.
+`substring(start,end)` O(end−start); `IntArray` access O(1) with no boxing.
 
 **🎯 How to recognise it.** "Build a string from pieces" → `StringBuilder`.
 "Compare/scan characters" → indices into the original or `CharArray`; avoid
@@ -339,7 +339,7 @@ Repeated `text += character` copies lengths `0+1+2+3`, producing the same answer
 Θ(n²) work. Prefer the clearer high-level collection API when input is small and
 performance is not binding; prefer primitive arrays in numeric inner loops.
 
-**🏭 Where this is actually used.** JVM text exporters use `StringBuilder` to
+> 🏭 **Where this is actually used.** JVM text exporters use `StringBuilder` to
 assemble records incrementally. Numeric batch-processing loops use primitive
 arrays to avoid boxing their input values.
 
@@ -355,7 +355,7 @@ arrays to avoid boxing their input values.
 Keep a **read index** scanning ahead; copy kept elements to the write index.
 You compact the array in place in one pass.
 
-**🌍 Real-world analogy.** Lay letters in a row, with one finger inspecting them
+> 🌍 **Real-world analogy.** Lay letters in a row, with one finger inspecting them
 left to right and another marking the next position to fill. Slide keepers into
 that position and discard junk; advance the filling finger only for a keeper.
 The filling finger never passes the inspecting finger, so unread mail stays safe.
@@ -377,7 +377,7 @@ flowchart LR
       Write["write = keptCount<br/>(kept so far)"]
       Read["read = index<br/>(scanning)"]
     end
-    Read -->|"keep numbers[index]?"| Keep["numbers[write++] = numbers[read]"]
+    Read -->|"keep numbers[read]?"| Keep["numbers[write++] = numbers[read]"]
     Read -->|skip| Skip["read++ only"]
 ```
 
@@ -488,7 +488,7 @@ input and skip self-writes.
   self-copies), relevant for wear-levelling/flash storage framings.
 - *"Keep at most limit duplicates."* → compare against `numbers[write - limit]`.
 
-**🏭 Where this is actually used.** Batch-processing code compacts valid records
+> 🏭 **Where this is actually used.** Batch-processing code compacts valid records
 in reusable buffers before writing them out, avoiding a second full-sized buffer.
 
 > 📖 **Go deeper:** [Same-direction pointers](06-two-pointers-and-sliding-window.md#same-direction--fast-slow-pointers) · [In-place algorithms](https://en.wikipedia.org/wiki/In-place_algorithm)
@@ -503,7 +503,7 @@ in reusable buffers before writing them out, avoiding a second full-sized buffer
 reverse the first `rotation`, then reverse the rest** — three linear reversals, O(1)
 space, no temp array.
 
-**🌍 Real-world analogy.** A row of books you want to cycle. Flip the *entire*
+> 🌍 **Real-world analogy.** A row of books you want to cycle. Flip the *entire*
 shelf end-for-end, then flip the two sections back individually. The two flips undo
 the internal scrambling but keep the block-swap the full flip achieved.
 
@@ -591,7 +591,7 @@ error-prone — the three-reversal trick is the interview favourite.
 - *"Left vs right rotation?"* → adjust the split point (`size - rotation`).
 - *"What if `rotation` is huge or negative?"* → normalise with `Math.floorMod(rotation, size)`.
 
-**🏭 Where this is actually used.** Cyclic shifts align periodic samples or reorder
+> 🏭 **Where this is actually used.** Cyclic shifts align periodic samples or reorder
 stored schedules; three reversals perform the physical rearrangement without a
 second buffer. A ring buffer can instead move a logical start index.
 
@@ -606,9 +606,9 @@ second buffer. A ring buffer can instead move a logical start index.
 **In one line.** A **prefix sum** totals everything before a position. Precompute
 these cumulative sums once; then **any** range sum is a single subtraction.
 
-**🌍 Real-world analogy.** A running odometer. To find how far you drove between
+> 🌍 **Real-world analogy.** A running odometer. To find how far you drove between
 mile-marker readings at 9am and 11am, you don't re-drive the route — you subtract
-the two odometer readings. `prefix[end] − prefix[start]` is exactly that.
+the two odometer readings. For an inclusive range, `prefix[right+1] − prefix[left]` is exactly that.
 
 **🧠 Why it works — the invariant.** Define `prefix[0] = 0` and
 `prefix[index] = numbers[0] + numbers[1] + … + numbers[index-1]` (sum of the first `index` elements). The
@@ -658,7 +658,7 @@ class RangeSum(numbers: IntArray) {
 }
 ```
 
-**🏭 Where this is actually used.** Reporting tools use cumulative totals to answer
+> 🏭 **Where this is actually used.** Reporting tools use cumulative totals to answer
 many date-range queries over unchanged transaction or sensor histories.
 
 > 📖 **Go deeper:** [USACO prefix sums](https://usaco.guide/silver/prefix-sums)
@@ -667,7 +667,7 @@ many date-range queries over unchanged transaction or sensor histories.
 
 **In one line.** Count subarrays summing to `target` in O(n), even with negative values.
 
-**🌍 Real-world analogy.** Write the running total of coins earned or spent on a
+> 🌍 **Real-world analogy.** Write the running total of coins earned or spent on a
 paper ledger after each transaction. A stretch earning exactly `target` coins net
 starts at an earlier total `target` lower than today's. Repeated earlier totals mark
 different possible starting points.
@@ -748,7 +748,7 @@ keyed on `prefix mod divisor`.
   or segment tree
   for point updates.
 
-**🏭 Where this is actually used.** Transaction-history analysis can count
+> 🏭 **Where this is actually used.** Transaction-history analysis can count
 consecutive stretches with a specified net adjustment, even when refunds or
 withdrawals make some entries negative.
 
@@ -764,7 +764,7 @@ withdrawals make some entries negative.
 the *inverse* of prefix sums. To add a value throughout `[left, right]`, touch just **two**
 cells; recover the final array with one prefix-sum pass.
 
-**🌍 Real-world analogy.** Signing people into a building. Instead of marking every
+> 🌍 **Real-world analogy.** Signing people into a building. Instead of marking every
 minute someone is present, you stamp `+1` at their entry time and `−1` at their
 exit. A running total over the day reconstructs the headcount at any minute. Entry
 and exit stamps are the two cell touches.
@@ -854,7 +854,7 @@ point". LC 1109 (Corporate Flight Bookings), LC 1094 (Car Pooling), LC 370
   [Fenwick tree / segment tree](20-advanced-data-structures.md) with range-update.
 - *"2D range increments?"* → 2D difference array, `+value` and `−value` at four corners.
 
-**🏭 Where this is actually used.** Offline booking and capacity reports record
+> 🏭 **Where this is actually used.** Offline booking and capacity reports record
 start/end changes, then reconstruct occupancy per time slot or journey segment.
 
 > 📖 **Go deeper:** [USACO prefix/difference arrays](https://usaco.guide/silver/prefix-sums) · [Fenwick trees](20-advanced-data-structures.md#-fenwick-tree-binary-indexed-tree)
@@ -869,7 +869,7 @@ start/end changes, then reconstruct occupancy per time slot or journey segment.
 common `Array<IntArray>` representation instead uses separately allocated rows.
 The same `(row,col)` ↔ flat-index arithmetic still describes the **logical** order.
 
-**🌍 Real-world analogy.** Think of numbered cinema seats, with the same number
+> 🌍 **Real-world analogy.** Think of numbered cinema seats, with the same number
 of seats in every row. To locate a seat in one long numbering scheme, count all
 seats in the earlier rows, then move along its own row.
 
@@ -917,7 +917,7 @@ Example: in a `3×4` matrix, `(2,1)` maps to `2*4+1 = 9`; index `9` maps back to
 allocation, but the formulas still describe logical row-major order. The common
 pitfall is dividing/modding by the row count instead of the column count.
 
-**🏭 Where this is actually used.** Flat image buffers use this mapping to locate
+> 🏭 **Where this is actually used.** Flat image buffers use this mapping to locate
 pixels from row and column coordinates.
 
 > 📖 **Go deeper:** [Matrix search](07-binary-search.md#search-in-a-2d-matrix)
@@ -928,7 +928,7 @@ pixels from row and column coordinates.
 clockwise from the outer top-left corner. Use it when the requested order follows
 the boundary of the remaining rectangle.
 
-**🌍 Real-world analogy.** Peel a rectangular sheet of stamps by taking its top
+> 🌍 **Real-world analogy.** Peel a rectangular sheet of stamps by taking its top
 strip, then its right, bottom and left strips. Each removed strip leaves a
 smaller rectangle. If only one row or column remains, take it once, not twice.
 
@@ -979,7 +979,7 @@ remains.
 An explicit “visited” grid is easier to simulate but wastes O(R·C) space. Missing
 the bottom/left guards duplicates cells in a single remaining row or column.
 
-**🏭 Where this is actually used.** Grid-based inspection and coverage planning
+> 🏭 **Where this is actually used.** Grid-based inspection and coverage planning
 can use a spiral scan order; this simple version assumes a rectangular work area
 without obstacles.
 
@@ -990,7 +990,7 @@ without obstacles.
 **In one line.** To rotate an `n × n` image 90° clockwise in place, **transpose**
 it (mirror across the main diagonal), then **reverse each row**.
 
-**🌍 Real-world analogy.** Arrange picture tiles on a square tray. Swap each tile
+> 🌍 **Real-world analogy.** Arrange picture tiles on a square tray. Swap each tile
 above the main diagonal with its reflected partner below, then reverse the tiles
 within every row. The picture makes a clockwise quarter-turn without another tray.
 
@@ -1045,7 +1045,7 @@ Example: `[[1,2],[3,4]]` transposes to `[[1,3],[2,4]]`, then row reversal gives
 the expected clockwise rotation `[[3,1],[4,2]]`. Copying into a new matrix is a
 good baseline and supports non-square input, but uses O(R·C) extra space.
 
-**🏭 Where this is actually used.** Rotating a square image tile or texture by a
+> 🏭 **Where this is actually used.** Rotating a square image tile or texture by a
 quarter-turn can use these two passes without allocating another pixel grid.
 
 > 📖 **Go deeper:** [Rotate Image practice](https://leetcode.com/problems/rotate-image/)
@@ -1055,7 +1055,7 @@ quarter-turn can use these two passes without allocating another pixel grid.
 **What and when.** A 2D prefix table answers many immutable rectangle-sum queries
 in O(1) after one O(R·C) build.
 
-**🌍 Real-world analogy.** Arrange crates of apples in a rectangle and label each
+> 🌍 **Real-world analogy.** Arrange crates of apples in a rectangle and label each
 top-left rectangle with its apple total. To count an inner rectangle, subtract
 the totals above it and to its left. Add the overlapping corner back because
 those two subtractions removed it twice.
@@ -1127,7 +1127,7 @@ first row/col as markers for O(1) space.
 - *"Set matrix zeroes in O(1) space?"* → encode row/col flags in the first
   row/column.
 
-**🏭 Where this is actually used.** Image-processing summed-area tables are 2D
+> 🏭 **Where this is actually used.** Image-processing summed-area tables are 2D
 prefix sums: they supply fast rectangle brightness totals for box filters and
 rectangle-based image features.
 
@@ -1143,25 +1143,26 @@ rectangle-based image features.
 subarray sum: sweep once, tracking the **best sum ending exactly here**;
 the answer is the max of those over all positions.
 
-**🌍 Real-world analogy.** Walking a trail tracking your best "recent hot streak"
+> 🌍 **Real-world analogy.** Walking a trail tracking your best "recent hot streak"
 of net elevation gain. At each step you decide: *extend* the current streak, or —
 if the streak has gone negative and is dragging you down — *abandon it and start
 fresh from here*. The best streak you ever held is the answer.
 
-**🧠 Why it works — DP with optimal substructure.** Let `best[i]` = the maximum sum
-of a subarray **ending at index `i`** (it must include `nums[i]`). Any such subarray
-either is just `nums[i]` alone, or extends the best subarray ending at `i-1`. So:
+**🧠 Why it works — DP with optimal substructure.** Let `best[index]` = the maximum sum
+of a subarray **ending at index `index`** (it must include `numbers[index]`). Any such subarray
+either is just `numbers[index]` alone, or extends the best subarray ending at `index-1`. So:
 
 ```
-best[i] = max(nums[i], best[i-1] + nums[i]) = nums[i] + max(0, best[i-1])
+best[index] = max(numbers[index], best[index-1] + numbers[index])
+            = numbers[index] + max(0, best[index-1])
 ```
 
-The invariant is that `best[i]` is *exactly* the best sum ending at `i` — proven by
-induction: it's optimal at `i-1`, and any subarray ending at `i` either starts at
-`i` or is (best-ending-at-`i-1`) + `nums[i]`, and we take the better. The global answer
-is `max over i of best[i]`.
+The invariant is that `best[index]` is *exactly* the best sum ending at `index` — proven by
+induction: it's optimal at `index-1`, and any subarray ending at `index` either starts at
+`index` or is (best-ending-at-`index-1`) + `numbers[index]`, and we take the better. The global answer
+is `max over index of best[index]`.
 
-We only ever need `best[i-1]`, so we collapse the DP array into one rolling
+We only ever need `best[index-1]`, so we collapse the DP array into one rolling
 variable → **O(1) space**. That collapse is the "Kadane" packaging of a plain DP.
 
 ```mermaid
@@ -1179,7 +1180,7 @@ flowchart LR
 |--------|---------|
 | `best` | best subarray sum **ending at the current index** |
 | `answer` | best over *all* indices so far (the final answer) |
-| restart | `best[i-1] < 0` → dragging us down → drop it, start at `nums[i]` |
+| restart | previous `best < 0` → dragging us down → drop it, start at `numbers[index]` |
 
 **Numbered steps:**
 
@@ -1257,7 +1258,7 @@ twist). Contiguity + optimise-a-sum + can-restart → Kadane.
   subarray, which is not allowed.
 - *"Maximum **product**?"* → carry running min too (negatives).
 
-**🏭 Where this is actually used.** To find the monitoring interval with the
+> 🏭 **Where this is actually used.** To find the monitoring interval with the
 largest accumulated excess over a baseline, subtract that baseline from each
 sample and run this maximum-subarray scan.
 
@@ -1272,7 +1273,7 @@ sample and run this maximum-subarray scan.
 **In one line.** For lowercase-ASCII problems, a **26-slot `IntArray`** indexed by
 `character - 'a'` is a perfect O(1) hashmap — faster and simpler than a real `HashMap`.
 
-**🌍 Real-world analogy.** Sort letter tiles into labelled bowls, one per letter.
+> 🌍 **Real-world analogy.** Sort letter tiles into labelled bowls, one per letter.
 Two handfuls can spell the same words when their bowl counts match, regardless
 of the order you picked up the tiles. A palindrome instead resembles a patterned
 strip folded in half: the paired marks must line up.
@@ -1328,7 +1329,7 @@ method is wrong unless the input guarantee really is lowercase English letters.
 > for arbitrary code points, iterate `text.codePoints()` and count the resulting
 > `Int` values in a `HashMap<Int, Int>`. State your alphabet assumption out loud.
 
-**🏭 Where this is actually used.** Word-game dictionaries use letter-count
+> 🏭 **Where this is actually used.** Word-game dictionaries use letter-count
 signatures to group anagrams; mirrored-character scans validate palindromic
 candidate words or phrases.
 
@@ -1339,7 +1340,7 @@ candidate words or phrases.
 **What and when.** Use centre expansion to find or count contiguous palindromic
 substrings when O(n²) time is acceptable.
 
-**🌍 Real-world analogy.** Lay a string of coloured beads on a table and put a
+> 🌍 **Real-world analogy.** Lay a string of coloured beads on a table and put a
 finger at a bead or between two beads. Move equally far left and right, checking
 colours in pairs until they differ. Trying every middle finds the longest
 symmetric stretch.
@@ -1388,7 +1389,7 @@ programming also takes O(n²) time but O(n²) space; Manacher's algorithm is O(n
 but much harder to implement correctly. The usual bugs are checking only odd
 centres or returning `text[left..right]` after the loop has already moved one step too far.
 
-**🏭 Where this is actually used.** Palindrome-search tools can enumerate
+> 🏭 **Where this is actually used.** Palindrome-search tools can enumerate
 symmetric spans inside short texts with centre expansion, rather than only
 checking whether a whole string is palindromic.
 
@@ -1400,7 +1401,7 @@ checking whether a whole string is palindromic.
 unambiguous string and back, even when the data contains punctuation or empty
 strings.
 
-**🌍 Real-world analogy.** A stack of reports starts each report with a cover
+> 🌍 **Real-world analogy.** A stack of reports starts each report with a cover
 sheet stating its page count. After reading the count, take exactly that many
 following pages, even if an internal page looks like another cover. The count,
 not a page's contents, identifies the next boundary.
@@ -1475,7 +1476,7 @@ deserialise" → length-prefix framing. "Group anagrams" → sorted-key or 26-co
 - *"Group anagrams — sorted key vs count key?"* → sorted key O(k log k) per word,
   count key O(k); trade simplicity vs speed.
 
-**🏭 Where this is actually used.** Length-prefixed records frame messages in
+> 🏭 **Where this is actually used.** Length-prefixed records frame messages in
 network protocols and binary files. Wire formats commonly count encoded bytes;
 this Kotlin example counts UTF-16 code units.
 
@@ -1491,14 +1492,14 @@ this Kotlin example counts UTF-16 code units.
 For an array containing `1..n` in some order (a permutation, or near-permutation),
 placing values takes O(n); slots left wrong reveal missing/duplicate numbers.
 
-**🌍 Real-world analogy.** A coat-check where ticket `k` must hang on hook `k`.
+> 🌍 **Real-world analogy.** A coat-check where ticket `k` must hang on hook `k`.
 Walk the rack; whenever a coat is on the wrong hook, carry it to its correct hook
 and grab whatever was already there. Repeat until the coat in hand belongs where
 you're standing. Every coat gets placed with at most one net move.
 
-**🧠 Why it works.** Value `value ∈ 1..n` has a unique **home index `value - 1`**. Sweep
-`index` from left; while `numbers[index]` is not already home (`numbers[index] != numbers[numbers[index]-1]`), swap it to
-its home. The invariant: **each successful swap places at least one element at its
+**🧠 Why it works.** Any `numbers[index] ∈ 1..n` has a unique **home index `numbers[index] - 1`**. Sweep
+`index` from left; while its computed `home = numbers[index] - 1` is not already occupied by the same value
+(`numbers[index] != numbers[home]`), swap it home. The invariant: **each successful swap places at least one element at its
 final correct index**, and an element never leaves a correct index once placed, so
 total swaps ≤ n → **O(n)** despite the inner `while`.
 
@@ -1508,16 +1509,16 @@ bounded total work across a nested loop.
 
 ```mermaid
 flowchart LR
-    Read["at index: value = numbers[index]"] --> Home{"numbers[value-1] == value?"}
+    Read["at index: home = numbers[index]-1"] --> Home{"numbers[home] == numbers[index]?"}
     Home -->|yes: home occupied correctly| Advance["index++"]
-    Home -->|no| Swap["swap numbers[index], numbers[value-1]"]
+    Home -->|no| Swap["swap numbers[index], numbers[home]"]
     Swap --> Read
 ```
 
 **Numbered cyclic-sort steps:**
 
-1. At index `index`, read value `value` and compute home `value-1`.
-2. If `value` is in range and the home contains a different value, swap `value` home.
+1. At index `index`, compute `home = numbers[index] - 1`.
+2. If `numbers[index]` is in range and `numbers[home]` holds a different value, swap it home.
 3. Recheck the same `index`, because a new value arrived there.
 4. Otherwise advance `index`.
 5. Scan for positions where `numbers[index] != index+1`.
@@ -1550,7 +1551,7 @@ Example: `[3,1,2]` changes `[3,1,2] → [2,1,3] → [1,2,3]`; the expected sorte
 result is `[1,2,3]`. A hash set is simpler and non-destructive but uses O(n)
 space. Cyclic sort requires a tight value-to-index range and permission to mutate.
 
-**🏭 Where this is actually used.** A mutable batch of IDs from a compact range
+> 🏭 **Where this is actually used.** A mutable batch of IDs from a compact range
 can be checked for missing or repeated IDs in place before storage.
 
 > 📖 **Go deeper:** [First Missing Positive practice](https://leetcode.com/problems/first-missing-positive/)
@@ -1561,7 +1562,7 @@ can be checked for missing or repeated IDs in place before storage.
 instead of allocating a separate hash table. For "which numbers appear" in `1..n`,
 **use the sign of `numbers[|value|-1]` as a visited-bit.**
 
-**🌍 Real-world analogy.** Lay cards in numbered slots and, for each printed
+> 🌍 **Real-world analogy.** Lay cards in numbered slots and, for each printed
 number `k` you encounter, turn the card in slot `k` face down. Its orientation
 records that `k` was seen, while its printed number remains recoverable.
 Slots still face up at the end identify numbers never encountered.
@@ -1633,7 +1634,7 @@ Duplicate), 442, 448 are the family.
 - *"First **positive** missing when values are arbitrary?"* → LC 41; place only
   `1..n`, ignore the rest.
 
-**🏭 Where this is actually used.** Memory-constrained import validators can mark
+> 🏭 **Where this is actually used.** Memory-constrained import validators can mark
 which expected integer IDs occurred without a separate membership set, provided
 the input may be modified or later restored.
 

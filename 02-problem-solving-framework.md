@@ -28,7 +28,7 @@ Six steps. Run them in order, out loud, on every problem — practice *and*
 interview. The mnemonic exists so you can recall it when your mind goes blank.
 The next six headings are those steps (C–V), not a second numbering scheme.
 
-> **🌍 Real-world analogy.** A mechanic does not start by rebuilding the engine.
+> 🌍 **Real-world analogy.** A mechanic does not start by rebuilding the engine.
 > They ask what you heard (clarify), try the obvious check (brute force), find
 > the part wasting motion (bottleneck), explain why the replacement is safe
 > (correctness), fit it (code), then drive around the block (verify).
@@ -78,7 +78,7 @@ flowchart LR
 > only on problems you've memorised — which is exactly the case the interviewer is
 > trying to exclude.
 
-> **🏭 Where this is actually used.** This is literally how engineers approach an
+> 🏭 **Where this is actually used.** This is literally how engineers approach an
 > unfamiliar production bug: clarify the symptom, reproduce it the slow obvious
 > way, find the bottleneck, argue the fix is correct, then verify with a trace
 > and edge cases.
@@ -570,7 +570,7 @@ Example: `numbers = [1,3,-1,-3,5,3,6,7]`, `windowSize = 3` → `[3,3,5,5,6,7]`.
 ### L — Lay out a brute force
 
 > *"For each of the n − windowSize + 1 windows, scan its windowSize elements for the max. That's
-> O(n·k) — with n = 10⁵ and windowSize = 10⁵ that's 10¹⁰ operations, far too slow. But it's
+> O(n·k) — with n = 10⁵ and windowSize = 10⁵ that's one window of 10⁵ elements (10⁵ operations), not 10¹⁰. Mid-size windows are the expensive case: windowSize ≈ n/2 is about 2.5×10⁹ operations, far too slow. But it's
 > correct, so it's my baseline."*
 
 ### E — Expose the bottleneck
@@ -855,3 +855,4 @@ need to make Steps 2, 3 and 6 precise.
 | ← Prev | Home | Next → |
 |--------|------|--------|
 | [01 · The Interview Landscape](01-interview-landscape.md) | [README](README.md) | [03 · Complexity Analysis](03-complexity-analysis.md) |
+

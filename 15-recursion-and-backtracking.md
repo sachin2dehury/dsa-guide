@@ -104,7 +104,7 @@ mask, …)` repeats; if it does, cache it and call the result DP.
 locals, and return address); a recursive call just pushes *another* frame of the
 same function, and each `return` pops one.
 
-**🌍 Real-world analogy** — Russian nesting dolls, or a stack of sticky notes. To
+> 🌍 **Real-world analogy.** Russian nesting dolls, or a stack of sticky notes. To
 work on a sub-task you write a new note and slap it on top; you can only ever act
 on the **top** note; when it's done you peel it off and the note beneath resumes
 exactly where it paused. The pile of notes *is* the call stack.
@@ -166,7 +166,7 @@ Fixes:
 //   Kotlin/JVM depth is much higher than Python's default, but still finite.
 ```
 
-**🏭 Where this is actually used.** Mainstream language runtimes implement nested
+> 🏭 **Where this is actually used.** Mainstream language runtimes implement nested
 calls with a call stack, though some use heap-allocated frames or continuations
 instead. Compilers and servers rewrite O(n)-depth recursion to an
 explicit heap stack to avoid overflow.
@@ -183,7 +183,7 @@ explicit heap stack to avoid overflow.
 already works** for a smaller input, then combining its result — don't try to
 trace the whole tree in your head.
 
-**🌍 Real-world analogy** — Splitting a pile of laundry into two baskets. You do
+> 🌍 **Real-world analogy.** Splitting a pile of laundry into two baskets. You do
 not fold every shirt yourself: you hand each basket to a helper, *trust they
 return it folded*, and only stack the two folded piles together. The recursive
 leap of faith is trusting the helpers.
@@ -223,7 +223,7 @@ the end yields the full reverse. One level of reasoning; induction does the rest
 recursive call that **doesn't shrink the input** (e.g. `reverse(text)` instead of
 `reverse(text.substring(1))`), so it never makes progress.
 
-**🏭 Where this is actually used.** Recursive directory walks, compiler AST
+> 🏭 **Where this is actually used.** Recursive directory walks, compiler AST
 folds, and merge sort in external/LSM trees are written as one-level combine
 after trust — not a mental trace of the whole tree.
 
@@ -240,7 +240,7 @@ call. Most interview measures are non-negative integers, but a lexicographic
 tuple (compared left-to-right, like dictionary order) such as
 `(remainingRows, remainingBudget)` can also work.
 
-**🌍 Real-world analogy** — A countdown timer. As long as every step subtracts at
+> 🌍 **Real-world analogy.** A countdown timer. As long as every step subtracts at
 least one second and you can't go below zero, the alarm *must* eventually ring.
 
 **🧠 Why it works** ⭐ — A well-founded order has no infinite descending chain.
@@ -263,7 +263,7 @@ terminate. Different backtrackers use different measures: remaining positions fo
 permutations/N-Queens, remaining word characters for Word Search, or remaining
 target for Combination Sum (which works only because candidates are positive).
 
-**🏭 Where this is actually used.** Compilers accept `tailrec` only when they
+> 🏭 **Where this is actually used.** Compilers accept `tailrec` only when they
 can see this strict decrease; retry budgets and protocol timeouts are the same
 finite countdown.
 
@@ -277,7 +277,7 @@ finite countdown.
 node) × (number of nodes)**, and the node count is governed by the **branching
 factor** (how many recursive calls each node makes) raised to the **depth**.
 
-**🌍 Real-world analogy** — A family tree: each person has `b` children, so after
+> 🌍 **Real-world analogy.** A family tree: each person has `b` children, so after
 `d` generations there are about `b^d` descendants. Recursion trees grow the same
 way — which is why naive Fibonacci explodes, and why you can read the cost off
 the drawing.
@@ -323,7 +323,7 @@ Theorem](03-complexity-analysis.md#method-2--the-master-theorem) reads the answe
 So: **draw the tree → write the recurrence → apply Master**. Full treatment in
 [03 · Complexity Analysis](03-complexity-analysis.md#5-recursive-complexity-trees-and-the-master-theorem).
 
-**🏭 Where this is actually used.** This is how you cost a recursive algorithm
+> 🏭 **Where this is actually used.** This is how you cost a recursive algorithm
 before writing it — the same tree argument behind merge-sort and naive-Fibonacci
 bounds.
 
@@ -340,7 +340,7 @@ bounds.
 `tailrec` keyword is a request to the compiler: rewrite that self-call into a
 **loop** so the function uses O(1) stack instead of one frame per step.
 
-**🌍 Real-world analogy** — Passing a baton in a relay vs. holding it and waiting.
+> 🌍 **Real-world analogy.** Passing a baton in a relay vs. holding it and waiting.
 In **tail** recursion you hand off the baton (all state) and walk away — no frame
 needs to linger. In **head** recursion you must *wait* for the runner to come back
 because you still have work (`+ text[0]`, `inputNumber * …`) to do with their result, so your
@@ -412,7 +412,7 @@ Any recursion converts this way: the explicit stack holds the state that frames
 held implicitly. It costs heap memory instead of call-stack memory — which is the
 point, because the heap is vastly larger than the ~10⁴-frame call stack.
 
-**🏭 Where this is actually used.** Kotlin `tailrec` keeps a deep loop on O(1)
+> 🏭 **Where this is actually used.** Kotlin `tailrec` keeps a deep loop on O(1)
 stack. Maze search, constraint search, and garbage-collector marking that would
 overflow are rewritten as an explicit heap stack (DFS).
 
@@ -428,7 +428,7 @@ overflow are rewritten as an explicit heap stack (DFS).
 each node you **choose** an option, **explore** deeper, then **un-choose** (undo
 the choice) to try the next option.
 
-**🌍 Real-world analogy** — Exploring a maze with a ball of string. At each junction
+> 🌍 **Real-world analogy.** Exploring a maze with a ball of string. At each junction
 you pick a corridor (**choose**), walk down it (**explore**); if it dead-ends you
 walk back to the junction and *unwind the string* (**un-choose**) so the maze looks
 untouched for your next attempt. The string is the recursion stack; unwinding is
@@ -506,7 +506,7 @@ parentheses are **all this skeleton** — they differ only in (a) the **choice s
 
 Learn the skeleton once; regenerate each problem by filling three blanks.
 
-**🏭 Where this is actually used.** Constraint solvers, Sudoku and other puzzle
+> 🏭 **Where this is actually used.** Constraint solvers, Sudoku and other puzzle
 engines, and test-case / configuration generators all search this way.
 
 > 📖 **Go deeper:** [Backtracking (Wikipedia)](https://en.wikipedia.org/wiki/Backtracking) ·
@@ -520,14 +520,14 @@ engines, and test-case / configuration generators all search this way.
 **In one line** — For each element, make a binary choice: **include** it or
 **exclude** it. `2ⁿ` subsets, one per leaf of a depth-`n` binary decision tree.
 
-**🌍 Real-world analogy** — Packing a suitcase. For each item on the bed you either
+> 🌍 **Real-world analogy.** Packing a suitcase. For each item on the bed you either
 put it in the case or leave it. After n items you have one packing; trying every
 in/out choice is every possible packing. The suitcase is `current`; writing the list
 down before you try the next item is recording a subset.
 
 **🧠 Why it works** ⭐ — Each of the `n` elements is decided independently (in or
 out), so the tree has `2ⁿ` leaves — exactly the number of subsets. The
-`startIndex` parameter ensures every element is offered **once**, in order, so no
+`start` parameter ensures every element is offered **once**, in order, so no
 subset is generated twice.
 
 ```mermaid
@@ -623,7 +623,7 @@ fun subsetsWithDup(numbers: IntArray): List<List<Int>> {
 The condition `index > start && numbers[index] == numbers[index - 1]` is the same duplicate rule
 explained in full [below](#the-duplicate-rule-and-why-it-works).
 
-**🏭 Where this is actually used.** Test-case generators enumerate optional
+> 🏭 **Where this is actually used.** Test-case generators enumerate optional
 feature flags this way; bitmask permissions are the same include/exclude choice.
 
 > 📖 **Go deeper:** [78 · Subsets](https://leetcode.com/problems/subsets/) ·
@@ -637,7 +637,7 @@ feature flags this way; bitmask permissions are the same include/exclude choice.
 **In one line** — Arrange **all** `n` elements in every order: at each position
 pick an **unused** element. `n!` leaves.
 
-**🌍 Real-world analogy** — Lining people up for a photo. The first slot can be
+> 🌍 **Real-world analogy.** Lining people up for a photo. The first slot can be
 anyone still waiting; the next slot anyone without a name-tag, and so on. The
 name-tag is `used[]`; taking it off when they step out of line is un-choose, so
 the next arrangement starts from a clean lineup.
@@ -753,7 +753,7 @@ The extra `!used[valueIndex - 1]` says: *only use `numbers[valueIndex]` if its i
 already placed in this branch* — which forces equal values to be consumed
 left-to-right and kills the mirror-image duplicates.
 
-**🏭 Where this is actually used.** Puzzle engines and configuration generators
+> 🏭 **Where this is actually used.** Puzzle engines and configuration generators
 try every ordering; seating plans and job-shop sequences are the same search.
 
 > 📖 **Go deeper:** [46 · Permutations](https://leetcode.com/problems/permutations/) ·
@@ -765,13 +765,13 @@ try every ordering; seating plans and job-shop sequences are the same search.
 ## Shape 3: Combinations and the duplicate rule
 
 **In one line** — Choose `k` of `n` elements where **order doesn't matter**; a
-`startIndex` that only ever moves forward prevents generating the same combination
+`startNumber` that only ever moves forward prevents generating the same combination
 in a different order.
 
-**🌍 Real-world analogy** — Picking k toppings from a menu. Once you have taken
+> 🌍 **Real-world analogy.** Picking k toppings from a menu. Once you have taken
 olives you only look further down the list, so "olives then mushrooms" is one
 combination and "mushrooms then olives" is never a second ticket. The moving
-finger on the menu is `startIndex`.
+finger on the menu is `startNumber`.
 
 **🧠 Why it works** ⭐ — By always recursing with `nextNumber + 1` (or the same candidate index when reuse is
 allowed) and never looking back, each combination is built in **one canonical
@@ -779,7 +779,7 @@ increasing order** (a single representative, not every rearrangement), so `{1,3}
 is generated but `{3,1}` never is.
 
 That single "start index moves forward" rule is what separates *combinations*
-(`startIndex`) from *permutations* (`used[]`, can look anywhere).
+(`startNumber` here) from *permutations* (`used[]`, can look anywhere).
 
 ```kotlin
 // Combinations of combinationSize from 1..maxNumber (LeetCode 77).
@@ -870,7 +870,7 @@ values at deeper levels.
 This exact pattern deduplicates **Subsets II (90)**, **Combination Sum II (40)**,
 and **Permutations II (47)** (with the `!used[valueIndex - 1]` twist). Master it once.
 
-**🏭 Where this is actually used.** Committee selection, lottery-style draws, and
+> 🏭 **Where this is actually used.** Committee selection, lottery-style draws, and
 "pick k of n" experiment design — order does not matter, so the start-index form
 is the one that matches the real task.
 
@@ -920,7 +920,7 @@ enumerate `2ⁿ` subsets in less than `Ω(2ⁿ)` time. When an interviewer asks 
 *cannot* lead to a valid or optimal solution) is what turns an exponential blow-up
 into something that finishes — and what interviewers actually grade.
 
-**🌍 Real-world analogy** — A chess player doesn't examine every legal move to the
+> 🌍 **Real-world analogy.** A chess player doesn't examine every legal move to the
 end of the game; they discard hopeless lines ("that hangs my queen") instantly and
 spend their thinking on the promising few. Pruning is that discarding.
 
@@ -969,7 +969,7 @@ options**. In Sudoku, filling the cell with only 1–2 candidates first prunes t
 tree dramatically versus scanning left-to-right. Failing fast high in the tree beats
 failing slowly at the leaves.
 
-**🏭 Where this is actually used.** Chess engines and SAT / constraint solvers
+> 🏭 **Where this is actually used.** Chess engines and SAT / constraint solvers
 survive only because they discard hopeless branches early.
 
 > 📖 **Go deeper:** [Backtracking (Wikipedia)](https://en.wikipedia.org/wiki/Backtracking) ·
@@ -984,7 +984,7 @@ survive only because they discard hopeless branches early.
 reached by different choice orders), caching the result of each state converts
 exponential backtracking into polynomial **top-down dynamic programming**.
 
-**🌍 Real-world analogy** — Leftovers in labelled tubs in the fridge. The first
+> 🌍 **Real-world analogy.** Leftovers in labelled tubs in the fridge. The first
 time you cook a sauce you write the result on the lid; every later request just
 reads the lid instead of cooking again. Memoisation is the lid; DP is the habit
 of always checking the fridge first.
@@ -1050,7 +1050,7 @@ reusable suffix structure when the state is path-independent.
 Aggregates (count, boolean, min/max) benefit most because many histories can
 collapse to one cached value.
 
-**🏭 Where this is actually used.** Diff algorithms, spell correction (edit
+> 🏭 **Where this is actually used.** Diff algorithms, spell correction (edit
 distance), sequence alignment, and resource allocation all cache repeating
 subproblems this way.
 
@@ -1066,7 +1066,7 @@ Not every recursion is a backtracking search. **Divide & conquer** splits a
 problem into independent subproblems, solves each recursively, and **combines** —
 no "un-choose", because the branches don't share mutable state.
 
-**🌍 Real-world analogy** — Splitting a deck of cards into two halves, sorting each
+> 🌍 **Real-world analogy.** Splitting a deck of cards into two halves, sorting each
 half on its own table, then zipper-merging them back into one pile. The two tables
 do not share cards, so there is nothing to undo — you only combine.
 
@@ -1139,7 +1139,7 @@ conquer splits into **independent** subproblems over **separate** data and just
 | **Memoised recursion** | `"leetcode"` with `{leet,code}` → `true` | state `startIndex` means “can suffix starting at `startIndex` be segmented?”; cache each `startIndex` once | caching only part of the true state—for example omitting remaining budget—merges different subproblems and gives wrong answers |
 | **Divide and conquer** | merge-sort `[3,1,2]` → `[1,2,3]` | recursively sorted halves are independent; merge combines them | shared mutable choices that need undo are backtracking, not divide and conquer |
 
-**🏭 Where this is actually used.** External merge sort of data larger than RAM
+> 🏭 **Where this is actually used.** External merge sort of data larger than RAM
 and log-structured merge trees; quickselect for p95/p99 latency without a full
 sort.
 
