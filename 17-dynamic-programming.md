@@ -150,8 +150,8 @@ described and implemented as DP.
 | **Longest simple path, state = `(mask, vertex)`** | ✅ mask records visited vertices | many subset states | Exact subset DP exists in `O(2ⁿ·n²)`, still exponential as expected for an NP-hard problem |
 | **0/1 Knapsack** | ✅ | ✅ `(i, capacity)` repeats | **DP** |
 
-💡 **The longest-simple-path distinction is the one to remember.** `dp[v]` is
-insufficient because two paths ending at `v` can have different visited sets and
+💡 **The longest-simple-path distinction is the one to remember.** `dp[node]` is
+insufficient because two paths ending at `node` can have different visited sets and
 therefore different legal continuations. Adding `mask` repairs the state, but
 creates exponentially many states. “NP-hard” means no polynomial algorithm is
 known; it does not mean an exact exponential DP cannot exist.
@@ -336,10 +336,10 @@ the complete future is determined by the current index alone.
 
 ```kotlin
 fun rob(nums: IntArray): Int {
-    fun go(i: Int): Int {
-        if (i >= nums.size) return 0                 // base case
-        return maxOf(go(i + 1),                      // skip house i
-                     nums[i] + go(i + 2))            // rob house i
+    fun go(house: Int): Int {
+        if (house >= nums.size) return 0             // base case
+        return maxOf(go(house + 1),                  // skip this house
+                     nums[house] + go(house + 2))    // rob this house
     }
     return go(0)
 }
@@ -354,11 +354,11 @@ The recursion tree for `go(i)` re-computes `go(i+2)` from both `go(i)` and
 ```kotlin
 fun rob(nums: IntArray): Int {
     val memo = IntArray(nums.size) { -1 }            // -1 = "not computed"
-    fun go(i: Int): Int {
-        if (i >= nums.size) return 0
-        if (memo[i] != -1) return memo[i]            // cache hit
-        val best = maxOf(go(i + 1), nums[i] + go(i + 2))
-        memo[i] = best                               // cache store
+    fun go(house: Int): Int {
+        if (house >= nums.size) return 0
+        if (memo[house] != -1) return memo[house]    // cache hit
+        val best = maxOf(go(house + 1), nums[house] + go(house + 2))
+        memo[house] = best                           // cache store
         return best
     }
     return go(0)
@@ -376,13 +376,13 @@ order (decreasing `i`), and the base cases *become* the initial cells:
 
 ```kotlin
 fun rob(nums: IntArray): Int {
-    val n = nums.size
-    if (n == 0) return 0
-    val dp = IntArray(n + 2)                         // dp[n] = dp[n+1] = 0 (base)
-    for (i in n - 1 downTo 0) {                      // Step-4 order: decreasing
-        dp[i] = maxOf(dp[i + 1], nums[i] + dp[i + 2])
+    val houseCount = nums.size
+    if (houseCount == 0) return 0
+    val bestFrom = IntArray(houseCount + 2)          // bestFrom[houseCount] = 0 (base)
+    for (house in houseCount - 1 downTo 0) {         // Step-4 order: decreasing
+        bestFrom[house] = maxOf(bestFrom[house + 1], nums[house] + bestFrom[house + 2])
     }
-    return dp[0]
+    return bestFrom[0]
 }
 ```
 
@@ -392,21 +392,21 @@ variables:
 
 ```kotlin
 fun rob(nums: IntArray): Int {
-    var ahead1 = 0                                   // dp[i+1]
-    var ahead2 = 0                                   // dp[i+2]
-    for (i in nums.indices.reversed()) {
-        val cur = maxOf(ahead1, nums[i] + ahead2)    // dp[i]
+    var ahead1 = 0                                   // bestFrom[house+1]
+    var ahead2 = 0                                   // bestFrom[house+2]
+    for (house in nums.indices.reversed()) {
+        val current = maxOf(ahead1, nums[house] + ahead2) // bestFrom[house]
         ahead2 = ahead1
-        ahead1 = cur
+        ahead1 = current
     }
-    return ahead1                                    // dp[0]
+    return ahead1                                    // bestFrom[0]
 }
 ```
 
 **Rolling-state walkthrough — `[2,7,9,3,1]`.** The loop runs right-to-left because
 `dp[i]` reads `dp[i+1]` and `dp[i+2]`.
 
-| `i`, value | `ahead1 = dp[i+1]` | `ahead2 = dp[i+2]` | skip | take | `cur = dp[i]` |
+| `house`, value | `ahead1 = bestFrom[house+1]` | `ahead2 = bestFrom[house+2]` | skip | take | `current = bestFrom[house]` |
 |---|---:|---:|---:|---:|---:|
 | 4, 1 | 0 | 0 | 0 | 1 | 1 |
 | 3, 3 | 1 | 0 | 1 | 3 | 3 |
@@ -448,7 +448,7 @@ should try them.
 Write the brute-force recursion first. **Every parameter that changes between
 recursive calls is a state dimension.** In House Robber the only thing that changed
 was the index `i` → 1-D state. In knapsack, both the index `i` *and* the remaining
-capacity `c` change → 2-D state `(i, c)`.
+capacity `cap` change → 2-D state `(i, cap)`.
 
 ### Heuristic 2 — "What would I need to know to finish the job from here?"
 
@@ -464,10 +464,10 @@ decisions actually depend on. That set of facts, minimised, is your state.
 
 ### Heuristic 3 — the "index + resource remaining" shape
 
-A huge fraction of interview DP has the shape **`dp[i][r]` = best answer
-considering the first `i` items with `r` units of a resource left** (capacity,
+A huge fraction of interview DP has the shape **`dp[i][resource]` = best answer
+considering the first `i` items with `resource` units of a resource left** (capacity,
 budget, number of transactions, steps, deletions). If you see a bound like *"at
-most k ..."* or *"with a budget of W"*, that bound is almost always a state
+most k ..."* or *"with a budget of capacity"*, that bound is almost always a state
 dimension.
 
 ### Heuristic 4 — add a dimension when a constraint is carried
@@ -476,9 +476,9 @@ When a constraint threads through the recursion, it becomes a coordinate:
 
 | Constraint carried | Extra dimension | Example problem |
 |---|---|---|
-| "at most **k** transactions" | `t` in `0..k` | Best Time to Buy/Sell Stock IV |
+| "at most **k** transactions" | `transaction` in `0..k` | Best Time to Buy/Sell Stock IV |
 | "**cooldown** of one day" | a state-machine state | Stock with Cooldown |
-| "remaining **capacity** W" | `c` in `0..W` | 0/1 Knapsack |
+| "remaining **capacity**" | `cap` in `0..capacity` | 0/1 Knapsack |
 | "which items are **used**" | a **bitmask** | travelling salesman (TSP), k-subset partition |
 | "must / must not be **tight** to N" | a `tight` boolean — *tight* means the prefix built so far still equals `N`'s prefix, so the next digit is capped | Digit DP |
 | "current **run length / parity**" | a small counter | many string DPs |
@@ -561,10 +561,10 @@ from `i-1` (one step) or `i-2` (two steps) → `dp[i] = dp[i-1] + dp[i-2]`. (3)
 `dp[n]`. This is Fibonacci in disguise.
 
 ```kotlin
-fun climbStairs(n: Int): Int {
-    var a = 1; var b = 1                 // dp[i-2], dp[i-1]
-    repeat(n - 1) { val c = a + b; a = b; b = c }
-    return b
+fun climbStairs(stepCount: Int): Int {
+    var twoBack = 1; var oneBack = 1     // ways[step-2], ways[step-1]
+    repeat(stepCount - 1) { val next = twoBack + oneBack; twoBack = oneBack; oneBack = next }
+    return oneBack
 }
 ```
 **⏱️** `O(n)` time, `O(1)` space. **Variant:** *Min Cost Climbing Stairs (LC 746)* —
@@ -591,17 +591,17 @@ selection falls into at least one case. Take the max.
 
 ```kotlin
 fun rob(nums: IntArray): Int {
-    val n = nums.size
-    if (n == 1) return nums[0]
-    fun robLine(lo: Int, hi: Int): Int {           // inclusive line rob
+    val houseCount = nums.size
+    if (houseCount == 1) return nums[0]
+    fun robLine(low: Int, high: Int): Int {        // inclusive line rob
         var ahead1 = 0; var ahead2 = 0
-        for (i in hi downTo lo) {
-            val cur = maxOf(ahead1, nums[i] + ahead2)
-            ahead2 = ahead1; ahead1 = cur
+        for (house in high downTo low) {
+            val current = maxOf(ahead1, nums[house] + ahead2)
+            ahead2 = ahead1; ahead1 = current
         }
         return ahead1
     }
-    return maxOf(robLine(0, n - 2), robLine(1, n - 1))
+    return maxOf(robLine(0, houseCount - 2), robLine(1, houseCount - 1))
 }
 ```
 **⏱️** `O(n)` time, `O(1)` space. ⚠️ Handle `n == 1` separately or the two ranges
@@ -620,19 +620,19 @@ digit string, where `1..26 → A..Z`.
 string has one decoding — the empty one). (4) increasing. (5) `dp[n]`.
 
 ```kotlin
-fun numDecodings(s: String): Int {
-    val n = s.length
-    if (s[0] == '0') return 0
-    var prev2 = 1                     // dp[i-2]
-    var prev1 = 1                     // dp[i-1]  (dp[0]=dp[1]=1 here)
-    for (i in 2..n) {
-        var cur = 0
-        if (s[i - 1] != '0') cur += prev1                         // one-digit
-        val two = (s[i - 2] - '0') * 10 + (s[i - 1] - '0')
-        if (two in 10..26) cur += prev2                           // two-digit
-        prev2 = prev1; prev1 = cur
+fun numDecodings(digits: String): Int {
+    val length = digits.length
+    if (digits[0] == '0') return 0
+    var twoBack = 1                   // ways[end-2]
+    var oneBack = 1                   // ways[end-1]
+    for (end in 2..length) {
+        var current = 0
+        if (digits[end - 1] != '0') current += oneBack            // one-digit
+        val twoDigit = (digits[end - 2] - '0') * 10 + (digits[end - 1] - '0')
+        if (twoDigit in 10..26) current += twoBack                // two-digit
+        twoBack = oneBack; oneBack = current
     }
-    return prev1
+    return oneBack
 }
 ```
 **⏱️** `O(n)` time, `O(1)` space. 🐛 The `'0'` cases are the whole difficulty:
@@ -659,20 +659,23 @@ Answer `dp[3] = 3` → `"BBF"`, `"BZ"`, `"VF"`.
 (empty prefix). (4) increasing. (5) `dp[n]`.
 
 ```kotlin
-fun wordBreak(s: String, wordDict: List<String>): Boolean {
+fun wordBreak(text: String, wordDict: List<String>): Boolean {
     val words = wordDict.toHashSet()
-    val maxLen = wordDict.maxOfOrNull { it.length } ?: 0
-    val n = s.length
-    val dp = BooleanArray(n + 1); dp[0] = true
-    for (i in 1..n) {
+    val maxLen = wordDict.maxOfOrNull { word -> word.length } ?: 0
+    val length = text.length
+    val canSegment = BooleanArray(length + 1); canSegment[0] = true
+    for (end in 1..length) {
         // only look back up to the longest word — a real optimisation
-        var j = i - 1
-        while (j >= 0 && i - j <= maxLen) {
-            if (dp[j] && s.substring(j, i) in words) { dp[i] = true; break }
-            j--
+        var start = end - 1
+        while (start >= 0 && end - start <= maxLen) {
+            if (canSegment[start] && text.substring(start, end) in words) {
+                canSegment[end] = true
+                break
+            }
+            start--
         }
     }
-    return dp[n]
+    return canSegment[length]
 }
 ```
 **⏱️** The shown code tries at most `L = maxLen` cuts for each endpoint, and each
@@ -697,9 +700,9 @@ index?
 ```kotlin
 fun canJump(nums: IntArray): Boolean {
     var farthest = 0
-    for (i in nums.indices) {
-        if (i > farthest) return false            // stuck before reaching i
-        farthest = maxOf(farthest, i + nums[i])
+    for (index in nums.indices) {
+        if (index > farthest) return false        // stuck before reaching index
+        farthest = maxOf(farthest, index + nums[index])
     }
     return true
 }
@@ -734,10 +737,10 @@ variable.
 
 ```kotlin
 fun maxSubArray(nums: IntArray): Int {
-    var endingHere = nums[0]      // dp[i]
-    var best = nums[0]            // max over all dp
-    for (i in 1 until nums.size) {
-        endingHere = maxOf(nums[i], endingHere + nums[i])
+    var endingHere = nums[0]      // best subarray ending at this index
+    var best = nums[0]            // max over all endings
+    for (index in 1 until nums.size) {
+        endingHere = maxOf(nums[index], endingHere + nums[index])
         best = maxOf(best, endingHere)
     }
     return best
@@ -761,11 +764,13 @@ increasing. (5) `max(dp)`.
 
 ```kotlin
 fun lengthOfLIS(nums: IntArray): Int {
-    val dp = IntArray(nums.size) { 1 }
+    val longestEndingAt = IntArray(nums.size) { 1 }
     var best = 0                                // 0 so an empty array answers 0
-    for (i in nums.indices) {
-        for (j in 0 until i) if (nums[j] < nums[i]) dp[i] = maxOf(dp[i], dp[j] + 1)
-        best = maxOf(best, dp[i])
+    for (end in nums.indices) {
+        for (start in 0 until end)
+            if (nums[start] < nums[end])
+                longestEndingAt[end] = maxOf(longestEndingAt[end], longestEndingAt[start] + 1)
+        best = maxOf(best, longestEndingAt[end])
     }
     return best
 }
@@ -781,13 +786,13 @@ and overwrite it (or append if `x` is bigger than all tails).
 ```kotlin
 fun lengthOfLIS(nums: IntArray): Int {
     val tails = ArrayList<Int>()
-    for (x in nums) {
-        var lo = 0; var hi = tails.size
-        while (lo < hi) {                       // lower_bound: first tail >= x
-            val mid = (lo + hi) ushr 1
-            if (tails[mid] < x) lo = mid + 1 else hi = mid
+    for (value in nums) {
+        var low = 0; var high = tails.size
+        while (low < high) {                    // lower_bound: first tail >= value
+            val middle = (low + high) ushr 1
+            if (tails[middle] < value) low = middle + 1 else high = middle
         }
-        if (lo == tails.size) tails.add(x) else tails[lo] = x
+        if (low == tails.size) tails.add(value) else tails[low] = value
     }
     return tails.size
 }
@@ -873,24 +878,27 @@ about the camera, the rest of the problem is the same question with fewer items
 and less allowance left. "Unbounded" is the duty-free shop version, where you may
 buy as many identical bottles as you like.
 
-**Canonical 0/1 knapsack.** Items with weight `w[i]` and value `v[i]`, capacity
-`W`; maximise value without exceeding `W`.
+**Canonical 0/1 knapsack.** Items with weight `weights[i]` and value `values[i]`,
+capacity `capacity`; maximise value without exceeding `capacity`.
 
-**Recipe.** (1) `dp[i][c]` = max value using the **first `i` items** with capacity
-exactly `≤ c`. (2) For item `i-1`: **skip** → `dp[i-1][c]`; **take** (if it fits) →
-`v[i-1] + dp[i-1][c - w[i-1]]`; take the max. (3) `dp[0][c] = 0` (no items). (4)
-both dims increasing. (5) `dp[n][W]`.
+**Recipe.** (1) `dp[i][cap]` = max value using the **first `i` items** with capacity
+exactly `≤ cap`. (2) For item `i-1`: **skip** → `dp[i-1][cap]`; **take** (if it fits) →
+`values[i-1] + dp[i-1][cap - weights[i-1]]`; take the max. (3) `dp[0][cap] = 0` (no items). (4)
+both dims increasing. (5) `dp[n][capacity]`.
 
 ```kotlin
-fun knapsack01(w: IntArray, v: IntArray, W: Int): Int {
-    val n = w.size
-    val dp = Array(n + 1) { IntArray(W + 1) }
-    for (i in 1..n) for (c in 0..W) {
-        dp[i][c] = dp[i - 1][c]                                   // skip item i-1
-        if (w[i - 1] <= c)
-            dp[i][c] = maxOf(dp[i][c], v[i - 1] + dp[i - 1][c - w[i - 1]])
+fun knapsack01(weights: IntArray, values: IntArray, capacity: Int): Int {
+    val itemCount = weights.size
+    val best = Array(itemCount + 1) { IntArray(capacity + 1) }
+    for (item in 1..itemCount) for (cap in 0..capacity) {
+        best[item][cap] = best[item - 1][cap]                 // skip item-1
+        if (weights[item - 1] <= cap)
+            best[item][cap] = maxOf(
+                best[item][cap],
+                values[item - 1] + best[item - 1][cap - weights[item - 1]]
+            )
     }
-    return dp[n][W]
+    return best[itemCount][capacity]
 }
 ```
 **⏱️** `O(nW)` time, `O(nW)` space. Note `W` makes this **pseudo-polynomial** — it is
@@ -899,41 +907,41 @@ break it.
 
 ```mermaid
 flowchart TD
-    A["dp[i][c]"] --> B["dp[i-1][c]  (skip)"]
-    A --> C["dp[i-1][c - w]  (take)"]
-    B --> D["needs previous ROW only"]
-    C --> D
+    current["best[item][cap]"] --> skip["best[item-1][cap]  (skip)"]
+    current --> take["best[item-1][cap - weights[item-1]]  (take)"]
+    skip --> note["needs previous ROW only"]
+    take --> note
 ```
 
 ### The 1-D rolling array — and the reverse-iteration rule
 
-Because `dp[i][*]` depends only on **row `i-1`**, collapse to a single `dp[c]`. But
+Because `dp[i][*]` depends only on **row `i-1`**, collapse to a single `dp[cap]`. But
 now the *direction* of the inner loop encodes item-reuse, and this is the crux of
 the whole family.
 
-**State.** `dp[c]` = the best value achievable with capacity `c`, using only the
+**State.** `dp[cap]` = the best value achievable with capacity `cap`, using only the
 items processed so far.
 
 ```kotlin
 // 0/1 knapsack, 1-D: iterate capacity DOWNWARD
-fun knapsack01(w: IntArray, v: IntArray, W: Int): Int {
-    val dp = IntArray(W + 1)                          // dp[c] = best value at capacity c
-    for (i in w.indices)
-        for (c in W downTo w[i])                      // ⬅ reverse
-            dp[c] = maxOf(dp[c], v[i] + dp[c - w[i]])
-    return dp[W]
+fun knapsack01(weights: IntArray, values: IntArray, capacity: Int): Int {
+    val best = IntArray(capacity + 1)              // best[cap] = best value at capacity cap
+    for (item in weights.indices)
+        for (cap in capacity downTo weights[item]) // ⬅ reverse
+            best[cap] = maxOf(best[cap], values[item] + best[cap - weights[item]])
+    return best[capacity]
 }
 ```
 
 ### 🧠 Why reverse for 0/1, forward for unbounded
 
-When we drop the `i` dimension, `dp[c - w[i]]` must still refer to the value **from
+When we drop the `i` dimension, `dp[cap - weights[i]]` must still refer to the value **from
 the previous item's row** (item `i` not yet used) for 0/1 semantics.
 
-- **Iterate `c` downward:** when we compute `dp[c]`, the cell `dp[c - w[i]]`
+- **Iterate `cap` downward:** when we compute `dp[cap]`, the cell `dp[cap - weights[i]]`
   (smaller index) has **not yet been touched in this item's pass**, so it still
   holds the *previous* row's value → item `i` is used **at most once**. ✅ 0/1.
-- **Iterate `c` upward:** `dp[c - w[i]]` was **already updated in this same pass**,
+- **Iterate `cap` upward:** `dp[cap - weights[i]]` was **already updated in this same pass**,
   so it may *already include* item `i` → item `i` can be reused → **unbounded**.
 
 That single loop-direction flip is the entire difference between 0/1 and unbounded
@@ -941,26 +949,26 @@ knapsack. Say this reasoning out loud; interviewers love it.
 
 ```kotlin
 // Unbounded knapsack, 1-D: iterate capacity UPWARD
-fun knapsackUnbounded(w: IntArray, v: IntArray, W: Int): Int {
-    val dp = IntArray(W + 1)                          // same dp[c] meaning as above
-    for (i in w.indices)
-        for (c in w[i]..W)                            // ➡ forward
-            dp[c] = maxOf(dp[c], v[i] + dp[c - w[i]])
-    return dp[W]
+fun knapsackUnbounded(weights: IntArray, values: IntArray, capacity: Int): Int {
+    val best = IntArray(capacity + 1)              // same best[cap] meaning as above
+    for (item in weights.indices)
+        for (cap in weights[item]..capacity)       // ➡ forward
+            best[cap] = maxOf(best[cap], values[item] + best[cap - weights[item]])
+    return best[capacity]
 }
 ```
 
-**Dry run** on `w = [3, 4]`, `v = [3, 4]`, `W = 6`, 0/1 reverse sweep. Each row is
-the whole `dp` array after one item; inside a row, `c` is filled **right to left**,
-so every `dp[c - w]` it reads still holds the previous item's value.
+**Dry run** on `weights = [3, 4]`, `values = [3, 4]`, `capacity = 6`, 0/1 reverse sweep. Each row is
+the whole `dp` array after one item; inside a row, `cap` is filled **right to left**,
+so every `dp[cap - weight]` it reads still holds the previous item's value.
 
-| `dp[c]` after | c=0 | 1 | 2 | 3 | 4 | 5 | 6 |
+| `dp[cap]` after | cap=0 | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|---|
 | init | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| item 0 (`w=3, v=3`), `c: 6→3` | 0 | 0 | 0 | **3** | **3** | **3** | **3** |
-| item 1 (`w=4, v=4`), `c: 6→4` | 0 | 0 | 0 | 3 | **4** | **4** | **4** |
+| item 0 (`weight=3, value=3`), `cap: 6→3` | 0 | 0 | 0 | **3** | **3** | **3** | **3** |
+| item 1 (`weight=4, value=4`), `cap: 6→4` | 0 | 0 | 0 | 3 | **4** | **4** | **4** |
 
-Fill order inside item 0: `dp[6]` reads `dp[3]` (still `0`, because `c=3` is filled
+Fill order inside item 0: `dp[6]` reads `dp[3]` (still `0`, because `cap=3` is filled
 *later* in a descending sweep) → `3`; then `dp[5]`, `dp[4]`, `dp[3]`, all `3`.
 Answer `dp[6] = 4` ✓ — one item only, because 3+4 = 7 does not fit in 6.
 
@@ -976,20 +984,20 @@ classic *0/1* bug, and the only thing that changed was the loop direction.
 **Reduction.** Equal split ⇔ some subset sums to `total/2`. If `total` is odd,
 impossible. So it is **subset-sum feasibility** with target `total/2`.
 
-**Recipe.** (1) `dp[c]` = *is a subset sum of exactly `c` achievable?* (boolean).
-(2) `dp[c] = dp[c] OR dp[c - num]`. (3) `dp[0] = true` (empty subset). (4) 0/1 →
-`c` **downward**. (5) `dp[target]`.
+**Recipe.** (1) `dp[cap]` = *is a subset sum of exactly `cap` achievable?* (boolean).
+(2) `dp[cap] = dp[cap] OR dp[cap - num]`. (3) `dp[0] = true` (empty subset). (4) 0/1 →
+`cap` **downward**. (5) `dp[target]`.
 
 ```kotlin
 fun canPartition(nums: IntArray): Boolean {
     val total = nums.sum()
     if (total % 2 != 0) return false
     val target = total / 2
-    val dp = BooleanArray(target + 1); dp[0] = true
+    val reachable = BooleanArray(target + 1); reachable[0] = true
     for (num in nums)
-        for (c in target downTo num)                  // 0/1 → reverse
-            dp[c] = dp[c] || dp[c - num]
-    return dp[target]
+        for (cap in target downTo num)                // 0/1 → reverse
+            reachable[cap] = reachable[cap] || reachable[cap - num]
+    return reachable[target]
 }
 ```
 **⏱️** `O(n · sum)` time, `O(sum)` space.
@@ -1006,20 +1014,20 @@ and `P + N = total`. Add them: `2P = target + total`, so `P = (target + total) /
 **Counting sign assignments becomes counting subsets that sum to `P`.** If
 `target + total` is odd or negative, the answer is `0`.
 
-**State.** `dp[c]` = the **number of subsets** of the numbers processed so far that
-sum to exactly `c`.
+**State.** `dp[cap]` = the **number of subsets** of the numbers processed so far that
+sum to exactly `cap`.
 
 ```kotlin
 fun findTargetSumWays(nums: IntArray, target: Int): Int {
     val total = nums.sum()
-    val s = target + total
-    if (s < 0 || s % 2 != 0) return 0
-    val P = s / 2
-    val dp = IntArray(P + 1); dp[0] = 1              // counting → start at 1
+    val shifted = target + total
+    if (shifted < 0 || shifted % 2 != 0) return 0
+    val plusSum = shifted / 2
+    val ways = IntArray(plusSum + 1); ways[0] = 1    // counting → start at 1
     for (num in nums)
-        for (c in P downTo num)                      // 0/1 → reverse
-            dp[c] += dp[c - num]
-    return dp[P]
+        for (cap in plusSum downTo num)              // 0/1 → reverse
+            ways[cap] += ways[cap - num]
+    return ways[plusSum]
 }
 ```
 **⏱️** `O(n·P)`. **Variant:** *Last Stone Weight II (LC 1049)* is the same
@@ -1042,12 +1050,12 @@ unbounded coins, but:
 
 ```kotlin
 fun coinChange(coins: IntArray, amount: Int): Int {
-    val dp = IntArray(amount + 1) { amount + 1 }     // "∞" sentinel
-    dp[0] = 0
+    val minCoins = IntArray(amount + 1) { amount + 1 } // "∞" sentinel
+    minCoins[0] = 0
     for (coin in coins)
-        for (a in coin..amount)                      // unbounded → forward
-            dp[a] = minOf(dp[a], dp[a - coin] + 1)
-    return if (dp[amount] > amount) -1 else dp[amount]
+        for (sum in coin..amount)                    // unbounded → forward
+            minCoins[sum] = minOf(minCoins[sum], minCoins[sum - coin] + 1)
+    return if (minCoins[amount] > amount) -1 else minCoins[amount]
 }
 ```
 
@@ -1056,11 +1064,11 @@ fun coinChange(coins: IntArray, amount: Int): Int {
 
 ```kotlin
 fun change(amount: Int, coins: IntArray): Int {
-    val dp = IntArray(amount + 1); dp[0] = 1
+    val ways = IntArray(amount + 1); ways[0] = 1
     for (coin in coins)                              // OUTER: coin
-        for (a in coin..amount)                      // INNER: amount
-            dp[a] += dp[a - coin]
-    return dp[amount]
+        for (sum in coin..amount)                    // INNER: amount
+            ways[sum] += ways[sum - coin]
+    return ways[amount]
 }
 ```
 
@@ -1073,8 +1081,8 @@ This is *the* rule to memorise:
 > **Outer loop over amount, inner loop over items → counts PERMUTATIONS**
 > (order-sensitive).
 
-**The mechanism.** When the **coin loop is outermost**, coin `c` is fully processed
-before coin `c'` ever appears. So any counted way lists coins in the **fixed order
+**The mechanism.** When the **coin loop is outermost**, each coin is fully processed
+before the next coin ever appears. So any counted way lists coins in the **fixed order
 they were introduced** — you can never form both `1 then 2` and `2 then 1`, because
 by the time you use coin `2`, coin `1`'s contributions are frozen. That collapses
 `{1,2}` and `{2,1}` into one → **combinations**.
@@ -1133,7 +1141,7 @@ cap, and cutting-stock planning in manufacturing are all knapsack variants.
 
 ## Family 3 · 2-D grid DP
 
-**Shape.** State is a cell `dp[r][c]`; you move in a fixed direction (usually right
+**Shape.** State is a cell `dp[row][col]`; you move in a fixed direction (usually right
 / down), so a cell depends on its neighbours *behind* the direction of travel.
 These are the most *visual* DPs — draw the grid and the arrows.
 
@@ -1145,9 +1153,9 @@ restriction is what guarantees those two groups never overlap.
 
 ```mermaid
 flowchart LR
-    subgraph "dependency of dp[r][c] when moving right/down"
-      U["dp[r-1][c]  (from above)"] --> X["dp[r][c]"]
-      L["dp[r][c-1]  (from left)"] --> X
+    subgraph "dependency of ways[row][col] when moving right/down"
+      fromAbove["ways[row-1][col]  (from above)"] --> here["ways[row][col]"]
+      fromLeft["ways[row][col-1]  (from left)"] --> here
     end
 ```
 
@@ -1155,27 +1163,27 @@ flowchart LR
 
 **Restate (62).** Count paths from top-left to bottom-right moving only right/down.
 
-**Recipe.** (1) `dp[r][c]` = #paths to reach cell `(r,c)`. (2)
-`dp[r][c] = dp[r-1][c] + dp[r][c-1]`. (3) first row and first column are all `1`
+**Recipe.** (1) `dp[row][col]` = #paths to reach cell `(row, col)`. (2)
+`dp[row][col] = dp[row-1][col] + dp[row][col-1]`. (3) first row and first column are all `1`
 (one straight path). (4) both increasing. (5) `dp[m-1][n-1]`.
 
 ```kotlin
-fun uniquePaths(m: Int, n: Int): Int {
-    val dp = IntArray(n) { 1 }                  // first row
-    for (r in 1 until m)
-        for (c in 1 until n)
-            dp[c] += dp[c - 1]                  // dp[c] is "above", dp[c-1] is "left"
-    return dp[n - 1]
+fun uniquePaths(rowCount: Int, colCount: Int): Int {
+    val ways = IntArray(colCount) { 1 }         // first row
+    for (row in 1 until rowCount)
+        for (col in 1 until colCount)
+            ways[col] += ways[col - 1]          // ways[col] is "above", ways[col-1] is "left"
+    return ways[colCount - 1]
 }
 ```
 **⏱️** `O(mn)` time, `O(n)` space (rolling row). **Unique Paths II (63)** adds
 obstacles: an obstacle cell gets `dp = 0` (unreachable), and the first row/column
-stop propagating once blocked. 🐛 Reset `dp[c] = 0` on an obstacle *before* adding.
+stop propagating once blocked. 🐛 Reset `dp[col] = 0` on an obstacle *before* adding.
 
 ### Minimum Path Sum (LC 64)
 
-Same lattice, **optimisation** instead of counting: `dp[r][c] = grid[r][c] +
-min(dp[r-1][c], dp[r][c-1])`. Answer `dp[m-1][n-1]`. First row/column accumulate
+Same lattice, **optimisation** instead of counting: `dp[row][col] = grid[row][col] +
+min(dp[row-1][col], dp[row][col-1])`. Answer `dp[m-1][n-1]`. First row/column accumulate
 prefix sums (only one way in). Rolling-row space `O(n)`. **Variant:** *Triangle
 (LC 120)* — a triangular grid where `dp[i][j] = tri[i][j] + min(dp[i+1][j],
 dp[i+1][j+1])`; iterate rows **bottom-up** so each cell reads the row below, answer
@@ -1195,26 +1203,27 @@ forward may doom you two steps later. The requirement propagates **from the goal
 backward**: the health you need *entering* a cell depends on the health you need to
 survive everything *after* it. So the state must be defined toward the end:
 
-- **State.** `dp[r][c]` = *the minimum health needed **upon entering** `(r,c)` to
+- **State.** `dp[row][col]` = *the minimum health needed **upon entering** `(row, col)` to
   survive to the goal.*
 - **Recurrence.** You will next go to the cheaper of below/right, needing
-  `need = min(dp[r+1][c], dp[r][c+1])`. Entering `(r,c)` you have `need -
-  dungeon[r][c]` before this cell's effect, but health must never drop below `1`,
-  so `dp[r][c] = max(1, need - dungeon[r][c])`.
-- **Iteration order.** `dp[r][c]` reads `dp[r+1][c]` and `dp[r][c+1]` — **larger**
-  indices → iterate `r` and `c` **decreasing** (bottom-right → top-left). This is
+  `need = min(dp[row+1][col], dp[row][col+1])`. Entering `(row, col)` you have `need -
+  dungeon[row][col]` before this cell's effect, but health must never drop below `1`,
+  so `dp[row][col] = max(1, need - dungeon[row][col])`.
+- **Iteration order.** `dp[row][col]` reads `dp[row+1][col]` and `dp[row][col+1]` — **larger**
+  indices → iterate `row` and `col` **decreasing** (bottom-right → top-left). This is
   the Step-4 rule doing its job: larger-index dependency ⇒ reverse sweep.
 
 ```kotlin
 fun calculateMinimumHP(dungeon: Array<IntArray>): Int {
-    val m = dungeon.size; val n = dungeon[0].size
-    val dp = Array(m + 1) { IntArray(n + 1) { Int.MAX_VALUE } }
-    dp[m][n - 1] = 1; dp[m - 1][n] = 1                  // just past the goal
-    for (r in m - 1 downTo 0) for (c in n - 1 downTo 0) {
-        val need = minOf(dp[r + 1][c], dp[r][c + 1]) - dungeon[r][c]
-        dp[r][c] = maxOf(1, need)
+    val rowCount = dungeon.size; val colCount = dungeon[0].size
+    val minHealth = Array(rowCount + 1) { IntArray(colCount + 1) { Int.MAX_VALUE } }
+    minHealth[rowCount][colCount - 1] = 1
+    minHealth[rowCount - 1][colCount] = 1               // just past the goal
+    for (row in rowCount - 1 downTo 0) for (col in colCount - 1 downTo 0) {
+        val need = minOf(minHealth[row + 1][col], minHealth[row][col + 1]) - dungeon[row][col]
+        minHealth[row][col] = maxOf(1, need)
     }
-    return dp[0][0]
+    return minHealth[0][0]
 }
 ```
 **⏱️** `O(mn)`. 💡 The lesson generalises: **when a constraint is "never violate a
@@ -1227,42 +1236,43 @@ backward.**
 
 ### 🧠 Why the min-of-three neighbours works
 
-Define `dp[r][c]` = *the side length of the largest all-1 square whose **bottom-right
-corner** is `(r,c)`*. If `grid[r][c] == 1`, that square can extend only as far as the
+Define `dp[row][col]` = *the side length of the largest all-1 square whose **bottom-right
+corner** is `(row, col)`*. If `grid[row][col] == 1`, that square can extend only as far as the
 **smallest** of the three squares ending just **above**, **left**, and
 **above-left** allow — any of them being smaller caps the new square:
-`dp[r][c] = 1 + min(dp[r-1][c], dp[r][c-1], dp[r-1][c-1])`. The `min` is the
+`dp[row][col] = 1 + min(dp[row-1][col], dp[row][col-1], dp[row-1][col-1])`. The `min` is the
 insight: a square needs *all three* neighbours to be at least `k` to become `k+1`.
 
 ```kotlin
 fun maximalSquare(matrix: Array<CharArray>): Int {
-    val m = matrix.size; val n = matrix[0].size
-    val dp = Array(m + 1) { IntArray(n + 1) }
+    val rowCount = matrix.size; val colCount = matrix[0].size
+    val side = Array(rowCount + 1) { IntArray(colCount + 1) }
     var best = 0
-    for (r in 1..m) for (c in 1..n) if (matrix[r - 1][c - 1] == '1') {
-        dp[r][c] = 1 + minOf(dp[r - 1][c], dp[r][c - 1], dp[r - 1][c - 1])
-        best = maxOf(best, dp[r][c])
-    }
+    for (row in 1..rowCount) for (col in 1..colCount)
+        if (matrix[row - 1][col - 1] == '1') {
+            side[row][col] = 1 + minOf(side[row - 1][col], side[row][col - 1], side[row - 1][col - 1])
+            best = maxOf(best, side[row][col])
+        }
     return best * best
 }
 ```
 **⏱️** `O(mn)` time, `O(n)` space if rolled.
 
 **Dry run** on the grid below. `dp` is padded with a zero row and column, so
-`dp[r][c]` corresponds to `matrix[r-1][c-1]`. Fill order is **left to right, top to
+`dp[row][col]` corresponds to `matrix[row-1][col-1]`. Fill order is **left to right, top to
 bottom**; every cell reads the three neighbours already written (`↑`, `←`, `↖`).
 
-| matrix | c=1 | c=2 | c=3 |
+| matrix | col=1 | col=2 | col=3 |
 |---|---|---|---|
-| **r=1** | 1 | 0 | 1 |
-| **r=2** | 1 | 1 | 1 |
-| **r=3** | 1 | 1 | 1 |
+| **row=1** | 1 | 0 | 1 |
+| **row=2** | 1 | 1 | 1 |
+| **row=3** | 1 | 1 | 1 |
 
-| `dp[r][c]` | c=1 | c=2 | c=3 |
+| `dp[row][col]` | col=1 | col=2 | col=3 |
 |---|---|---|---|
-| **r=1** | 1 | 0 | 1 |
-| **r=2** | 1 | 1 | 1 |
-| **r=3** | 1 | **2** | **2** |
+| **row=1** | 1 | 0 | 1 |
+| **row=2** | 1 | 1 | 1 |
+| **row=3** | 1 | **2** | **2** |
 
 The only cells that reach `2` are in the last row, because the `0` at `(1,2)`
 caps `dp[2][2]` at `1`, and `dp[3][2] = 1 + min(dp[2][2]=1, dp[3][1]=1,
@@ -1285,12 +1295,12 @@ total.
 Walking robot A greedily then robot B is **not** optimal — A can hog cherries B
 needed. The fix is to move **both at the same time, row by row**, so at every row
 they are on the *same* row and the "shared cell" rule is local. Since both are on
-row `r`, the state is `(r, colA, colB)` — you have *added a dimension* (the second
+row `row`, the state is `(row, colA, colB)` — you have *added a dimension* (the second
 agent's column). Each robot has 3 moves → `3×3 = 9` transitions.
 
-- **State.** `dp[r][a][b]` = max cherries when robot 1 is at `(r,a)` and robot 2 at
-  `(r,b)`.
-- **Recurrence.** `grid[r][a] (+ grid[r][b] if a≠b)` plus the best of the 9
+- **State.** `dp[row][colA][colB]` = max cherries when robot 1 is at `(row, colA)` and robot 2 at
+  `(row, colB)`.
+- **Recurrence.** `grid[row][colA] (+ grid[row][colB] if colA≠colB)` plus the best of the 9
   next-row column pairs.
 - **Complexity.** states `n·n·n`, work `O(1)` → `O(n³)`.
 
@@ -1299,14 +1309,14 @@ is a recurring senior-level trick. **⏱️** `O(n³)`.
 
 ### 2-D grid recap
 
-| Problem | `dp[r][c]` means | Transition | Sweep |
+| Problem | `dp[row][col]` means | Transition | Sweep |
 |---|---|---|---|
-| Unique Paths 62 | #paths to `(r,c)` | `dp[r-1][c]+dp[r][c-1]` | forward |
-| Min Path Sum 64 | min cost to `(r,c)` | `grid + min(up,left)` | forward |
-| Triangle 120 | min sum from `(r,c)` down | `tri + min(below, below+1)` | backward |
-| Dungeon Game 174 | min HP entering `(r,c)` | `max(1, min(down,right)-cell)` | **backward** |
-| Maximal Square 221 | square side ending at `(r,c)` | `1+min(3 neighbours)` | forward |
-| Cherry Pickup 1463 | best with 2 agents on row `r` | best of 9 moves | backward |
+| Unique Paths 62 | #paths to `(row, col)` | `dp[row-1][col]+dp[row][col-1]` | forward |
+| Min Path Sum 64 | min cost to `(row, col)` | `grid + min(up,left)` | forward |
+| Triangle 120 | min sum from `(row, col)` down | `tri + min(below, below+1)` | backward |
+| Dungeon Game 174 | min HP entering `(row, col)` | `max(1, min(down,right)-cell)` | **backward** |
+| Maximal Square 221 | square side ending at `(row, col)` | `1+min(3 neighbours)` | forward |
+| Cherry Pickup 1463 | best with 2 agents on row `row` | best of 9 moves | backward |
 
 > 📖 **Go deeper:** [DP ladder (USACO Guide)](https://usaco.guide/gold/intro-dp) ·
 > [26 · Templates — grid traversal](26-templates.md#grid-traversal)
@@ -1341,13 +1351,14 @@ one char from whichever side: `dp[i][j] = max(dp[i-1][j], dp[i][j-1])`. (3)
 `dp[0][j] = dp[i][0] = 0`. (4) both increasing. (5) `dp[n][m]`.
 
 ```kotlin
-fun longestCommonSubsequence(a: String, b: String): Int {
-    val n = a.length; val m = b.length
-    val dp = Array(n + 1) { IntArray(m + 1) }
-    for (i in 1..n) for (j in 1..m)
-        dp[i][j] = if (a[i - 1] == b[j - 1]) 1 + dp[i - 1][j - 1]
-                   else maxOf(dp[i - 1][j], dp[i][j - 1])
-    return dp[n][m]
+fun longestCommonSubsequence(first: String, second: String): Int {
+    val firstLen = first.length; val secondLen = second.length
+    val longest = Array(firstLen + 1) { IntArray(secondLen + 1) }
+    for (endA in 1..firstLen) for (endB in 1..secondLen)
+        longest[endA][endB] =
+            if (first[endA - 1] == second[endB - 1]) 1 + longest[endA - 1][endB - 1]
+            else maxOf(longest[endA - 1][endB], longest[endA][endB - 1])
+    return longest[firstLen][secondLen]
 }
 ```
 **⏱️** `O(nm)` time, `O(nm)` space (`O(min(n,m))` if rolled, but then you lose
@@ -1376,21 +1387,25 @@ emit it and go diagonally `(i-1,j-1)`; else move toward the larger of `dp[i-1][j
 / `dp[i][j-1]`. Reverse at the end.
 
 ```kotlin
-fun lcsString(a: String, b: String): String {
-    val n = a.length; val m = b.length
-    val dp = Array(n + 1) { IntArray(m + 1) }
-    for (i in 1..n) for (j in 1..m)
-        dp[i][j] = if (a[i - 1] == b[j - 1]) 1 + dp[i - 1][j - 1]
-                   else maxOf(dp[i - 1][j], dp[i][j - 1])
-    val sb = StringBuilder(); var i = n; var j = m
-    while (i > 0 && j > 0) {
+fun lcsString(first: String, second: String): String {
+    val firstLen = first.length; val secondLen = second.length
+    val longest = Array(firstLen + 1) { IntArray(secondLen + 1) }
+    for (endA in 1..firstLen) for (endB in 1..secondLen)
+        longest[endA][endB] =
+            if (first[endA - 1] == second[endB - 1]) 1 + longest[endA - 1][endB - 1]
+            else maxOf(longest[endA - 1][endB], longest[endA][endB - 1])
+    val builder = StringBuilder()
+    var endA = firstLen; var endB = secondLen
+    while (endA > 0 && endB > 0) {
         when {
-            a[i - 1] == b[j - 1] -> { sb.append(a[i - 1]); i--; j-- }   // ↖ match
-            dp[i - 1][j] >= dp[i][j - 1] -> i--                          // ↑
-            else -> j--                                                  // ←
+            first[endA - 1] == second[endB - 1] -> {
+                builder.append(first[endA - 1]); endA--; endB--
+            }                                                            // ↖ match
+            longest[endA - 1][endB] >= longest[endA][endB - 1] -> endA-- // ↑
+            else -> endB--                                               // ←
         }
     }
-    return sb.reverse().toString()
+    return builder.reverse().toString()
 }
 ```
 💡 **This simple backward walk needs the full table**, because each step compares
@@ -1419,10 +1434,10 @@ exactly three ways to make progress:
 
 ```mermaid
 flowchart TD
-    X["dp[i][j]  (align A[0..i-1] with B[0..j-1])"]
-    X -->|"replace A[i-1] → B[j-1]"| R["1 + dp[i-1][j-1]"]
-    X -->|"delete A[i-1]"| D["1 + dp[i-1][j]"]
-    X -->|"insert B[j-1]"| I["1 + dp[i][j-1]"]
+    cell["minCost[endA][endB]  (align prefixes)"]
+    cell -->|"replace"| replaceCost["1 + minCost[endA-1][endB-1]"]
+    cell -->|"delete"| deleteCost["1 + minCost[endA-1][endB]"]
+    cell -->|"insert"| insertCost["1 + minCost[endA][endB-1]"]
 ```
 
 - **Replace** consumes both current chars → `1 + dp[i-1][j-1]`.
@@ -1433,15 +1448,16 @@ Take the min. Base cases: turning a length-`i` string into empty costs `i` delet
 (`dp[i][0]=i`); from empty costs `j` inserts (`dp[0][j]=j`).
 
 ```kotlin
-fun minDistance(a: String, b: String): Int {
-    val n = a.length; val m = b.length
-    val dp = Array(n + 1) { IntArray(m + 1) }
-    for (i in 0..n) dp[i][0] = i
-    for (j in 0..m) dp[0][j] = j
-    for (i in 1..n) for (j in 1..m)
-        dp[i][j] = if (a[i - 1] == b[j - 1]) dp[i - 1][j - 1]
-                   else 1 + minOf(dp[i - 1][j - 1], dp[i - 1][j], dp[i][j - 1])
-    return dp[n][m]
+fun minDistance(first: String, second: String): Int {
+    val firstLen = first.length; val secondLen = second.length
+    val minCost = Array(firstLen + 1) { IntArray(secondLen + 1) }
+    for (endA in 0..firstLen) minCost[endA][0] = endA
+    for (endB in 0..secondLen) minCost[0][endB] = endB
+    for (endA in 1..firstLen) for (endB in 1..secondLen)
+        minCost[endA][endB] =
+            if (first[endA - 1] == second[endB - 1]) minCost[endA - 1][endB - 1]
+            else 1 + minOf(minCost[endA - 1][endB - 1], minCost[endA - 1][endB], minCost[endA][endB - 1])
+    return minCost[firstLen][secondLen]
 }
 ```
 **⏱️** `O(nm)` time, `O(m)` space if rolled. **Variant:** *Distinct Subsequences
@@ -1481,23 +1497,25 @@ one. That is how one `x*` swallows a run like `"aaaa"`. The zero-copy branch
 (`dp[i][j-2]`) is the *exit*: it lets us finally move past `x*` in the pattern.
 
 ```kotlin
-fun isMatch(s: String, p: String): Boolean {
-    val n = s.length; val m = p.length
-    val dp = Array(n + 1) { BooleanArray(m + 1) }
-    dp[0][0] = true
+fun isMatch(text: String, pattern: String): Boolean {
+    val textLen = text.length; val patternLen = pattern.length
+    val matches = Array(textLen + 1) { BooleanArray(patternLen + 1) }
+    matches[0][0] = true
     // empty text vs patterns like a*, a*b*, a*b*c* (each * erases its pair).
-    // j starts at 2 because a '*' always has a preceding element, so j-2 is never < 0.
-    for (j in 2..m) if (p[j - 1] == '*') dp[0][j] = dp[0][j - 2]
-    for (i in 1..n) for (j in 1..m) {
-        if (j >= 2 && p[j - 1] == '*') {
-            dp[i][j] = dp[i][j - 2]                                   // zero copies
-            if (p[j - 2] == '.' || p[j - 2] == s[i - 1])
-                dp[i][j] = dp[i][j] || dp[i - 1][j]                  // one more copy
-        } else if (p[j - 1] == '.' || p[j - 1] == s[i - 1]) {
-            dp[i][j] = dp[i - 1][j - 1]                               // single match
+    // patternEnd starts at 2 because a '*' always has a preceding element.
+    for (patternEnd in 2..patternLen)
+        if (pattern[patternEnd - 1] == '*') matches[0][patternEnd] = matches[0][patternEnd - 2]
+    for (textEnd in 1..textLen) for (patternEnd in 1..patternLen) {
+        if (patternEnd >= 2 && pattern[patternEnd - 1] == '*') {
+            matches[textEnd][patternEnd] = matches[textEnd][patternEnd - 2] // zero copies
+            if (pattern[patternEnd - 2] == '.' || pattern[patternEnd - 2] == text[textEnd - 1])
+                matches[textEnd][patternEnd] =
+                    matches[textEnd][patternEnd] || matches[textEnd - 1][patternEnd]
+        } else if (pattern[patternEnd - 1] == '.' || pattern[patternEnd - 1] == text[textEnd - 1]) {
+            matches[textEnd][patternEnd] = matches[textEnd - 1][patternEnd - 1]
         }
     }
-    return dp[n][m]
+    return matches[textLen][patternLen]
 }
 ```
 **⏱️** `O(nm)`. 🐛 Do **not** forget the `dp[0][j]` warm-up loop — patterns like
@@ -1550,21 +1568,21 @@ palindromes. (4) `dp[i][j]` reads `dp[i+1][j-1]` → **`i` decreasing, `j`
 increasing** (or iterate by increasing length). (5) track the longest true range.
 
 ```kotlin
-fun longestPalindrome(s: String): String {
-    val n = s.length
-    if (n < 2) return s
-    val dp = Array(n) { BooleanArray(n) }
+fun longestPalindrome(text: String): String {
+    val length = text.length
+    if (length < 2) return text
+    val isPalindrome = Array(length) { BooleanArray(length) }
     var start = 0; var maxLen = 1
-    for (i in n - 1 downTo 0) {                 // i decreasing
-        dp[i][i] = true
-        for (j in i + 1 until n) {              // j increasing
-            if (s[i] == s[j] && (j - i < 2 || dp[i + 1][j - 1])) {
-                dp[i][j] = true
-                if (j - i + 1 > maxLen) { start = i; maxLen = j - i + 1 }
+    for (left in length - 1 downTo 0) {         // left decreasing
+        isPalindrome[left][left] = true
+        for (right in left + 1 until length) {  // right increasing
+            if (text[left] == text[right] && (right - left < 2 || isPalindrome[left + 1][right - 1])) {
+                isPalindrome[left][right] = true
+                if (right - left + 1 > maxLen) { start = left; maxLen = right - left + 1 }
             }
         }
     }
-    return s.substring(start, start + maxLen)
+    return text.substring(start, start + maxLen)
 }
 ```
 **⏱️** `O(n²)` time, `O(n²)` space.
@@ -1594,17 +1612,17 @@ chars + `n-1` gaps between chars). From each centre, expand outward while the tw
 sides match. This computes the same information without a table:
 
 ```kotlin
-fun longestPalindrome(s: String): String {
-    if (s.length < 2) return s
-    var lo = 0; var hi = 0
+fun longestPalindrome(text: String): String {
+    if (text.length < 2) return text
+    var bestLeft = 0; var bestRight = 0
     fun expand(centreLeft: Int, centreRight: Int) {
         var left = centreLeft; var right = centreRight
-        while (left >= 0 && right < s.length && s[left] == s[right]) { left--; right++ }
+        while (left >= 0 && right < text.length && text[left] == text[right]) { left--; right++ }
         // the loop overshoots by one on each side, hence -2 and the +1/-1 below
-        if (right - left - 2 > hi - lo) { lo = left + 1; hi = right - 1 }
+        if (right - left - 2 > bestRight - bestLeft) { bestLeft = left + 1; bestRight = right - 1 }
     }
-    for (c in s.indices) { expand(c, c); expand(c, c + 1) }  // odd & even centres
-    return s.substring(lo, hi + 1)
+    for (centre in text.indices) { expand(centre, centre); expand(centre, centre + 1) }
+    return text.substring(bestLeft, bestRight + 1)
 }
 ```
 **⏱️** `O(n²)` time but **`O(1)` space** — usually the preferred interview answer
@@ -1631,19 +1649,20 @@ clearest reconstruction:
 // Self-contained range DP — and the one to reach for when you must rebuild the
 // palindrome itself. The Family 4 reduction
 // `longestCommonSubsequence(s, s.reversed())` returns the same number.
-fun longestPalindromeSubseq(s: String): Int {
-    val n = s.length
-    if (n == 0) return 0
-    val dp = Array(n) { IntArray(n) }
-    for (i in n - 1 downTo 0) {
-        dp[i][i] = 1
-        for (j in i + 1 until n) {
-            dp[i][j] =
-                if (s[i] == s[j]) 2 + (if (i + 1 <= j - 1) dp[i + 1][j - 1] else 0)
-                else maxOf(dp[i + 1][j], dp[i][j - 1])
+fun longestPalindromeSubseq(text: String): Int {
+    val length = text.length
+    if (length == 0) return 0
+    val longest = Array(length) { IntArray(length) }
+    for (left in length - 1 downTo 0) {
+        longest[left][left] = 1
+        for (right in left + 1 until length) {
+            longest[left][right] =
+                if (text[left] == text[right])
+                    2 + (if (left + 1 <= right - 1) longest[left + 1][right - 1] else 0)
+                else maxOf(longest[left + 1][right], longest[left][right - 1])
         }
     }
-    return dp[0][n - 1]
+    return longest[0][length - 1]
 }
 ```
 **⏱️** `O(n²)`. This "compare a structure with its own reverse/mirror" reduction is
@@ -1664,16 +1683,17 @@ palindrome; if `s[0..i-1]` is itself a palindrome, `cut[i] = 0`. (3) `cut[0] = 0
 (4) increasing. (5) `cut[n]`. Precompute palindrome-ness with the range DP.
 
 ```kotlin
-fun minCut(s: String): Int {
-    val n = s.length
-    val pal = Array(n) { BooleanArray(n) }
-    for (i in n - 1 downTo 0) for (j in i until n)
-        if (s[i] == s[j] && (j - i < 2 || pal[i + 1][j - 1])) pal[i][j] = true
-    val cut = IntArray(n + 1)
-    for (i in 0..n) cut[i] = i - 1                    // cut[0] = -1 makes the math work
-    for (i in 1..n) for (j in 0 until i)
-        if (pal[j][i - 1]) cut[i] = minOf(cut[i], cut[j] + 1)
-    return cut[n]
+fun minCut(text: String): Int {
+    val length = text.length
+    val isPalindrome = Array(length) { BooleanArray(length) }
+    for (left in length - 1 downTo 0) for (right in left until length)
+        if (text[left] == text[right] && (right - left < 2 || isPalindrome[left + 1][right - 1]))
+            isPalindrome[left][right] = true
+    val cut = IntArray(length + 1)
+    for (end in 0..length) cut[end] = end - 1         // cut[0] = -1 makes the math work
+    for (end in 1..length) for (start in 0 until end)
+        if (isPalindrome[start][end - 1]) cut[end] = minOf(cut[end], cut[start] + 1)
+    return cut[length]
 }
 ```
 **⏱️** `O(n²)`. 💡 The `cut[0] = -1` seed makes "the whole prefix is a palindrome"
@@ -1710,10 +1730,10 @@ splits the row into two runs that never interact.
 
 ```mermaid
 flowchart TD
-    IJ["dp[i][j]  (range i..j)"] -->|"pick split k"| L["dp[i][k]"]
-    IJ --> R["dp[k+1][j]"]
-    L --> N["both are SHORTER ranges → fill by length"]
-    R --> N
+    rangeCell["best[left][right]  (range left..right)"] -->|"pick split"| leftPart["best[left][split]"]
+    rangeCell --> rightPart["best[split+1][right]"]
+    leftPart --> shorter["both are SHORTER ranges → fill by length"]
+    rightPart --> shorter
 ```
 
 **The universal interval-DP skeleton:**
@@ -1721,16 +1741,19 @@ flowchart TD
 ```kotlin
 // Skeleton: dp[i][j] = the best answer for the closed range [i..j].
 // Supply your own cost(left, split, right); n must be at least 1.
-fun intervalDp(n: Int, cost: (Int, Int, Int) -> Int): Int {
-    val dp = Array(n) { IntArray(n) }
-    for (len in 2..n)                       // ⬅ increasing length is the whole trick
-        for (i in 0..n - len) {
-            val j = i + len - 1
-            dp[i][j] = Int.MAX_VALUE        // "no split tried yet"
-            for (k in i until j)            // split point
-                dp[i][j] = minOf(dp[i][j], dp[i][k] + dp[k + 1][j] + cost(i, k, j))
+fun intervalDp(size: Int, cost: (Int, Int, Int) -> Int): Int {
+    val best = Array(size) { IntArray(size) }
+    for (span in 2..size)                   // ⬅ increasing length is the whole trick
+        for (left in 0..size - span) {
+            val right = left + span - 1
+            best[left][right] = Int.MAX_VALUE // "no split tried yet"
+            for (split in left until right)
+                best[left][right] = minOf(
+                    best[left][right],
+                    best[left][split] + best[split + 1][right] + cost(left, split, right)
+                )
         }
-    return dp[0][n - 1]
+    return best[0][size - 1]
 }
 ```
 
@@ -1777,19 +1800,21 @@ them). That independence is what "last" buys you and "first" does not.
 
 ```kotlin
 fun maxCoins(input: IntArray): Int {
-    val n = input.size
-    val nums = IntArray(n + 2)
-    nums[0] = 1; nums[n + 1] = 1
-    for (i in 0 until n) nums[i + 1] = input[i]
-    val dp = Array(n + 2) { IntArray(n + 2) }
-    for (len in 2..n + 1)                             // gap between the two walls
-        for (i in 0..n + 1 - len) {
-            val j = i + len
-            for (k in i + 1 until j)                  // k = LAST balloon to burst
-                dp[i][j] = maxOf(dp[i][j],
-                    dp[i][k] + nums[i] * nums[k] * nums[j] + dp[k][j])
+    val balloonCount = input.size
+    val nums = IntArray(balloonCount + 2)
+    nums[0] = 1; nums[balloonCount + 1] = 1
+    for (index in 0 until balloonCount) nums[index + 1] = input[index]
+    val best = Array(balloonCount + 2) { IntArray(balloonCount + 2) }
+    for (span in 2..balloonCount + 1)                 // gap between the two walls
+        for (left in 0..balloonCount + 1 - span) {
+            val right = left + span
+            for (last in left + 1 until right)        // last balloon to burst
+                best[left][right] = maxOf(
+                    best[left][right],
+                    best[left][last] + nums[left] * nums[last] * nums[right] + best[last][right]
+                )
         }
-    return dp[0][n + 1]
+    return best[0][balloonCount + 1]
 }
 ```
 **⏱️** `O(n³)` time, `O(n²)` space.
@@ -1895,37 +1920,37 @@ integer, so ascending mask order respects "subset computed first"). (5)
 
 ```kotlin
 fun tsp(dist: Array<LongArray>): Long {
-    val n = dist.size
-    require(n in 1..20) { "Held-Karp needs a small non-empty city set" }
+    val cityCount = dist.size
+    require(cityCount in 1..20) { "Held-Karp needs a small non-empty city set" }
 
     val INF = Long.MAX_VALUE / 4
     require(dist.all { row ->
-        row.size == n && row.all { edge -> edge >= 0L && edge <= INF }
+        row.size == cityCount && row.all { edge -> edge >= 0L && edge <= INF }
     })
-    if (n == 1) return 0L
+    if (cityCount == 1) return 0L
 
-    val FULL = (1 shl n) - 1
-    val dp = Array(1 shl n) { LongArray(n) { INF } }
-    dp[1][0] = 0L                                        // mask {0}, at city 0
+    val FULL = (1 shl cityCount) - 1
+    val minCost = Array(1 shl cityCount) { LongArray(cityCount) { INF } }
+    minCost[1][0] = 0L                                   // mask {0}, at city 0
 
-    for (mask in 1..FULL) for (i in 0 until n) {
-        val current = dp[mask][i]
+    for (mask in 1..FULL) for (atCity in 0 until cityCount) {
+        val current = minCost[mask][atCity]
         if (current == INF) continue                      // never add to unreachable
-        if ((mask shr i) and 1 == 0) continue             // i must be in mask
+        if ((mask shr atCity) and 1 == 0) continue        // atCity must be in mask
 
-        for (j in 0 until n) if ((mask shr j) and 1 == 0) {
-            val edge = dist[i][j]
-            if (edge == INF) continue                       // missing edge
+        for (nextCity in 0 until cityCount) if ((mask shr nextCity) and 1 == 0) {
+            val edge = dist[atCity][nextCity]
+            if (edge == INF) continue                     // missing edge
             if (current > INF - edge) continue            // avoid overflowing/saturating
-            val next = mask or (1 shl j)
-            dp[next][j] = minOf(dp[next][j], current + edge)
+            val nextMask = mask or (1 shl nextCity)
+            minCost[nextMask][nextCity] = minOf(minCost[nextMask][nextCity], current + edge)
         }
     }
 
     var answer = INF
-    for (i in 0 until n) {
-        val path = dp[FULL][i]
-        val back = dist[i][0]
+    for (endCity in 0 until cityCount) {
+        val path = minCost[FULL][endCity]
+        val back = dist[endCity][0]
         if (path != INF && back != INF && path <= INF - back)
             answer = minOf(answer, path + back)
     }
@@ -1953,29 +1978,29 @@ the current (incomplete) group?* A clean formulation stores `dp[mask]` = the
 remainder `(sum of mask) mod target` when reachable, filling one element at a time.
 
 ```kotlin
-fun canPartitionKSubsets(nums: IntArray, k: Int): Boolean {
+fun canPartitionKSubsets(nums: IntArray, groupCount: Int): Boolean {
     val total = nums.sum()
-    if (total % k != 0) return false
-    val target = total / k
-    if (nums.any { it > target }) return false
-    val n = nums.size
-    val FULL = (1 shl n) - 1
-    val dp = arrayOfNulls<Boolean>(1 shl n)              // reachable?
-    val rem = IntArray(1 shl n)                          // running group remainder
-    dp[0] = true
+    if (total % groupCount != 0) return false
+    val target = total / groupCount
+    if (nums.any { value -> value > target }) return false
+    val itemCount = nums.size
+    val FULL = (1 shl itemCount) - 1
+    val reachable = arrayOfNulls<Boolean>(1 shl itemCount)
+    val remainder = IntArray(1 shl itemCount)            // running group remainder
+    reachable[0] = true
     for (mask in 0..FULL) {
-        if (dp[mask] != true) continue
-        for (i in 0 until n) if ((mask shr i) and 1 == 0) {
-            if (rem[mask] + nums[i] <= target) {
-                val next = mask or (1 shl i)
-                if (dp[next] != true) {
-                    dp[next] = true
-                    rem[next] = (rem[mask] + nums[i]) % target
+        if (reachable[mask] != true) continue
+        for (item in 0 until itemCount) if ((mask shr item) and 1 == 0) {
+            if (remainder[mask] + nums[item] <= target) {
+                val nextMask = mask or (1 shl item)
+                if (reachable[nextMask] != true) {
+                    reachable[nextMask] = true
+                    remainder[nextMask] = (remainder[mask] + nums[item]) % target
                 }
             }
         }
     }
-    return dp[FULL] == true
+    return reachable[FULL] == true
 }
 ```
 **⏱️** `O(2ⁿ·n)`. 💡 The `rem` array captures "how full the current bucket is"
@@ -1990,21 +2015,21 @@ all submasks of `mask` like this:
 
 ```kotlin
 // Every submask of `mask`, largest first, INCLUDING the empty submask 0.
-fun forEachSubmask(mask: Int, use: (sub: Int, complement: Int) -> Unit) {
-    var sub = mask
+fun forEachSubmask(mask: Int, use: (submask: Int, complement: Int) -> Unit) {
+    var submask = mask
     while (true) {
-        use(sub, mask xor sub)            // `sub` and the rest of `mask`
-        if (sub == 0) break               // 0 is a real submask: use it, then stop
-        sub = (sub - 1) and mask          // magic: jumps to the next lower submask
+        use(submask, mask xor submask)    // `submask` and the rest of `mask`
+        if (submask == 0) break           // 0 is a real submask: use it, then stop
+        submask = (submask - 1) and mask  // magic: jumps to the next lower submask
     }
 }
 
 // Non-empty submasks only — the variant most transitions want.
 fun forEachNonEmptySubmask(mask: Int, use: (Int) -> Unit) {
-    var sub = mask
-    while (sub != 0) {                    // `!= 0`, never `> 0` — see the warning below
-        use(sub)
-        sub = (sub - 1) and mask
+    var submask = mask
+    while (submask != 0) {                // `!= 0`, never `> 0` — see the warning below
+        use(submask)
+        submask = (submask - 1) and mask
     }
 }
 ```
@@ -2250,26 +2275,27 @@ memo below deliberately stores only reusable free-prefix states.
 ```kotlin
 // Count integers in [0, n] whose usual decimal representation has no equal
 // adjacent digits. Zero is valid and is counted once.
-fun countNoAdjacentEqual(n: Long): Long {
-    if (n < 0L) return 0L                       // makes f(R) - f(L-1) safe for L = 0
-    val digits = n.toString().map { it - '0' }
-    val len = digits.size
-    // memo[pos][lastDigit+1] for the free (!tight, started) region; -1 = unset
-    val memo = Array(len) { LongArray(11) { -1L } }
-    fun dfs(pos: Int, last: Int, tight: Boolean, started: Boolean): Long {
-        if (pos == len) return 1L               // all-leading-zero path represents 0
-        if (!tight && started && memo[pos][last + 1] != -1L) return memo[pos][last + 1]
-        val hi = if (tight) digits[pos] else 9
+fun countNoAdjacentEqual(limit: Long): Long {
+    if (limit < 0L) return 0L                   // makes f(R) - f(L-1) safe for L = 0
+    val digits = limit.toString().map { ch -> ch - '0' }
+    val digitCount = digits.size
+    // memo[position][lastDigit+1] for the free (!tight, started) region; -1 = unset
+    val memo = Array(digitCount) { LongArray(11) { -1L } }
+    fun dfs(position: Int, lastDigit: Int, tight: Boolean, started: Boolean): Long {
+        if (position == digitCount) return 1L   // all-leading-zero path represents 0
+        if (!tight && started && memo[position][lastDigit + 1] != -1L)
+            return memo[position][lastDigit + 1]
+        val highDigit = if (tight) digits[position] else 9
         var count = 0L
-        for (d in 0..hi) {
-            if (started && d == last) continue                 // property: no repeat
-            val nowStarted = started || d != 0
-            count += dfs(pos + 1,
-                         if (nowStarted) d else -1,
-                         tight && d == digits[pos],
+        for (digit in 0..highDigit) {
+            if (started && digit == lastDigit) continue        // property: no repeat
+            val nowStarted = started || digit != 0
+            count += dfs(position + 1,
+                         if (nowStarted) digit else -1,
+                         tight && digit == digits[position],
                          nowStarted)
         }
-        if (!tight && started) memo[pos][last + 1] = count
+        if (!tight && started) memo[position][lastDigit + 1] = count
         return count
     }
     return dfs(0, -1, true, false)
@@ -2349,7 +2375,7 @@ On each day you are in one of two **states**: `hold` (you own a share) or `cash`
 stateDiagram-v2
     [*] --> cash
     cash --> cash: rest (do nothing)
-    cash --> hold: BUY (pay price, uses a transaction)
+    cash --> hold: BUY (pay price, uses one transaction)
     hold --> hold: rest (keep holding)
     hold --> cash: SELL (gain price)
 ```
@@ -2404,7 +2430,7 @@ Start from the unlimited base:
 |---|---|---|---|---|
 | **fee** | `newCash = max(oldCash, oldHold + p - fee)` | every completed buy/sell pair pays exactly one fee | `[1,3,2,8,4,9]`, fee `2` → `8`; `O(n)` / `O(1)` | subtracting the fee on both buy and sell |
 | **cooldown** | `newHold = max(oldHold, cash[i-2] - p)` | a buy today cannot use profit from a sale yesterday | `[1,2,3,0,2]` → `3`; `O(n)` / `O(1)` | reading `cash[i-1]`, which permits sell-then-buy on adjacent days |
-| **at most `k`** | `newHold[t] = max(oldHold[t], oldCash[t-1] - p)`; sell stays within `t` | opening the `t`-th position consumes one transaction budget | `k=2`, `[3,3,5,0,0,3,1,4]` → `6`; `O(nk)` / `O(k)` | updating `t` upward and accidentally reading today's `cash[t-1]` |
+| **at most `k`** | `newHold[transaction] = max(oldHold[transaction], oldCash[transaction-1] - p)`; sell stays within `transaction` | opening the `transaction`-th position consumes one transaction budget | `k=2`, `[3,3,5,0,0,3,1,4]` → `6`; `O(nk)` / `O(k)` | updating `transaction` upward and accidentally reading today's `cash[transaction-1]` |
 | **one transaction** | `newHold = max(oldHold, -p)` | every buy starts from zero profit, so a completed trade cannot fund another buy | `[7,1,5,3,6,4]` → `5`; `O(n)` / `O(1)` | using `oldCash-p`, which silently becomes Stock II |
 
 **Alternative view.** Three explicit states—`hold`, `sold`, `rest`—make cooldown
@@ -2419,10 +2445,10 @@ fun maxProfitI(prices: IntArray): Int {          // at most ONE transaction (121
     if (prices.isEmpty()) return 0
     var cash = 0
     var hold = -prices[0]
-    for (i in 1 until prices.size) {
-        val p = prices[i]
-        cash = maxOf(cash, hold + p)             // sell
-        hold = maxOf(hold, -p)                   // buy resets from 0 → single txn
+    for (day in 1 until prices.size) {
+        val price = prices[day]
+        cash = maxOf(cash, hold + price)         // sell
+        hold = maxOf(hold, -price)               // buy resets from 0 → single txn
     }
     return cash
 }
@@ -2431,11 +2457,11 @@ fun maxProfitII(prices: IntArray): Int {         // UNLIMITED transactions (122)
     if (prices.isEmpty()) return 0
     var cash = 0
     var hold = -prices[0]
-    for (i in 1 until prices.size) {
-        val p = prices[i]
+    for (day in 1 until prices.size) {
+        val price = prices[day]
         val prevCash = cash
-        cash = maxOf(cash, hold + p)
-        hold = maxOf(hold, prevCash - p)         // buy from accumulated cash
+        cash = maxOf(cash, hold + price)
+        hold = maxOf(hold, prevCash - price)     // buy from accumulated cash
     }
     return cash
 }
@@ -2444,11 +2470,11 @@ fun maxProfitWithFee(prices: IntArray, fee: Int): Int {   // (714)
     if (prices.isEmpty()) return 0
     var cash = 0
     var hold = -prices[0]
-    for (i in 1 until prices.size) {
-        val p = prices[i]
+    for (day in 1 until prices.size) {
+        val price = prices[day]
         val prevCash = cash
-        cash = maxOf(cash, hold + p - fee)       // pay fee on sell
-        hold = maxOf(hold, prevCash - p)
+        cash = maxOf(cash, hold + price - fee)   // pay fee on sell
+        hold = maxOf(hold, prevCash - price)
     }
     return cash
 }
@@ -2471,12 +2497,12 @@ fun maxProfitCooldown(prices: IntArray): Int {
     var cash = 0
     var hold = -prices[0]
     var prevCash = 0                                  // after day 0: cash[-1]
-    for (i in 1 until prices.size) {
-        val p = prices[i]
-        val curCashBefore = cash
-        cash = maxOf(cash, hold + p)             // sell today
-        hold = maxOf(hold, prevCash - p)         // buy uses cash from 2 days ago
-        prevCash = curCashBefore
+    for (day in 1 until prices.size) {
+        val price = prices[day]
+        val cashBefore = cash
+        cash = maxOf(cash, hold + price)         // sell today
+        hold = maxOf(hold, prevCash - price)     // buy uses cash from 2 days ago
+        prevCash = cashBefore
     }
     return cash
 }
@@ -2484,32 +2510,34 @@ fun maxProfitCooldown(prices: IntArray): Int {
 
 ### Stock III & IV — the `k`-transaction dimension
 
-**Recipe (IV, LC 188).** (1) `hold[t]` / `cash[t]` = best profit using **at most `t`
+**Recipe (IV, LC 188).** (1) `hold[transaction]` / `cash[transaction]` = best profit using **at most `transaction`
 transactions**, currently holding / not. A transaction is counted on **buy**. (2)
-`cash[t] = max(cash[t], hold[t] + p)`; `hold[t] = max(hold[t], cash[t-1] - p)` (the
-`t-1` is where a new transaction is "spent"). (3) all `cash = 0`, `hold = -∞`. (4)
-day outer, `t` **descending**. Descending is required for this in-place old-state
-recurrence: when updating `hold[t]`, `cash[t-1]` must still be yesterday's value.
-Alternatively copy/snapshot `oldCash` and `oldHold` arrays first; then any `t`
+`cash[transaction] = max(cash[transaction], hold[transaction] + p)`; `hold[transaction] = max(hold[transaction], cash[transaction-1] - p)` (the
+`transaction-1` is where a new transaction is "spent"). (3) all `cash = 0`, `hold = -∞`. (4)
+day outer, `transaction` **descending**. Descending is required for this in-place old-state
+recurrence: when updating `hold[transaction]`, `cash[transaction-1]` must still be yesterday's value.
+Alternatively copy/snapshot `oldCash` and `oldHold` arrays first; then any `transaction`
 order is correct because every transition reads only the snapshots. (5) `cash[k]`.
 
 ```kotlin
-fun maxProfitIV(k: Int, prices: IntArray): Int {
-    if (prices.isEmpty() || k == 0) return 0
-    if (k >= prices.size / 2) {                            // unlimited regime
+fun maxProfitIV(maxTransactions: Int, prices: IntArray): Int {
+    if (prices.isEmpty() || maxTransactions == 0) return 0
+    if (maxTransactions >= prices.size / 2) {              // unlimited regime
         var profit = 0                                     // same answer as maxProfitII
-        for (i in 1 until prices.size) profit += maxOf(0, prices[i] - prices[i - 1])
+        for (day in 1 until prices.size)
+            profit += maxOf(0, prices[day] - prices[day - 1])
         return profit
     }
-    val cash = IntArray(k + 1)
-    val hold = IntArray(k + 1) { Int.MIN_VALUE }
-    for (p in prices)
-        for (t in k downTo 1) {                            // t descending
-            cash[t] = maxOf(cash[t], hold[t] + p)          // sell (t-th txn)
-            // cash[t-1] is still from yesterday because smaller t is not updated yet.
-            hold[t] = maxOf(hold[t], cash[t - 1] - p)      // buy → consumes one txn
+    val cash = IntArray(maxTransactions + 1)
+    val hold = IntArray(maxTransactions + 1) { Int.MIN_VALUE }
+    for (price in prices)
+        for (transaction in maxTransactions downTo 1) {
+            cash[transaction] = maxOf(cash[transaction], hold[transaction] + price) // sell
+            // cash[transaction-1] is still from yesterday because smaller
+            // transaction is not updated yet.
+            hold[transaction] = maxOf(hold[transaction], cash[transaction - 1] - price)
         }
-    return cash[k]
+    return cash[maxTransactions]
 }
 ```
 **⏱️** `O(n·k)` time, `O(k)` space. **Stock III (123)** is just `k = 2`. 💡 The
@@ -2523,7 +2551,7 @@ irrelevant (you can't make more than `n/2` profitable trades), so fall back to t
   recovered; selling (or never buying) always dominates → the answer is a `cash`
   state.
 - **Count the transaction on buy (or sell — pick one).** A round trip is one
-  transaction; charging it at the buy step and reading `cash[t-1]` cleanly enforces
+  transaction; charging it at the buy step and reading `cash[transaction-1]` cleanly enforces
   "you may open at most `k` positions". Charging on sell also works; just be
   consistent, or you double-count.
 
@@ -2573,21 +2601,22 @@ When collapsing `dp[i][j]` to a single row and the recurrence needs the **diagon
 
 ```kotlin
 // Edit Distance in O(m) space.
-// State: mid-sweep, dp[j] still holds row i-1 until it is written, then row i.
-fun minDistance(a: String, b: String): Int {
-    val n = a.length; val m = b.length
-    val dp = IntArray(m + 1) { it }                 // dp[0][j] = j
-    for (i in 1..n) {
-        var prevDiag = dp[0]                         // dp[i-1][0]
-        dp[0] = i                                    // dp[i][0] = i
-        for (j in 1..m) {
-            val above = dp[j]                        // dp[i-1][j], about to be overwritten
-            dp[j] = if (a[i - 1] == b[j - 1]) prevDiag
-                    else 1 + minOf(prevDiag, dp[j], dp[j - 1])
-            prevDiag = above                         // becomes dp[i-1][j-1] for next j
+// State: mid-sweep, minCost[endB] still holds previous row until it is written.
+fun minDistance(first: String, second: String): Int {
+    val firstLen = first.length; val secondLen = second.length
+    val minCost = IntArray(secondLen + 1) { index -> index } // first row = inserts
+    for (endA in 1..firstLen) {
+        var prevDiag = minCost[0]                    // previous row, column 0
+        minCost[0] = endA                            // deletes to empty second
+        for (endB in 1..secondLen) {
+            val above = minCost[endB]                // previous row, about to be overwritten
+            minCost[endB] =
+                if (first[endA - 1] == second[endB - 1]) prevDiag
+                else 1 + minOf(prevDiag, minCost[endB], minCost[endB - 1])
+            prevDiag = above                         // becomes the next diagonal
         }
     }
-    return dp[m]
+    return minCost[secondLen]
 }
 ```
 
@@ -2625,27 +2654,30 @@ the chain from the answer back to the base case.
 
 ```kotlin
 // 0/1 knapsack: report WHICH items are taken.
-// dp[i][c] = best value using the first i items with capacity c.
-fun knapsackItems(w: IntArray, v: IntArray, W: Int): List<Int> {
-    val n = w.size
-    val dp = Array(n + 1) { IntArray(W + 1) }
-    for (i in 1..n) for (c in 0..W) {
-        dp[i][c] = dp[i - 1][c]
-        if (w[i - 1] <= c)
-            dp[i][c] = maxOf(dp[i][c], v[i - 1] + dp[i - 1][c - w[i - 1]])
+// dp[i][cap] = best value using the first i items with capacity cap.
+fun knapsackItems(weights: IntArray, values: IntArray, capacity: Int): List<Int> {
+    val itemCount = weights.size
+    val best = Array(itemCount + 1) { IntArray(capacity + 1) }
+    for (item in 1..itemCount) for (cap in 0..capacity) {
+        best[item][cap] = best[item - 1][cap]
+        if (weights[item - 1] <= cap)
+            best[item][cap] = maxOf(
+                best[item][cap],
+                values[item - 1] + best[item - 1][cap - weights[item - 1]]
+            )
     }
     val taken = ArrayList<Int>()
-    var c = W
-    for (i in n downTo 1) {
-        if (dp[i][c] != dp[i - 1][c]) {              // value changed ⇒ item i-1 was taken
-            taken.add(i - 1); c -= w[i - 1]
+    var cap = capacity
+    for (item in itemCount downTo 1) {
+        if (best[item][cap] != best[item - 1][cap]) { // value changed ⇒ item-1 was taken
+            taken.add(item - 1); cap -= weights[item - 1]
         }
     }
     return taken.reversed()
 }
 ```
-💡 The trick: `dp[i][c] != dp[i-1][c]` means item `i-1` **must** have been used to
-achieve `dp[i][c]`; subtract its weight and continue. This is why reconstruction
+💡 The trick: `dp[i][cap] != dp[i-1][cap]` means item `i-1` **must** have been used to
+achieve `dp[i][cap]`; subtract its weight and continue. This is why reconstruction
 needs the **full 2-D table**, not the rolled 1-D one.
 
 ---
@@ -2708,9 +2740,9 @@ Kotlin details that bite in interviews and on the JVM:
 ```kotlin
 // Packed-key sparse memo pattern
 val memo = HashMap<Long, Int>()
-fun key(i: Int, j: Int) = i.toLong() * 100_000L + j      // choose a base > max j
-fun solve(i: Int, j: Int): Int =
-    memo.getOrPut(key(i, j)) { /* compute from smaller states */ 0 }
+fun key(first: Int, second: Int) = first.toLong() * 100_000L + second // base > max second
+fun solve(first: Int, second: Int): Int =
+    memo.getOrPut(key(first, second)) { /* compute from smaller states */ 0 }
 ```
 
 > 📖 **Go deeper:** [Kotlin · Numbers and overflow](https://kotlinlang.org/docs/numbers.html) ·
@@ -2784,10 +2816,10 @@ tree recomputes `ways(n-2)` everywhere ⇒ overlap ⇒ memoise.
 base `dp[0]=dp[1]=1`; order ascending; answer `dp[n]`; space → 2 vars.
 
 ```kotlin
-fun climbStairs(n: Int): Int {
-    var a = 1; var b = 1
-    repeat(n - 1) { val c = a + b; a = b; b = c }
-    return b
+fun climbStairs(stepCount: Int): Int {
+    var twoBack = 1; var oneBack = 1
+    repeat(stepCount - 1) { val next = twoBack + oneBack; twoBack = oneBack; oneBack = next }
+    return oneBack
 }
 ```
 
@@ -2828,12 +2860,12 @@ amount **ascending** (reuse); answer `dp[amount]` (or `-1` if still `∞`).
 
 ```kotlin
 fun coinChange(coins: IntArray, amount: Int): Int {
-    val dp = IntArray(amount + 1) { amount + 1 }     // amount+1 acts as ∞
-    dp[0] = 0
+    val minCoins = IntArray(amount + 1) { amount + 1 } // amount+1 acts as ∞
+    minCoins[0] = 0
     for (coin in coins)
-        for (a in coin..amount)
-            dp[a] = minOf(dp[a], dp[a - coin] + 1)
-    return if (dp[amount] > amount) -1 else dp[amount]
+        for (sum in coin..amount)
+            minCoins[sum] = minOf(minCoins[sum], minCoins[sum - coin] + 1)
+    return if (minCoins[amount] > amount) -1 else minCoins[amount]
 }
 ```
 
@@ -2876,14 +2908,14 @@ binary-search each element's slot (see
 
 ```kotlin
 fun lengthOfLIS(nums: IntArray): Int {          // O(n log n)
-    val tails = ArrayList<Int>()               // tails[k] = smallest tail of a length-(k+1) run
-    for (x in nums) {
-        var lo = 0; var hi = tails.size
-        while (lo < hi) {                      // lower bound: first tail >= x
-            val mid = (lo + hi) ushr 1
-            if (tails[mid] < x) lo = mid + 1 else hi = mid
+    val tails = ArrayList<Int>()               // tails[len] = smallest tail of a length-(len+1) run
+    for (value in nums) {
+        var low = 0; var high = tails.size
+        while (low < high) {                   // lower bound: first tail >= value
+            val middle = (low + high) ushr 1
+            if (tails[middle] < value) low = middle + 1 else high = middle
         }
-        if (lo == tails.size) tails.add(x) else tails[lo] = x
+        if (low == tails.size) tails.add(value) else tails[low] = value
     }
     return tails.size
 }
@@ -2922,23 +2954,23 @@ DP.
 shared cells ⇒ DP.
 
 **Key insight.** A blocked cell contributes **0** paths; otherwise
-`dp[r][c] = dp[r-1][c] + dp[r][c-1]`. The first row/column stop propagating after the
+`dp[row][col] = dp[row-1][col] + dp[row][col-1]`. The first row/column stop propagating after the
 first obstacle.
 
-**Recipe.** State `dp[r][c]` = #paths to `(r,c)`; recurrence sum of up+left (or 0 if
+**Recipe.** State `dp[row][col]` = #paths to `(row, col)`; recurrence sum of up+left (or 0 if
 blocked); base `dp[0][0] = 1` unless blocked; order both ascending; answer
 `dp[m-1][n-1]`; space → rolling row.
 
 ```kotlin
 fun uniquePathsWithObstacles(grid: Array<IntArray>): Int {
-    val n = grid[0].size
-    val dp = IntArray(n)
-    dp[0] = if (grid[0][0] == 1) 0 else 1
-    for (r in grid.indices) for (c in 0 until n) {
-        if (grid[r][c] == 1) dp[c] = 0                       // obstacle → unreachable
-        else if (c > 0) dp[c] += dp[c - 1]                   // dp[c] is "up", dp[c-1] "left"
+    val colCount = grid[0].size
+    val ways = IntArray(colCount)
+    ways[0] = if (grid[0][0] == 1) 0 else 1
+    for (row in grid.indices) for (col in 0 until colCount) {
+        if (grid[row][col] == 1) ways[col] = 0               // obstacle → unreachable
+        else if (col > 0) ways[col] += ways[col - 1]         // ways[col] is "up", ways[col-1] "left"
     }
-    return dp[n - 1]
+    return ways[colCount - 1]
 }
 ```
 
@@ -2947,7 +2979,7 @@ fun uniquePathsWithObstacles(grid: Array<IntArray>): Int {
 | after row | dp[0] | dp[1] | dp[2] |
 |---|---|---|---|
 | row 0 | 1 | 1 | 1 |
-| row 1 (obstacle at c=1) | 1 | 0 | 1 |
+| row 1 (obstacle at col=1) | 1 | 0 | 1 |
 | row 2 | 1 | 1 | 2 |
 
 Answer `2`. **⏱️** `O(mn)` time, `O(n)` space. **Why it works:** paths into a cell
@@ -2976,15 +3008,16 @@ pay 1 and take the best of replace `(i-1,j-1)`, delete `(i-1,j)`, insert `(i,j-1
 (see [the three-transition diagram](#-why-exactly-three-transitions)).
 
 ```kotlin
-fun minDistance(a: String, b: String): Int {
-    val n = a.length; val m = b.length
-    val dp = Array(n + 1) { IntArray(m + 1) }
-    for (i in 0..n) dp[i][0] = i
-    for (j in 0..m) dp[0][j] = j
-    for (i in 1..n) for (j in 1..m)
-        dp[i][j] = if (a[i - 1] == b[j - 1]) dp[i - 1][j - 1]
-                   else 1 + minOf(dp[i - 1][j - 1], dp[i - 1][j], dp[i][j - 1])
-    return dp[n][m]
+fun minDistance(first: String, second: String): Int {
+    val firstLen = first.length; val secondLen = second.length
+    val minCost = Array(firstLen + 1) { IntArray(secondLen + 1) }
+    for (endA in 0..firstLen) minCost[endA][0] = endA
+    for (endB in 0..secondLen) minCost[0][endB] = endB
+    for (endA in 1..firstLen) for (endB in 1..secondLen)
+        minCost[endA][endB] =
+            if (first[endA - 1] == second[endB - 1]) minCost[endA - 1][endB - 1]
+            else 1 + minOf(minCost[endA - 1][endB - 1], minCost[endA - 1][endB], minCost[endA][endB - 1])
+    return minCost[firstLen][secondLen]
 }
 ```
 
@@ -3034,12 +3067,12 @@ base = `nums[0]`; order ascending; answer = max over all `maxEnd`.
 ```kotlin
 fun maxProduct(nums: IntArray): Int {
     var maxEnd = nums[0]; var minEnd = nums[0]; var best = nums[0]
-    for (i in 1 until nums.size) {
-        val x = nums[i]
-        val byMax = x * maxEnd            // extend the best run ending at i-1
-        val byMin = x * minEnd            // extend the worst run — a negative x flips it
-        maxEnd = maxOf(x, byMax, byMin)
-        minEnd = minOf(x, byMax, byMin)
+    for (index in 1 until nums.size) {
+        val value = nums[index]
+        val byMax = value * maxEnd        // extend the best run ending at index-1
+        val byMin = value * minEnd        // extend the worst run — a negative flips it
+        maxEnd = maxOf(value, byMax, byMin)
+        minEnd = minOf(value, byMax, byMin)
         best = maxOf(best, maxEnd)
     }
     return best
@@ -3156,9 +3189,9 @@ close the page, then derive the recurrence yourself before coding.
 - **What it asks.** Given coin denominations in unlimited supply and an `amount`,
   return the fewest coins that sum to it, or `-1` if it cannot be made.
 - **Signal.** "Fewest / minimum count to reach a target" with reuse allowed.
-- **Approach.** Every optimal way to make `a` ends with *some* coin `c`; strip it
-  off and what remains is an optimal way to make `a - c`. Taking the minimum over
-  all `c` therefore explores every optimum. Fully worked above.
+- **Approach.** Every optimal way to make `a` ends with *some* coin; strip it
+  off and what remains is an optimal way to make `a - coin`. Taking the minimum over
+  all coins therefore explores every optimum. Fully worked above.
 - **Complexity.** `O(amount · coins)` time, `O(amount)` space.
 
 #### [518 · Coin Change II](https://leetcode.com/problems/coin-change-ii/) ⭐ — Medium
@@ -3167,7 +3200,7 @@ close the page, then derive the recurrence yourself before coding.
   **combinations** sum to `amount` — `{1,2,2}` and `{2,1,2}` count once.
 - **Signal.** "Number of combinations", i.e. order must **not** matter.
 - **Approach.** The recurrence `dp[a] += dp[a - coin]` is the easy half; the loop
-  nesting is the whole problem. Put the **coin loop outermost** and coin `c` is
+  nesting is the whole problem. Put the **coin loop outermost** and each coin is
   fully processed before the next coin exists, so every counted way lists its coins
   in the fixed order they were introduced — `1 then 2` is countable, `2 then 1` is
   not, which is exactly what "combination" means. Derived in full in
@@ -3259,7 +3292,7 @@ close the page, then derive the recurrence yourself before coding.
 - **Signal.** "Grid" plus "count paths" plus a fixed direction of travel.
 - **Approach.** Every path into a cell made its final move from above or from the
   left, and no path does both, so the two counts simply add:
-  `dp[r][c] = dp[r-1][c] + dp[r][c-1]`. The first row and column have exactly one
+  `dp[row][col] = dp[row-1][col] + dp[row][col-1]`. The first row and column have exactly one
   path each. Because a cell only reads the row above and the cell to its left, one
   rolling row is enough.
 - **Complexity.** `O(mn)` time, `O(n)` space.
@@ -3271,7 +3304,7 @@ close the page, then derive the recurrence yourself before coding.
 - **Signal.** Identical movement rules to Unique Paths, but a **min** objective.
 - **Approach.** Same lattice, `+` swapped for `min`: the cheapest way into a cell
   is its own cost plus the cheaper of the two ways in,
-  `dp[r][c] = grid[r][c] + min(dp[r-1][c], dp[r][c-1])`. The first row and column
+  `dp[row][col] = grid[row][col] + min(dp[row-1][col], dp[row][col-1])`. The first row and column
   accumulate running prefix sums because they have only one way in.
 - **Complexity.** `O(mn)` time, `O(n)` space rolled.
 
@@ -3297,7 +3330,7 @@ close the page, then derive the recurrence yourself before coding.
 - **Approach.** Both halves sum to `total/2`, so if `total` is odd the answer is
   immediately `false`; otherwise you only have to find *one* subset summing to
   `total/2`, and its complement follows for free. That is 0/1 subset-sum
-  feasibility: `dp[c]` is true when some subset hits exactly `c`, and each number
+  feasibility: `dp[cap]` is true when some subset hits exactly `cap`, and each number
   is offered once by sweeping capacity **downward**.
 - **Complexity.** `O(n · sum)` time, `O(sum)` space.
 
@@ -3432,8 +3465,8 @@ close the page, then derive the recurrence yourself before coding.
 - **What it asks.** In a binary matrix, return the area of the largest square made
   entirely of `1`s.
 - **Signal.** "Largest square" in a grid — anchor the shape at one corner.
-- **Approach.** Let `dp[r][c]` be the side of the largest all-`1` square whose
-  **bottom-right corner** is `(r,c)`. To grow a square of side `k+1` you need the
+- **Approach.** Let `dp[row][col]` be the side of the largest all-`1` square whose
+  **bottom-right corner** is `(row, col)`. To grow a square of side `k+1` you need the
   squares ending just above, just left, and diagonally above-left to *all* reach
   `k`, so the weakest of the three caps you: `1 + min(up, left, diagonal)`. Traced
   in [Family 3](#-why-the-min-of-three-neighbours-works).
@@ -3613,21 +3646,21 @@ close the page, then derive the recurrence yourself before coding.
   most one share at a time.
 - **Signal.** A hard cap on the number of trades — a bounded resource.
 - **Approach.** "At most `k`" is a budget, and a budget is a state dimension. Track
-  `cash[t]` and `hold[t]` for `t` in `0..2`, and charge the budget at the buy:
-  opening the `t`-th position must read `cash[t-1]`, the best profit using one
+  `cash[transaction]` and `hold[transaction]` for `transaction` in `0..2`, and charge the budget at the buy:
+  opening the `transaction`-th position must read `cash[transaction-1]`, the best profit using one
   fewer transaction. Everything else is the unlimited machine, run in parallel for
-  each `t`.
+  each `transaction`.
 - **Complexity.** `O(n)` time, `O(1)` space (six scalars).
 
 #### 188 · Best Time to Buy and Sell Stock IV ⭐ — Hard
 
 - **What it asks.** The same question for a general `k`.
 - **Signal.** The same budget, now unbounded in size relative to the prices.
-- **Approach.** Identical recurrence to Stock III with `t` running to `k`, plus one
+- **Approach.** Identical recurrence to Stock III with `transaction` running to `k`, plus one
   observation that keeps it fast: you can never complete more than `n/2`
   profitable trades, so once `k ≥ n/2` the cap is irrelevant and you fall back to
-  the `O(n)` unlimited machine. Iterate `t` **descending** so `cash[t-1]` is still
-  yesterday's value when `hold[t]` reads it. Taught in
+  the `O(n)` unlimited machine. Iterate `transaction` **descending** so `cash[transaction-1]` is still
+  yesterday's value when `hold[transaction]` reads it. Taught in
   [Family 10](#stock-iii--iv--the-k-transaction-dimension).
 - **Complexity.** `O(nk)` time, `O(k)` space.
 
@@ -3651,7 +3684,7 @@ close the page, then derive the recurrence yourself before coding.
   path.
 - **Approach.** A forward "health so far" state is not sufficient, because whether
   today's health is enough depends on costs that are still ahead. Flip the
-  direction: define `dp[r][c]` as the health you need **on entering** that cell to
+  direction: define `dp[row][col]` as the health you need **on entering** that cell to
   survive to the goal. You will move to the cheaper of below/right, so you need
   that requirement minus this cell's delta — clamped at `1`, since health may never
   fall below it. Reading larger indices forces a backward sweep.
