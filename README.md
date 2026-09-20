@@ -103,8 +103,8 @@ pointer moves, expected output, complexity, and pitfalls—follow the
 | 07 | [Binary Search](07-binary-search.md) | One invariant-first template · lower/upper bound · **binary search on the answer** · rotated arrays · 2-D search · the classic infinite-loop bugs |
 | 08 | [Sorting & Intervals](08-sorting-and-intervals.md) | The Ω(n log n) lower bound · merge/quick/heap/counting/radix · quickselect · stability & comparators · **interval families** · sweep line |
 | 09 | [Stacks, Queues & Monotonic Structures](09-stacks-and-queues.md) | Stack/queue/deque mechanics · min-stack · expression parsing · **monotonic stack** (next greater, histogram) · **monotonic deque** |
-| 10 | [Linked Lists](10-linked-lists.md) | Dummy heads · reversal (iterative & k-groups) · **Floyd's cycle detection proved** · merging · palindrome in O(1) space · LRU cache |
-| 11 | [Trees & BSTs](11-trees-and-bst.md) | All traversals incl. iterative & Morris · why inorder on a BST is sorted · **the DFS return-value design pattern** · LCA · serialize · BST ops & balancing |
+| 10 | [Linked Lists](10-linked-lists.md) | Dummy heads · reversal (iterative & k-groups) · **Floyd's cycle detection proved** · merging · palindrome in O(1) space · least-recently-used (LRU) cache |
+| 11 | [Trees & BSTs](11-trees-and-bst.md) | All traversals incl. iterative & Morris · why inorder on a BST is sorted · **the DFS return-value design pattern** · lowest common ancestor (LCA) · serialize · BST ops & balancing |
 | 12 | [Heaps & Priority Queues](12-heaps-and-priority-queues.md) | Implicit array heap · sift up/down · **why heapify is O(n)** · top-K · two-heaps median · k-way merge · skyline |
 
 ### Part 2 — Graphs
@@ -112,7 +112,7 @@ pointer moves, expected output, complexity, and pitfalls—follow the
 | # | Chapter | What's inside |
 |---|---------|---------------|
 | 13 | [Graphs — Fundamentals](13-graphs-fundamentals.md) | Representations · **the implicit graph** · BFS (and why it gives shortest paths) · DFS colours · cycle detection · topological sort · components · bipartite · grids |
-| 14 | [Graphs — Shortest Paths, MST & Beyond](14-graphs-advanced.md) | Which-algorithm decision table · **Dijkstra + why negatives break it** · 0-1 BFS · Bellman–Ford · Floyd–Warshall · MST via cut property · SCC · bridges · Euler · flow (briefly) |
+| 14 | [Graphs — Shortest Paths, MST & Beyond](14-graphs-advanced.md) | Which-algorithm decision table · **Dijkstra + why negatives break it** · 0-1 BFS · Bellman–Ford · Floyd–Warshall · minimum spanning tree (MST) via cut property · strongly connected components (SCC) · bridges · Euler · flow (briefly) |
 
 ### Part 3 — Algorithmic techniques
 
@@ -123,7 +123,7 @@ pointer moves, expected output, complexity, and pitfalls—follow the
 | 17 | [Dynamic Programming](17-dynamic-programming.md) | ⭐ The flagship. The **5-step recipe** · brute force → memo → table → space-optimised · finding the state · all 10 families: linear, knapsack, grid, two-sequence, palindrome, interval, bitmask, tree, digit, **state machines (the whole stock family unified)** |
 | 18 | [Bit Manipulation](18-bit-manipulation.md) | Two's complement · Kotlin's `and`/`shl`/`ushr` · the essential idioms proved · the XOR toolkit · bitmask-as-set · subset enumeration |
 | 19 | [Math, Number Theory & Geometry](19-math-and-number-theory.md) | Overflow safety · GCD & Bézout · sieves & factorisation · **modular arithmetic & fast power** · combinatorics & Catalan · probability, reservoir sampling & Fisher–Yates · geometry with cross products |
-| 20 | [Advanced Data Structures](20-advanced-data-structures.md) | Trie (incl. binary trie for max-XOR) · **Union-Find** · segment tree + lazy propagation · Fenwick · sparse table & binary lifting · LRU/LFU · TreeMap/TreeSet · KMP & Z · sketches |
+| 20 | [Advanced Data Structures](20-advanced-data-structures.md) | Trie (incl. binary trie for max-XOR) · **Union-Find** · segment tree + lazy propagation · Fenwick · sparse table & binary lifting · least-recently-used and least-frequently-used (LRU/LFU) caches · TreeMap/TreeSet · Knuth–Morris–Pratt (KMP) & Z · sketches |
 
 ### Part 4 — Strategy & reference
 
