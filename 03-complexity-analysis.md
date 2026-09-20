@@ -17,7 +17,9 @@
 [Constraints → algorithm](#8-reading-constraints-backwards) ·
 [Operation reference](#9-complexity-of-every-operation-you-will-use) ·
 [Mistakes](#10-the-mistakes-that-cost-points) ·
-[Drills](#11-drills)
+[Drills](#11-drills) ·
+[How interviewers probe](#-how-interviewers-probe-complexity) ·
+[References](#-references--further-reading)
 
 ---
 
@@ -35,6 +37,15 @@ Three distinct reasons, and only the first is obvious:
 > and concluding "the intended solution is O(n log n)". That inference alone
 > eliminates most wrong directions before you take them. See
 > [§8](#8-reading-constraints-backwards).
+
+**🏭 Where this is actually used.** Outside interviews, complexity is how capacity
+planning and service-level-objective (SLO) budgeting are argued: "requests grow 10×
+next quarter, so does this stay inside the 200 ms budget?" is a growth-rate question.
+A database query planner picks an index (O(log n) descent) over a full table scan
+(O(n)) on exactly this reasoning, and the O(n²) log parser that was fine on a
+developer laptop with 5,000 lines is what falls over on a 5,000,000-line production
+file. Big-O is also the shared shorthand in design reviews — it lets two engineers
+compare two designs in a sentence instead of a benchmark.
 
 ### Reusable question-decoding box
 
@@ -57,6 +68,16 @@ choosing an algorithm:
 
 ## 2. The notations: O, Omega, Theta
 
+All three symbols describe **asymptotic** behaviour — how the running time grows as
+`n` heads towards infinity, ignoring machine speed and one-off setup costs. They
+answer *"what shape is the curve?"*, never *"how many milliseconds?"*.
+
+**🌍 Real-world analogy.** Three ways to describe your commute. *"It never takes
+more than an hour"* is an upper bound: **O**. *"It always takes at least twenty
+minutes"* is a lower bound: **Ω**. *"It takes about forty minutes"* pins both ends
+at once — a **tight bound**, written **Θ**. All three statements are true; only the
+last one is actually useful to someone planning their day.
+
 | Notation | Means | Plain English | Interview usage |
 |----------|-------|---------------|-----------------|
 | **O(f)** | Upper bound | "grows *no faster than* f" | What you almost always say |
@@ -68,7 +89,9 @@ Formally, `T(n) = O(f(n))` means there exist constants `c > 0` and `n₀` such t
 
 - **Constants are dropped.** `3n + 100` is O(n). *(But see the warning in §10 —
   constants can still decide whether you pass.)*
-- **Only the dominant term survives.** `n² + 1000n + 10⁶` is O(n²).
+- **Only the dominant term survives.** The **dominant term** is the one that grows
+  fastest, so past some input size it dwarfs everything else: `n² + 1000n + 10⁶` is
+  O(n²), because at `n = 10⁶` the `n²` part is a million times the rest.
 
 ```mermaid
 flowchart LR
@@ -112,8 +135,11 @@ the tightness and the reason.
 
 Use **O** for a safe upper bound, **Ω** for a lower-bound argument, and **Θ** when
 the upper and lower growth rates match. The common pitfall is mixing cases:
-“hash lookup is O(1)” normally means average/expected behavior, not an
+“hash lookup is O(1)” normally means average/expected behaviour, not an
 unqualified worst-case guarantee.
+
+> 📖 **Go deeper:** [Big-O notation (Wikipedia)](https://en.wikipedia.org/wiki/Big_O_notation) ·
+> [Best, worst and average case (Wikipedia)](https://en.wikipedia.org/wiki/Best,_worst_and_average_case)
 
 ---
 
@@ -124,38 +150,59 @@ You don't need intuition. You need four rules.
 ### Rule 1 — Sequential code adds (so the max wins)
 
 ```kotlin
-for (x in a) { /* O(1) */ }        // O(n)
-for (x in a) { /* O(1) */ }        // O(n)
-// total: O(n) + O(n) = O(2n) = O(n)
+fun twoScans(a: IntArray): Int {
+    var sum = 0
+    for (x in a) sum += x                    // O(n)
+    var max = Int.MIN_VALUE
+    for (x in a) max = maxOf(max, x)         // O(n)
+    // total: O(n) + O(n) = O(2n) = O(n)
+    return sum + max
+}
 
-sortedArray = a.sorted()           // O(n log n)
-for (x in sortedArray) { /* O(1) */ }  // O(n)
-// total: O(n log n) + O(n) = O(n log n)   ← the larger term dominates
+fun sortThenScan(a: IntArray): Int {
+    val sorted = a.sorted()                  // O(n log n)
+    var sum = 0
+    for (x in sorted) sum += x               // O(n)
+    // total: O(n log n) + O(n) = O(n log n)  ← the larger term dominates
+    return sum
+}
 ```
 
 ### Rule 2 — Nested loops multiply
 
 ```kotlin
-for (i in 0 until n)               // n iterations
-    for (j in 0 until m)           // × m iterations
-        doWork()                   // × O(1)
-// O(n · m)
+fun rectangularWork(n: Int, m: Int): Int {
+    var work = 0
+    for (i in 0 until n)           // n iterations
+        for (j in 0 until m)       // × m iterations
+            work++                 // × O(1)
+    return work                    // O(n · m)
+}
 ```
 
 ⚠️ **But count the *actual* iterations, not the loop nesting depth.** This is where
 people go wrong:
 
 ```kotlin
-for (i in 0 until n)
-    for (j in i until n)  // n, then n-1, then n-2, ...
-        doWork()
-// total = n + (n-1) + ... + 1 = n(n+1)/2 = O(n²)   ← still quadratic
+fun triangularWork(n: Int): Int {
+    var work = 0
+    for (i in 0 until n)
+        for (j in i until n)       // n, then n-1, then n-2, ...
+            work++
+    // total = n + (n-1) + ... + 1 = n(n+1)/2 = O(n²)   ← still quadratic
+    return work
+}
 ```
 
 ```kotlin
-var j = 0
-for (i in 0 until n) {
-    while (j < n && cond()) j++    // j NEVER resets
+// `shouldAdvance` stands in for whatever the window's own test is. The bound does
+// not depend on it — only on where `j` is declared.
+fun totalInnerSteps(n: Int, shouldAdvance: (Int) -> Boolean): Int {
+    var j = 0                                   // declared OUTSIDE the outer loop
+    for (i in 0 until n) {
+        while (j < n && shouldAdvance(j)) j++   // j NEVER resets to i
+    }
+    return j   // ≤ n, whatever shouldAdvance does
 }
 // O(n) total, NOT O(n²) — j advances at most n times across the whole run.
 // This is the two-pointer / sliding-window argument. Say it out loud.
@@ -168,8 +215,12 @@ for (i in 0 until n) {
 ### Rule 3 — Halving gives a log
 
 ```kotlin
-var i = n
-while (i > 0) { i /= 2 }     // O(log n) — n → n/2 → n/4 → … → 1
+fun halvingSteps(n: Int): Int {
+    var remaining = n
+    var steps = 0
+    while (remaining > 0) { remaining /= 2; steps++ }
+    return steps      // O(log n) — n → n/2 → n/4 → … → 1 → 0
+}
 ```
 
 Any process that multiplies or divides the remaining work by a constant factor runs
@@ -186,22 +237,31 @@ The most common error in the room:
 
 ```kotlin
 // 👎 Looks O(n). Is O(n²).
-val result = mutableListOf<String>()
-for (i in 0 until n) {
-    result.add(s.substring(0, i))   // substring is O(i), not O(1)!
+fun allPrefixes(s: String): List<String> {
+    val result = mutableListOf<String>()
+    for (i in 0..s.length) {
+        result.add(s.substring(0, i))   // substring COPIES i chars — O(i), not O(1)
+    }
+    return result                       // 0 + 1 + … + n chars copied = O(n²)
 }
 ```
 
 ```kotlin
 // 👎 Looks O(n). Is O(n²).
-var out = ""
-for (c in s) { out += c }           // string concat copies the whole string each time
+fun copyByConcat(s: String): String {
+    var out = ""
+    for (c in s) { out += c }       // `+=` builds a NEW string, copying all of `out`
+    return out
+}
 ```
 
 ```kotlin
 // 👍 O(n)
-val sb = StringBuilder()
-for (c in s) { sb.append(c) }       // amortised O(1) per append
+fun copyByBuilder(s: String): String {
+    val sb = StringBuilder()
+    for (c in s) { sb.append(c) }   // amortised O(1) per append — see §6
+    return sb.toString()
+}
 ```
 
 Other body costs that are silently non-constant: `list.removeAt(0)` (O(n)),
@@ -249,21 +309,25 @@ An alternative implementation that uses counting sort may be Θ(n+k), but only
 when keys lie in a small range of size `k`. The pitfall is replacing a real body
 cost with O(1) because the source line looks short.
 
+> 📖 **Go deeper:** [Sedgewick · Analysis of Algorithms](https://algs4.cs.princeton.edu/14analysis/) —
+> the doubling experiment, which measures order of growth empirically when you cannot
+> derive it · [06 · Two Pointers & Sliding Window](06-two-pointers-and-sliding-window.md)
+
 ---
 
 ## 4. The complexity zoo, with a feel for scale
 
-| Class | Name | Typical source | n = 10 | n = 1,000 | n = 10⁶ |
-|-------|------|----------------|--------|-----------|---------|
-| **O(1)** | constant | hash lookup, array index, math formula | 1 | 1 | 1 |
-| **O(log n)** | logarithmic | binary search, heap push, balanced-BST op | 3 | 10 | 20 |
-| **O(√n)** | root | trial division to √n, sqrt decomposition | 3 | 32 | 1,000 |
-| **O(n)** | linear | one scan, two pointers, BFS/DFS | 10 | 10³ | 10⁶ |
-| **O(n log n)** | linearithmic | sorting, heap-based sweeps, divide & conquer | 33 | 10⁴ | 2×10⁷ |
-| **O(n²)** | quadratic | all pairs, simple 2-D DP | 100 | 10⁶ | **10¹²** ❌ |
-| **O(n³)** | cubic | Floyd–Warshall, interval DP, matrix multiply | 1,000 | **10⁹** ❌ | ❌ |
-| **O(2ⁿ)** | exponential | all subsets, naive recursion | 1,024 | ❌ | ❌ |
-| **O(n!)** | factorial | all permutations, brute-force TSP | 3.6×10⁶ | ❌ | ❌ |
+| Class | Typical source | n = 10 | n = 1,000 | n = 10⁶ |
+|-------|----------------|--------|-----------|---------|
+| **O(1)** constant | hash lookup, array index, math formula | 1 | 1 | 1 |
+| **O(log n)** logarithmic | binary search, heap push, balanced-BST op | 3 | 10 | 20 |
+| **O(√n)** root | trial division to √n, sqrt decomposition | 3 | 32 | 1,000 |
+| **O(n)** linear | one scan, two pointers, BFS/DFS | 10 | 10³ | 10⁶ |
+| **O(n log n)** linearithmic | sorting, heap-based sweeps, divide & conquer | 33 | 10⁴ | 2×10⁷ |
+| **O(n²)** quadratic | all pairs, simple 2-D DP | 100 | 10⁶ | **10¹²** ❌ |
+| **O(n³)** cubic | Floyd–Warshall, interval DP, matrix multiply | 1,000 | **10⁹** ❌ | ❌ |
+| **O(2ⁿ)** exponential | all subsets, naive recursion | 1,024 | ❌ | ❌ |
+| **O(n!)** factorial | all permutations, brute-force travelling salesman (TSP) | 3.6×10⁶ | ❌ | ❌ |
 
 ```mermaid
 flowchart LR
@@ -294,9 +358,26 @@ entire reason this subject exists.
 
 ## 5. Recursive complexity: trees and the Master Theorem
 
+Counting loops stops working the moment a function calls itself, because the number
+of repetitions is no longer written anywhere in the code. Instead you write a
+**recurrence** — an equation defining the cost at size `n` in terms of the cost of
+the smaller sizes the call delegates to, plus the work the call does itself.
+
+Merge sort's recurrence `T(n) = 2T(n/2) + O(n)` reads literally as: *"sorting n
+items costs two sorts of half the items, plus O(n) to merge the two halves back
+together."* Solving a recurrence means turning that self-reference into a plain
+growth class.
+
 ### Method 1 — Draw the recursion tree (use this in interviews)
 
-Write the recurrence, then count: **how much work per level × how many levels**.
+**In one line.** Draw the calls as a tree, total the work on each level, then
+multiply by the number of levels.
+
+**🌍 Real-world analogy.** You have 8 exam papers to mark. You hand 4 to each of two
+assistants, who each hand 2 to two of theirs, and so on. At every layer of that
+hierarchy the *whole* pile of 8 papers is still being handled — just by more people
+holding fewer each. Work per layer is therefore constant, and the only remaining
+question is how many layers deep the hierarchy goes.
 
 Use this four-step method:
 
@@ -327,19 +408,62 @@ flowchart TD
 
 **log n levels × n work each = O(n log n).** ✅
 
-For `n = 8`, the levels contain subproblems `8`, then `4+4`, then
-`2+2+2+2`. Each non-leaf level still merges a total of 8 elements. There are
-`log₂8 = 3` merge levels, so the expected total is `3 × 8`, or Θ(n log n).
-The recursion stack follows only one branch at a time, so its depth is Θ(log n),
-not Θ(n).
+**Now draw it concretely for `n = 8`.** Each box is one call; the number inside is
+how many elements that call is responsible for. The right-hand column is the level's
+total.
 
-**Naive Fibonacci:** `T(n) = T(n−1) + T(n−2) + O(1)` — a tree of depth n where each
-node has ~2 children, giving roughly `2ⁿ` nodes. (The precise bound is
-O(φⁿ) ≈ O(1.618ⁿ), and saying that is a nice touch.) Memoising collapses it to
-**O(n)** because there are only n distinct subproblems — this is the entire idea of
+```text
+level 0:                [ 8 ]                     merge 8          →  8
+                       /     \
+level 1:           [ 4 ]     [ 4 ]                merge 4 + 4      →  8
+                   /   \     /   \
+level 2:       [ 2 ] [ 2 ] [ 2 ] [ 2 ]            merge 2+2+2+2    →  8
+               /  \  /  \  /  \  /  \
+level 3:      [1] [1] [1] [1] [1] [1] [1] [1]     base case, O(1)  →  8
+                                                  ───────────────────────
+                                                  4 levels × 8    =  32
+```
+
+Read that right-hand column downwards. **Every level totals 8**, because splitting
+never creates or destroys elements — it only redistributes the same 8 across more,
+smaller calls. The levels stop when pieces reach size 1, and halving 8 reaches 1
+after `log₂ 8 = 3` halvings, so there are `3 + 1 = 4` levels.
+
+Generalising that drawing: `(log₂ n + 1)` levels × `n` work per level = **Θ(n log n)**. ✓
+The constant in front changes nothing — 32 for `n = 8` is still `c · n log n`.
+
+The recursion stack, by contrast, follows only **one** branch at a time: the left
+call must finish before the right one starts, so at most one root-to-leaf path is
+live. Depth is therefore Θ(log n), not Θ(n).
+
+**Naive Fibonacci:** `T(n) = T(n−1) + T(n−2) + O(1)`. Draw it and the shape is
+completely different — the tree is *unbalanced* and its subproblems *repeat*:
+
+```text
+                        fib(5)
+                   /              \
+              fib(4)              fib(3)   ← already computed under fib(4)
+             /      \            /      \
+        fib(3)     fib(2)    fib(2)    fib(1)
+        /    \     /   \     /   \
+   fib(2) fib(1) fib(1) fib(0) ...
+```
+
+Depth is `n` (the left spine subtracts 1 each time) and each node spawns about two
+children, so the node count is roughly `2ⁿ`. The precise bound is O(φⁿ) ≈ O(1.618ⁿ),
+where `φ` is the golden ratio — slightly under `2ⁿ` because the right child shrinks
+by 2, not 1. Saying that is a nice touch.
+
+The drawing also shows the fix: `fib(3)` is computed twice, `fib(2)` three times.
+Remembering each result collapses the tree to **O(n)** because only `n` distinct
+subproblems exist — this is the entire idea of
 [dynamic programming](17-dynamic-programming.md).
 
 ### Method 2 — The Master Theorem
+
+**In one line.** The **Master Theorem** is a lookup table that solves the recursion
+tree for you, for the one shape that keeps recurring: a problem split into `a` equal
+subproblems of size `n/b`, plus `f(n)` work to split and recombine.
 
 For `T(n) = a·T(n/b) + f(n)` with `a ≥ 1`, `b > 1`, compare `f(n)` against
 `n^(log_b a)`:
@@ -349,11 +473,37 @@ For `T(n) = a·T(n/b) + f(n)` with `a ≥ 1`, `b > 1`, compare `f(n)` against
 3. Compare `f(n)` with that term.
 4. Use the matching case only if the recurrence has the required form.
 
+**Where `n^(log_b a)` comes from.** The tree has `log_b n` levels, and level `k`
+holds `a^k` nodes. The bottom level therefore holds `a^(log_b n)` leaves, which
+rearranges to exactly `n^(log_b a)`. So that term is simply **the work done at the
+leaves**. The whole theorem is one comparison: do the leaves outweigh the root's
+`f(n)`, does the root outweigh the leaves, or is it a tie?
+
 | Case | Condition | Result | Intuition |
 |------|-----------|--------|-----------|
 | **1** | `f(n) = O(n^(log_b a − ε))` | `Θ(n^(log_b a))` | Leaves dominate |
 | **2** | `f(n) = Θ(n^(log_b a))` | `Θ(n^(log_b a) · log n)` | Every level costs the same |
 | **3** | `f(n) = Ω(n^(log_b a + ε))` and regularity holds | `Θ(f(n))` | The root dominates |
+
+**Case 1 worked — leaves dominate: `T(n) = 8T(n/2) + O(n²)`** (naive matrix
+multiply). Here `a = 8`, `b = 2`, so `log₂ 8 = 3` and the leaf term is `n³`. The
+root only does `n²` work, polynomially less. Going down one level multiplies the
+node count by 8 but divides the work per node by only 4, so each level costs **twice
+the level above it**: `n²`, `2n²`, `4n²`, … The bottom level swamps everything, and
+the answer is the leaf term: **Θ(n³)**.
+
+**Case 2 worked — every level ties: `T(n) = 2T(n/2) + O(n)`** (merge sort). `a = 2`,
+`b = 2`, `log₂ 2 = 1`, so the leaf term is `n`. The root's `f(n) = n` matches it
+exactly — which is precisely what the `n = 8` drawing above showed: 8 units of work
+on *every* level. Multiply the shared level cost by the number of levels:
+**Θ(n log n)**.
+
+**Case 3 worked — the root dominates: `T(n) = 2T(n/2) + O(n²)`.** `a = 2`, `b = 2`,
+leaf term `n`. The root does `n²`, polynomially more. Level 1 does
+`2 · (n/2)² = n²/2`; level 2 does `4 · (n/4)² = n²/4`. Each level is **half** the one
+above, so the total is a geometric series `n²(1 + ½ + ¼ + …) < 2n²`, dominated by its
+first term: **Θ(n²)**. That steady shrinking is what the "regularity condition"
+requires — it is what stops the lower levels from ever catching up.
 
 | Recurrence | log_b a | Case | Result | Example |
 |---|---|---|---|---|
@@ -421,6 +571,18 @@ worst-case bound unless you can prove how many branches it removes.
 is O(n) per solution, not O(1) — which is exactly why subsets is `n · 2ⁿ` and not
 `2ⁿ`.
 
+**🏭 Where this is actually used.** Divide-and-conquer recurrences are what a
+database or query engine is reasoning about when it costs a merge join against a
+nested-loop join, and what makes external merge sort the standard way to sort a file
+larger than memory. The exponential-tree shape is the one to recognise in the wild:
+a recursive config or dependency resolver that re-derives the same subresult on
+thousands of branches is the production version of naive Fibonacci, and caching
+those subresults is the same fix.
+
+> 📖 **Go deeper:** [Master theorem (Wikipedia)](https://en.wikipedia.org/wiki/Master_theorem_%28analysis_of_algorithms%29) ·
+> [MIT 6.006 · Introduction to Algorithms](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/) ·
+> [17 · Dynamic Programming](17-dynamic-programming.md)
+
 ---
 
 ## 6. Amortised analysis
@@ -428,6 +590,12 @@ is O(n) per solution, not O(1) — which is exactly why subsets is `n · 2ⁿ` a
 **Amortised** = the average cost per operation over a *worst-case sequence* of
 operations. It is not the same as average-case: there's no probability involved and
 no assumption about the input. It's a guarantee.
+
+**🌍 Real-world analogy.** You pay your car insurance once a year, not per journey.
+The day the bill lands is expensive, but nobody says "driving costs £600 per trip" —
+they divide the bill across the year's driving. Amortised analysis is that division,
+with one extra guarantee: the big bill provably cannot arrive more often than the
+schedule allows, no matter how you drive.
 
 This matters because several structures you use constantly have an occasional
 expensive operation that is *paid for* by many cheap ones.
@@ -457,11 +625,33 @@ flowchart LR
     A["append ×1<br/>copy 1"] --> B["append ×2<br/>copy 2"] --> C["append ×4<br/>copy 4"] --> D["append ×8<br/>copy 8"] --> E["…sum &lt; 2n"]
 ```
 
-For capacities `1 → 2 → 4 → 8`, appending five values has per-operation costs
-`1, 2, 3, 1, 5` if a write costs 1 and each resize copies the old elements.
-One append costs Θ(n), but the five-app sequence costs 12, which is still linear
-in the number of appends. The expected conclusion is **Θ(1) amortised append,
-Θ(n) worst case for one unlucky append**.
+**Don't take that on trust — count it.** Charge 1 unit per element written and 1 unit
+per element copied during a resize, starting from capacity 1.
+
+| Append | Capacity before → after | Cost of this append | Running total | Average so far |
+|---|---|---|---|---|
+| 1 | 1 → 1 | 1 write = **1** | 1 | 1.00 |
+| 2 | 1 → 2 | 1 copy + 1 write = **2** | 3 | 1.50 |
+| 3 | 2 → 4 | 2 copies + 1 write = **3** | 6 | 2.00 |
+| 4 | 4 → 4 | 1 write = **1** | 7 | 1.75 |
+| 5 | 4 → 8 | 4 copies + 1 write = **5** | 12 | 2.40 |
+| 6 | 8 → 8 | 1 write = **1** | 13 | 2.17 |
+| 7 | 8 → 8 | 1 write = **1** | 14 | 2.00 |
+| 8 | 8 → 8 | 1 write = **1** | 15 | 1.88 |
+| 9 | 8 → 16 | 8 copies + 1 write = **9** | 24 | 2.67 |
+
+Read the last column, not the third. Individual appends cost 1, 2, 3, 1, 5, 1, 1, 1,
+9 — spiky and unbounded. But the **average never escapes 3**, and it never will.
+
+**Why it can't.** The resize that copies `c` elements only happens when the array is
+full at capacity `c`, and the previous resize left it half full at `c/2`. So at
+least `c/2` cheap appends happened since the last resize, and there are more than
+enough of them to fund the `c` copies — at 2 units each. Every expensive append
+arrives pre-paid.
+
+⚠️ The worst case for *one* append is still Θ(n): append 9 above really did cost 9
+units. Amortised O(1) is a promise about the total, not about any single call. Say
+both halves in an interview: **Θ(1) amortised, Θ(n) for one unlucky append.**
 
 To prove an amortised bound:
 
@@ -508,6 +698,16 @@ the final pop from B. Every unit of work is then prepaid. **O(1) amortised.**
 > run each index is pushed once and popped at most once, so the total is O(n) and
 > the amortised per-element cost is O(1)."* Say **both halves** of that sentence.
 
+**🏭 Where this is actually used.** Every growable buffer you have ever used relies
+on this proof: `ArrayList`, Go slices, C++ `std::vector`, and the resizing of a
+`HashMap`'s bucket table. It is also why latency dashboards report p99 as well as a
+mean — an amortised-O(1) structure has a genuinely slow tail, and a request unlucky
+enough to trigger the resize is the one that shows up in the p99.
+
+> 📖 **Go deeper:** [Amortized analysis (Wikipedia)](https://en.wikipedia.org/wiki/Amortized_analysis) ·
+> [09 · Stacks & Queues](09-stacks-and-queues.md) ·
+> [12 · Heaps & Priority Queues](12-heaps-and-priority-queues.md)
+
 ---
 
 ## 7. Space complexity, including the part everyone forgets
@@ -538,7 +738,14 @@ calling recursion “free” because no collection was allocated in the source.
 
 ### The recursion stack is real memory
 
+The **call stack** is the region of memory the runtime uses to remember where each
+in-progress function call must return to, along with its parameters and locals. One
+*frame* per live call. Recursion allocates frames just as surely as
+`mutableListOf()` allocates a list — you simply never see the allocation written
+down, which is exactly why people forget to count it.
 ```kotlin
+class TreeNode(val value: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun dfs(node: TreeNode?) {
     if (node == null) return
     dfs(node.left)
@@ -575,7 +782,12 @@ production.
 > the binding constraint I'd sort; otherwise the hash set is better."*
 
 That sentence is worth real points. It shows you know there *is* a trade-off and
-that the right answer depends on context.
+that the right answer depends on context. ("**In place**" means the algorithm
+rearranges the input itself rather than building a copy, so its auxiliary space is
+O(1) — or O(log n) once you count a recursion stack.)
+
+> 📖 **Go deeper:** [08 · Sorting & Intervals](08-sorting-and-intervals.md) ·
+> [Big-O Cheat Sheet](https://www.bigocheatsheet.com/)
 
 ---
 
@@ -583,6 +795,11 @@ that the right answer depends on context.
 
 ⭐ **The highest-leverage table in this guide.** The constraints tell you the
 intended solution.
+
+> 🎯 **The decision rule, in one line.** Divide your operation budget (≈10⁸ simple
+> operations per second) by `n`, and whatever is left over is how much work you are
+> allowed to do *per element*. If `n = 10⁵`, that is roughly a thousand operations
+> each — plenty for a `log n` lookup, nowhere near enough for another full scan.
 
 Use constraints as an elimination process:
 
@@ -600,13 +817,13 @@ scan is even cheaper if extra memory and average-case hashing are acceptable.
 |---|---|---|
 | n ≤ 10–12 | O(n!) | Permutations, brute-force TSP, [backtracking](15-recursion-and-backtracking.md) |
 | n ≤ 20–25 | O(2ⁿ) or O(2ⁿ·n) | Subsets, [bitmask DP](17-dynamic-programming.md), meet-in-the-middle |
-| n ≤ 100 | O(n³) or O(n⁴) | [Floyd–Warshall](14-graphs-advanced.md), interval DP, MCM |
+| n ≤ 100 | O(n³) or O(n⁴) | [Floyd–Warshall](14-graphs-advanced.md), interval DP, matrix chain multiplication (MCM) |
 | n ≤ 500 | O(n³) | 3 nested loops, DP on pairs with an inner loop |
-| n ≤ 2,000–5,000 | O(n²) | 2-D DP, all pairs, LCS/edit distance |
+| n ≤ 2,000–5,000 | O(n²) | 2-D DP, all pairs, longest common subsequence (LCS) / edit distance |
 | n ≤ 10⁵ | **O(n log n)** | [Sort](08-sorting-and-intervals.md), [heap](12-heaps-and-priority-queues.md), [binary search](07-binary-search.md), [segment tree](20-advanced-data-structures.md), [Dijkstra](14-graphs-advanced.md) |
 | n ≤ 10⁶ | **O(n)** or O(n log n) | [Two pointers](06-two-pointers-and-sliding-window.md), [prefix sums](04-arrays-and-strings.md), counting, [hashing](05-hashing.md), sieve |
 | n ≤ 10⁷–10⁸ | O(n) with a small constant | Single tight pass, `IntArray` only, no boxing |
-| Huge numeric/search range supplied compactly—not 10⁹ materialized items | O(log range) or O(1) | [Binary search on the answer](07-binary-search.md), math/closed form, matrix exponentiation |
+| Huge numeric/search range supplied compactly—not 10⁹ materialised items | O(log range) or O(1) | [Binary search on the answer](07-binary-search.md), math/closed form, matrix exponentiation |
 
 **Other coded messages in constraints:**
 
@@ -705,33 +922,66 @@ sum even though each input element is an `Int`.
 **Complexity.** O(n+q) time and O(n) auxiliary space, plus O(q) required output.
 The lower bound is Ω(n+q): the algorithm must read the array and every query.
 
+**🏭 Where this is actually used.** This is the reading that capacity planning runs
+on: "peak traffic triples at Christmas" is a constraint, and the question of whether
+your current design survives it is a growth-rate question with a fixed budget. It is
+also how a database decides between an index descent and a full table scan — the
+planner's row-count estimate is the `n` in exactly this arithmetic — and how a
+service-level-objective budget gets defended in a design review before the code
+exists.
+
+> 📖 **Go deeper:** [07 · Binary Search](07-binary-search.md) ·
+> [21 · Pattern Recognition](21-pattern-recognition.md) ·
+> [Big-O Cheat Sheet](https://www.bigocheatsheet.com/)
+
 ---
 
 ## 9. Complexity of every operation you will use
 
 ### Data structures
 
-| Structure | Access | Search | Insert | Delete | Space | Kotlin/JVM type |
-|---|---|---|---|---|---|---|
-| Array | O(1) | O(n) | O(n) | O(n) | O(n) | `IntArray`, `Array<T>` |
-| Dynamic array | O(1) | O(n) | O(1)* | O(n) | O(n) | `ArrayList`, `MutableList` |
-| Singly linked list | O(n) | O(n) | O(1)† | O(1)¶ | O(n) | custom `ListNode` |
-| Doubly linked list | O(n) | O(n) | O(1)† | O(1)† | O(n) | `LinkedList` |
-| Stack / Deque | O(1) ends | O(n) | O(1)* | O(1)* | O(n) | `ArrayDeque` |
-| Hash map / set | — | O(1) avg, O(n) worst‡ | O(1) avg | O(1) avg | O(n) | `HashMap`, `HashSet` |
-| Balanced BST | O(log n) | O(log n) | O(log n) | O(log n) | O(n) | `TreeMap`, `TreeSet` |
-| Binary heap | O(1) peek | O(n) | O(log n) | O(log n) pop | O(n) | `PriorityQueue` |
-| Trie | — | O(L) | O(L) | O(L) | O(Σ·N·L) | custom |
-| Union-Find | — | O(α(n)) | — | — | O(n) | custom |
-| Segment tree | — | O(log n) | O(log n) | O(log n) | O(n) | custom |
-| Fenwick (BIT) | — | O(log n) | O(log n) | — | O(n) | custom |
-| Sparse table | — | O(1)§ | — | — | O(n log n) | custom |
+**Operation costs.**
+
+| Structure | Access | Search | Insert | Delete |
+|---|---|---|---|---|
+| Array | O(1) | O(n) | O(n) | O(n) |
+| Dynamic array | O(1) | O(n) | O(1)* | O(n) |
+| Singly linked list | O(n) | O(n) | O(1)† | O(1)¶ |
+| Doubly linked list | O(n) | O(n) | O(1)† | O(1)† |
+| Stack / Deque | O(1) ends | O(n) | O(1)* | O(1)* |
+| Hash map / set | — | O(1) avg, O(n) worst‡ | O(1) avg | O(1) avg |
+| Balanced BST | O(log n) | O(log n) | O(log n) | O(log n) |
+| Binary heap | O(1) peek | O(n) | O(log n) | O(log n) pop |
+| Trie | — | O(L) | O(L) | O(L) |
+| Union-Find | — | O(α(n)) | — | — |
+| Segment tree | — | O(log n) | O(log n) | O(log n) |
+| Fenwick tree / binary indexed tree (BIT) | — | O(log n) | O(log n) | — |
+| Sparse table | — | O(1)§ | — | — |
+
+**Memory, and what to reach for in Kotlin.**
+
+| Structure | Space | Kotlin/JVM type |
+|---|---|---|
+| Array | O(n) | `IntArray`, `Array<T>` |
+| Dynamic array | O(n) | `ArrayList`, `MutableList` |
+| Singly linked list | O(n) | custom `ListNode` |
+| Doubly linked list | O(n) | `LinkedList` |
+| Stack / Deque | O(n) | `ArrayDeque` |
+| Hash map / set | O(n) | `HashMap`, `HashSet` |
+| Balanced BST | O(n) | `TreeMap`, `TreeSet` |
+| Binary heap | O(n) | `PriorityQueue` |
+| Trie | O(Σ·N·L) | custom |
+| Union-Find | O(n) | custom |
+| Segment tree | O(n) | custom |
+| Fenwick tree / binary indexed tree (BIT) | O(n) | custom |
+| Sparse table | O(n log n) | custom |
 
 \* amortised · † given a pointer to the node · ‡ O(log n) worst in Java 8+ once a
 bucket treeifies · § idempotent operations only (min/max/gcd), no updates ·
 ¶ **singly**-linked delete is O(1) only at the head or given the *predecessor* —
 deleting an arbitrary node you hold a pointer to is O(n), because you must find
-the node before it · L = key length · α = inverse Ackermann (≤ 4 for any realistic n)
+the node before it · L = key length · Σ = alphabet size · N = number of keys ·
+α = inverse Ackermann (≤ 4 for any realistic n)
 
 ### Algorithms
 
@@ -753,17 +1003,21 @@ the node before it · L = key length · α = inverse Ackermann (≤ 4 for any re
 | Floyd–Warshall | O(V³) | O(V²) | All pairs |
 | Kruskal | O(E log E) | O(V) | Sort + union-find |
 | Prim (lazy heap) | O(E log V) | O(V + E) | Stale/candidate heap entries |
-| [KMP](20-advanced-data-structures.md) | O(n + m) | O(m) | String matching |
+| [Knuth–Morris–Pratt (KMP)](20-advanced-data-structures.md) | O(n + m) | O(m) | String matching |
 | [Sieve of Eratosthenes](19-math-and-number-theory.md) | O(n log log n) | O(n) | |
 | Fast exponentiation | O(log n) | O(1) | |
 | [0/1 knapsack DP](17-dynamic-programming.md) | O(n·W) | O(W) | **Pseudo-polynomial** |
-| [LCS / edit distance](17-dynamic-programming.md) | O(n·m) | O(min(n,m)) | |
-| [LIS](17-dynamic-programming.md) | O(n log n) | O(n) | Patience/binary-search version |
+| [Longest common subsequence (LCS) / edit distance](17-dynamic-programming.md) | O(n·m) | O(min(n,m)) | |
+| [Longest increasing subsequence (LIS)](17-dynamic-programming.md) | O(n log n) | O(n) | Patience/binary-search version |
 
 > ⚠️ **"Pseudo-polynomial"** is a great word to know. 0/1 knapsack is O(n·W), which
 > looks polynomial — but `W` is a *value*, and its size in bits is log W, so the
 > runtime is exponential in the input *length*. That's why knapsack is NP-hard
 > despite the DP. Dropping this term in an interview is a genuine differentiator.
+
+> 📖 **Go deeper:** [Big-O Cheat Sheet](https://www.bigocheatsheet.com/) ·
+> [26 · Templates](26-templates.md) ·
+> [27 · Cheatsheet](27-cheatsheet.md)
 
 ---
 
@@ -788,7 +1042,8 @@ the node before it · L = key length · α = inverse Ackermann (≤ 4 for any re
 | 15 | Ignoring string length | Comparing strings is O(L); a `HashSet<String>` hashes in O(L) |
 
 > ⚠️ **Mistake 9 deserves emphasis.** Big-O deliberately hides constants, and on
-> LeetCode/Codeforces those constants sometimes decide TLE. A `HashMap<Int, Int>`
+> LeetCode/Codeforces those constants sometimes decide a **time limit exceeded
+> (TLE)** verdict. A `HashMap<Int, Int>`
 > boxes every key and value and can be 5–20× slower than an `IntArray` of the same
 > asymptotic complexity. When an interviewer asks *"would this pass?"*, the answer
 > may be about constants, not asymptotics — and noticing that is a senior signal.
@@ -847,7 +1102,16 @@ fun e(nums: IntArray): Int {
 // F
 fun f(n: Int): Int = if (n <= 1) n else f(n - 1) + f(n - 2)
 
-// G
+// G — the standard grid flood fill (see 13 · Graphs Fundamentals). It sinks one
+// island in place by overwriting every connected 1 with 0, so the outer scan in
+// `g` never re-counts a cell it has already claimed.
+fun dfsFlood(grid: Array<IntArray>, r: Int, c: Int) {
+    if (r !in grid.indices || c !in grid[0].indices || grid[r][c] != 1) return
+    grid[r][c] = 0
+    dfsFlood(grid, r + 1, c); dfsFlood(grid, r - 1, c)
+    dfsFlood(grid, r, c + 1); dfsFlood(grid, r, c - 1)
+}
+
 fun g(grid: Array<IntArray>): Int {
     var count = 0
     for (r in grid.indices)
@@ -864,16 +1128,56 @@ fun h(words: List<String>): Map<String, List<String>> =
 <details>
 <summary><b>Answers</b></summary>
 
-| | Time | Space | Reasoning |
-|---|---|---|---|
-| **A** | O(log n) | O(1) | `i` doubles each step → log₂ n iterations |
-| **B** | O(n²) | O(1) | n + (n−1) + … + 1 = n(n+1)/2 |
-| **C** | **O(n³)** | O(n³) | O(n²) substrings × O(n) to build each. ⚠️ The classic trap — the body isn't O(1). Total output size is also Θ(n³) characters |
-| **D** | O(n) avg | O(n) | One pass, O(1) average hash ops. For the shown current-JVM `HashSet<Int>`, treeified collision bins give a pessimistic O(n log n) total; an abstract chained hash table can degrade to O(n²) |
-| **E** | **O(n)** | O(1) | `left` never resets — it advances at most n times *in total*, so the nested while is amortised O(1) |
-| **F** | O(φⁿ) ≈ O(1.618ⁿ) | O(n) | Exponential tree; space is the O(n) recursion depth. Memoise → O(n)/O(n) |
-| **G** | O(R·C) | O(R·C) | Each cell visited once by the scan and once by a flood fill; space is the recursion stack in the worst case (all land) |
-| **H** | O(N·L log L) | O(N·L) | N words × sorting each length-L word. ⚠️ Sorting per word is the hidden cost — a 26-count key would make it O(N·L) |
+**A — Θ(log n) time, Θ(1) space.**
+`i` starts at 1 and doubles: 1, 2, 4, 8, … After `k` steps `i = 2^k`, and the loop
+stops as soon as `2^k ≥ n`, which happens at `k = ⌈log₂ n⌉`. The body allocates
+nothing beyond two scalars.
+
+**B — Θ(n²) time, Θ(1) space.**
+The inner loop runs `n − i` times, so the total is `n + (n−1) + … + 1`. That
+arithmetic series equals `n(n+1)/2 = n²/2 + n/2`; drop the constant ½ and the
+lower-order `n/2` and `n²` is what remains. The body really is one O(1) `+=`.
+
+**C — Θ(n³) time, Θ(n³) space.** ⚠️ the classic trap.
+There are about `n²/2` valid `(i, j)` pairs, and `s.substring(i, j)` **copies**
+`j − i` characters rather than aliasing them — averaged over all pairs that is about
+`n/3` characters each. So `n² × n = n³` characters are copied, and because every one
+is retained in `out`, the output itself is Θ(n³) characters. The body is not O(1),
+which is the entire lesson of §3 Rule 4.
+
+**D — Θ(n) average time, Θ(n) space.**
+One pass, with one lookup and one insert per element. Both are O(1) *on average*
+because a good hash spreads keys evenly across buckets. Worst case depends on the
+implementation: the JVM's `HashSet` treeifies an overloaded bucket, so a pessimistic
+total is O(n log n), whereas a textbook chained hash table degrades to O(n²) when
+every key collides. The set can hold all `n` keys.
+
+**E — Θ(n) time, Θ(1) space.**
+It *looks* quadratic — a `while` nested in a `for` — but `left` is declared outside
+the loop and only ever increases. Over the whole run it can advance at most `n`
+times **in total**, so the inner `while` contributes `n` steps overall rather than
+`n` per iteration. Total `n + n = Θ(n)`. This is the exception from §3 Rule 2.
+
+**F — Θ(φⁿ) ≈ Θ(1.618ⁿ) time, Θ(n) space.**
+Each call spawns two more, so the tree roughly doubles per level — but the right
+child shrinks by 2 rather than 1, making it slightly thinner than `2ⁿ`. The node
+count obeys the Fibonacci recurrence itself, whose growth rate is the golden ratio
+`φ = (1 + √5)/2 ≈ 1.618`. Space is the deepest single live path,
+`f(n) → f(n−1) → … → f(0)`, so `n` stack frames. Memoising leaves only `n` distinct
+subproblems: Θ(n) time and Θ(n) space.
+
+**G — Θ(R·C) time, Θ(R·C) space.**
+The double loop touches each of the `R·C` cells once. `dfsFlood` looks like extra
+work nested inside that loop, but it overwrites each `1` with `0`, so no cell is
+ever flooded twice — across the whole run the flood fills total `R·C` visits, not
+`R·C` apiece. Space is the recursion stack, which in the worst case (every cell is
+land) holds one frame per cell.
+
+**H — Θ(N·L log L) time, Θ(N·L) space.** ⚠️ hidden cost in the body.
+`N` words, and for each one `sortedArray()` sorts its `L` characters in `O(L log L)`.
+The `log L` is easy to miss because it hides inside a library call on a short-looking
+line. Space stores every word plus its key. Counting the 26 letters instead of
+sorting produces the same grouping key in `O(L)`, improving the total to Θ(N·L).
 
 </details>
 
