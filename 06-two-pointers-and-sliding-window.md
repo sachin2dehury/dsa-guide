@@ -518,8 +518,8 @@ is `i − k`, not `i − k − 1`.
 switch to the variable window below. *"Sliding window **maximum** (not sum)?"* → a
 monotonic deque (LC 239) — a different tool.
 
-**🏭 Where this is actually used.** Every "last 5 minutes" dashboard metric is a
-fixed window slid forward one bucket at a time rather than re-summed. Audio and
+**🏭 Where this is actually used.** "Last 5 minutes" dashboard metrics are commonly
+kept as a fixed window advanced one bucket at a time rather than re-summed. Audio and
 video players buffer a fixed number of frames the same way — one frame in at the
 front, one out at the back — and moving averages in charting libraries do exactly
 the `+arriving − leaving` update shown above.

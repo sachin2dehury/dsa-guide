@@ -245,10 +245,10 @@ negative edge can violate.
 
 ```mermaid
 flowchart TD
-    S["Pop (distance, from) = min of heap"] --> G{"distance > dist(from)?"}
+    S["Pop (distance, vertex) = min of heap"] --> G{"distance > dist(vertex)?"}
     G -->|"Yes - stale entry"| S
-    G -->|No| R["For each edge (from, to, weight):<br/>relax if dist(from)+weight < dist(to)"]
-    R --> P["dist(to) = dist(from)+weight<br/>push (dist(to), to)"]
+    G -->|No| R["For each edge (vertex -> to, weight):<br/>relax if dist(vertex)+weight < dist(to)"]
+    R --> P["dist(to) = dist(vertex)+weight<br/>push (dist(to), to)"]
     P --> S
 ```
 
@@ -256,11 +256,11 @@ flowchart TD
 
 | Piece | What it means |
 |-------|---------------|
-| `dist[from]` | Best distance to `from` found *so far* (tentative until popped). |
+| `dist[vertex]` | Best distance to `vertex` found *so far* (tentative until popped). |
 | priority queue | Always hands back the smallest tentative distance next. |
-| **relaxation** | "Is going through `from` a cheaper way to reach `to`?" If yes, update. |
-| `distance > dist[from]` guard | This heap entry is **stale** — a better one was pushed after it. Skip it. |
-| "settle / finalise" | The moment we pop `from`, `dist[from]` is provably final. |
+| **relaxation** | "Is going through `vertex` a cheaper way to reach `to`?" If yes, update. |
+| `distance > dist[vertex]` guard | This heap entry is **stale** — a better one was pushed after it. Skip it. |
+| "settle / finalise" | The moment we pop `vertex`, `dist[vertex]` is provably final. |
 
 **Kotlin template — `PriorityQueue` + lazy deletion:**
 
@@ -281,9 +281,9 @@ fun dijkstra(
     heap.add(intArrayOf(0, source))
 
     while (heap.isNotEmpty()) {
-        val (distance, from) = heap.poll()
-        if (distance > dist[from]) continue   // ← lazy deletion: stale entry, skip
-        for (edge in adjacency[from]) {
+        val (distance, vertex) = heap.poll()
+        if (distance > dist[vertex]) continue // ← lazy deletion: stale entry, skip
+        for (edge in adjacency[vertex]) {
             val to = edge[0]; val weight = edge[1]
             val newDistance = distance + weight   // distance is finite, weight >= 0
             if (newDistance < dist[to]) {
@@ -299,7 +299,7 @@ fun dijkstra(
 > 💡 **Two Kotlin idioms used above, once for the whole chapter.**
 > `compareBy { it[0] }` builds a comparator that orders entries by their first
 > element, so the heap is a *min*-heap on distance (`compareByDescending` flips
-> it). `val (distance, from) = heap.poll()` is **destructuring** — it unpacks the
+> it). `val (distance, vertex) = heap.poll()` is **destructuring** — it unpacks the
 > returned `IntArray` into two named locals instead of writing `entry[0]` and
 > `entry[1]`.
 
@@ -316,10 +316,10 @@ flowchart LR
     N3 -->|3| N4((4))
 ```
 
-`heap` entries are `[distance, from]`; `dist` is shown for vertices `0..4` with
+`heap` entries are `[distance, vertex]`; `dist` is shown for vertices `0..4` with
 `∞` for `Int.MAX_VALUE`:
 
-| pop `(distance, from)` | stale? | relaxations performed | `dist` after | `heap` after |
+| pop `(distance, vertex)` | stale? | relaxations performed | `dist` after | `heap` after |
 |---|---|---|---|---|
 | — (init) | — | — | `[0,∞,∞,∞,∞]` | `[(0,0)]` |
 | `(0,0)` | no | `1←4`, `2←1` | `[0,4,1,∞,∞]` | `[(1,2),(4,1)]` |
@@ -332,7 +332,7 @@ flowchart LR
 
 Returns `dist = [0, 3, 1, 4, 7]`. ✓ Note vertex `1` was **improved after** it was
 first pushed (`4` then `3`), which is exactly what produces the two stale entries —
-and the `distance > dist[from]` guard, not a visited set, is what discards them.
+and the `distance > dist[vertex]` guard, not a visited set, is what discards them.
 
 **Why lazy deletion instead of decrease-key?**
 
@@ -341,7 +341,7 @@ and the `distance > dist[from]` guard, not a visited set, is what discards them.
   decrease-key** — just locating the element is O(n).
 - So on the JVM we never mutate the old entry. We **push a new, smaller entry**
   and let the old one rot; when it finally surfaces,
-  `if (distance > dist[from]) continue` discards it in O(1).
+  `if (distance > dist[vertex]) continue` discards it in O(1).
 - The heap can therefore hold up to `E` entries instead of `V` — but
   `log E = O(log V)` for simple graphs (`E ≤ V²`), so the bound is unchanged and
   the code is simpler and more cache-friendly.
@@ -361,7 +361,7 @@ This is the **idiomatic Dijkstra on the JVM** — write it this way in the inter
   most one push. The heap holds ≤ E entries, each push/pop is O(log E) = O(log V),
   giving O(E log V); plus O(V log V) for the pops → **O((V+E) log V)**.
 - **Space O(V + E)** for the graph and `dist`, plus O(E) worst case for the heap.
-- ⚠️ **Overflow:** `dist[from] + weight` can overflow `Int` if weights are large.
+- ⚠️ **Overflow:** `dist[vertex] + weight` can overflow `Int` if weights are large.
   Use `Long` distances when weights or path lengths can exceed ~2·10⁹.
 
 **🎯 How to recognise it** — "shortest / cheapest / fastest path", **non-negative**
@@ -370,13 +370,13 @@ for all nodes to receive a signal*, *cheapest cost*, *shortest travel time*.
 
 **🐛 Bugs & edge cases**
 
-- Forgetting the `if (distance > dist[from]) continue` guard → still correct but
+- Forgetting the `if (distance > dist[vertex]) continue` guard → still correct but
   slower (reprocesses stale entries); on huge graphs it matters.
 - Using a **visited set that blocks re-relaxation** *and* having negative edges →
   silently wrong. (With non-negative edges a visited set is fine, but the lazy
   guard is cleaner.)
 - Initialising `dist[src]` but forgetting to push it.
-- Integer overflow on `dist[from] + weight`.
+- Integer overflow on `dist[vertex] + weight`.
 - Reporting unreachable nodes as `Int.MAX_VALUE` instead of `-1` when the problem
   asks for `-1`.
 
@@ -410,14 +410,14 @@ fun dijkstraPath(
     val heap = PriorityQueue<IntArray>(compareBy { it[0] })
     heap.add(intArrayOf(0, source))
     while (heap.isNotEmpty()) {
-        val (distance, from) = heap.poll()
-        if (distance > dist[from]) continue
-        if (from == target) break                 // optional early exit
-        for (edge in adjacency[from]) {
+        val (distance, vertex) = heap.poll()
+        if (distance > dist[vertex]) continue
+        if (vertex == target) break               // optional early exit
+        for (edge in adjacency[vertex]) {
             val to = edge[0]; val weight = edge[1]
             if (distance + weight < dist[to]) {
                 dist[to] = distance + weight
-                parent[to] = from                 // remember the predecessor
+                parent[to] = vertex               // remember the predecessor
                 heap.add(intArrayOf(dist[to], to))
             }
         }
@@ -621,8 +621,9 @@ fun minimumEffortPath(heights: Array<IntArray>): Int {
 to a **Kruskal-style union-find** that adds cells/edges in increasing weight until
 source and target connect — see [minimax via union-find](#kruskals-algorithm).)
 
-**🏭 Where this is actually used.** Every satnav and mapping app runs a
-shortest-path search of this family over the road network. Link-state routing
+**🏭 Where this is actually used.** Road-network route planners search shortest paths of
+this family, though at map scale they add preprocessing layers such as contraction
+hierarchies rather than running plain Dijkstra. Link-state routing
 protocols such as **OSPF** and **IS-IS** run Dijkstra on each router to build its
 forwarding table.
 
@@ -873,9 +874,9 @@ Often fast in practice but **still O(V·E) worst case** — mention it, don't re
 it.
 
 **🏭 Where this is actually used.** Distance-vector routing protocols such as
-**RIP** are Bellman–Ford run in a distributed way, one router at a time. Trading
-systems use the negative-cycle test to detect **currency arbitrage** — a loop of
-exchange rates whose product exceeds 1.
+**RIP** are Bellman–Ford run in a distributed way, one router at a time. The
+negative-cycle test is also the standard formulation of **currency arbitrage** — a loop
+of exchange rates whose product exceeds 1.
 
 > 📖 **Go deeper:** [CP-Algorithms · Bellman–Ford](https://cp-algorithms.com/graph/bellman_ford.html) ·
 > [VisuAlgo · Single-source shortest paths](https://visualgo.net/en/sssp) ·
@@ -2280,9 +2281,9 @@ fun networkDelayTime(times: Array<IntArray>, nodeCount: Int, start: Int): Int {
     val dist = IntArray(nodeCount + 1) { Int.MAX_VALUE }; dist[start] = 0
     val heap = PriorityQueue<IntArray>(compareBy { it[0] }); heap.add(intArrayOf(0, start))
     while (heap.isNotEmpty()) {
-        val (distance, from) = heap.poll()
-        if (distance > dist[from]) continue
-        for (edge in adjacency[from]) {
+        val (distance, vertex) = heap.poll()
+        if (distance > dist[vertex]) continue
+        for (edge in adjacency[vertex]) {
             val to = edge[0]; val weight = edge[1]
             if (distance + weight < dist[to]) {
                 dist[to] = distance + weight

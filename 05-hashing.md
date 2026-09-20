@@ -428,7 +428,7 @@ treeMap.headMap(25)      // {10,20}  range query
 - *"Dedup a stream but keep first-seen order."* → `LinkedHashSet`.
 - *"Why is TreeMap O(log n) not O(1)?"* → it's a balanced binary search tree (BST), ordering costs.
 
-> 🏭 **Where this is actually used.** `LinkedHashMap` access-order powers in-memory caches like Android's `LruCache` and OkHttp's response cache. `TreeMap` powers ordered indices and range queries in lightweight databases and distributed streaming frameworks (e.g. tracking active consumer group offsets).
+> 🏭 **Where this is actually used.** `LinkedHashMap` access-order powers in-memory caches like Android's `LruCache` and OkHttp's disk response cache. Ordered maps such as `TreeMap` back range queries and indexes that need floor, ceiling and successor lookups rather than plain key equality.
 > 📖 **Go deeper:** [Java · LinkedHashMap](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedHashMap.html) · [Java · TreeMap](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeMap.html)
 
 ---
@@ -864,7 +864,7 @@ judge, `HashMap` solution TLEs mysteriously" → adversarial collisions → salt
   not a HashMap.
 - *"Guarantee O(log n) worst case for lookups."* → balanced binary search tree (BST), not hashing.
 
-> 🏭 **Where this is actually used.** Modern language runtimes (Rust, Python 3, Node.js) and operating system network stacks use SipHash with random per-process seeds by default to protect web applications against algorithmic complexity denial-of-service (hash-flooding) attacks.
+> 🏭 **Where this is actually used.** Rust and Python 3 hash with SipHash under a random per-process seed, and the Linux kernel uses it in network and hash-table code. Other runtimes randomise their hashing differently, but the goal is the same: block algorithmic-complexity (hash-flooding) denial-of-service attacks.
 > 📖 **Go deeper:** [SipHash: a fast short-input PRF](https://www.131002.net/siphash/) · [Hash-flooding DoS (Wikipedia)](https://en.wikipedia.org/wiki/Collision_attack)
 
 ---

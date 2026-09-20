@@ -319,9 +319,9 @@ class MyStack {
 }
 ```
 
-**🏭 Where this is actually used.** Pure functional programming runtimes and immutable
-collections (such as Okasaki queues in Clojure and Haskell) implement amortised constant-time
-FIFO queues using two persistent singly-linked stacks.
+**🏭 Where this is actually used.** Persistent collections in functional languages use
+Okasaki's banker's queue — two singly-linked stacks — for amortised constant-time FIFO;
+Clojure's `PersistentQueue` is built on a front/rear pair of this kind.
 
 > 📖 **Go deeper:** [Queue using Stacks (LC 232)](https://leetcode.com/problems/implement-queue-using-stacks/) · [Stack using Queues (LC 225)](https://leetcode.com/problems/implement-stack-using-queues/) · [Amortised analysis](06-two-pointers-and-sliding-window.md#-amortised-analysis-why-a-nested-while-is-still-on)
 
@@ -383,9 +383,9 @@ class MinStack {
 - *"Support `popMax` in O(log n)?"* → that's **Max Stack** (LC 716), needs a balanced
   tree / two heaps — a different structure.
 
-**🏭 Where this is actually used.** Database transaction managers and telemetry agents
-use min-tracking stacks to query rolling resource minimums across active transaction
-scopes without repeatedly rescanning audit logs.
+**🏭 Where this is actually used.** A min-tracking stack fits any nested-scope structure
+that must report the extreme over the currently open frames in O(1) — resource or limit
+stacks in interpreters, for instance — rather than rescanning the whole stack each query.
 
 > 📖 **Go deeper:** [Min-Stack / Min-Queue (CP-Algorithms)](https://cp-algorithms.com/data_structures/stack_queue_modification.html) · [Min Stack (LC 155)](https://leetcode.com/problems/min-stack/) · [Max Stack (LC 716)](https://leetcode.com/problems/max-stack/)
 
@@ -545,11 +545,10 @@ For `1-(2-3)`, the expected answer is `2`:
 | Min Add to Make Parens Valid | 921 | Count unmatched openers/closers |
 | Remove All Adjacent Duplicates | 1047 | Push; if top equals current, pop instead |
 
-**🏭 Where this is actually used.** Linters and IDE syntax parsers (like Tree-sitter
-and ESLint) use matching stacks to validate delimiter pairs in real time. Formula
-calculators and database query engines use operator stacks via Dijkstra's
-shunting-yard algorithm to parse arithmetic and logical expressions into executable
-syntax trees.
+**🏭 Where this is actually used.** Editors, linters and parsers track delimiter pairs
+with a stack, which is how an unbalanced bracket is reported at the point it goes wrong.
+Expression and formula evaluators use operator stacks via Dijkstra's shunting-yard
+algorithm to turn infix arithmetic into a tree or postfix form.
 
 > 📖 **Go deeper:** [Evaluate RPN (LC 150)](https://leetcode.com/problems/evaluate-reverse-polish-notation/) · [Basic Calculator II (LC 227)](https://leetcode.com/problems/basic-calculator-ii/) · [Decode String (LC 394)](https://leetcode.com/problems/decode-string/)
 
@@ -894,9 +893,9 @@ approach and the O(nk) brute force.
 - Any "for each element, scan left/right until a condition" that *looks* O(n²) → suspect
   a monotonic pass collapses it to O(n).
 
-**🏭 Where this is actually used.** Stream analytics engines (such as Apache Flink
-and Kafka Streams) use monotonic deques to calculate rolling peak latencies and packet-loss
-extremes over sliding time windows without buffering raw event payloads in memory.
+**🏭 Where this is actually used.** Monotonic deques are the standard way to keep a
+sliding-window maximum or minimum — rolling peak latency or packet loss over a recent
+window — in O(1) amortised time per event, without retaining the raw events.
 
 > 📖 **Go deeper:** [Sliding Window Maximum (LC 239)](https://leetcode.com/problems/sliding-window-maximum/) · [Monotonic queue (CP-Algorithms)](https://cp-algorithms.com/data_structures/stack_queue_modification.html) · [Sliding window patterns](06-two-pointers-and-sliding-window.md#fixed-size-sliding-window)
 

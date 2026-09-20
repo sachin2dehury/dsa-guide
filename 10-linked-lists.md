@@ -1123,9 +1123,11 @@ Return `node.value` = `1`. ✓ Overflow eviction is the mirror image: `lru = tai
 > needs a frequency-bucketed structure — see
 > [20 · Advanced Data Structures](20-advanced-data-structures.md).
 
-**🏭 Where this is actually used.** CPU cache eviction, Redis and Memcached
-policies, and browser and OS page caches all drop the least-recently-used entry
-when the box is full.
+**🏭 Where this is actually used.** Recency-ordered eviction is the shape behind browser,
+operating-system page and in-memory caches — but exact LRU is often too costly to
+maintain, so hardware caches typically use pseudo-LRU or random replacement, and Redis's
+`allkeys-lru` samples a few candidates to approximate it alongside several other
+configurable policies.
 
 > 📖 **Go deeper:** [Java SE API](https://docs.oracle.com/en/java/javase/21/docs/api/index.html) ·
 > [20 · Advanced Data Structures](20-advanced-data-structures.md)

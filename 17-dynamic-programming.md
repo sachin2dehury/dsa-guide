@@ -183,10 +183,11 @@ flowchart TD
 > [Brilliant · DP intuition](https://brilliant.org/wiki/dynamic-programming/) ·
 > [16 · Greedy — the exchange argument](16-greedy.md#proof-technique-1-the-exchange-argument)
 
-**🏭 Where this is actually used.** Every `git diff` and every side-by-side code
-review runs a dynamic program over two files; spell checkers rank "did you mean"
-suggestions by edit distance, and bioinformatics aligns DNA sequences with the
-same recurrence.
+**🏭 Where this is actually used.** Textual diffing is the same edit-distance problem,
+although Git offers several algorithms (Myers, patience, histogram, minimal) and its
+default Myers is a shortest-path search over an edit graph rather than the table DP
+taught here. Spell checkers rank "did you mean" suggestions by edit distance, and
+bioinformatics aligns DNA sequences with this recurrence directly.
 
 ---
 
@@ -881,24 +882,24 @@ buy as many identical bottles as you like.
 **Canonical 0/1 knapsack.** Items with weight `weights[i]` and value `values[i]`,
 capacity `capacity`; maximise value without exceeding `capacity`.
 
-**Recipe.** (1) `dp[i][cap]` = max value using the **first `i` items** with capacity
-exactly `≤ cap`. (2) For item `i-1`: **skip** → `dp[i-1][cap]`; **take** (if it fits) →
-`values[i-1] + dp[i-1][cap - weights[i-1]]`; take the max. (3) `dp[0][cap] = 0` (no items). (4)
-both dims increasing. (5) `dp[n][capacity]`.
+**Recipe.** (1) `bestValue[item][cap]` = max value using the **first `item` items** with capacity
+exactly `≤ cap`. (2) For item `item - 1`: **skip** → `bestValue[item - 1][cap]`; **take** (if it fits) →
+`values[item - 1] + bestValue[item - 1][cap - weights[item - 1]]`; take the max. (3) `bestValue[0][cap] = 0` (no items). (4)
+both dims increasing. (5) `bestValue[itemCount][capacity]`.
 
 ```kotlin
 fun knapsack01(weights: IntArray, values: IntArray, capacity: Int): Int {
     val itemCount = weights.size
-    val best = Array(itemCount + 1) { IntArray(capacity + 1) }
+    val bestValue = Array(itemCount + 1) { IntArray(capacity + 1) }
     for (item in 1..itemCount) for (cap in 0..capacity) {
-        best[item][cap] = best[item - 1][cap]                 // skip item-1
+        bestValue[item][cap] = bestValue[item - 1][cap]       // skip item-1
         if (weights[item - 1] <= cap)
-            best[item][cap] = maxOf(
-                best[item][cap],
-                values[item - 1] + best[item - 1][cap - weights[item - 1]]
+            bestValue[item][cap] = maxOf(
+                bestValue[item][cap],
+                values[item - 1] + bestValue[item - 1][cap - weights[item - 1]]
             )
     }
-    return best[itemCount][capacity]
+    return bestValue[itemCount][capacity]
 }
 ```
 **⏱️** `O(nW)` time, `O(nW)` space. Note `W` makes this **pseudo-polynomial** — it is
@@ -907,42 +908,44 @@ break it.
 
 ```mermaid
 flowchart TD
-    current["best[item][cap]"] --> skip["best[item-1][cap]  (skip)"]
-    current --> take["best[item-1][cap - weights[item-1]]  (take)"]
+    current["bestValue[item][cap]"] --> skip["bestValue[item-1][cap]  (skip)"]
+    current --> take["bestValue[item-1][cap - weights[item-1]]  (take)"]
     skip --> note["needs previous ROW only"]
     take --> note
 ```
 
 ### The 1-D rolling array — and the reverse-iteration rule
 
-Because `dp[i][*]` depends only on **row `i-1`**, collapse to a single `dp[cap]`. But
-now the *direction* of the inner loop encodes item-reuse, and this is the crux of
-the whole family.
+Because `bestValue[item][*]` depends only on **row `item - 1`**, collapse to a single
+`bestValue[cap]`. But now the *direction* of the inner loop encodes item-reuse, and this
+is the crux of the whole family.
 
-**State.** `dp[cap]` = the best value achievable with capacity `cap`, using only the
+**State.** `bestValue[cap]` = the best value achievable with capacity `cap`, using only the
 items processed so far.
 
 ```kotlin
 // 0/1 knapsack, 1-D: iterate capacity DOWNWARD
 fun knapsack01(weights: IntArray, values: IntArray, capacity: Int): Int {
-    val best = IntArray(capacity + 1)              // best[cap] = best value at capacity cap
+    val bestValue = IntArray(capacity + 1)         // bestValue[cap] = best value at capacity cap
     for (item in weights.indices)
         for (cap in capacity downTo weights[item]) // ⬅ reverse
-            best[cap] = maxOf(best[cap], values[item] + best[cap - weights[item]])
-    return best[capacity]
+            bestValue[cap] = maxOf(bestValue[cap], values[item] + bestValue[cap - weights[item]])
+    return bestValue[capacity]
 }
 ```
 
 ### 🧠 Why reverse for 0/1, forward for unbounded
 
-When we drop the `i` dimension, `dp[cap - weights[i]]` must still refer to the value **from
-the previous item's row** (item `i` not yet used) for 0/1 semantics.
+When we drop the `item` dimension, `bestValue[cap - weights[item]]` must still refer to the
+value **from the previous item's row** (the current `item` not yet used) for 0/1 semantics.
 
-- **Iterate `cap` downward:** when we compute `dp[cap]`, the cell `dp[cap - weights[i]]`
-  (smaller index) has **not yet been touched in this item's pass**, so it still
-  holds the *previous* row's value → item `i` is used **at most once**. ✅ 0/1.
-- **Iterate `cap` upward:** `dp[cap - weights[i]]` was **already updated in this same pass**,
-  so it may *already include* item `i` → item `i` can be reused → **unbounded**.
+- **Iterate `cap` downward:** when we compute `bestValue[cap]`, the cell
+  `bestValue[cap - weights[item]]` (smaller index) has **not yet been touched in this
+  item's pass**, so it still holds the *previous* row's value → the current `item` is
+  used **at most once**. ✅ 0/1.
+- **Iterate `cap` upward:** `bestValue[cap - weights[item]]` was **already updated in this
+  same pass**, so it may *already include* the current `item` → that item can be reused →
+  **unbounded**.
 
 That single loop-direction flip is the entire difference between 0/1 and unbounded
 knapsack. Say this reasoning out loud; interviewers love it.
@@ -950,31 +953,32 @@ knapsack. Say this reasoning out loud; interviewers love it.
 ```kotlin
 // Unbounded knapsack, 1-D: iterate capacity UPWARD
 fun knapsackUnbounded(weights: IntArray, values: IntArray, capacity: Int): Int {
-    val best = IntArray(capacity + 1)              // same best[cap] meaning as above
+    val bestValue = IntArray(capacity + 1)         // same bestValue[cap] meaning as above
     for (item in weights.indices)
         for (cap in weights[item]..capacity)       // ➡ forward
-            best[cap] = maxOf(best[cap], values[item] + best[cap - weights[item]])
-    return best[capacity]
+            bestValue[cap] = maxOf(bestValue[cap], values[item] + bestValue[cap - weights[item]])
+    return bestValue[capacity]
 }
 ```
 
 **Dry run** on `weights = [3, 4]`, `values = [3, 4]`, `capacity = 6`, 0/1 reverse sweep. Each row is
-the whole `dp` array after one item; inside a row, `cap` is filled **right to left**,
-so every `dp[cap - weight]` it reads still holds the previous item's value.
+the whole `bestValue` array after one item; inside a row, `cap` is filled **right to left**,
+so every `bestValue[cap - weight]` it reads still holds the previous item's value.
 
-| `dp[cap]` after | cap=0 | 1 | 2 | 3 | 4 | 5 | 6 |
+| `bestValue[cap]` after | cap=0 | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|---|
 | init | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | item 0 (`weight=3, value=3`), `cap: 6→3` | 0 | 0 | 0 | **3** | **3** | **3** | **3** |
 | item 1 (`weight=4, value=4`), `cap: 6→4` | 0 | 0 | 0 | 3 | **4** | **4** | **4** |
 
-Fill order inside item 0: `dp[6]` reads `dp[3]` (still `0`, because `cap=3` is filled
-*later* in a descending sweep) → `3`; then `dp[5]`, `dp[4]`, `dp[3]`, all `3`.
-Answer `dp[6] = 4` ✓ — one item only, because 3+4 = 7 does not fit in 6.
+Fill order inside item 0: `bestValue[6]` reads `bestValue[3]` (still `0`, because `cap=3` is
+filled *later* in a descending sweep) → `3`; then `bestValue[5]`, `bestValue[4]`,
+`bestValue[3]`, all `3`.
+Answer `bestValue[6] = 4` ✓ — one item only, because 3+4 = 7 does not fit in 6.
 
-Now run the **forward** sweep on the same input: during item 0's pass `dp[6]` is
-computed *after* `dp[3]` has already become `3`, so `dp[6] = max(0, 3 + dp[3]) =
-6` — item 0 taken **twice**. That `6` is the correct *unbounded* answer and the
+Now run the **forward** sweep on the same input: during item 0's pass `bestValue[6]` is
+computed *after* `bestValue[3]` has already become `3`, so
+`bestValue[6] = max(0, 3 + bestValue[3]) = 6` — item 0 taken **twice**. That `6` is the correct *unbounded* answer and the
 classic *0/1* bug, and the only thing that changed was the loop direction.
 
 ### Subset Sum / Partition Equal Subset Sum (LC 416)
@@ -984,9 +988,9 @@ classic *0/1* bug, and the only thing that changed was the loop direction.
 **Reduction.** Equal split ⇔ some subset sums to `total/2`. If `total` is odd,
 impossible. So it is **subset-sum feasibility** with target `total/2`.
 
-**Recipe.** (1) `dp[cap]` = *is a subset sum of exactly `cap` achievable?* (boolean).
-(2) `dp[cap] = dp[cap] OR dp[cap - num]`. (3) `dp[0] = true` (empty subset). (4) 0/1 →
-`cap` **downward**. (5) `dp[target]`.
+**Recipe.** (1) `reachable[cap]` = *is a subset sum of exactly `cap` achievable?* (boolean).
+(2) `reachable[cap] = reachable[cap] OR reachable[cap - num]`. (3) `reachable[0] = true`
+(empty subset). (4) 0/1 → `cap` **downward**. (5) `reachable[target]`.
 
 ```kotlin
 fun canPartition(nums: IntArray): Boolean {
@@ -1327,12 +1331,14 @@ recurrence, and tile-based games score grid paths the same way.
 
 ## Family 4 · Two-sequence / string DP
 
-**Shape.** Two strings/arrays, state `dp[i][j]` = an answer about **prefix `i` of
-A** and **prefix `j` of B**. The transition compares `A[i-1]` vs `B[j-1]` and either
-matches (consume both) or edits (consume one). ⚠️ Convention that removes 90% of
-off-by-one bugs: **`dp[i][j]` uses the *first `i`* characters of A and *first `j`*
-of B, with `dp[0][*]`/`dp[*][0]` the empty-prefix base row/column.** Then `A[i-1]`
-is "the current char". Be religiously consistent about this.
+**Shape.** Two strings/arrays, state `table[prefixA][prefixB]` = an answer about
+**prefix `prefixA` of `first`** and **prefix `prefixB` of `second`**. The transition
+compares `first[prefixA - 1]` vs `second[prefixB - 1]` and either matches (consume
+both) or edits (consume one). ⚠️ Convention that removes 90% of off-by-one bugs:
+**the two indices are *prefix lengths*, not positions — `table[prefixA][prefixB]`
+uses the *first `prefixA`* characters of `first` and the *first `prefixB`* of
+`second`, with `table[0][*]`/`table[*][0]` the empty-prefix base row/column.** Then
+`first[prefixA - 1]` is "the current char". Be religiously consistent about this.
 
 **🌍 Real-world analogy.** Two people reading slightly different editions of the
 same book aloud, side by side. They read in step while the words agree; when one
@@ -1345,20 +1351,24 @@ insertions, deletions and substitutions between the two texts.
 **Restate.** Length of the longest subsequence common to both strings (characters in
 order, not necessarily contiguous).
 
-**Recipe.** (1) `dp[i][j]` = LCS length of `A[0..i-1]` and `B[0..j-1]`. (2) If the
-current chars match, they extend the LCS: `dp[i][j] = 1 + dp[i-1][j-1]`. Else drop
-one char from whichever side: `dp[i][j] = max(dp[i-1][j], dp[i][j-1])`. (3)
-`dp[0][j] = dp[i][0] = 0`. (4) both increasing. (5) `dp[n][m]`.
+**Recipe.** (1) `lcsLength[prefixA][prefixB]` = LCS length of `first[0..prefixA-1]`
+and `second[0..prefixB-1]`. (2) If the current chars match, they extend the LCS:
+`lcsLength[prefixA][prefixB] = 1 + lcsLength[prefixA-1][prefixB-1]`. Else drop one
+char from whichever side:
+`lcsLength[prefixA][prefixB] = max(lcsLength[prefixA-1][prefixB], lcsLength[prefixA][prefixB-1])`.
+(3) `lcsLength[0][prefixB] = lcsLength[prefixA][0] = 0`. (4) both increasing.
+(5) `lcsLength[firstLen][secondLen]`.
 
 ```kotlin
 fun longestCommonSubsequence(first: String, second: String): Int {
     val firstLen = first.length; val secondLen = second.length
-    val longest = Array(firstLen + 1) { IntArray(secondLen + 1) }
-    for (endA in 1..firstLen) for (endB in 1..secondLen)
-        longest[endA][endB] =
-            if (first[endA - 1] == second[endB - 1]) 1 + longest[endA - 1][endB - 1]
-            else maxOf(longest[endA - 1][endB], longest[endA][endB - 1])
-    return longest[firstLen][secondLen]
+    // Indices are PREFIX LENGTHS: lcsLength[prefixA][prefixB] covers first[0..prefixA-1].
+    val lcsLength = Array(firstLen + 1) { IntArray(secondLen + 1) }
+    for (prefixA in 1..firstLen) for (prefixB in 1..secondLen)
+        lcsLength[prefixA][prefixB] =
+            if (first[prefixA - 1] == second[prefixB - 1]) 1 + lcsLength[prefixA - 1][prefixB - 1]
+            else maxOf(lcsLength[prefixA - 1][prefixB], lcsLength[prefixA][prefixB - 1])
+    return lcsLength[firstLen][secondLen]
 }
 ```
 **⏱️** `O(nm)` time, `O(nm)` space (`O(min(n,m))` if rolled, but then you lose
@@ -1366,7 +1376,7 @@ reconstruction).
 
 ### 🤔 LCS full table dry run — `A="abcde"`, `B="ace"`
 
-Rows = prefixes of `A`, columns = prefixes of `B`. `↖` = match (`+1` diagonal),
+Rows = prefixes of `first`, columns = prefixes of `second`. `↖` = match (`+1` diagonal),
 else copy the larger of up/left.
 
 |       | ∅ | a | c | e |
@@ -1378,31 +1388,32 @@ else copy the larger of up/left.
 | **d** | 0 | 1 | 2 | 2 |
 | **e** | 0 | 1 | 2 | **3↖** |
 
-`dp[5][3] = 3` → LCS is `"ace"`.
+`lcsLength[5][3] = 3` → LCS is `"ace"`.
 
 ### Reconstructing the LCS (not just its length)
 
-Walk **backward** from `dp[n][m]`: if `A[i-1]==B[j-1]` the char is in the LCS →
-emit it and go diagonally `(i-1,j-1)`; else move toward the larger of `dp[i-1][j]`
-/ `dp[i][j-1]`. Reverse at the end.
+Walk **backward** from `lcsLength[firstLen][secondLen]`: if
+`first[prefixA-1] == second[prefixB-1]` the char is in the LCS → emit it and go
+diagonally to `(prefixA-1, prefixB-1)`; else move toward the larger of
+`lcsLength[prefixA-1][prefixB]` / `lcsLength[prefixA][prefixB-1]`. Reverse at the end.
 
 ```kotlin
 fun lcsString(first: String, second: String): String {
     val firstLen = first.length; val secondLen = second.length
-    val longest = Array(firstLen + 1) { IntArray(secondLen + 1) }
-    for (endA in 1..firstLen) for (endB in 1..secondLen)
-        longest[endA][endB] =
-            if (first[endA - 1] == second[endB - 1]) 1 + longest[endA - 1][endB - 1]
-            else maxOf(longest[endA - 1][endB], longest[endA][endB - 1])
+    val lcsLength = Array(firstLen + 1) { IntArray(secondLen + 1) }
+    for (prefixA in 1..firstLen) for (prefixB in 1..secondLen)
+        lcsLength[prefixA][prefixB] =
+            if (first[prefixA - 1] == second[prefixB - 1]) 1 + lcsLength[prefixA - 1][prefixB - 1]
+            else maxOf(lcsLength[prefixA - 1][prefixB], lcsLength[prefixA][prefixB - 1])
     val builder = StringBuilder()
-    var endA = firstLen; var endB = secondLen
-    while (endA > 0 && endB > 0) {
+    var prefixA = firstLen; var prefixB = secondLen
+    while (prefixA > 0 && prefixB > 0) {
         when {
-            first[endA - 1] == second[endB - 1] -> {
-                builder.append(first[endA - 1]); endA--; endB--
-            }                                                            // ↖ match
-            longest[endA - 1][endB] >= longest[endA][endB - 1] -> endA-- // ↑
-            else -> endB--                                               // ←
+            first[prefixA - 1] == second[prefixB - 1] -> {
+                builder.append(first[prefixA - 1]); prefixA--; prefixB--
+            }                                                                        // ↖ match
+            lcsLength[prefixA - 1][prefixB] >= lcsLength[prefixA][prefixB - 1] -> prefixA-- // ↑
+            else -> prefixB--                                                        // ←
         }
     }
     return builder.reverse().toString()
@@ -1434,10 +1445,10 @@ exactly three ways to make progress:
 
 ```mermaid
 flowchart TD
-    cell["minCost[endA][endB]  (align prefixes)"]
-    cell -->|"replace"| replaceCost["1 + minCost[endA-1][endB-1]"]
-    cell -->|"delete"| deleteCost["1 + minCost[endA-1][endB]"]
-    cell -->|"insert"| insertCost["1 + minCost[endA][endB-1]"]
+    cell["minCost[prefixA][prefixB]  (align prefixes)"]
+    cell -->|"replace"| replaceCost["1 + minCost[prefixA-1][prefixB-1]"]
+    cell -->|"delete"| deleteCost["1 + minCost[prefixA-1][prefixB]"]
+    cell -->|"insert"| insertCost["1 + minCost[prefixA][prefixB-1]"]
 ```
 
 - **Replace** consumes both current chars → `1 + dp[i-1][j-1]`.
@@ -1451,12 +1462,12 @@ Take the min. Base cases: turning a length-`i` string into empty costs `i` delet
 fun minDistance(first: String, second: String): Int {
     val firstLen = first.length; val secondLen = second.length
     val minCost = Array(firstLen + 1) { IntArray(secondLen + 1) }
-    for (endA in 0..firstLen) minCost[endA][0] = endA
-    for (endB in 0..secondLen) minCost[0][endB] = endB
-    for (endA in 1..firstLen) for (endB in 1..secondLen)
-        minCost[endA][endB] =
-            if (first[endA - 1] == second[endB - 1]) minCost[endA - 1][endB - 1]
-            else 1 + minOf(minCost[endA - 1][endB - 1], minCost[endA - 1][endB], minCost[endA][endB - 1])
+    for (prefixA in 0..firstLen) minCost[prefixA][0] = prefixA
+    for (prefixB in 0..secondLen) minCost[0][prefixB] = prefixB
+    for (prefixA in 1..firstLen) for (prefixB in 1..secondLen)
+        minCost[prefixA][prefixB] =
+            if (first[prefixA - 1] == second[prefixB - 1]) minCost[prefixA - 1][prefixB - 1]
+            else 1 + minOf(minCost[prefixA - 1][prefixB - 1], minCost[prefixA - 1][prefixB], minCost[prefixA][prefixB - 1])
     return minCost[firstLen][secondLen]
 }
 ```
@@ -1540,9 +1551,10 @@ pairing, which makes it a touch simpler and also greedy-solvable.
 > [26 · Templates — edit distance](26-templates.md#edit-distance) ·
 > [AtCoder · Educational DP Contest](https://atcoder.jp/contests/dp)
 
-**🏭 Where this is actually used.** This is the engine behind `git diff` and every
-side-by-side code review, behind spell-checker suggestion ranking, and behind DNA
-sequence alignment in bioinformatics.
+**🏭 Where this is actually used.** Edit distance underlies spell-checker suggestion
+ranking and DNA sequence alignment in bioinformatics. Textual diffing solves the same
+problem, but Git's algorithms (Myers, patience, histogram, minimal) search an edit graph
+rather than filling this table.
 
 ## Family 5 · Palindrome DP
 
@@ -1877,7 +1889,7 @@ Printer*). When "first move" tangles the subproblems, try **"last move"**.
 > [27 · Cheatsheet — constraints to complexity](27-cheatsheet.md#3-constraints-to-complexity)
 
 **🏭 Where this is actually used.** Database query optimisers choose a join order
-with a dynamic program of exactly this shape — joining a chain of tables costs
+with a dynamic program of the same flavour — joining a chain of tables costs
 different amounts depending on the order — and numerical libraries use the same
 "best parenthesisation" reasoning to pick a contraction order for chained tensor
 operations.
@@ -2071,8 +2083,9 @@ state it with the "3 choices per bit" argument.
 > [18 · Bit Manipulation — bitmask as a set](18-bit-manipulation.md#bitmask-as-a-set) ·
 > [26 · Templates — bitmask DP](26-templates.md#bitmask-dp)
 
-**🏭 Where this is actually used.** Vehicle-routing and delivery planners solve
-small travelling-salesman instances exactly with Held–Karp; chess engines store
+**🏭 Where this is actually used.** Held–Karp solves small travelling-salesman
+instances exactly, so routing planners reach for it only on tiny subproblems and use
+heuristics at realistic sizes; chess engines store
 board occupancy as 64-bit masks, and permission systems pack access flags the same
 way.
 
@@ -2601,18 +2614,18 @@ When collapsing `dp[i][j]` to a single row and the recurrence needs the **diagon
 
 ```kotlin
 // Edit Distance in O(m) space.
-// State: mid-sweep, minCost[endB] still holds previous row until it is written.
+// State: mid-sweep, minCost[prefixB] still holds previous row until it is written.
 fun minDistance(first: String, second: String): Int {
     val firstLen = first.length; val secondLen = second.length
     val minCost = IntArray(secondLen + 1) { index -> index } // first row = inserts
-    for (endA in 1..firstLen) {
+    for (prefixA in 1..firstLen) {
         var prevDiag = minCost[0]                    // previous row, column 0
-        minCost[0] = endA                            // deletes to empty second
-        for (endB in 1..secondLen) {
-            val above = minCost[endB]                // previous row, about to be overwritten
-            minCost[endB] =
-                if (first[endA - 1] == second[endB - 1]) prevDiag
-                else 1 + minOf(prevDiag, minCost[endB], minCost[endB - 1])
+        minCost[0] = prefixA                            // deletes to empty second
+        for (prefixB in 1..secondLen) {
+            val above = minCost[prefixB]                // previous row, about to be overwritten
+            minCost[prefixB] =
+                if (first[prefixA - 1] == second[prefixB - 1]) prevDiag
+                else 1 + minOf(prevDiag, minCost[prefixB], minCost[prefixB - 1])
             prevDiag = above                         // becomes the next diagonal
         }
     }
@@ -3011,12 +3024,12 @@ pay 1 and take the best of replace `(i-1,j-1)`, delete `(i-1,j)`, insert `(i,j-1
 fun minDistance(first: String, second: String): Int {
     val firstLen = first.length; val secondLen = second.length
     val minCost = Array(firstLen + 1) { IntArray(secondLen + 1) }
-    for (endA in 0..firstLen) minCost[endA][0] = endA
-    for (endB in 0..secondLen) minCost[0][endB] = endB
-    for (endA in 1..firstLen) for (endB in 1..secondLen)
-        minCost[endA][endB] =
-            if (first[endA - 1] == second[endB - 1]) minCost[endA - 1][endB - 1]
-            else 1 + minOf(minCost[endA - 1][endB - 1], minCost[endA - 1][endB], minCost[endA][endB - 1])
+    for (prefixA in 0..firstLen) minCost[prefixA][0] = prefixA
+    for (prefixB in 0..secondLen) minCost[0][prefixB] = prefixB
+    for (prefixA in 1..firstLen) for (prefixB in 1..secondLen)
+        minCost[prefixA][prefixB] =
+            if (first[prefixA - 1] == second[prefixB - 1]) minCost[prefixA - 1][prefixB - 1]
+            else 1 + minOf(minCost[prefixA - 1][prefixB - 1], minCost[prefixA - 1][prefixB], minCost[prefixA][prefixB - 1])
     return minCost[firstLen][secondLen]
 }
 ```

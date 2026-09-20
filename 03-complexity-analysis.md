@@ -698,9 +698,9 @@ the final pop from B. Every unit of work is then prepaid. **O(1) amortised.**
 > run each index is pushed once and popped at most once, so the total is O(n) and
 > the amortised per-element cost is O(1)."* Say **both halves** of that sentence.
 
-**🏭 Where this is actually used.** Every growable buffer you have ever used relies
-on this proof: `ArrayList`, Go slices, C++ `std::vector`, and the resizing of a
-`HashMap`'s bucket table. It is also why latency dashboards report p99 as well as a
+**🏭 Where this is actually used.** Growable buffers rely on this proof: `ArrayList`,
+Go slices, C++ `std::vector`, and the resizing of a `HashMap`'s bucket table. It is
+also why latency dashboards report p99 as well as a
 mean — an amortised-O(1) structure has a genuinely slow tail, and a request unlucky
 enough to trigger the resize is the one that shows up in the p99.
 

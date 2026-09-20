@@ -1109,8 +1109,8 @@ use **bidirectional BFS** (next section's *Word Ladder*) — two searches grown 
 start and the target, each expanding whichever **frontier** is currently smaller, and
 stopping when they meet.
 
-**🏭 Where this is actually used.** Flood fill is the paint-bucket tool in every image
-editor and the "magic wand" selection in photo software. Game engines path-find over
+**🏭 Where this is actually used.** Flood fill is the paint-bucket tool in image
+editors and the "magic wand" selection in photo software. Game engines path-find over
 tile grids with the same template, and vision pipelines use it to label connected
 regions of pixels.
 

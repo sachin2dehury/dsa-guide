@@ -175,12 +175,12 @@ infinite loops, wrong bound updates, off-by-one, non-monotone space. Read it.
 - *"What's the search space here?"* (for a BS-on-answer problem) → the *answer's*
   range, not the array's indices.
 
-**🏭 Where this is actually used.** Every database index lookup is this loop in
-disguise: a B-tree node stores its keys in sorted order, the engine halves within the
-node and then descends to the child it lands on. `git bisect` runs the identical
-template over commit history with "is the bug present in this build?" as the
-predicate, finding the first bad commit in about `log₂(commits)` builds instead of
-checking every one.
+**🏭 Where this is actually used.** Ordered indexes search this way: a B-tree node keeps
+its keys sorted, so the engine bisects within the node before descending — though many
+engines instead use hash, bitmap or LSM-tree indexes, for which this loop does not apply.
+`git bisect` applies the same *idea* — halve a monotone search space — to a commit DAG
+rather than a sorted array, finding the first bad commit in roughly `log₂(commits)`
+builds.
 
 > 📖 **Go deeper:** [Binary search algorithm (Wikipedia)](https://en.wikipedia.org/wiki/Binary_search_algorithm) ·
 > [Binary search (CP-Algorithms)](https://cp-algorithms.com/num_methods/binary_search.html) ·

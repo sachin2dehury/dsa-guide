@@ -166,8 +166,9 @@ Fixes:
 //   Kotlin/JVM depth is much higher than Python's default, but still finite.
 ```
 
-**🏭 Where this is actually used.** Every language runtime implements nested
-calls as a stack. Compilers and servers rewrite O(n)-depth recursion to an
+**🏭 Where this is actually used.** Mainstream language runtimes implement nested
+calls with a call stack, though some use heap-allocated frames or continuations
+instead. Compilers and servers rewrite O(n)-depth recursion to an
 explicit heap stack to avoid overflow.
 
 > 📖 **Go deeper:** [Recursion (Wikipedia)](https://en.wikipedia.org/wiki/Recursion_%28computer_science%29) ·

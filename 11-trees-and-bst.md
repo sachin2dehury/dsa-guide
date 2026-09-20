@@ -686,8 +686,8 @@ it when it is available.
 | Worst case | Traversal remains `O(n)` | Plain BST can still have `h=n`; balance is not guaranteed |
 
 **🏭 Where this is actually used.** Database B-tree index range scans (PostgreSQL,
-SQLite), sorted collections (`java.util.TreeSet`, C++ `std::set`), and real-time
-order books in high-frequency trading.
+SQLite), sorted collections (`java.util.TreeSet`, C++ `std::set`), and any order book
+or price ladder that must be read in price order.
 
 > 📖 **Go deeper:** [Binary search tree (Wikipedia)](https://en.wikipedia.org/wiki/Binary_search_tree) ·
 > [Sedgewick · BSTs](https://algs4.cs.princeton.edu/32bst/) ·
@@ -914,9 +914,10 @@ lifting** (`up[k][v]` = the `2^k`-th ancestor of `v`) for `O(n log n)` build and
 `O(1)` per query. That machinery lives in
 [20 · Advanced data structures](20-advanced-data-structures.md).
 
-**🏭 Where this is actually used.** Version control commit ancestry in `git merge-base`,
-phylogenetic evolutionary biology trees, and hierarchical access-control permission
-inheritance in enterprise directories (LDAP / Active Directory).
+**🏭 Where this is actually used.** Phylogenetic evolutionary trees and hierarchical
+access-control inheritance in directory services (LDAP / Active Directory). `git
+merge-base` answers the same question on a commit **DAG**, which needs the harder
+DAG generalisation rather than this tree algorithm.
 
 > 📖 **Go deeper:** [Lowest common ancestor (Wikipedia)](https://en.wikipedia.org/wiki/Lowest_common_ancestor) ·
 > [LCA via binary lifting (CP-Algorithms)](https://cp-algorithms.com/graph/lca_binary_lifting.html)
@@ -1307,8 +1308,9 @@ Kotlin/JVM has no *balanced BST literal*, but `java.util.TreeMap` / `TreeSet` gi
 you one with `firstKey`, `lastKey`, `floorKey`, `ceilingKey`, `headMap`, `tailMap`,
 `subMap` — all `O(log n)`.
 
-**🏭 Where this is actually used.** The Linux kernel Completely Fair Scheduler (CFS)
-tracks task execution runtimes using a red-black tree; `java.util.TreeMap`, C++
+**🏭 Where this is actually used.** The Linux kernel's Completely Fair Scheduler ordered
+runnable tasks in a red-black tree, and the EEVDF scheduler that replaced it in Linux 6.6
+keeps a red-black tree too; `java.util.TreeMap`, C++
 `std::map`, and database B-tree storage engines (PostgreSQL, SQLite, MySQL InnoDB)
 rely on self-balancing tree invariants.
 
@@ -1762,8 +1764,8 @@ class Codec {
 - **Alternatives / trade-offs:** the start-from-every-node DFS is simpler and may be
   acceptable on tiny trees; copying a prefix map per branch is correct but costs
   avoidable time and space. One shared map plus undo keeps the traversal linear.
-- **Correctness invariant:** while visiting a node, `prefix[s]` counts occurrences of
-  sum `s` on the current root-to-parent chain only; decrementing on return prevents
+- **Correctness invariant:** while visiting a node, `prefix[someSum]` counts occurrences of
+  `someSum` on the current root-to-parent chain only; decrementing on return prevents
   sibling paths from being combined.
 
 ```kotlin
@@ -1785,7 +1787,7 @@ fun pathSum(root: TreeNode?, targetSum: Int): Int {
 ```
 
 - **Code walkthrough:** (1) extend the running sum; (2) add
-  `prefix[curr-target]` to the answer; (3) publish `curr` for descendants; (4) recurse
+  `prefix[curr - targetSum]` to the answer; (3) publish `curr` for descendants; (4) recurse
   both sides; (5) undo `curr` before returning.
 - **Dry run** on `[10,5,-3,3,2,null,11,3,-2,null,1]`, target `8`:
 

@@ -624,9 +624,9 @@ Bucket sort solves this in `O(n)` (index buckets by frequency `0..n`) — mentio
 the optimal follow-up when `k` is large.
 
 **🏭 Where this is actually used.** "Trending now" feeds, game leaderboards and
-"top 10 slowest endpoints" dashboards are all top-K over a stream far too large to
-sort: the service keeps a bounded heap per window and discards everything that cannot
-beat its root.
+"top 10 slowest endpoints" dashboards are top-K over a stream too large to
+sort, and a bounded heap per window — discarding everything that cannot beat its
+root — is the standard way to compute them.
 
 > 📖 **Go deeper:** [quickselect and partitioning](08-sorting-and-intervals.md) ·
 > [binary search on the answer](07-binary-search.md) ·
@@ -715,10 +715,10 @@ removal directly. A plain `TreeSet<Int>` is wrong because equal window values wo
 collapse into one entry. This is a genuinely harder problem — flag the deletion
 issue explicitly in an interview.
 
-**🏭 Where this is actually used.** Latency dashboards do this for percentiles:
-computing a rolling p50/p95/p99 over a metrics stream is median maintenance with the
-split moved off centre, and monitoring agents keep exactly this pair of bounded
-structures rather than buffering every request time.
+**🏭 Where this is actually used.** Latency dashboards face this problem for percentiles:
+a rolling p50/p95/p99 over a metrics stream is median maintenance with the split moved
+off centre. Production monitoring backends more often use a bounded histogram or sketch
+than two heaps, but the goal is the same — never buffer every request time.
 
 > 📖 **Go deeper:** [Median of a data stream (Wikipedia)](https://en.wikipedia.org/wiki/Priority_queue) ·
 > [Java · PriorityQueue](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html)
@@ -869,9 +869,9 @@ More greedy-heap classics:
 > the other.** IPO sorts by capital and heaps by profit; Meeting Rooms II sorts by
 > start and heaps by end. Spotting "two competing dimensions" is the trigger.
 
-**🏭 Where this is actually used.** Cluster schedulers and CI runners solve exactly
-Meeting Rooms II to size a worker pool, and Huffman coding — the "fuse the two
-cheapest" greedy behind ZIP's DEFLATE and JPEG — is a min-heap loop.
+**🏭 Where this is actually used.** Sizing a worker pool for overlapping jobs — cluster
+schedulers, CI runners — is the Meeting Rooms II shape, and Huffman coding, the "fuse the
+two cheapest" greedy behind DEFLATE (ZIP) and JPEG, is a min-heap loop.
 
 > 📖 **Go deeper:** [greedy interval scheduling](08-sorting-and-intervals.md) ·
 > [Dijkstra on weighted graphs](14-graphs-advanced.md) ·

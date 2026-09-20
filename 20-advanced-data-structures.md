@@ -1554,7 +1554,9 @@ part of the condition and not an unconditional increment.
 **Is this worth learning for my target company?** **Learn it if you're targeting Amazon, Meta, or any senior/L5+ loop.** LFU is a step up from LRU in difficulty and shows up as the "hard cache" follow-up. It's less universal than LRU, but because it's a favourite *senior* design question at **Amazon and Meta**, do LRU first, then LFU if you have room. Skip only if you're time-boxed and targeting new-grad loops.
 
 **🏭 Where this is actually used.** LRU-family eviction policies appear in CPU, browser,
-and operating-system page caches and in systems such as Redis and Memcached. LFU-style
+and operating-system page caches and in systems such as Redis and Memcached — though
+hardware and large-scale caches usually approximate recency (pseudo-LRU, random, or
+sampled eviction) rather than maintain an exact order. LFU-style
 policies suit caches where sustained popularity matters more than the latest access.
 
 > 📖 **Go deeper:** [LRU / LFU design templates](26-templates.md#17-design-templates) · [Java SE API — `LinkedHashMap`, `LinkedHashSet`](https://docs.oracle.com/en/java/javase/21/docs/api/index.html) · [LRU Cache](https://leetcode.com/problems/lru-cache/)
@@ -1779,8 +1781,9 @@ evidence that many independent people tried; several groups of records smooth th
 
 **Is this worth learning for my target company?** **Yes for the *system-design* round; no for the *coding* round.** If you're interviewing at a level with a system-design loop (**most L4+/senior roles at Amazon, Google, Meta, Uber, Netflix**), you should be able to *name and justify* these in one sentence each — they're standard answers to "dedup / count uniques / track heavy hitters at scale." You almost never implement them in code. **Learn the one-line trade for each; skip the implementations.**
 
-**🏭 Where this is actually used.** Bloom filters appear in Chrome Safe Browsing and
-Cassandra or Bigtable SSTable lookups. Count-Min sketches support streaming frequency
+**🏭 Where this is actually used.** Bloom filters skip disk reads for absent keys in
+SSTable lookups (Cassandra, Bigtable), and Chrome Safe Browsing historically used one
+locally before the design changed. Count-Min sketches support streaming frequency
 estimates, while HyperLogLog powers distinct-count analytics such as Redis `PFCOUNT`.
 
 > 📖 **Go deeper:** [Bloom filter (Wikipedia)](https://en.wikipedia.org/wiki/Bloom_filter)

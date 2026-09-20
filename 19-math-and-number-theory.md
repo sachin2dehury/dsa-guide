@@ -400,8 +400,8 @@ Euclid.
 
 **🏭 Where this is actually used.** Mechanical engineers use GCD/LCM to work out gear
 and pulley ratios and the period after which two rotating parts realign; schedulers
-use the same maths to find when two repeating jobs collide, and every rational-number
-library reduces a fraction by dividing both terms by their GCD.
+use the same maths to find when two repeating jobs collide, and rational-number
+libraries reduce a fraction by dividing both terms by their GCD.
 
 > 📖 **Go deeper:** [Euclidean algorithm (CP-Algorithms)](https://cp-algorithms.com/algebra/euclid-algorithm.html) · [CSES · Mathematics](https://cses.fi/problemset/)
 
@@ -714,9 +714,11 @@ fun power(base: Long, exponentValue: Long, modulus: Long): Long {
 | `currentPower = mulMod(currentPower, currentPower, modulus)` | advance `currentPower` from `a^(2^k)` to `a^(2^(k+1))` |
 | `exponent = exponent shr 1` | drop the bit we just processed |
 
-**🏭 Where this is actually used.** Every RSA and Diffie–Hellman key exchange — and so
-every HTTPS handshake — computes `base^exp mod m` with exactly this square-and-multiply
-loop, which is why constant-time variants of it matter for side-channel resistance.
+**🏭 Where this is actually used.** RSA and classical finite-field Diffie–Hellman compute
+`base^exp mod m` with this square-and-multiply loop, which is why constant-time variants
+matter for side-channel resistance. Modern TLS has largely moved to elliptic-curve
+Diffie–Hellman, and TLS 1.3 removed RSA key exchange altogether, so the same
+square-and-multiply idea now usually runs over curve points rather than integers.
 
 > 📖 **Go deeper:** [Binary exponentiation (CP-Algorithms)](https://cp-algorithms.com/algebra/binary-exp.html) · [18 · Bit Manipulation](18-bit-manipulation.md)
 
@@ -790,8 +792,8 @@ invert zero.
 
 **🏭 Where this is actually used.** Hash functions, checksums and hash-table probing
 reduce modulo a large prime so that values spread evenly, and databases route a row to
-a shard with `key mod shardCount`. Modular inverses are what let RSA recover a
-plaintext from a ciphertext.
+a shard with `key mod shardCount`. A modular inverse is how RSA derives its private
+exponent from the public one during key generation.
 
 > 📖 **Go deeper:** [Modular inverse (CP-Algorithms)](https://cp-algorithms.com/algebra/module-inverse.html) · [Modular arithmetic (Wikipedia)](https://en.wikipedia.org/wiki/Modular_arithmetic) · [Fermat's little theorem (Wikipedia)](https://en.wikipedia.org/wiki/Fermat%27s_little_theorem)
 

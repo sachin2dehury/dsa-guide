@@ -308,7 +308,7 @@ prefix frequencies shown below.
 
 **Step-by-step walkthrough:**
 
-| Read `x` | Needed `k-x` | prior count | `pairs` after | update to `seen` |
+| Read `value` | Needed `target - value` | prior count | `pairs` after | update to `seen` |
 |---:|---:|---:|---:|---|
 | 1 | 5 | 0 | 0 | `1→1` |
 | 5 | 1 | 1 | 1 | `5→1` |
@@ -317,8 +317,8 @@ prefix frequencies shown below.
 | 2 | 4 | 0 | 2 | `2→1` |
 | 4 | 2 | 1 | 3 | `4→1` |
 
-The important invariant is: before inserting `x`, `seen[v]` equals the number
-of earlier indices carrying `v`. Therefore adding `seen[k-x]` counts exactly the
+The important invariant is: before inserting `value`, `seen[value]` equals the number
+of earlier indices carrying `value`. Therefore adding `seen[target - value]` counts exactly the
 new pairs ending at the current index—no pair is skipped or counted twice.
 
 Two edge checks make the insertion order clear:
