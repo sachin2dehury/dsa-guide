@@ -6,6 +6,7 @@
 
 **In this chapter:**
 [Question decoder](#question-decoding-card) ·
+[Abbreviations](#abbreviations-used-on-this-page) ·
 [Rapid decode → choice](#rapid-decode-to-choice) ·
 [Traceable example](#traceable-example-shortest-qualifying-window) ·
 [Data-structure complexity](#1-data-structure-complexity) ·
@@ -18,6 +19,22 @@
 [Every pattern in one line](#8-every-pattern-in-one-line) ·
 [The 20 most common bugs](#9-the-20-most-common-bugs) ·
 [10-minute review](#10-ten-minute-pre-interview-review)
+
+## Abbreviations used on this page
+
+This page is deliberately terse, so it leans on shorthand. Every term is spelled out
+here once; the linked chapter teaches it properly.
+
+| Short | Stands for | Taught in |
+|---|---|---|
+| **MST** | minimum spanning tree — cheapest edge set connecting every vertex | [14](14-graphs-advanced.md#mst--the-cut-and-cycle-properties) |
+| **SCC** | strongly connected component — every vertex reachable from every other | [14](14-graphs-advanced.md#strongly-connected-components) |
+| **LCS** | longest common subsequence | [17](17-dynamic-programming.md#family-4--two-sequence--string-dp) |
+| **LIS** | longest increasing subsequence | [17](17-dynamic-programming.md#family-1--linear--1-d-dp) |
+| **KMP** | Knuth–Morris–Pratt substring search | [20](20-advanced-data-structures.md) |
+| **LRU** | least recently used (cache eviction policy) | [20](20-advanced-data-structures.md) |
+| **TLE** | time limit exceeded — the judge killed your submission | [03](03-complexity-analysis.md) |
+| **α(n)** | inverse Ackermann — grows so slowly it is ≤ 4 for any real input | [20](20-advanced-data-structures.md) |
 
 ## Question-decoding card
 
