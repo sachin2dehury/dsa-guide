@@ -332,7 +332,7 @@ changes.
 | 🌍 **Real-world analogy** | The idea without code, as a physical situation you have already lived through |
 | 🧠 **Why it works** | ⭐ The **invariant** and the proof sketch — the section that makes you interview-proof |
 | **Diagram** + 🤔 **In plain English** | A mermaid diagram plus a table decoding every box |
-| **Kotlin template** | Copy-pasteable, correct, commented at the decision points |
+| **Kotlin template** | Correct, commented at the decision points, and verified to compile. Most are self-contained; a few reuse a shared type such as `TreeNode`/`ListNode` or a helper from earlier in the chapter, and say so in a comment on the first line |
 | ⏱️ **Complexity** | Time *and* space, each with a one-line justification |
 | 🏭 **Where this is actually used** | The real systems that run this technique, so you know why you are learning it |
 | 📖 **Go deeper** | An inline link line at the end of the section, so the reference is beside the material rather than 2,000 lines away |

@@ -244,12 +244,12 @@ to look:
 | 🌍 **Real-world analogy** | The idea without code |
 | 🧠 **Why it works** | ⭐ The **invariant** and proof sketch—the part that survives a correctness follow-up |
 | **Diagram** + 🤔 **In plain English** | A mermaid diagram plus a table naming every box |
-| **Kotlin template** | Copy-pasteable, correct, commented at the decision points |
+| **Kotlin template** | Correct, commented at the decision points, and verified to compile |
 | ⏱️ **Complexity** | Time *and* space, each justified in one line |
 | 🎯 **How to recognise it** | The literal phrases and constraints that trigger this tool |
 | 🐛 **Bugs & edge cases** | The specific mistakes people make here |
 | 🎤 **How interviewers probe it** | The realistic follow-ups, with answers |
-| 📋 **Problem set** | 12 or more problems; broad chapters have larger sets. Several are fully worked (brute force → insight → code → dry run → variants), with the rest in a trigger/insight table |
+| 📋 **Problem set** | 12 or more problems; broad chapters have larger sets. Several are fully worked (brute force → insight → code → dry run → variants), and the rest are drill cards giving what the problem asks, the signal that identifies it, and why the approach works |
 
 ---
 
