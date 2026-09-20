@@ -38,22 +38,22 @@ when you need exact equality or **membership** ("is this value present?") and do
 
 ```mermaid
 flowchart TD
-    Q["Read one item x"] --> R{"What must later items ask?"}
-    R -->|"seen x?"| S["seen set"]
-    R -->|"how many x?"| F["frequency map or count array"]
-    R -->|"where was x?"| I["value to index map"]
-    R -->|"which group?"| G["one standard key to one group"]
-    S --> U["update state with x"]
-    F --> U
-    I --> U
-    G --> U
-    U --> N["advance to next item"]
-    N --> Q
+    readItem["Read one item"] --> chooseQuestion{"What must later items ask?"}
+    chooseQuestion -->|"seen this item?"| seenSet["seen set"]
+    chooseQuestion -->|"how many of this item?"| frequencyMap["frequency map or count array"]
+    chooseQuestion -->|"where was this item?"| indexMap["value to index map"]
+    chooseQuestion -->|"which group?"| groupMap["one standard key to one group"]
+    seenSet --> updateState["update state with the item"]
+    frequencyMap --> updateState
+    indexMap --> updateState
+    groupMap --> updateState
+    updateState --> nextItem["advance to next item"]
+    nextItem --> readItem
 ```
 
 The visual shows how state changes. For each input item, first ask the map or set a
 question. Then update it. A clear solution says what the map contains after the
-first `i` items.
+first `processedCount` items.
 
 > **Invariant** means a fact that stays true after every step. For hashing, a useful
 > invariant often says exactly what each map entry means after processing `i` items.
@@ -96,11 +96,11 @@ everything.
 
 ```mermaid
 flowchart LR
-    K["key"] -->|hashCode| H["32-bit hash"]
-    H -->|"spread: h ^ (h >>> 16)"| S["spread hash"]
-    S -->|"(n-1) & hash"| B["bucket index"]
-    B --> C["bucket: chain or tree"]
-    C -->|"equals scan"| V["value"]
+    keyObject["key"] -->|hashCode| rawHash["32-bit hash"]
+    rawHash -->|"spread: h ^ (h >>> 16)"| spreadHash["spread hash"]
+    spreadHash -->|"(n-1) & hash"| bucketIndex["bucket index"]
+    bucketIndex --> bucketContents["bucket: chain or tree"]
+    bucketContents -->|"equals scan"| storedValue["value"]
 ```
 
 **🤔 In plain English.**
@@ -163,7 +163,7 @@ stateDiagram-v2
     Chain --> Tree: chain length >= 8 AND capacity >= 64
     Tree --> Chain: shrinks below 6 on resize
     note right of Chain
-        O(1) avg lookup
+        O(1) average lookup
         O(n) if all collide
     end note
     note right of Tree
@@ -236,10 +236,10 @@ computes a new bucket on lookup → **you can never retrieve it, and it leaks**.
 
 ```mermaid
 flowchart TD
-    A["put(key, v)<br/>hash → bucket 3"] --> B["mutate key's fields"]
-    B --> C["hashCode now → bucket 7"]
-    C --> D["get(key) searches bucket 7"]
-    D --> E["entry is in bucket 3 → NOT FOUND ❌"]
+    insertKey["put(key, value)<br/>hash → bucket 3"] --> mutateKey["mutate key's fields"]
+    mutateKey --> changedHash["hashCode now → bucket 7"]
+    changedHash --> lookupKey["get(key) searches bucket 7"]
+    lookupKey --> missingEntry["entry is in bucket 3 → NOT FOUND ❌"]
 ```
 
 **🤔 In plain English.**
@@ -261,7 +261,7 @@ the map treats them as distinct. Always override **both** together.
 the primary constructor. So a correct, contract-abiding composite key is one line:
 
 ```kotlin
-data class Cell(val r: Int, val c: Int)         // equals + hashCode: free & correct
+data class Cell(val row: Int, val col: Int)     // equals + hashCode: free & correct
 
 val visited = HashSet<Cell>()
 visited.add(Cell(1, 2))
@@ -285,8 +285,8 @@ which silently breaks as a map key. Furthermore, set insertion is **idempotent**
 `Pair` and `Triple` are data classes too, so they work as keys out of the box:
 
 ```kotlin
-val dp = HashMap<Pair<Int, Int>, Long>()        // memoise on (i, j)
-dp[1 to 2] = 42L
+val memo = HashMap<Pair<Int, Int>, Long>()      // memoise on (row, col)
+memo[1 to 2] = 42L
 ```
 
 **The cost, honestly.** Every composite key creates an object in heap memory, and
@@ -294,17 +294,17 @@ its `hashCode` must read each component. In a loop that creates millions of keys
 this adds work and gives the garbage collector more objects to clean up. Two faster
 alternatives when the ranges are small:
 
-- **Encode into a single `Long`/`Int`:** `val key = r.toLong() * COLS + c` (or
-  `(r shl 16) or c` when both are non-negative and fit in 16 bits) — no allocation,
+- **Encode into a single `Long`/`Int`:** `val key = row.toLong() * colCount + col` (or
+  `(row shl 16) or col` when both are non-negative and fit in 16 bits) — no allocation,
   integer hashing.
-- **Use a 2D array** `Array(n) { LongArray(m) }` when indices are dense `0..n`.
+- **Use a 2D array** `Array(rowCount) { LongArray(colCount) }` when indices are dense.
 
 **🤔 In plain English.**
 
 | Composite key | Correctness | Speed | Use when |
 |---------------|-------------|-------|----------|
 | `data class` / `Pair` | ✅ free & correct | allocates per key | clarity, sparse keys |
-| encoded `Long` (`r*C+c`) | ✅ if no collisions in encoding | fastest, no alloc | small dense ranges |
+| encoded `Long` (`row*colCount+col`) | ✅ if no collisions in encoding | fastest, no alloc | small dense ranges |
 | 2D primitive array | ✅ | fastest | dense `0..n` indices |
 
 **⏱️ Complexity.** `hashCode`/`equals` on a `data class` is O(fields); on a `String`
@@ -368,9 +368,9 @@ maintain changes the cost and the powers:
 
 ```mermaid
 flowchart TD
-    Q{"What do you need<br/>beyond lookup?"} -->|nothing| HM["HashMap / HashSet<br/>O(1), no order"]
-    Q -->|"keep insertion/access order"| LHM["LinkedHashMap<br/>O(1) + linked list → LRU"]
-    Q -->|"sorted order / range / floor-ceil"| TM["TreeMap / TreeSet<br/>O(log n), navigable"]
+    chooseStructure{"What do you need<br/>beyond lookup?"} -->|nothing| hashStructure["HashMap / HashSet<br/>O(1), no order"]
+    chooseStructure -->|"keep insertion/access order"| linkedStructure["LinkedHashMap<br/>O(1) + linked list → LRU"]
+    chooseStructure -->|"sorted order / range / floor-ceil"| treeStructure["TreeMap / TreeSet<br/>O(log n), navigable"]
 ```
 
 **🤔 In plain English (complexity & powers table).**
@@ -393,7 +393,7 @@ flowchart TD
 ```kotlin
 // LinkedHashMap in access-order mode = a ready-made LRU cache:
 val capacity = 3
-val lru = object : java.util.LinkedHashMap<Int, Int>(16, 0.75f, /* accessOrder = */ true) {
+val leastRecentlyUsedCache = object : java.util.LinkedHashMap<Int, Int>(16, 0.75f, /* accessOrder = */ true) {
     override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Int>) = size > capacity
 }
 
@@ -464,49 +464,50 @@ and more. Kotlin gives three idioms:
 val words = listOf("a", "b", "a", "c", "b", "a")
 
 // 1) getOrDefault — explicit and clear
-val f1 = HashMap<String, Int>()
-for (w in words) f1[w] = f1.getOrDefault(w, 0) + 1
+val getOrDefaultCounts = HashMap<String, Int>()
+for (word in words) getOrDefaultCounts[word] = getOrDefaultCounts.getOrDefault(word, 0) + 1
 
 // 2) merge — one-call "insert or combine" (HashMap is still not thread-safe)
-val f2 = HashMap<String, Int>()
-for (w in words) f2.merge(w, 1, Int::plus)          // f2[w] = (old ?: 0) + 1
+val mergeCounts = HashMap<String, Int>()
+for (word in words) mergeCounts.merge(word, 1, Int::plus)    // mergeCounts[word] = (old ?: 0) + 1
 
 // 3) groupingBy().eachCount() — the one-liner (returns Map<String,Int>)
-val f3 = words.groupingBy { it }.eachCount()        // {a=3, b=2, c=1}
+val groupedCounts = words.groupingBy { word -> word }.eachCount()        // {a=3, b=2, c=1}
 
 // For letters, a primitive array beats a map:
-fun letterCounts(s: String) = IntArray(26).also { for (c in s) it[c - 'a']++ }
+fun letterCounts(text: String) =
+    IntArray(26).also { counts -> for (character in text) counts[character - 'a']++ }
 ```
 
 > `getOrPut(key) { default }` is the other workhorse — returns the existing value or
-> inserts and returns the default. Perfect for "map to a list": `groups.getOrPut(k)
-> { mutableListOf() }.add(v)`.
+> inserts and returns the default. Perfect for "map to a list": `groups.getOrPut(key)
+> { mutableListOf() }.add(value)`.
 
 ### Seen-set, index map, complement lookup
 
 ```kotlin
 // Seen-set: detect a repeat (Contains Duplicate, LC 217)
-fun hasDuplicate(a: IntArray): Boolean {
+fun hasDuplicate(numbers: IntArray): Boolean {
     val seen = HashSet<Int>()
-    for (x in a) if (!seen.add(x)) return true       // add returns false if present
+    for (number in numbers) if (!seen.add(number)) return true       // add returns false if present
     return false
 }
 
 // Index map + complement: Two Sum (LC 1) — see the arrays chapter for the full walk
-fun twoSum(nums: IntArray, target: Int): IntArray {
-    val idx = HashMap<Long, Int>()
-    for (i in nums.indices) {
-        val x = nums[i].toLong()
-        idx[target.toLong() - x]?.let { return intArrayOf(it, i) }
-        idx[x] = i
+fun twoSum(numbers: IntArray, target: Int): IntArray {
+    val indexByNumber = HashMap<Long, Int>()
+    for (index in numbers.indices) {
+        val number = numbers[index].toLong()
+        indexByNumber[target.toLong() - number]?.let { previousIndex -> return intArrayOf(previousIndex, index) }
+        indexByNumber[number] = index
     }
     return intArrayOf()
 }
 ```
 
-**Two Sum state change** for `nums = [2,7,11,15]`, `target = 9`:
+**Two Sum state change** for `numbers = [2,7,11,15]`, `target = 9`:
 
-| `i` / value | needed value | earlier index map before insert | action |
+| `index` / value | needed value | earlier index map before insert | action |
 |-------------|--------------|---------------------------------|--------|
 | `0 / 2` | 7 | `{}` | not found; store `2→0` |
 | `1 / 7` | 2 | `{2→0}` | found index 0; return `[0,1]` |
@@ -531,11 +532,11 @@ the canonical form is "the multiset of letters", which you can represent two way
 
 ```kotlin
 // Group Anagrams (LC 49) — sorted-string key (simplest)
-fun groupAnagrams(strs: Array<String>): List<List<String>> {
+fun groupAnagrams(words: Array<String>): List<List<String>> {
     val groups = HashMap<String, MutableList<String>>()
-    for (s in strs) {
-        val key = s.toCharArray().also { it.sort() }.concatToString()  // canonical
-        groups.getOrPut(key) { mutableListOf() }.add(s)
+    for (word in words) {
+        val key = word.toCharArray().also { characters -> characters.sort() }.concatToString()  // canonical
+        groups.getOrPut(key) { mutableListOf() }.add(word)
     }
     return groups.values.toList()
 }
@@ -549,25 +550,29 @@ negatives) becomes O(n). This is *the* place hashing beats
 [sliding window](06-two-pointers-and-sliding-window.md#the-monotonicity-requirement-the-crux).
 
 ```kotlin
-fun subarraySum(nums: IntArray, k: Int): Int {
-    val freq = HashMap<Long, Int>().apply { put(0L, 1) }
+fun subarraySum(numbers: IntArray, targetSum: Int): Int {
+    val prefixFrequency = HashMap<Long, Int>().apply { put(0L, 1) }
     var running = 0L; var count = 0
-    for (x in nums) { running += x; count += freq.getOrDefault(running - k, 0); freq.merge(running, 1, Int::plus) }
+    for (number in numbers) {
+        running += number
+        count += prefixFrequency.getOrDefault(running - targetSum, 0)
+        prefixFrequency.merge(running, 1, Int::plus)
+    }
     return count
 }
 ```
 
 **Numbered procedure.**
 
-1. Seed `freq[0] = 1`. This represents the empty prefix before the array.
+1. Seed `prefixFrequency[0] = 1`. This represents the empty prefix before the array.
 2. Add the current number to `running`.
-3. A previous prefix of `running - k` would leave a subarray sum of exactly `k`, so
+3. A previous prefix of `running - targetSum` would leave a subarray sum of exactly `targetSum`, so
    add its frequency to `count`.
 4. Store the current prefix for later subarrays.
 
-**State trace** for `nums = [1,1,1]`, `k = 2`:
+**State trace** for `numbers = [1,1,1]`, `targetSum = 2`:
 
-| value | `running` | need `running-k` | matches added | prefix map after update | total |
+| value | `running` | need `running - targetSum` | matches added | prefix map after update | total |
 |-------|-----------|------------------|---------------|-------------------------|-------|
 | 1 | 1 | −1 | 0 | `{0:1, 1:1}` | 0 |
 | 1 | 2 | 0 | 1 | `{0:1, 1:1, 2:1}` | 1 |
@@ -656,32 +661,35 @@ search and duplicate-substring detection.
 
 ```mermaid
 flowchart LR
-    A["hash of s[i..i+k-1]"] -->|"− s[i]·B^(k-1)"| B["drop leading char"]
-    B -->|"× B"| C["shift places up"]
-    C -->|"+ s[i+k]"| D["add new char"]
-    D --> E["hash of s[i+1..i+k]  (mod M)"]
+    currentWindowHash["hash of s[i..i+k-1]"] -->|"− s[i]·B^(k-1)"| dropLeadingCharacter["drop leading char"]
+    dropLeadingCharacter -->|"× B"| shiftPlaces["shift places up"]
+    shiftPlaces -->|"+ s[i+k]"| addIncomingCharacter["add new char"]
+    addIncomingCharacter --> nextWindowHash["hash of s[i+1..i+k]  (mod M)"]
 ```
 
 **Kotlin template.**
 
 ```kotlin
-// Rabin–Karp: find first index of `pat` in `text`, or -1.
-fun rabinKarp(text: String, pat: String): Int {
-    val n = text.length; val k = pat.length
-    if (k == 0 || k > n) return if (k == 0) 0 else -1
-    val B = 256L; val M = 1_000_000_007L
-    var highPow = 1L                            // B^(k-1) mod M
-    repeat(k - 1) { highPow = highPow * B % M }
+// Rabin–Karp: find first index of `pattern` in `text`, or -1.
+fun rabinKarp(text: String, pattern: String): Int {
+    val textLength = text.length; val patternLength = pattern.length
+    if (patternLength == 0 || patternLength > textLength) return if (patternLength == 0) 0 else -1
+    val base = 256L; val modulus = 1_000_000_007L
+    var highestPlacePower = 1L                   // base^(patternLength-1) mod modulus
+    repeat(patternLength - 1) { highestPlacePower = highestPlacePower * base % modulus }
 
-    var patHash = 0L; var winHash = 0L
-    for (i in 0 until k) {                       // hash pattern & first window
-        patHash = (patHash * B + pat[i].code) % M
-        winHash = (winHash * B + text[i].code) % M
+    var patternHash = 0L; var windowHash = 0L
+    for (offset in 0 until patternLength) {       // hash pattern & first window
+        patternHash = (patternHash * base + pattern[offset].code) % modulus
+        windowHash = (windowHash * base + text[offset].code) % modulus
     }
-    for (i in 0..n - k) {
-        if (winHash == patHash && text.regionMatches(i, pat, 0, k)) return i  // verify!
-        if (i < n - k) {                          // roll the window forward
-            winHash = ((winHash - text[i].code * highPow % M + M) % M * B + text[i + k].code) % M
+    for (windowStart in 0..textLength - patternLength) {
+        if (windowHash == patternHash && text.regionMatches(windowStart, pattern, 0, patternLength)) return windowStart  // verify!
+        if (windowStart < textLength - patternLength) {      // roll the window forward
+            windowHash = (
+                (windowHash - text[windowStart].code * highestPlacePower % modulus + modulus) %
+                    modulus * base + text[windowStart + patternLength].code
+                ) % modulus
         }
     }
     return -1
@@ -826,15 +834,15 @@ hard for an outside input generator to predict.
 // Salted integer hashing to defeat crafted collisions on HashMap<Long, …>
 class SafeMap {
     private val salt = java.security.SecureRandom().nextLong() // secret per process
-    private fun mix(x: Long): Long {                    // splitmix64-style avalanche
-        var z = x + salt + -0x61c8864680b583ebL
-        z = (z xor (z ushr 30)) * -0x40a7b892e31b1a47L
-        z = (z xor (z ushr 27)) * -0x6b2fb644ecceee15L
-        return z xor (z ushr 31)
+    private fun mix(keyBits: Long): Long {              // splitmix64-style avalanche
+        var mixedBits = keyBits + salt + -0x61c8864680b583ebL
+        mixedBits = (mixedBits xor (mixedBits ushr 30)) * -0x40a7b892e31b1a47L
+        mixedBits = (mixedBits xor (mixedBits ushr 27)) * -0x6b2fb644ecceee15L
+        return mixedBits xor (mixedBits ushr 31)
     }
     private val map = HashMap<Long, Int>()
-    fun put(k: Long, v: Int) = map.put(mix(k), v)
-    fun get(k: Long) = map[mix(k)]
+    fun put(key: Long, value: Int) = map.put(mix(key), value)
+    fun get(key: Long) = map[mix(key)]
 }
 ```
 
@@ -898,13 +906,13 @@ new key string. Comparing every pair is too slow at O(n²·k). Do not use a raw
 `IntArray` as a key: on the JVM, arrays compare by object identity, not contents.
 
 ```kotlin
-fun groupAnagrams(strs: Array<String>): List<List<String>> {
+fun groupAnagrams(words: Array<String>): List<List<String>> {
     val groups = HashMap<String, MutableList<String>>()
-    for (s in strs) {
-        val cnt = IntArray(26)                       // count-signature key: O(k), no sort
-        for (c in s) cnt[c - 'a']++
-        val key = cnt.joinToString(",")              // canonical, e.g. "1,0,0,...,1"
-        groups.getOrPut(key) { mutableListOf() }.add(s)
+    for (word in words) {
+        val letterCounts = IntArray(26)              // count-signature key: O(k), no sort
+        for (character in word) letterCounts[character - 'a']++
+        val key = letterCounts.joinToString(",")     // canonical, e.g. "1,0,0,...,1"
+        groups.getOrPut(key) { mutableListOf() }.add(word)
     }
     return groups.values.toList()
 }
@@ -968,24 +976,27 @@ remove, for O(n log k); or (b) **bucket sort** by frequency. Frequencies are in
 `1..n`, so store values in `buckets[freq]` and read from high frequency to low.
 That takes **O(n)**.
 
-**Alternatives and trade-offs.** Let `u` be the number of distinct values. Sorting
-the `u` `(value,count)` pairs is O(u log u) and easy to write. A size-`k` min-heap
-keeps only the current best `k`; it costs O(u log k) and wins when `k` is much
-smaller than `u`. Quickselect partitions the values around a chosen count and is
+**Alternatives and trade-offs.** Let `distinctCount` be the number of distinct values. Sorting
+the `distinctCount` `(value,count)` pairs is O(u log u) and easy to write. A size-`topCount` min-heap
+keeps only the current best `topCount`; it costs O(u log k) and wins when `topCount` is much
+smaller than `distinctCount`. Quickselect partitions the values around a chosen count and is
 O(u) on average, but its worst case is slower and ties are harder. Frequency
 buckets always take O(n) time and are best when O(n) extra space is acceptable.
 
 ```kotlin
 // Bucket-sort approach: O(n)
-fun topKFrequent(nums: IntArray, k: Int): IntArray {
-    val freq = HashMap<Int, Int>()
-    for (x in nums) freq.merge(x, 1, Int::plus)
-    val buckets = Array(nums.size + 1) { mutableListOf<Int>() }   // index = frequency
-    for ((value, f) in freq) buckets[f].add(value)
-    val res = ArrayList<Int>(k)
-    var f = nums.size
-    while (f >= 1 && res.size < k) { res.addAll(buckets[f]); f-- }
-    return res.take(k).toIntArray()
+fun topKFrequent(numbers: IntArray, topCount: Int): IntArray {
+    val frequencyByValue = HashMap<Int, Int>()
+    for (number in numbers) frequencyByValue.merge(number, 1, Int::plus)
+    val buckets = Array(numbers.size + 1) { mutableListOf<Int>() }   // index = frequency
+    for ((value, frequency) in frequencyByValue) buckets[frequency].add(value)
+    val result = ArrayList<Int>(topCount)
+    var frequency = numbers.size
+    while (frequency >= 1 && result.size < topCount) {
+        result.addAll(buckets[frequency])
+        frequency--
+    }
+    return result.take(topCount).toIntArray()
 }
 ```
 
@@ -1049,16 +1060,19 @@ needs more careful updates. The set walk is simpler and meets the expected O(n)
 time.
 
 ```kotlin
-fun longestConsecutive(nums: IntArray): Int {
-    val set = nums.mapTo(HashSet<Long>()) { it.toLong() } // Long avoids x±1 overflow
-    var best = 0
-    for (x in set) {
-        if (x - 1 in set) continue          // not a run start — skip
-        var len = 1; var cur = x
-        while (cur + 1 in set) { cur++; len++ }   // walk the run once
-        best = maxOf(best, len)
+fun longestConsecutive(numbers: IntArray): Int {
+    val numberSet = numbers.mapTo(HashSet<Long>()) { number -> number.toLong() } // Long avoids number±1 overflow
+    var bestLength = 0
+    for (number in numberSet) {
+        if (number - 1 in numberSet) continue          // not a run start — skip
+        var length = 1; var currentNumber = number
+        while (currentNumber + 1 in numberSet) {
+            currentNumber++
+            length++
+        }   // walk the run once
+        bestLength = maxOf(bestLength, length)
     }
-    return best
+    return bestLength
 }
 ```
 
@@ -1087,7 +1101,7 @@ value. `best` stores the longest completed run.
 Answer **4**. ✓
 
 **Complexity.** O(n) time, O(n) space. **Why O(n) despite the inner `while`:** the
-`x-1 in set` guard means each run is walked from its start *once only* — the total
+The `number - 1 in numberSet` guard means each run is walked from its start *once only* — the total
 work across all walks is ≤ n.
 
 **Variants.** Binary Tree Longest Consecutive Sequence (LC 298): consecutive values must form a parent-to-child path in a tree rather than an arbitrary subset; solve with DFS carrying the current sequence length down the tree. Max Consecutive Ones III (LC 1004): requires contiguous array positions rather than value order, allowing up to k zero-flips; solve with a sliding window tracking zero counts.
@@ -1103,11 +1117,12 @@ into O(n²).
 
 **Real-world task:** Reconciling multi-source financial ledgers where debit and credit transactions across four independent systems must sum to zero.
 
-**Paraphrased statement.** Given four arrays A, B, C, D of length n, count tuples
-`(i,j,k,l)` with `A[i] + B[j] + C[k] + D[l] == 0`.
+**Paraphrased statement.** Given four arrays `firstNumbers`, `secondNumbers`,
+`thirdNumbers`, `fourthNumbers` of length n, count index tuples whose four values
+sum to zero.
 
-**Expected output.** For `A=[1,2]`, `B=[-2,-1]`, `C=[-1,2]`, `D=[0,2]`, return
-`2`.
+**Expected output.** For `firstNumbers=[1,2]`, `secondNumbers=[-2,-1]`,
+`thirdNumbers=[-1,2]`, `fourthNumbers=[0,2]`, return `2`.
 
 **Clues from the question.** "Count indexed quadruples", four independent arrays,
 and sums to a fixed target → split into two pairs. Store how many index pairs make
@@ -1115,9 +1130,10 @@ each sum, because equal sums from different pairs must all count.
 
 **Brute force.** Four nested loops → **O(n⁴)**.
 
-**Key insight.** Precompute **all pair sums of A and B** into a frequency map
-(`sumAB → count`). Then for each pair of C and D, the needed complement is
-`-(C[k] + D[l])`; add its stored frequency. Two O(n²) passes → **O(n²)** total.
+**Key insight.** Precompute **all pair sums of the first two arrays** into a frequency map
+(`firstPairSum → count`). Then for each pair of the last two arrays, the needed
+complement is the negated pair sum; add its stored frequency. Two O(n²) passes →
+**O(n²)** total.
 
 **Alternatives and trade-offs.** Four loops cost O(n⁴). You can build both lists of
 pair sums, sort them, and use two pointers. That takes O(n² log n) time and O(n²)
@@ -1125,11 +1141,24 @@ space, but gives guaranteed running time. Hashing only one side takes O(n²)
 expected time and counts repeated pair sums directly, so it is usually better.
 
 ```kotlin
-fun fourSumCount(A: IntArray, B: IntArray, C: IntArray, D: IntArray): Int {
-    val sumCountsAB = HashMap<Int, Int>()
-    for (a in A) for (b in B) sumCountsAB.merge(a + b, 1, Int::plus)   // all A+B sums
+fun fourSumCount(
+    firstNumbers: IntArray,
+    secondNumbers: IntArray,
+    thirdNumbers: IntArray,
+    fourthNumbers: IntArray
+): Int {
+    val firstPairSumCounts = HashMap<Int, Int>()
+    for (firstValue in firstNumbers) {
+        for (secondValue in secondNumbers) {
+            firstPairSumCounts.merge(firstValue + secondValue, 1, Int::plus)   // all first+second sums
+        }
+    }
     var count = 0
-    for (c in C) for (d in D) count += sumCountsAB.getOrDefault(-(c + d), 0)
+    for (thirdValue in thirdNumbers) {
+        for (fourthValue in fourthNumbers) {
+            count += firstPairSumCounts.getOrDefault(-(thirdValue + fourthValue), 0)
+        }
+    }
     return count
 }
 ```
@@ -1203,36 +1232,36 @@ wants you to build the mechanism yourself.
 
 ```kotlin
 class LRUCache(private val capacity: Int) {
-    private val map = object : LinkedHashMap<Int, Int>(16, 0.75f, true) {  // accessOrder=true
+    private val valuesByKey = object : LinkedHashMap<Int, Int>(16, 0.75f, true) {  // accessOrder=true
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Int>) = size > capacity
     }
-    fun get(key: Int): Int = map.getOrDefault(key, -1)        // access reorders to MRU
-    fun put(key: Int, value: Int) { map[key] = value }        // eviction is automatic
+    fun get(key: Int): Int = valuesByKey.getOrDefault(key, -1)        // access reorders to most recent
+    fun put(key: Int, value: Int) { valuesByKey[key] = value }        // eviction is automatic
 }
 ```
 
 Interviewers often want the **by-hand** version to prove you understand it:
 
 ```kotlin
-class LRUCacheManual(private val cap: Int) {
-    private class Node(val key: Int, var value: Int) { var prev: Node? = null; var next: Node? = null }
-    private val map = HashMap<Int, Node>()
+class LRUCacheManual(private val capacity: Int) {
+    private class Node(val key: Int, var value: Int) { var previous: Node? = null; var next: Node? = null }
+    private val nodesByKey = HashMap<Int, Node>()
     private val head = Node(0, 0); private val tail = Node(0, 0)   // sentinels: dummy boundary nodes that eliminate null checks
-    init { head.next = tail; tail.prev = head }
+    init { head.next = tail; tail.previous = head }
 
-    private fun remove(n: Node) { n.prev!!.next = n.next; n.next!!.prev = n.prev }
-    private fun addFront(n: Node) { n.next = head.next; n.prev = head; head.next!!.prev = n; head.next = n }
+    private fun remove(node: Node) { node.previous!!.next = node.next; node.next!!.previous = node.previous }
+    private fun addFront(node: Node) { node.next = head.next; node.previous = head; head.next!!.previous = node; head.next = node }
 
     fun get(key: Int): Int {
-        val n = map[key] ?: return -1
-        remove(n); addFront(n)                       // mark most-recently-used
-        return n.value
+        val node = nodesByKey[key] ?: return -1
+        remove(node); addFront(node)                       // mark most-recently-used
+        return node.value
     }
     fun put(key: Int, value: Int) {
-        map[key]?.let { remove(it) }
-        val n = Node(key, value); addFront(n); map[key] = n
-        if (map.size > cap) {                        // evict LRU at the tail
-            val lru = tail.prev!!; remove(lru); map.remove(lru.key)
+        nodesByKey[key]?.let { existingNode -> remove(existingNode) }
+        val node = Node(key, value); addFront(node); nodesByKey[key] = node
+        if (nodesByKey.size > capacity) {                        // evict LRU at the tail
+            val leastRecentlyUsed = tail.previous!!; remove(leastRecentlyUsed); nodesByKey.remove(leastRecentlyUsed.key)
         }
     }
 }
@@ -1309,18 +1338,22 @@ share a hash. The 20-bit code is better here because the given alphabet and leng
 make every code exact.
 
 ```kotlin
-fun findRepeatedDnaSequences(s: String): List<String> {
-    if (s.length < 10) return emptyList()
-    val code = IntArray(26).also { it['C'.code - 'A'.code] = 1; it['G'.code - 'A'.code] = 2; it['T'.code - 'A'.code] = 3 }
-    val seen = HashSet<Int>(); val added = HashSet<Int>(); val res = ArrayList<String>()
-    var hash = 0; val mask = (1 shl 20) - 1                 // keep low 20 bits (10 bases)
-    for (i in s.indices) {
-        hash = ((hash shl 2) or code[s[i].code - 'A'.code]) and mask
-        if (i >= 9) {                                       // first full window at i=9
-            if (!seen.add(hash) && added.add(hash)) res.add(s.substring(i - 9, i + 1))
+fun findRepeatedDnaSequences(dna: String): List<String> {
+    if (dna.length < 10) return emptyList()
+    val nucleotideCode = IntArray(26).also { codes ->
+        codes['C'.code - 'A'.code] = 1; codes['G'.code - 'A'.code] = 2; codes['T'.code - 'A'.code] = 3
+    }
+    val seenCodes = HashSet<Int>(); val reportedCodes = HashSet<Int>(); val result = ArrayList<String>()
+    var rollingCode = 0; val mask = (1 shl 20) - 1                 // keep low 20 bits (10 bases)
+    for (index in dna.indices) {
+        rollingCode = ((rollingCode shl 2) or nucleotideCode[dna[index].code - 'A'.code]) and mask
+        if (index >= 9) {                                          // first full window at index=9
+            if (!seenCodes.add(rollingCode) && reportedCodes.add(rollingCode)) {
+                result.add(dna.substring(index - 9, index + 1))
+            }
         }
     }
-    return res
+    return result
 }
 ```
 
