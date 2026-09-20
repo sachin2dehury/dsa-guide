@@ -71,14 +71,14 @@ drawer and divider is one trie node; the route through them is the prefix.
 ```mermaid
 graph TD
     root(("root"))
-    root --> c["c"]
-    root --> d["d"]
-    c --> a1["a"]
-    a1 --> t["t #42;"]
-    a1 --> r["r #42;"]
-    r --> d1["d #42;"]
-    d --> o["o"]
-    o --> g["g #42;"]
+    root --> letterC["c"]
+    root --> letterD["d"]
+    letterC --> letterA["a"]
+    letterA --> letterT["t #42;"]
+    letterA --> letterR["r #42;"]
+    letterR --> letterD2["d #42;"]
+    letterD --> letterO["o"]
+    letterO --> letterG["g #42;"]
 ```
 
 **🤔 The diagram in plain English:**
@@ -97,7 +97,7 @@ graph TD
 ```kotlin
 // Option A: fixed array — fastest, assumes a known small alphabet (lowercase a-z)
 class TrieNode {
-    val children = arrayOfNulls<TrieNode>(26)   // index = c - 'a'
+    val children = arrayOfNulls<TrieNode>(26)   // index = letter - 'a'
     var isEnd = false
     var word: String? = null                    // optional payload for Word Search II
 }
@@ -107,10 +107,10 @@ class Trie {
 
     fun insert(word: String) {
         var node = root
-        for (ch in word) {
-            val i = ch - 'a'
-            if (node.children[i] == null) node.children[i] = TrieNode()
-            node = node.children[i]!!
+        for (letter in word) {
+            val letterIndex = letter - 'a'
+            if (node.children[letterIndex] == null) node.children[letterIndex] = TrieNode()
+            node = node.children[letterIndex]!!
         }
         node.isEnd = true                        // mark terminal ONLY at the end
     }
@@ -122,10 +122,10 @@ class Trie {
 
     fun startsWith(prefix: String): Boolean = walk(prefix) != null
 
-    private fun walk(s: String): TrieNode? {     // shared descent for search/startsWith
+    private fun walk(text: String): TrieNode? {  // shared descent for search/startsWith
         var node = root
-        for (ch in s) {
-            val next = node.children[ch - 'a'] ?: return null
+        for (letter in text) {
+            val next = node.children[letter - 'a'] ?: return null
             node = next
         }
         return node
@@ -141,7 +141,7 @@ class MapTrieNode {
     val children = HashMap<Char, MapTrieNode>()
     var isEnd = false
 }
-// children.getOrPut(ch) { MapTrieNode() } to insert; children[ch] to descend
+// children.getOrPut(letter) { MapTrieNode() } to insert; children[letter] to descend
 ```
 
 **Array vs HashMap children — the decision table:**
@@ -161,9 +161,9 @@ wastes space.
 
 **Dry run** on `insert("cat")`, `insert("car")`, `insert("dog")`, then `startsWith("ca")`.
 
-Inserting `cat` — one row per turn of `for (ch in word)`, starting with `node = root`:
+Inserting `cat` — one row per turn of `for (letter in word)`, starting with `node = root`:
 
-| `ch` | `i = ch - 'a'` | `node.children[i]` before | action | `node` now spells |
+| `letter` | `letterIndex = letter - 'a'` | `node.children[letterIndex]` before | action | `node` now spells |
 |---|---|---|---|---|
 | `c` | 2 | `null` | allocate a `TrieNode` | `c` |
 | `a` | 0 | `null` | allocate a `TrieNode` | `ca` |
@@ -172,7 +172,7 @@ Inserting `cat` — one row per turn of `for (ch in word)`, starting with `node 
 After the loop, `node.isEnd = true` is set on the `cat` node — and only on that node.
 Inserting `car` next reuses the shared prefix instead of rebuilding it:
 
-| `ch` | `i = ch - 'a'` | `node.children[i]` before | action | `node` now spells |
+| `letter` | `letterIndex = letter - 'a'` | `node.children[letterIndex]` before | action | `node` now spells |
 |---|---|---|---|---|
 | `c` | 2 | the existing `c` node | reuse — no allocation | `c` |
 | `a` | 0 | the existing `ca` node | reuse — no allocation | `ca` |
@@ -247,27 +247,27 @@ class WordDictionary {
     private val root = TrieNode()
     fun addWord(word: String) {
         var node = root
-        for (ch in word) {
-            val i = ch - 'a'
-            if (node.children[i] == null) node.children[i] = TrieNode()
-            node = node.children[i]!!
+        for (letter in word) {
+            val letterIndex = letter - 'a'
+            if (node.children[letterIndex] == null) node.children[letterIndex] = TrieNode()
+            node = node.children[letterIndex]!!
         }
         node.isEnd = true
     }
 
     fun search(word: String): Boolean = dfs(word, 0, root)
 
-    private fun dfs(word: String, i: Int, node: TrieNode): Boolean {
-        if (i == word.length) return node.isEnd
-        val ch = word[i]
-        if (ch == '.') {                                   // wildcard: try every child
+    private fun dfs(word: String, position: Int, node: TrieNode): Boolean {
+        if (position == word.length) return node.isEnd
+        val letter = word[position]
+        if (letter == '.') {                               // wildcard: try every child
             for (child in node.children) {
-                if (child != null && dfs(word, i + 1, child)) return true
+                if (child != null && dfs(word, position + 1, child)) return true
             }
             return false
         }
-        val next = node.children[ch - 'a'] ?: return false // concrete letter: one path
-        return dfs(word, i + 1, next)
+        val next = node.children[letter - 'a'] ?: return false // concrete letter: one path
+        return dfs(word, position + 1, next)
     }
 }
 ```
@@ -285,10 +285,10 @@ fun buildWordTrie(words: Array<String>): TrieNode {
     val root = TrieNode()
     for (word in words) {
         var node = root
-        for (ch in word) {
-            val i = ch - 'a'
-            if (node.children[i] == null) node.children[i] = TrieNode()
-            node = node.children[i]!!
+        for (letter in word) {
+            val letterIndex = letter - 'a'
+            if (node.children[letterIndex] == null) node.children[letterIndex] = TrieNode()
+            node = node.children[letterIndex]!!
         }
         node.isEnd = true
         node.word = word
@@ -299,25 +299,25 @@ fun buildWordTrie(words: Array<String>): TrieNode {
 fun findWords(board: Array<CharArray>, words: Array<String>): List<String> {
     if (board.isEmpty() || board[0].isEmpty()) return emptyList()
     val root = buildWordTrie(words)                // word payload lives at terminals
-    val res = mutableListOf<String>()
-    val m = board.size; val n = board[0].size
-    fun dfs(r: Int, c: Int, node: TrieNode) {
-        val ch = board[r][c]
-        if (ch == '#') return                       // already on the current path
-        val next = node.children[ch - 'a'] ?: return // prefix not in trie -> prune
-        next.word?.let { res.add(it); next.word = null } // collect once, then clear
-        board[r][c] = '#'                           // mark visited
-        if (r > 0) dfs(r - 1, c, next)
-        if (r + 1 < m) dfs(r + 1, c, next)
-        if (c > 0) dfs(r, c - 1, next)
-        if (c + 1 < n) dfs(r, c + 1, next)
-        board[r][c] = ch                            // restore (backtrack)
-        if (next.word == null && next.children.all { it == null }) {
-            node.children[ch - 'a'] = null          // dead prefix: prune permanently
+    val result = mutableListOf<String>()
+    val rowCount = board.size; val colCount = board[0].size
+    fun dfs(row: Int, col: Int, node: TrieNode) {
+        val letter = board[row][col]
+        if (letter == '#') return                   // already on the current path
+        val next = node.children[letter - 'a'] ?: return // prefix not in trie -> prune
+        next.word?.let { found -> result.add(found); next.word = null } // collect once
+        board[row][col] = '#'                       // mark visited
+        if (row > 0) dfs(row - 1, col, next)
+        if (row + 1 < rowCount) dfs(row + 1, col, next)
+        if (col > 0) dfs(row, col - 1, next)
+        if (col + 1 < colCount) dfs(row, col + 1, next)
+        board[row][col] = letter                    // restore (backtrack)
+        if (next.word == null && next.children.all { child -> child == null }) {
+            node.children[letter - 'a'] = null      // dead prefix: prune permanently
         }
     }
-    for (r in 0 until m) for (c in 0 until n) dfs(r, c, root)
-    return res
+    for (row in 0 until rowCount) for (col in 0 until colCount) dfs(row, col, root)
+    return result
 }
 ```
 
@@ -346,11 +346,11 @@ of later prizes can outweigh the current one.
 
 ```mermaid
 graph TD
-    R(("root"))
-    R -->|"bit 1 = 0"| A0["0"]
-    R -->|"bit 1 = 1"| A1["1"]
-    A1 -->|"want opposite of query bit"| B["greedy: prefer the 1-vs-0 split"]
-    A0 --> C["fall back if opposite child absent"]
+    rootNode(("root"))
+    rootNode -->|"bit 1 = 0"| child0["0"]
+    rootNode -->|"bit 1 = 1"| child1["1"]
+    child1 -->|"want opposite of query bit"| preferOpposite["greedy: prefer the 1-vs-0 split"]
+    child0 --> fallback["fall back if opposite child absent"]
 ```
 
 ```kotlin
@@ -359,23 +359,23 @@ class BinaryTrie {
 
     fun insert(num: Int) {
         var node = this
-        for (b in 31 downTo 0) {
-            val bit = (num ushr b) and 1
-            if (node.child[bit] == null) node.child[bit] = BinaryTrie()
-            node = node.child[bit]!!
+        for (bitIndex in 31 downTo 0) {
+            val bitValue = (num ushr bitIndex) and 1
+            if (node.child[bitValue] == null) node.child[bitValue] = BinaryTrie()
+            node = node.child[bitValue]!!
         }
     }
 
     fun maxXor(num: Int): Int {                       // best XOR of num with any inserted value
         var node = this; var best = 0
-        for (b in 31 downTo 0) {
-            val bit = (num ushr b) and 1
-            val want = bit xor 1                       // we WANT the opposite bit
-            if (node.child[want] != null) {
-                best = best or (1 shl b)              // opposite exists -> this bit contributes
-                node = node.child[want]!!
+        for (bitIndex in 31 downTo 0) {
+            val bitValue = (num ushr bitIndex) and 1
+            val wantedBit = bitValue xor 1             // we WANT the opposite bit
+            if (node.child[wantedBit] != null) {
+                best = best or (1 shl bitIndex)       // opposite exists -> this bit contributes
+                node = node.child[wantedBit]!!
             } else {
-                node = node.child[bit]!!              // forced into same bit -> contributes 0
+                node = node.child[bitValue]!!         // forced into same bit -> contributes 0
             }
         }
         return best
@@ -384,9 +384,9 @@ class BinaryTrie {
 
 fun findMaximumXOR(nums: IntArray): Int {
     val trie = BinaryTrie()
-    var ans = 0
-    for (x in nums) { trie.insert(x); ans = maxOf(ans, trie.maxXor(x)) }
-    return ans
+    var answer = 0
+    for (number in nums) { trie.insert(number); answer = maxOf(answer, trie.maxXor(number)) }
+    return answer
 }
 ```
 
@@ -457,37 +457,37 @@ graph TD
 **Kotlin template — the one you write from memory.**
 
 ```kotlin
-class UnionFind(n: Int) {
-    private val parent = IntArray(n) { it }   // each element starts as its own root
-    private val size = IntArray(n) { 1 }      // size[root] = number of nodes in that tree
-    var components = n                        // live count of disjoint sets
+class UnionFind(elementCount: Int) {
+    private val parent = IntArray(elementCount) { element -> element } // each element starts as its own root
+    private val size = IntArray(elementCount) { 1 } // size[root] = number of nodes in that tree
+    var components = elementCount             // live count of disjoint sets
         private set
 
-    fun find(x: Int): Int {                   // path HALVING: iterative, no recursion depth risk
-        var r = x
-        while (parent[r] != r) {
-            parent[r] = parent[parent[r]]     // point at grandparent -> halves the path
-            r = parent[r]
+    fun find(element: Int): Int {             // path HALVING: iterative, no recursion depth risk
+        var root = element
+        while (parent[root] != root) {
+            parent[root] = parent[parent[root]] // point at grandparent -> halves the path
+            root = parent[root]
         }
-        return r
+        return root
     }
 
-    fun union(a: Int, b: Int): Boolean {
-        val ra = find(a); val rb = find(b)
-        if (ra == rb) return false            // already together -> no merge (useful signal!)
-        val (big, small) = if (size[ra] >= size[rb]) ra to rb else rb to ra
+    fun union(nodeA: Int, nodeB: Int): Boolean {
+        val rootA = find(nodeA); val rootB = find(nodeB)
+        if (rootA == rootB) return false      // already together -> no merge (useful signal!)
+        val (big, small) = if (size[rootA] >= size[rootB]) rootA to rootB else rootB to rootA
         parent[small] = big                   // union by SIZE: small hangs under big
         size[big] += size[small]
         components--                           // one fewer disjoint set
         return true
     }
 
-    fun connected(a: Int, b: Int): Boolean = find(a) == find(b)
-    fun componentSize(x: Int): Int = size[find(x)]
+    fun connected(nodeA: Int, nodeB: Int): Boolean = find(nodeA) == find(nodeB)
+    fun componentSize(element: Int): Int = size[find(element)]
 }
 ```
 
-> 💡 **Path halving vs full path compression.** Halving (`parent[r] = parent[parent[r]]`) is iterative, allocation-free, avoids recursion-stack overflow on adversarial inputs, and is asymptotically identical to full compression. Prefer it on a whiteboard. **`union` returning `false` when already connected is not decoration** — for cycle-detection problems (redundant connection) that return value *is* the answer.
+> 💡 **Path halving vs full path compression.** Halving (`parent[root] = parent[parent[root]]`) is iterative, allocation-free, avoids recursion-stack overflow on adversarial inputs, and is asymptotically identical to full compression. Prefer it on a whiteboard. **`union` returning `false` when already connected is not decoration** — for cycle-detection problems (redundant connection) that return value *is* the answer.
 
 **Dry run** on `UnionFind(6)` with the edge list `(0,1)`, `(2,3)`, `(1,3)`, `(4,5)`, then
 a connectivity query and one repeat edge:
@@ -506,18 +506,18 @@ Read three things out of that table.
 
 **Step 3 shows union by size choosing the winner.** `find(1)` returns root `0` with
 `size[0] == 2`; `find(3)` returns root `2` with `size[2] == 2`. The sizes tie, and
-`size[ra] >= size[rb]` breaks ties in favour of `ra`, so `big = 0`, `small = 2`, and
+`size[rootA] >= size[rootB]` breaks ties in favour of `rootA`, so `big = 0`, `small = 2`, and
 `parent[2] = 0`. Node `3` is *not* touched — it still points at `2`, which now points at
 `0`. That leaves a two-hop chain `3 → 2 → 0`, which sets up the next step.
 
 **Step 5 is the path-halving step**, and it is the only row where a plain read rewrites
-the forest. Walking `find(3)` line by line, with `r` as the loop variable in the code:
+the forest. Walking `find(3)` line by line, with `root` as the loop variable in the code:
 
-| line of `find` | `r` | what it computes | `parent` after the line |
+| line of `find` | `root` | what it computes | `parent` after the line |
 |---|---|---|---|
-| `var r = x` | 3 | `parent[3] == 2`, so the loop runs | `[0,0,0,2,4,4]` |
-| `parent[r] = parent[parent[r]]` | 3 | `parent[2]` is `0`, so `parent[3] = 0` | `[0,0,0,0,4,4]` |
-| `r = parent[r]` | 0 | hop to the new parent | `[0,0,0,0,4,4]` |
+| `var root = element` | 3 | `parent[3] == 2`, so the loop runs | `[0,0,0,2,4,4]` |
+| `parent[root] = parent[parent[root]]` | 3 | `parent[2]` is `0`, so `parent[3] = 0` | `[0,0,0,0,4,4]` |
+| `root = parent[root]` | 0 | hop to the new parent | `[0,0,0,0,4,4]` |
 | loop test | 0 | `parent[0] == 0`, so stop | `[0,0,0,0,4,4]` |
 
 `find(3)` returns `0`, `find(1)` returns `0`, so `connected(3,1)` is `true` ✓ — and node
@@ -604,33 +604,36 @@ existing ratio, and walking to the master cup lets you compare any two cups in t
 ```kotlin
 class WeightedDSU {
     private val parent = HashMap<String, String>()
-    private val weight = HashMap<String, Double>()   // weight[x] = value(x) / value(parent[x])
+    private val weight = HashMap<String, Double>()   // weight[element] = value(element) / value(parent[element])
 
-    private fun add(x: String) { parent.getOrPut(x) { x }; weight.getOrPut(x) { 1.0 } }
+    private fun add(element: String) {
+        parent.getOrPut(element) { element }
+        weight.getOrPut(element) { 1.0 }
+    }
 
-    fun find(x: String): String {
-        val p = parent[x]!!
-        if (p != x) {
-            val root = find(p)
-            weight[x] = weight[x]!! * weight[p]!!     // fold parent's ratio in during compression
-            parent[x] = root
+    fun find(element: String): String {
+        val parentNode = parent[element]!!
+        if (parentNode != element) {
+            val root = find(parentNode)
+            weight[element] = weight[element]!! * weight[parentNode]!! // fold parent's ratio in
+            parent[element] = root
         }
-        return parent[x]!!
+        return parent[element]!!
     }
 
-    fun union(a: String, b: String, value: Double) {  // a / b = value
-        add(a); add(b)
-        val ra = find(a); val rb = find(b)
-        if (ra == rb) return
-        // want: value(a)/value(b) = value  =>  set weight[ra] to satisfy it
-        weight[ra] = value * weight[b]!! / weight[a]!!
-        parent[ra] = rb
+    fun union(nodeA: String, nodeB: String, value: Double) {  // nodeA / nodeB = value
+        add(nodeA); add(nodeB)
+        val rootA = find(nodeA); val rootB = find(nodeB)
+        if (rootA == rootB) return
+        // want: value(nodeA)/value(nodeB) = value  =>  set weight[rootA] to satisfy it
+        weight[rootA] = value * weight[nodeB]!! / weight[nodeA]!!
+        parent[rootA] = rootB
     }
 
-    fun query(a: String, b: String): Double {
-        if (a !in parent || b !in parent) return -1.0
-        if (find(a) != find(b)) return -1.0
-        return weight[a]!! / weight[b]!!              // ratio of the two accumulated weights
+    fun query(nodeA: String, nodeB: String): Double {
+        if (nodeA !in parent || nodeB !in parent) return -1.0
+        if (find(nodeA) != find(nodeB)) return -1.0
+        return weight[nodeA]!! / weight[nodeB]!!      // ratio of the two accumulated weights
     }
 }
 ```
@@ -654,7 +657,7 @@ Weighted variants model ratio and parity constraints between connected items.
 
 **🧠 Why it works.** Build a balanced binary tree where each leaf is one array element and each internal node covers the **union of its two children's ranges**, storing their combined aggregate. Two facts give the `O(log n)` bound:
 
-- **Any query range `[l, r]` decomposes into at most `O(log n)` "canonical" nodes** — *canonical* meaning the handful of already-cached blocks that tile the range exactly, with no gaps and no overlap. As you recurse, at each level **at most 4 nodes are partially touched** (two on the left frontier, two on the right); fully-covered nodes are read in `O(1)` and not descended. So the work per level is bounded and there are `log n` levels.
+- **Any query range `[left, right]` decomposes into at most `O(log n)` "canonical" nodes** — *canonical* meaning the handful of already-cached blocks that tile the range exactly, with no gaps and no overlap. As you recurse, at each level **at most 4 nodes are partially touched** (two on the left frontier, two on the right); fully-covered nodes are read in `O(1)` and not descended. So the work per level is bounded and there are `log n` levels.
 - **A point update touches exactly one root-to-leaf path** (`log n` nodes), re-aggregating on the way back up. The tree's balance guarantees the path length.
 
 > 💡 **Why size `4n`?** The array-backed tree is 1-indexed with children `2i` and `2i+1`. If `n` is not a power of two, the tree's last level is ragged and node indices can exceed `2n`. `4n` is the safe upper bound that never overflows for any `n` — it's `2 × (next power of two ≥ n)` in the worst case. Allocate `4n` and stop worrying. (An exact bound is `2 × 2^⌈log₂ n⌉`, but `4n` is what you write.)
@@ -685,40 +688,40 @@ graph TD
 
 ```kotlin
 class SegmentTree(private val data: IntArray) {
-    private val n = data.size
-    private val tree = LongArray(4 * n)                 // 4n is the safe size
+    private val size = data.size
+    private val tree = LongArray(4 * size)              // 4n is the safe size
 
     init {
-        require(n > 0) { "SegmentTree requires non-empty data" }
-        build(1, 0, n - 1)
+        require(size > 0) { "SegmentTree requires non-empty data" }
+        build(1, 0, size - 1)
     }
 
-    private fun build(node: Int, lo: Int, hi: Int) {
-        if (lo == hi) { tree[node] = data[lo].toLong(); return }
-        val mid = (lo + hi) ushr 1                       // ushr avoids overflow vs (lo+hi)/2
-        build(2 * node, lo, mid)
-        build(2 * node + 1, mid + 1, hi)
+    private fun build(node: Int, low: Int, high: Int) {
+        if (low == high) { tree[node] = data[low].toLong(); return }
+        val middle = (low + high) ushr 1                 // ushr avoids overflow vs (low+high)/2
+        build(2 * node, low, middle)
+        build(2 * node + 1, middle + 1, high)
         tree[node] = tree[2 * node] + tree[2 * node + 1] // pull up children's aggregate
     }
 
-    fun update(index: Int, value: Int) = update(1, 0, n - 1, index, value)
+    fun update(index: Int, value: Int) = update(1, 0, size - 1, index, value)
 
-    private fun update(node: Int, lo: Int, hi: Int, idx: Int, value: Int) {
-        if (lo == hi) { tree[node] = value.toLong(); return }
-        val mid = (lo + hi) ushr 1
-        if (idx <= mid) update(2 * node, lo, mid, idx, value)
-        else            update(2 * node + 1, mid + 1, hi, idx, value)
+    private fun update(node: Int, low: Int, high: Int, index: Int, value: Int) {
+        if (low == high) { tree[node] = value.toLong(); return }
+        val middle = (low + high) ushr 1
+        if (index <= middle) update(2 * node, low, middle, index, value)
+        else                 update(2 * node + 1, middle + 1, high, index, value)
         tree[node] = tree[2 * node] + tree[2 * node + 1] // re-aggregate on the way back up
     }
 
-    fun query(l: Int, r: Int): Long = query(1, 0, n - 1, l, r)
+    fun query(left: Int, right: Int): Long = query(1, 0, size - 1, left, right)
 
-    private fun query(node: Int, lo: Int, hi: Int, l: Int, r: Int): Long {
-        if (r < lo || hi < l) return 0L                  // disjoint: identity for sum
-        if (l <= lo && hi <= r) return tree[node]        // fully covered: use the cache
-        val mid = (lo + hi) ushr 1                       // partial: split and combine
-        return query(2 * node, lo, mid, l, r) +
-               query(2 * node + 1, mid + 1, hi, l, r)
+    private fun query(node: Int, low: Int, high: Int, left: Int, right: Int): Long {
+        if (right < low || high < left) return 0L        // disjoint: identity for sum
+        if (left <= low && high <= right) return tree[node] // fully covered: use the cache
+        val middle = (low + high) ushr 1                 // partial: split and combine
+        return query(2 * node, low, middle, left, right) +
+               query(2 * node + 1, middle + 1, high, left, right)
     }
 }
 ```
@@ -730,7 +733,7 @@ class SegmentTree(private val data: IntArray) {
 `build(1, 0, 7)` fills `tree` so that every node caches the sum of one fixed slice. Node
 `1` is the root; node `node` has children `2 * node` and `2 * node + 1`:
 
-| `node` | range `[lo, hi]` | `tree[node]` |
+| `node` | range `[low, high]` | `tree[node]` |
 |---|---|---|
 | 1 | `[0,7]` | 37 |
 | 2 | `[0,3]` | 17 |
@@ -742,21 +745,21 @@ class SegmentTree(private val data: IntArray) {
 | 8 … 15 | `[0,0]` … `[7,7]` | 5, 2, 7, 3, 9, 1, 4, 6 |
 
 Now `query(1, 6)`, whose answer should be `2+7+3+9+1+4 = 26`. Each row is one call to the
-private `query(node, lo, hi, l, r)`, in the order the recursion makes them:
+private `query(node, low, high, left, right)`, in the order the recursion makes them:
 
-| `node` | range `[lo, hi]` | which branch fires | returns |
+| `node` | range `[low, high]` | which branch fires | returns |
 |---|---|---|---|
-| 1 | `[0,7]` | partial → split at `mid = 3` | 26 |
-| 2 | `[0,3]` | partial → split at `mid = 1` | 12 |
-| 4 | `[0,1]` | partial → split at `mid = 0` | 2 |
-| 8 | `[0,0]` | `hi < l` → disjoint, identity | 0 |
-| 9 | `[1,1]` | `l <= lo && hi <= r` → covered | 2 |
+| 1 | `[0,7]` | partial → split at `middle = 3` | 26 |
+| 2 | `[0,3]` | partial → split at `middle = 1` | 12 |
+| 4 | `[0,1]` | partial → split at `middle = 0` | 2 |
+| 8 | `[0,0]` | `high < left` → disjoint, identity | 0 |
+| 9 | `[1,1]` | `left <= low && high <= right` → covered | 2 |
 | 5 | `[2,3]` | covered — **not** descended | 10 |
-| 3 | `[4,7]` | partial → split at `mid = 5` | 14 |
+| 3 | `[4,7]` | partial → split at `middle = 5` | 14 |
 | 6 | `[4,5]` | covered — **not** descended | 10 |
-| 7 | `[6,7]` | partial → split at `mid = 6` | 4 |
+| 7 | `[6,7]` | partial → split at `middle = 6` | 4 |
 | 14 | `[6,6]` | covered | 4 |
-| 15 | `[7,7]` | `r < lo` → disjoint, identity | 0 |
+| 15 | `[7,7]` | `right < low` → disjoint, identity | 0 |
 
 Only **four** nodes actually supplied a value — `9`, `5`, `6`, `14`, contributing
 `2 + 10 + 10 + 4 = 26` ✓. Those four are the *canonical* nodes of `[1,6]`: the largest
@@ -767,7 +770,7 @@ like `n`.
 Then `update(5, 8)` (set `data[5]` from `1` to `8`) walks one root-to-leaf path down and
 re-aggregates on the way back up:
 
-| `node` | range `[lo, hi]` | `tree[node]` before | `tree[node]` after |
+| `node` | range `[low, high]` | `tree[node]` before | `tree[node]` after |
 |---|---|---|---|
 | 13 | `[5,5]` | 1 | 8 — the leaf is assigned |
 | 6 | `[4,5]` | 10 | 17 |
@@ -793,8 +796,8 @@ old `26` plus the `+7` delta.
 
 - **Wrong identity for the disjoint case** — returning `0` for a *min* query corrupts results; use `Long.MAX_VALUE`.
 - **`4n` too small** — allocating `2n` or `3n` overflows for non-power-of-two `n`; always `4n`.
-- **`(lo + hi) / 2` overflow** — for large indices use `(lo + hi) ushr 1`.
-- **Empty array** (`n == 0`) — reject it or define empty-query behaviour; this
+- **`(low + high) / 2` overflow** — for large indices use `(low + high) ushr 1`.
+- **Empty array** (`size == 0`) — reject it or define empty-query behaviour; this
   template rejects it in `init`.
 - **Forgetting to re-aggregate after update** — the pull-up line after recursion is mandatory; skipping it leaves stale ancestors.
 
@@ -809,7 +812,7 @@ old `26` plus the `+7` delta.
 
 ### 🌲 Lazy propagation — range updates in O(log n)
 
-**The problem.** "Add 5 to every element in `[l, r]`" by touching each leaf is `O(n)`. Lazy propagation defers the work.
+**The problem.** "Add 5 to every element in `[left, right]`" by touching each leaf is `O(n)`. Lazy propagation defers the work.
 
 **🌍 Real-world analogy.** A landlord raises the rent for every flat in one wing but writes
 one adjustment on the wing's noticeboard instead of replacing every tenant's card
@@ -820,51 +823,54 @@ specific flat; the wing total already reflects it.
 
 ```mermaid
 graph TD
-    N["node [0,7] +5 applied, lazy=5"] -->|"push down when descending"| L["left child gets +5, lazy+=5"]
-    N -->|"push down when descending"| R["right child gets +5, lazy+=5"]
-    N2["after push: node lazy=0, children carry the debt"]
+    parentNode["node [0,7] +5 applied, lazy=5"] -->|"push down when descending"| leftChild["left child gets +5, lazy+=5"]
+    parentNode -->|"push down when descending"| rightChild["right child gets +5, lazy+=5"]
+    afterPush["after push: node lazy=0, children carry the debt"]
 ```
 
 ```kotlin
-class LazySegmentTree(private val n: Int) {
-    private val tree = LongArray(4 * n)
-    private val lazy = LongArray(4 * n)                  // pending "add" for each node's subtree
+class LazySegmentTree(private val size: Int) {
+    private val tree = LongArray(4 * size)
+    private val lazy = LongArray(4 * size)               // pending "add" for each node's subtree
 
-    init { require(n > 0) { "LazySegmentTree requires a non-empty range" } }
+    init { require(size > 0) { "LazySegmentTree requires a non-empty range" } }
 
-    private fun applyAdd(node: Int, lo: Int, hi: Int, v: Long) {
-        tree[node] += (hi - lo + 1) * v                 // aggregate for the whole range at once
-        lazy[node] += v                                 // remember children still owe v
+    private fun applyAdd(node: Int, low: Int, high: Int, value: Long) {
+        tree[node] += (high - low + 1) * value           // aggregate for the whole range at once
+        lazy[node] += value                             // remember children still owe value
     }
 
-    private fun push(node: Int, lo: Int, hi: Int) {     // hand the debt to children
+    private fun push(node: Int, low: Int, high: Int) {  // hand the debt to children
         if (lazy[node] != 0L) {
-            val mid = (lo + hi) ushr 1
-            applyAdd(2 * node, lo, mid, lazy[node])
-            applyAdd(2 * node + 1, mid + 1, hi, lazy[node])
+            val middle = (low + high) ushr 1
+            applyAdd(2 * node, low, middle, lazy[node])
+            applyAdd(2 * node + 1, middle + 1, high, lazy[node])
             lazy[node] = 0L
         }
     }
 
-    fun updateRange(l: Int, r: Int, v: Long) = updateRange(1, 0, n - 1, l, r, v)
-    private fun updateRange(node: Int, lo: Int, hi: Int, l: Int, r: Int, v: Long) {
-        if (r < lo || hi < l) return
-        if (l <= lo && hi <= r) { applyAdd(node, lo, hi, v); return }  // defer here
-        push(node, lo, hi)                               // must push before descending
-        val mid = (lo + hi) ushr 1
-        updateRange(2 * node, lo, mid, l, r, v)
-        updateRange(2 * node + 1, mid + 1, hi, l, r, v)
+    fun updateRange(left: Int, right: Int, value: Long) =
+        updateRange(1, 0, size - 1, left, right, value)
+    private fun updateRange(
+        node: Int, low: Int, high: Int, left: Int, right: Int, value: Long
+    ) {
+        if (right < low || high < left) return
+        if (left <= low && high <= right) { applyAdd(node, low, high, value); return }  // defer
+        push(node, low, high)                            // must push before descending
+        val middle = (low + high) ushr 1
+        updateRange(2 * node, low, middle, left, right, value)
+        updateRange(2 * node + 1, middle + 1, high, left, right, value)
         tree[node] = tree[2 * node] + tree[2 * node + 1]
     }
 
-    fun queryRange(l: Int, r: Int): Long = queryRange(1, 0, n - 1, l, r)
-    private fun queryRange(node: Int, lo: Int, hi: Int, l: Int, r: Int): Long {
-        if (r < lo || hi < l) return 0L
-        if (l <= lo && hi <= r) return tree[node]
-        push(node, lo, hi)                               // push before reading children
-        val mid = (lo + hi) ushr 1
-        return queryRange(2 * node, lo, mid, l, r) +
-               queryRange(2 * node + 1, mid + 1, hi, l, r)
+    fun queryRange(left: Int, right: Int): Long = queryRange(1, 0, size - 1, left, right)
+    private fun queryRange(node: Int, low: Int, high: Int, left: Int, right: Int): Long {
+        if (right < low || high < left) return 0L
+        if (left <= low && high <= right) return tree[node]
+        push(node, low, high)                            // push before reading children
+        val middle = (low + high) ushr 1
+        return queryRange(2 * node, low, middle, left, right) +
+               queryRange(2 * node + 1, middle + 1, high, left, right)
     }
 }
 ```
@@ -873,28 +879,33 @@ class LazySegmentTree(private val n: Int) {
 
 ### 🌲 Iterative (bottom-up) segment tree
 
-For competitive programming, the iterative form is shorter and has a smaller constant. Leaves live at `tree[n + i]`; internal node `i` has children `2i`, `2i+1`; you climb from the leaf.
+For competitive programming, the iterative form is shorter and has a smaller constant. Leaves live at `tree[size + index]`; internal node `index` has children `2*index`, `2*index+1`; you climb from the leaf.
 
 ```kotlin
 class IterativeSegTree(data: IntArray) {
-    private val n = data.size
-    private val tree = LongArray(2 * n)
+    private val size = data.size
+    private val tree = LongArray(2 * size)
     init {
-        for (i in 0 until n) tree[n + i] = data[i].toLong()
-        for (i in n - 1 downTo 1) tree[i] = tree[2 * i] + tree[2 * i + 1]
+        for (index in 0 until size) tree[size + index] = data[index].toLong()
+        for (index in size - 1 downTo 1) tree[index] = tree[2 * index] + tree[2 * index + 1]
     }
-    fun update(i: Int, value: Int) {
-        var p = i + n; tree[p] = value.toLong()
-        while (p > 1) { p /= 2; tree[p] = tree[2 * p] + tree[2 * p + 1] }
-    }
-    fun query(l: Int, r: Int): Long {                    // half-open [l, r)
-        var res = 0L; var lo = l + n; var hi = r + n
-        while (lo < hi) {
-            if (lo and 1 == 1) res += tree[lo++]
-            if (hi and 1 == 1) res += tree[--hi]
-            lo /= 2; hi /= 2
+    fun update(index: Int, value: Int) {
+        var position = index + size; tree[position] = value.toLong()
+        while (position > 1) {
+            position /= 2
+            tree[position] = tree[2 * position] + tree[2 * position + 1]
         }
-        return res
+    }
+    fun query(left: Int, right: Int): Long {             // half-open [left, right)
+        var result = 0L
+        var low = left + size
+        var high = right + size
+        while (low < high) {
+            if (low and 1 == 1) result += tree[low++]
+            if (high and 1 == 1) result += tree[--high]
+            low /= 2; high /= 2
+        }
+        return result
     }
 }
 ```
@@ -954,29 +965,29 @@ class FenwickTree(size: Int) {
 
     fun update(index: Int, delta: Long) {              // add delta at 1-based position
         require(index >= 1) { "Fenwick is 1-indexed; index 0 has no lowest set bit and would loop forever" }
-        var i = index
-        while (i < tree.size) { tree[i] += delta; i += i and (-i) }  // climb via +lowbit
+        var cursor = index
+        while (cursor < tree.size) { tree[cursor] += delta; cursor += cursor and (-cursor) } // +lowbit
     }
 
     fun prefixSum(index: Int): Long {                  // sum of [1..index]
-        var i = index; var sum = 0L
-        while (i > 0) { sum += tree[i]; i -= i and (-i) }            // descend via -lowbit
+        var cursor = index; var sum = 0L
+        while (cursor > 0) { sum += tree[cursor]; cursor -= cursor and (-cursor) } // -lowbit
         return sum
     }
 
-    fun rangeSum(l: Int, r: Int): Long =               // inclusive [l, r], 1-based
-        prefixSum(r) - prefixSum(l - 1)                // subtract the shorter prefix
+    fun rangeSum(left: Int, right: Int): Long =        // inclusive [left, right], 1-based
+        prefixSum(right) - prefixSum(left - 1)         // subtract the shorter prefix
 }
 ```
 
 > ⚠️ **BITs are 1-indexed.** Off-by-one here is the #1 BIT bug. If your data is 0-indexed, add 1 on the way in. `rangeSum` relies on **invertibility** (subtraction) — which is exactly why a plain BIT does sums but not min/max.
 
 **Dry run** on the 8-element array `a = [3, 2, 5, 1, 7, 4, 6, 2]` stored 1-based in
-`FenwickTree(8)`, built by calling `update(i, a[i])` for `i` in `1..8`.
+`FenwickTree(8)`, built by calling `update(index, data[index])` for `index` in `1..8`.
 
-First the shape. Slot `i` is responsible for exactly `lowbit(i)` elements ending at `i`:
+First the shape. Slot `index` is responsible for exactly `lowbit(index)` elements ending at `index`:
 
-| `i` | `lowbit(i) = i and (-i)` | covered range | `tree[i]` |
+| `index` | `lowbit(index) = index and (-index)` | covered range | `tree[index]` |
 |---|---|---|---|
 | 1 | 1 | `[1..1]` | 3 |
 | 2 | 2 | `[1..2]` | 5 |
@@ -987,13 +998,13 @@ First the shape. Slot `i` is responsible for exactly `lowbit(i)` elements ending
 | 7 | 1 | `[7..7]` | 6 |
 | 8 | 8 | `[1..8]` | 30 |
 
-No slot holds `a[i]` on its own except where `lowbit(i) == 1`. That is the whole trick:
+No slot holds `data[index]` on its own except where `lowbit(index) == 1`. That is the whole trick:
 the ranges are chosen so that **any** prefix is a disjoint union of a few of them.
 
 `prefixSum(7)` walks down by stripping the lowest set bit. Binary `7 = 111₂`, so it takes
 exactly three steps — one per set bit:
 
-| iteration | `i` | slot's range | `tree[i]` added | running `sum` |
+| iteration | `cursor` | slot's range | `tree[cursor]` added | running `sum` |
 |---|---|---|---|---|
 | 1 | 7 | `[7..7]` | 6 | 6 |
 | 2 | 6 | `[5..6]` | 11 | 17 |
@@ -1007,7 +1018,7 @@ the sum is exact. And `rangeSum(3, 6)` is just `prefixSum(6) − prefixSum(2) = 
 `update(5, 3)` (add `3` at position 5) climbs the other way, by *adding* the lowest set
 bit, visiting every slot whose range contains position 5:
 
-| iteration | `i` | slot's range | contains position 5? | `tree[i]` before → after |
+| iteration | `cursor` | slot's range | contains position 5? | `tree[cursor]` before → after |
 |---|---|---|---|---|
 | 1 | 5 | `[5..5]` | yes | 7 → 10 |
 | 2 | 6 | `[5..6]` | yes | 11 → 14 |
@@ -1033,7 +1044,7 @@ bit and walk left, updates add it and walk right.**
 **🐛 Bugs & edge cases.**
 
 - **0-indexed data into a 1-indexed BIT** — always shift by 1.
-- **`prefixSum(0)`** must return `0` (loop doesn't execute) — relied on by `rangeSum(1, r)`.
+- **`prefixSum(0)`** must return `0` (loop doesn't execute) — relied on by `rangeSum(1, right)`.
 - **Using it for min/max** — illegal; `rangeMin` needs subtraction, which min doesn't support. (A BIT *can* do prefix-min if you only ever query `min(1..i)` and only decrease values — a niche special case.)
 - **Coordinate compression off-by-one** — map values to `1..k`, not `0..k−1`.
 - **Overflow** — use `Long` for sums of many large ints.
@@ -1049,11 +1060,11 @@ bit and walk left, updates add it and walk right.**
 
 ### 🎋 Range update / point query via a difference array
 
-A plain BIT does *point update + range query*. Flip it to **range update + point query** by storing a **difference array** in the BIT: to add `v` to `[l, r]`, do `update(l, +v)` and `update(r + 1, −v)`; then the value at position `i` is `prefixSum(i)`.
+A plain BIT does *point update + range query*. Flip it to **range update + point query** by storing a **difference array** in the BIT: to add `value` to `[left, right]`, do `update(left, +value)` and `update(right + 1, −value)`; then the value at position `i` is `prefixSum(i)`.
 
 ```kotlin
-// add v to [l, r]:  bit.update(l, v);  bit.update(r + 1, -v)
-// point value at i:  bit.prefixSum(i)
+// add value to [left, right]:  fenwick.update(left, value);  fenwick.update(right + 1, -value)
+// point value at index:  fenwick.prefixSum(index)
 ```
 
 > 💡 With **two** BITs you can support *both* range-update and range-query in `O(log n)` — a standard trick (maintain `Σ diff` and `Σ diff·(i−1)`). Mention it exists; you rarely have to derive it live.
@@ -1065,18 +1076,33 @@ For a mutable matrix with **rectangle-sum queries** and **cell updates** (LC 308
 ```kotlin
 class BIT2D(private val rows: Int, private val cols: Int) {
     private val tree = Array(rows + 1) { LongArray(cols + 1) }
-    fun update(r: Int, c: Int, delta: Long) {
-        require(r >= 1 && c >= 1) { "BIT2D is 1-indexed on both axes; a 0 index would loop forever" }
-        var i = r
-        while (i <= rows) { var j = c; while (j <= cols) { tree[i][j] += delta; j += j and (-j) }; i += i and (-i) }
+    fun update(row: Int, col: Int, delta: Long) {
+        require(row >= 1 && col >= 1) { "BIT2D is 1-indexed on both axes; a 0 index would loop forever" }
+        var rowIndex = row
+        while (rowIndex <= rows) {
+            var colIndex = col
+            while (colIndex <= cols) {
+                tree[rowIndex][colIndex] += delta
+                colIndex += colIndex and (-colIndex)
+            }
+            rowIndex += rowIndex and (-rowIndex)
+        }
     }
-    fun prefix(r: Int, c: Int): Long {
-        var i = r; var sum = 0L
-        while (i > 0) { var j = c; while (j > 0) { sum += tree[i][j]; j -= j and (-j) }; i -= i and (-i) }
+    fun prefix(row: Int, col: Int): Long {
+        var rowIndex = row; var sum = 0L
+        while (rowIndex > 0) {
+            var colIndex = col
+            while (colIndex > 0) {
+                sum += tree[rowIndex][colIndex]
+                colIndex -= colIndex and (-colIndex)
+            }
+            rowIndex -= rowIndex and (-rowIndex)
+        }
         return sum
     }
-    fun rect(r1: Int, c1: Int, r2: Int, c2: Int): Long =   // inclusive corners, 1-based
-        prefix(r2, c2) - prefix(r1 - 1, c2) - prefix(r2, c1 - 1) + prefix(r1 - 1, c1 - 1)
+    fun rect(row1: Int, col1: Int, row2: Int, col2: Int): Long =   // inclusive corners, 1-based
+        prefix(row2, col2) - prefix(row1 - 1, col2) -
+            prefix(row2, col1 - 1) + prefix(row1 - 1, col1 - 1)
 }
 ```
 
@@ -1096,8 +1122,8 @@ class BIT2D(private val rows: Int, private val cols: Int) {
 Two words in that table do the real work. A merge is **associative** when grouping does
 not matter — `(a ⊕ b) ⊕ c` equals `a ⊕ (b ⊕ c)` — which is what lets a segment tree
 pre-combine children in any order. It is **invertible** when a second operation can undo
-it, the way subtraction undoes addition; that is what lets a BIT answer `[l, r]` as
-`prefix(r) − prefix(l−1)`. Min and max are associative but *not* invertible, which is the
+it, the way subtraction undoes addition; that is what lets a BIT answer `[left, right]` as
+`prefix(right) − prefix(left−1)`. Min and max are associative but *not* invertible, which is the
 one-line reason a BIT cannot do them.
 
 > 💡 **One-sentence rule:** *If subtraction can undo the aggregate (sums, counts), a BIT is the leaner choice; if it can't (min, max, gcd, assignment), you need a segment tree.*
@@ -1118,10 +1144,10 @@ every 1-, 2-, 4-, and 8-metre stretch of a fixed trail. To find the lowest point
 interval, place the two longest cards that cover its ends; their overlap is harmless
 because seeing the same low point twice does not change the minimum.
 
-**🧠 Why it works.** `st[k][i]` stores the aggregate of the block starting at `i` of length `2^k`. Build by **doubling**: a length-`2^k` block is two length-`2^(k−1)` blocks, so `st[k][i] = merge(st[k-1][i], st[k-1][i + 2^(k-1)])`. To answer `[l, r]`, pick the largest `k` with `2^k ≤ (r − l + 1)` and merge **two blocks that may overlap** — one anchored at `l`, one ending at `r`:
+**🧠 Why it works.** `table[k][i]` stores the aggregate of the block starting at `i` of length `2^k`. Build by **doubling**: a length-`2^k` block is two length-`2^(k−1)` blocks, so `table[k][i] = merge(table[k-1][i], table[k-1][i + 2^(k-1)])`. To answer `[left, right]`, pick the largest `k` with `2^k ≤ (right − left + 1)` and merge **two blocks that may overlap** — one anchored at `left`, one ending at `right`:
 
 ```
-answer = merge( st[k][l], st[k][r − 2^k + 1] )
+answer = merge( table[level][left], table[level][right − 2^level + 1] )
 ```
 
 > 🧠 **Overlap is only safe for *idempotent* merges** — operations where `f(x, x) = x`, so double-counting the overlap doesn't change the result. **Min, max, gcd, AND, OR are idempotent; sum is not.** That's why sparse tables do range-min in `O(1)` but *cannot* do range-sum (use a prefix array for sum). And because the table is fully precomputed against fixed data, **there is no efficient update — a single change would invalidate `O(n log n)` entries.**
@@ -1131,9 +1157,9 @@ here are 1-based for readability; the Kotlin template below is 0-based.
 
 ```mermaid
 graph LR
-    subgraph "Range [1,6], pick k=2 so block length 4"
-        B1["st[2][1] covers [1..4]"]
-        B2["st[2][3] covers [3..6]"]
+    subgraph "Range [1,6], pick level=2 so block length 4"
+        B1["table[2][1] covers [1..4]"]
+        B2["table[2][3] covers [3..6]"]
     end
     B1 -. "overlap [3..4] is harmless for min/max" .- B2
 ```
@@ -1142,8 +1168,8 @@ graph LR
 
 | What you see | What it means |
 |---|---|
-| `st[2][1] covers [1..4]` | block of length `2²=4` starting at index 1 |
-| `st[2][3] covers [3..6]` | block of length 4 ending at index 6 |
+| `table[2][1] covers [1..4]` | block of length `2²=4` starting at index 1 |
+| `table[2][3] covers [3..6]` | block of length 4 ending at index 6 |
 | Overlap `[3..4]` | counted twice — fine for min/max/gcd, wrong for sum |
 | Two blocks | any range needs exactly **two** precomputed blocks → `O(1)` |
 
@@ -1151,42 +1177,45 @@ graph LR
 
 ```kotlin
 class SparseTableMin(data: IntArray) {
-    private val n = data.size
-    private val LOG = IntArray(n + 1)                    // LOG[x] = floor(log2 x)
-    private val st: Array<IntArray>
+    private val size = data.size
+    private val logTable = IntArray(size + 1)            // logTable[length] = floor(log2 length)
+    private val table: Array<IntArray>
 
     init {
-        for (i in 2..n) LOG[i] = LOG[i / 2] + 1
-        val K = LOG[n] + 1
-        st = Array(K) { IntArray(n) }
-        for (i in 0 until n) st[0][i] = data[i]          // length-1 blocks = the elements
-        for (k in 1 until K) {                            // build longer blocks by doubling
-            val len = 1 shl k
-            var i = 0
-            while (i + len <= n) {
-                st[k][i] = minOf(st[k - 1][i], st[k - 1][i + (1 shl (k - 1))])
-                i++
+        for (length in 2..size) logTable[length] = logTable[length / 2] + 1
+        val levelCount = logTable[size] + 1
+        table = Array(levelCount) { IntArray(size) }
+        for (index in 0 until size) table[0][index] = data[index] // length-1 blocks = the elements
+        for (level in 1 until levelCount) {               // build longer blocks by doubling
+            val blockLength = 1 shl level
+            var index = 0
+            while (index + blockLength <= size) {
+                table[level][index] = minOf(
+                    table[level - 1][index],
+                    table[level - 1][index + (1 shl (level - 1))]
+                )
+                index++
             }
         }
     }
 
-    fun queryMin(l: Int, r: Int): Int {                  // inclusive [l, r], O(1)
-        val k = LOG[r - l + 1]                            // largest power-of-two block that fits
-        return minOf(st[k][l], st[k][r - (1 shl k) + 1]) // two overlapping blocks
+    fun queryMin(left: Int, right: Int): Int {           // inclusive [left, right], O(1)
+        val level = logTable[right - left + 1]            // largest power-of-two block that fits
+        return minOf(table[level][left], table[level][right - (1 shl level) + 1])
     }
 }
 ```
 
 **Dry run** on `data = [5, 2, 7, 3, 6]`:
 
-| `k` | block length | filled `st[k][i]` values |
+| `level` | block length | filled `table[level][index]` values |
 |---|---|---|
 | 0 | 1 | `[5, 2, 7, 3, 6]` |
 | 1 | 2 | `[2, 2, 3, 3]` |
 | 2 | 4 | `[2, 2]` |
 
-For `queryMin(0, 4)`, the length is 5, so `k = LOG[5] = 2`. The code
-reads `st[2][0]` for `[0..3]` and `st[2][1]` for `[1..4]`; both are `2`.
+For `queryMin(0, 4)`, the length is 5, so `level = logTable[5] = 2`. The code
+reads `table[2][0]` for `[0..3]` and `table[2][1]` for `[1..4]`; both are `2`.
 Their overlap is harmless for `min`, so `queryMin(0, 4) == 2`. ✓
 
 **⏱️ Complexity.**
@@ -1203,8 +1232,8 @@ Their overlap is harmless for `min`, so `queryMin(0, 4) == 2`. ✓
 
 - **Using it with updates** — the whole premise is a static array; a single update breaks it.
 - **Using it for sum** — sum isn't idempotent; overlapping blocks double-count. Prefix sums instead.
-- **`LOG` table off-by-one** — `LOG[r - l + 1]`, using the *length*, not the endpoints.
-- **`K` too small** — size the first dimension `⌊log₂ n⌋ + 1`.
+- **`logTable` off-by-one** — `logTable[right - left + 1]`, using the *length*, not the endpoints.
+- **`levelCount` too small** — size the first dimension `⌊log₂ n⌋ + 1`.
 
 **🎤 How interviewers probe it.** Honestly, raw sparse tables are **rare in FAANG coding rounds** — the far more common interview appearance of "binary lifting / doubling" is **lowest common ancestor (LCA)** and kth-ancestor on trees, which is the same idea applied to ancestor pointers instead of array ranges.
 
@@ -1212,7 +1241,7 @@ Their overlap is harmless for `min`, so `queryMin(0, 4) == 2`. ✓
 
 ### ⚡ Binary lifting — LCA and kth ancestor in O(log n)
 
-**The idea.** Precompute `up[k][v]` = the `2^k`-th ancestor of node `v`. Then any ancestor jump of length `d` is done by **binary decomposition of `d`**: jump by the powers of two set in `d`. This turns "walk up `d` steps" from `O(d)` into `O(log d)`.
+**The idea.** Precompute `up[k][node]` = the `2^k`-th ancestor of `node`. Then any ancestor jump of length `d` is done by **binary decomposition of `d`**: jump by the powers of two set in `d`. This turns "walk up `d` steps" from `O(d)` into `O(log d)`.
 
 **🌍 Real-world analogy.** A family-history chart gives every person shortcuts to their
 parent, grandparent, fourth-generation ancestor, eighth-generation ancestor, and so on.
@@ -1220,67 +1249,77 @@ To move back 13 generations, follow the 8-, 4-, and 1-generation shortcuts inste
 climbing thirteen names one by one.
 
 ```
-up[0][v] = parent[v]
-up[k][v] = up[k-1][ up[k-1][v] ]      // 2^k up = 2^(k-1) up, then 2^(k-1) up again
+up[0][node] = parent[node]
+up[level][node] = up[level-1][ up[level-1][node] ]  // 2^level up = two 2^(level-1) jumps
 ```
 
 **Kth Ancestor of a Tree Node (LC 1483).**
 
 ```kotlin
-class TreeAncestor(n: Int, parent: IntArray) {
-    private val LOG = 32 - Integer.numberOfLeadingZeros(maxOf(1, n))
-    private val up = Array(LOG) { IntArray(n) { -1 } }
+class TreeAncestor(nodeCount: Int, parent: IntArray) {
+    private val maxLevel = 32 - Integer.numberOfLeadingZeros(maxOf(1, nodeCount))
+    private val up = Array(maxLevel) { IntArray(nodeCount) { -1 } }
 
     init {
-        for (v in 0 until n) up[0][v] = parent[v]        // 2^0 = direct parent (-1 for root)
-        for (k in 1 until LOG)
-            for (v in 0 until n)
-                up[k][v] = if (up[k - 1][v] == -1) -1     // fell off the root
-                           else up[k - 1][up[k - 1][v]]   // compose two 2^(k-1) jumps
+        for (node in 0 until nodeCount) up[0][node] = parent[node] // 2^0 = direct parent
+        for (level in 1 until maxLevel)
+            for (node in 0 until nodeCount)
+                up[level][node] = if (up[level - 1][node] == -1) -1 // fell off the root
+                           else up[level - 1][up[level - 1][node]] // two 2^(level-1) jumps
     }
 
-    fun getKthAncestor(node: Int, k: Int): Int {
-        var v = node; var rem = k
-        var b = 0
-        while (v != -1 && rem > 0) {                      // consume set bits of k
-            if (rem and 1 == 1) {
-                if (b >= LOG) return -1
-                v = up[b][v]
+    fun getKthAncestor(node: Int, steps: Int): Int {
+        var current = node; var remaining = steps
+        var bitIndex = 0
+        while (current != -1 && remaining > 0) {          // consume set bits of steps
+            if (remaining and 1 == 1) {
+                if (bitIndex >= maxLevel) return -1
+                current = up[bitIndex][current]
             }
-            rem = rem shr 1; b++
+            remaining = remaining shr 1; bitIndex++
         }
-        return v
+        return current
     }
 }
 ```
 
 **Dry run** on `parent = [-1, 0, 0, 1, 1, 3]`:
 
-| `k` | jump | `up[k][v]` for `v = 0..5` |
+| `level` | jump | `up[level][node]` for `node = 0..5` |
 |---|---|---|
 | 0 | `2^0 = 1` parent | `[-1, 0, 0, 1, 1, 3]` |
 | 1 | `2^1 = 2` parents | `[-1, -1, -1, 0, 0, 1]` |
 | 2 | `2^2 = 4` parents | `[-1, -1, -1, -1, -1, -1]` |
 
-For `getKthAncestor(node=5, k=3)`, `rem=3` has bits 0 and 1 set.
-At `b=0`, `v = up[0][5] = 3`; after shifting, `rem=1`. At `b=1`,
-`v = up[1][3] = 0`; after shifting, `rem=0`. The method returns `0`. ✓
+For `getKthAncestor(node=5, steps=3)`, `remaining=3` has bits 0 and 1 set.
+At `bitIndex=0`, `current = up[0][5] = 3`; after shifting, `remaining=1`. At `bitIndex=1`,
+`current = up[1][3] = 0`; after shifting, `remaining=0`. The method returns `0`. ✓
 
 **LCA via binary lifting (cross-link [11 · Trees and BST](11-trees-and-bst.md#lowest-common-ancestor)).** Two steps:
 
 1. **Lift the deeper node** up to the shallower node's depth using the `up` table (consume the set bits of the depth difference).
-2. If they've met, that's the LCA. Otherwise **lift both together** by decreasing powers of two: for `k` from high to low, if `up[k][a] != up[k][b]`, jump both up `2^k`. After the loop, both sit just below the LCA, so `up[0][a]` is the answer.
+2. If they've met, that's the LCA. Otherwise **lift both together** by decreasing powers of two: for `level` from high to low, if `up[level][nodeA] != up[level][nodeB]`, jump both up `2^level`. After the loop, both sit just below the LCA, so `up[0][nodeA]` is the answer.
 
 ```kotlin
-fun lca(a0: Int, b0: Int, depth: IntArray, up: Array<IntArray>, LOG: Int): Int {
-    var a = a0; var b = b0
-    if (depth[a] < depth[b]) { val temp = a; a = b; b = temp } // a is the deeper one
-    val diff = depth[a] - depth[b]
-    for (k in 0 until LOG) if (diff shr k and 1 == 1) a = up[k][a]  // equalise depth
-    if (a == b) return a
-    for (k in LOG - 1 downTo 0)                            // lift both to just below the LCA
-        if (up[k][a] != up[k][b]) { a = up[k][a]; b = up[k][b] }
-    return up[0][a]
+fun lca(
+    first: Int,
+    second: Int,
+    depth: IntArray,
+    up: Array<IntArray>,
+    maxLevel: Int
+): Int {
+    var nodeA = first; var nodeB = second
+    if (depth[nodeA] < depth[nodeB]) { val temp = nodeA; nodeA = nodeB; nodeB = temp } // nodeA deeper
+    val diff = depth[nodeA] - depth[nodeB]
+    for (level in 0 until maxLevel)
+        if (diff shr level and 1 == 1) nodeA = up[level][nodeA]  // equalise depth
+    if (nodeA == nodeB) return nodeA
+    for (level in maxLevel - 1 downTo 0)               // lift both to just below the LCA
+        if (up[level][nodeA] != up[level][nodeB]) {
+            nodeA = up[level][nodeA]
+            nodeB = up[level][nodeB]
+        }
+    return up[0][nodeA]
 }
 ```
 
@@ -1337,22 +1376,25 @@ class LRUCache(private val capacity: Int) {
     private val tail = Node(0, 0)                        // dummy LRU sentinel
     init { head.next = tail; tail.prev = head }
 
-    private fun remove(n: Node) { n.prev!!.next = n.next; n.next!!.prev = n.prev }
-    private fun addFront(n: Node) {                      // insert right after head
-        n.next = head.next; n.prev = head
-        head.next!!.prev = n; head.next = n
+    private fun remove(node: Node) {
+        node.prev!!.next = node.next
+        node.next!!.prev = node.prev
+    }
+    private fun addFront(node: Node) {                   // insert right after head
+        node.next = head.next; node.prev = head
+        head.next!!.prev = node; head.next = node
     }
 
     fun get(key: Int): Int {
-        val n = map[key] ?: return -1
-        remove(n); addFront(n)                           // touch -> move to MRU
-        return n.value
+        val node = map[key] ?: return -1
+        remove(node); addFront(node)                     // touch -> move to MRU
+        return node.value
     }
 
     fun put(key: Int, value: Int) {
-        map[key]?.let { remove(it) }                     // overwrite: drop old position
-        val n = Node(key, value)
-        map[key] = n; addFront(n)
+        map[key]?.let { existing -> remove(existing) }   // overwrite: drop old position
+        val node = Node(key, value)
+        map[key] = node; addFront(node)
         if (map.size > capacity) {                       // over capacity -> evict LRU
             val lru = tail.prev!!
             remove(lru); map.remove(lru.key)             // remove from BOTH structures
@@ -1378,7 +1420,7 @@ leftmost key is the MRU and the rightmost is the eviction candidate `tail.prev`:
 | `get(1)` | `{3,4}` | `4 → 3` | — | `-1` ✓ |
 
 The whole policy is visible in rows 3 and 4. `get(1)` does not just read a value — its
-`remove(n); addFront(n)` pair moves key `1` from the back to the front, so when `put(3,3)`
+`remove(node); addFront(node)` pair moves key `1` from the back to the front, so when `put(3,3)`
 overflows capacity one line later, `tail.prev` is key `2` rather than key `1`. **Delete
 the reordering from `get` and this trace evicts the wrong key**, which is exactly how the
 subtly-broken version of this problem fails.
@@ -1393,8 +1435,8 @@ so an overwrite re-enters at the front instead of leaving a stale node behind.
 ```kotlin
 // A separate class from the hand-rolled LRUCache above — same behaviour, JVM does the work.
 class LruByLinkedHashMap(capacity: Int) : LinkedHashMap<Int, Int>(capacity, 0.75f, true) {
-    private val cap = capacity
-    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Int>) = size > cap
+    private val maxSize = capacity
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Int>) = size > maxSize
 }
 // put(key, value) is inherited as-is, and accessOrder = true makes get() reorder for you.
 // Careful: the inherited get returns Int? (null when absent), so LeetCode's "-1 on a miss"
@@ -1468,11 +1510,11 @@ class LFUCache(private val capacity: Int) {
     }
 
     private fun touch(key: Int) {
-        val f = freq[key]!!
-        freq[key] = f + 1
-        buckets[f]!!.remove(key)                               // leave old bucket
-        if (buckets[f]!!.isEmpty() && f == minFreq) minFreq++  // that level emptied -> advance
-        buckets.getOrPut(f + 1) { LinkedHashSet() }.add(key)   // enter next bucket (becomes MRU)
+        val frequency = freq[key]!!
+        freq[key] = frequency + 1
+        buckets[frequency]!!.remove(key)                       // leave old bucket
+        if (buckets[frequency]!!.isEmpty() && frequency == minFreq) minFreq++ // emptied -> advance
+        buckets.getOrPut(frequency + 1) { LinkedHashSet() }.add(key) // enter next bucket (MRU)
     }
 
     private fun evict() {
@@ -1607,13 +1649,13 @@ fun containsNearbyAlmostDuplicate(
     val window = java.util.TreeSet<Long>()
     val maxDifference = valueDiff.toLong()
 
-    for (i in nums.indices) {
-        val value = nums[i].toLong()
+    for (index in nums.indices) {
+        val value = nums[index].toLong()
         val candidate = window.ceiling(value - maxDifference)
         if (candidate != null && candidate <= value + maxDifference) return true
 
         window.add(value)
-        if (i >= indexDiff) window.remove(nums[i - indexDiff].toLong())
+        if (index >= indexDiff) window.remove(nums[index - indexDiff].toLong())
     }
     return false
 }
@@ -1762,25 +1804,26 @@ prefix table tells you exactly how far that safe slide is.
 > 🧠 **Why the two-pointer build is `O(n)`, not `O(n²)`.** In the build loop, `j` increases by at most 1 per character (so at most `n` total increments), and every `j = pi[j-1]` fallback *strictly decreases* `j`. Since `j` can't decrease more times than it increased, the total fallback work across the whole string is `≤ n`. That amortised argument — *total decreases ≤ total increases* — is the same shape as the monotonic-stack and two-pointer analyses; recognising it is worth more than the code.
 
 ```kotlin
-fun prefixFunction(s: String): IntArray {
-    val pi = IntArray(s.length)
-    for (i in 1 until s.length) {
-        var j = pi[i - 1]                        // best guess: extend previous border
-        while (j > 0 && s[i] != s[j]) j = pi[j - 1]   // fall back through shorter borders
-        if (s[i] == s[j]) j++                    // matched one more char -> border grows
-        pi[i] = j
+fun prefixFunction(text: String): IntArray {
+    val prefixTable = IntArray(text.length)
+    for (index in 1 until text.length) {
+        var border = prefixTable[index - 1]      // best guess: extend previous border
+        while (border > 0 && text[index] != text[border]) border = prefixTable[border - 1]
+        if (text[index] == text[border]) border++ // matched one more char -> border grows
+        prefixTable[index] = border
     }
-    return pi
+    return prefixTable
 }
 
 fun strStr(haystack: String, needle: String): Int {   // LC 28
     if (needle.isEmpty()) return 0
-    val pi = prefixFunction(needle)
-    var j = 0                                    // chars of needle matched so far
-    for (i in haystack.indices) {
-        while (j > 0 && haystack[i] != needle[j]) j = pi[j - 1]  // reuse the border
-        if (haystack[i] == needle[j]) j++
-        if (j == needle.length) return i - j + 1 // full match -> start index
+    val prefixTable = prefixFunction(needle)
+    var matched = 0                              // chars of needle matched so far
+    for (index in haystack.indices) {
+        while (matched > 0 && haystack[index] != needle[matched])
+            matched = prefixTable[matched - 1]   // reuse the border
+        if (haystack[index] == needle[matched]) matched++
+        if (matched == needle.length) return index - matched + 1 // full match -> start
     }
     return -1
 }
@@ -1788,7 +1831,7 @@ fun strStr(haystack: String, needle: String): Int {   // LC 28
 
 **🤔 `pi` on the string `"ababa"` in plain English:**
 
-| i | prefix `s[0..i]` | longest proper prefix = suffix | `pi[i]` |
+| index | prefix `text[0..index]` | longest proper prefix = suffix | `prefixTable[index]` |
 |---|---|---|---|
 | 0 | `a` | — (proper prefix must be shorter) | 0 |
 | 1 | `ab` | none | 0 |
@@ -1802,7 +1845,7 @@ fun strStr(haystack: String, needle: String): Int {   // LC 28
 
 ### 🔤 Z-algorithm
 
-**In one line.** `z[i]` = length of the longest substring starting at `i` that **matches a prefix of the whole string**; computed in `O(n)` using a half-open `[l, r)` window of the rightmost match.
+**In one line.** `z[i]` = length of the longest substring starting at `i` that **matches a prefix of the whole string**; computed in `O(n)` using a half-open `[left, right)` window of the rightmost match.
 
 **🌍 Real-world analogy.** Lay a transparent stencil of a ribbon's beginning over every
 later point and count how many symbols line up. Once one placement matches a long stretch,
@@ -1812,16 +1855,23 @@ every symbol again.
 It's the "mirror image" of the prefix function and often more intuitive for problems phrased in terms of *"how much of the prefix reappears here?"* Concatenate `pattern + separator + text` and scan for `z[i] == pattern.length` to find matches.
 
 ```kotlin
-fun zFunction(s: String): IntArray {
-    val n = s.length; val z = IntArray(n)
-    var l = 0; var r = 0                         // [l, r) = rightmost segment matching a prefix
-    for (i in 1 until n) {                       // z[0] stays 0 by convention: the whole
-                                                 // string trivially matches its own prefix
-        if (i < r) z[i] = minOf(r - i, z[i - l]) // reuse mirror value inside the window
-        while (i + z[i] < n && s[z[i]] == s[i + z[i]]) z[i]++   // extend past the window
-        if (i + z[i] > r) { l = i; r = i + z[i] } // push the window right
+fun zFunction(text: String): IntArray {
+    val length = text.length
+    val matchLength = IntArray(length)
+    var left = 0; var right = 0                  // [left, right) = rightmost segment matching a prefix
+    for (index in 1 until length) {              // matchLength[0] stays 0 by convention
+        if (index < right)
+            matchLength[index] = minOf(right - index, matchLength[index - left])
+        while (index + matchLength[index] < length &&
+            text[matchLength[index]] == text[index + matchLength[index]]) {
+            matchLength[index]++                 // extend past the window
+        }
+        if (index + matchLength[index] > right) {
+            left = index
+            right = index + matchLength[index]   // push the window right
+        }
     }
-    return z
+    return matchLength
 }
 ```
 
@@ -2066,19 +2116,19 @@ needs to count how many disconnected service regions those roads create.
 
 ```kotlin
 fun findCircleNum(isConnected: Array<IntArray>): Int {
-    val n = isConnected.size
-    val uf = UnionFind(n)                         // UnionFind: the class defined in the Union-Find section above
-    for (i in 0 until n)
-        for (j in i + 1 until n)                  // upper triangle only (symmetric matrix)
-            if (isConnected[i][j] == 1) uf.union(i, j)
-    return uf.components                          // merges already decremented the count
+    val cityCount = isConnected.size
+    val unionFind = UnionFind(cityCount)          // UnionFind: the class defined in the Union-Find section above
+    for (cityA in 0 until cityCount)
+        for (cityB in cityA + 1 until cityCount)  // upper triangle only (symmetric matrix)
+            if (isConnected[cityA][cityB] == 1) unionFind.union(cityA, cityB)
+    return unionFind.components                   // merges already decremented the count
 }
 ```
 
 **Dry run** on `isConnected = [[1,1,0],[1,1,0],[0,0,1]]`. The nested loop visits only the
 upper triangle, so it inspects `(0,1)`, `(0,2)`, `(1,2)` in that order:
 
-| cell `(i, j)` | value | action | `parent` | `components` |
+| cell `(cityA, cityB)` | value | action | `parent` | `components` |
 |---|---|---|---|---|
 | — | — | `UnionFind(3)` | `[0,1,2]` | 3 |
 | `(0,1)` | 1 | `union(0,1)` → `true` | `[0,0,2]` | 2 |
@@ -2171,34 +2221,34 @@ count while asking for the current total across any contiguous group of aisles.
 
 **Competing algorithms.** A segment tree has the same asymptotic bounds and generalises to min/max or range assignment, but uses more code and memory. A prefix-sum array wins only when updates disappear. Square-root decomposition is a simpler fallback with roughly `O(√n)` operations.
 
-**Correctness idea.** The BIT always represents the current array because every assignment is converted to the exact difference `new-old` and added to every responsibility range containing the index. `prefix(r)-prefix(l-1)` cancels elements before `l`, leaving exactly `[l..r]`.
+**Correctness idea.** The BIT always represents the current array because every assignment is converted to the exact difference `new-old` and added to every responsibility range containing the index. `prefix(right)-prefix(left-1)` cancels elements before `left`, leaving exactly `[left..right]`.
 
 **Solution.**
 
 ```kotlin
 class NumArray(nums: IntArray) {
-    private val n = nums.size
-    private val bit = FenwickTree(n)                  // FenwickTree: the class defined in the Fenwick section above
-    private val cur = IntArray(n)
-    init { for (i in 0 until n) update(i, nums[i]) }
+    private val size = nums.size
+    private val fenwick = FenwickTree(size)           // FenwickTree: the class defined in the Fenwick section above
+    private val current = IntArray(size)
+    init { for (index in 0 until size) update(index, nums[index]) }
 
     fun update(index: Int, value: Int) {
-        val delta = value.toLong() - cur[index].toLong() // widen before subtracting
-        cur[index] = value
-        bit.update(index + 1, delta)                  // +1: BIT is 1-indexed
+        val delta = value.toLong() - current[index].toLong() // widen before subtracting
+        current[index] = value
+        fenwick.update(index + 1, delta)              // +1: BIT is 1-indexed
     }
 
-    fun sumRange(l: Int, r: Int): Long =
-        bit.rangeSum(l + 1, r + 1)                    // keep the full Long result
+    fun sumRange(left: Int, right: Int): Long =
+        fenwick.rangeSum(left + 1, right + 1)         // keep the full Long result
 }
 ```
 
 > 💡 LeetCode's required wrapper returns `Int` because that problem's contract says each answer fits in a signed 32-bit integer. Outside that contract, narrowing with `.toInt()` can silently wrap; keep `Long`, as above.
 
-**Dry run** on `nums = [1,3,5]`. Construction runs `update(i, nums[i])` for each `i`, so
+**Dry run** on `nums = [1,3,5]`. Construction runs `update(index, nums[index])` for each `index`, so
 every value enters the BIT as a delta from zero. `tree` is shown 1-based, slots `1..3`:
 
-| call | `delta` | `cur` | BIT slots touched | `tree[1..3]` |
+| call | `delta` | `current` | BIT slots touched | `tree[1..3]` |
 |---|---|---|---|---|
 | `update(0,1)` | `+1` | `[1,0,0]` | 1, 2 | `[1,1,0]` |
 | `update(1,3)` | `+3` | `[1,3,0]` | 2 | `[1,4,0]` |
@@ -2208,8 +2258,8 @@ every value enters the BIT as a delta from zero. `tree` is shown 1-based, slots 
 | `sumRange(0,2)` | — | — | reads 3, then 2 | returns `5 + 3 = 8` ✓ |
 
 Row 5 is the line people get wrong. LeetCode's `update` **assigns** a value, but a BIT only
-knows how to **add**, so the wrapper must convert the assignment into `value − cur[index]`
-— here `2 − 3 = −1` — and keep `cur` in step. Feeding it the raw `2` would leave the tree
+knows how to **add**, so the wrapper must convert the assignment into `value − current[index]`
+— here `2 − 3 = −1` — and keep `current` in step. Feeding it the raw `2` would leave the tree
 reporting `11` instead of `8`.
 
 Result: the two `sumRange(0,2)` calls return `9L`, then `8L`. ✓
@@ -2219,7 +2269,7 @@ Result: the two `sumRange(0,2)` calls return `9L`, then `8L`. ✓
 **Variants.**
 
 - **Range Sum Query 2D — Mutable (LC 308)** — the same idea one dimension up: nest a BIT over columns inside each BIT step over rows, so a cell update and a rectangle sum both cost `O(log m · log n)`.
-- **Range update, range query** — a plain BIT updates one point. To add a value across `[l, r]` you store a *difference array* in the BIT (`+v` at `l`, `−v` at `r+1`); to also query ranges you need two BITs, or a lazy segment tree.
+- **Range update, range query** — a plain BIT updates one point. To add a value across `[left, right]` you store a *difference array* in the BIT (`+value` at `left`, `−value` at `right+1`); to also query ranges you need two BITs, or a lazy segment tree.
 - **My Calendar III (LC 732)** — the same "aggregate over a mutable line" shape, but the updates are interval bookings and the query is the running maximum overlap, which a sweep of `+1`/`−1` deltas answers.
 
 ### 🧩 Worked: 5. Count of Smaller Numbers After Self (LC 315) ⭐
@@ -2254,19 +2304,22 @@ later quotes are cheaper without rescanning the entire future for every price.
 ```kotlin
 fun countSmaller(nums: IntArray): List<Int> {
     val sorted = nums.toSortedSet().toIntArray()          // distinct sorted values
-    fun rank(x: Int): Int {                               // 1-based compressed index
-        var lo = 0; var hi = sorted.size - 1
-        while (lo < hi) { val mid = (lo + hi) ushr 1; if (sorted[mid] < x) lo = mid + 1 else hi = mid }
-        return lo + 1
+    fun rank(value: Int): Int {                           // 1-based compressed index
+        var low = 0; var high = sorted.size - 1
+        while (low < high) {
+            val middle = (low + high) ushr 1
+            if (sorted[middle] < value) low = middle + 1 else high = middle
+        }
+        return low + 1
     }
-    val bit = FenwickTree(sorted.size)                    // FenwickTree: defined in the Fenwick section above                    // template from the Fenwick section
-    val res = IntArray(nums.size)
-    for (i in nums.indices.reversed()) {                  // right-to-left
-        val r = rank(nums[i])
-        res[i] = bit.prefixSum(r - 1).toInt()             // seen-so-far with smaller value
-        bit.update(r, 1L)                                 // record this value's occurrence
+    val fenwick = FenwickTree(sorted.size)                // FenwickTree: defined in the Fenwick section above
+    val result = IntArray(nums.size)
+    for (index in nums.indices.reversed()) {              // right-to-left
+        val compressedRank = rank(nums[index])
+        result[index] = fenwick.prefixSum(compressedRank - 1).toInt()
+        fenwick.update(compressedRank, 1L)                // record this value's occurrence
     }
-    return res.toList()
+    return result.toList()
 }
 ```
 
@@ -2274,7 +2327,7 @@ fun countSmaller(nums: IntArray): List<Int> {
 `[1,2,5,6]` to ranks `{1→1, 2→2, 5→3, 6→4}`. The loop runs right-to-left, so when index
 `i` is processed the BIT holds exactly the values to its right:
 
-| `i` | `nums[i]` | `r = rank` | `bit.prefixSum(r - 1)` | `res` so far |
+| `index` | `nums[index]` | `compressedRank` | `fenwick.prefixSum(compressedRank - 1)` | `result` so far |
 |---|---|---|---|---|
 | 3 | 1 | 1 | `prefixSum(0) = 0` | `[_,_,_,0]` |
 | 2 | 6 | 4 | `prefixSum(3) = 1` (rank 1 seen) | `[_,_,1,0]` |
@@ -2282,7 +2335,7 @@ fun countSmaller(nums: IntArray): List<Int> {
 | 0 | 5 | 3 | `prefixSum(2) = 2` (ranks 1, 2 seen) | `[2,1,1,0]` |
 
 Each row queries **before** it inserts, which is what keeps `nums[i]` itself out of its own
-count. And the query is `prefixSum(r - 1)`, not `prefixSum(r)` — the `−1` is what makes
+count. And the query is `prefixSum(compressedRank - 1)`, not `prefixSum(compressedRank)` — the `−1` is what makes
 "smaller" strict rather than "smaller or equal".
 
 Result: `countSmaller(nums) == [2,1,1,0]`. ✓
