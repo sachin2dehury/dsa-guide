@@ -85,6 +85,16 @@ flowchart TB
 - are already solving mediums cleanly and just need **interview polish**, not more
   raw speed.
 
+**🏭 Where this actually transfers outside contests.** Budgeting operations
+against a constraint, keeping allocation out of a hot loop, and preferring a
+primitive array to a boxed collection are exactly the habits latency-critical
+code needs — query engines, routing tables, game loops, high-throughput services.
+
+Several structures that feel "CP-only" are ordinary production tools too: Fenwick
+and segment trees back range statistics over mutable data, union-find drives
+clustering and connectivity checks, and bitmask state shows up in schedulers and
+board engines.
+
 > 💡 **The honest summary:** CP is a *force multiplier* on skills you also build
 > through interview prep—it is not a shortcut and not a requirement. Once
 > standard timed problems feel routine, communication, verification, and design
@@ -97,6 +107,15 @@ flowchart TB
 The CP world is a handful of platforms with different flavours. You do **not**
 need all of them — pick one main platform (Codeforces for most) and add others by
 taste.
+
+Three words recur below and are worth pinning down once:
+
+- a **rating** is a platform-maintained number that rises or falls with each
+  contest result and estimates your current level on that platform's scale;
+- an **editorial** is the official written solution the organisers publish after
+  a contest, explaining the intended approach and why it is correct;
+- an **ad hoc** problem is one with no standard technique behind it — you have to
+  invent the observation from the statement itself.
 
 | Platform | Format | Cadence | Best for |
 |----------|--------|---------|----------|
@@ -132,11 +151,16 @@ on a different scale from Codeforces — don't compare the numbers directly.
 **Google discontinued Code Jam, Kick Start, and Hash Code in 2023.** There is **no
 direct replacement** — the community absorbed the gap into existing platforms
 (Codeforces, AtCoder, LeetCode contests), with **Meta Hacker Cup** and **ICPC**
-remaining well-known events. Team and heuristic contests change from year to
-year, so check each organiser's current schedule instead of treating a past
-event as Hash Code's replacement. Google's old problem archive remains available
-on GitHub for practice. If a resource points you at Kick Start as a current
-contest, it's out of date.
+remaining well-known events.
+
+Team and heuristic contests change from year to year, so check each organiser's
+current schedule instead of treating a past event as Hash Code's replacement.
+Google's old problem archive remains available on GitHub for practice. If a
+resource points you at Kick Start as a current contest, it's out of date.
+
+> 📖 **Go deeper:** [Codeforces](https://codeforces.com/) ·
+> [AtCoder](https://atcoder.jp/) ·
+> [CSES Problem Set](https://cses.fi/problemset/)
 
 ---
 
@@ -144,6 +168,16 @@ contest, it's out of date.
 
 Contest results depend on strategy as well as knowledge. Good triage and
 submission discipline can separate two people with similar technical skill.
+
+**🌍 Real-world analogy.** Contest triage is hospital triage. Patients do not
+arrive in order of severity, and a doctor who works strictly front-to-back loses
+people. You walk the whole queue first, treat what you can treat quickly, and
+park anything that would swallow the rest of your shift.
+
+The judge answers every submission with a short verdict. Four appear below and
+recur through the chapter: **WA** (wrong answer), **TLE** (time limit exceeded),
+**MLE** (memory limit exceeded), and **RE** (runtime error). Each is diagnosed in
+[Diagnosing a rejected verdict](#diagnosing-a-rejected-verdict).
 
 ```mermaid
 flowchart TD
@@ -310,7 +344,9 @@ For the hashing pattern itself, see [05 · Hashing](05-hashing.md).
 - **Skip decisively.** If you're stuck well past your expected time on a problem,
   *leave it* and come back. Sunk-cost stubbornness is the #1 rating killer. A
   problem you can't crack in 15 minutes won't magically yield at minute 40.
-- **Stress-test before submitting** anything you're unsure of (see [§7](#7-upsolving-and-stress-testing)).
+- **Stress-test before submitting** anything you're unsure of — that is, run your
+  solution against a slow but obviously correct one on many tiny random inputs
+  until they disagree (see [§7](#7-upsolving-and-stress-testing)).
 
 ### Diagnosing a rejected verdict
 
@@ -337,6 +373,10 @@ On Kotlin/JVM, tokenising huge input with `split` can cause a TLE, but I/O is
 only one possibility. Separate an **algorithmic TLE** from an **I/O/allocation
 TLE** before rewriting the solution.
 
+> 📖 **Go deeper:** [03 · Complexity Analysis](03-complexity-analysis.md) ·
+> [02 · Problem-Solving Framework](02-problem-solving-framework.md) ·
+> [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf)
+
 ---
 
 ## 4. Kotlin for CP
@@ -344,6 +384,11 @@ TLE** before rewriting the solution.
 Kotlin is a perfectly viable CP language up to a high level, but the JVM has two
 traps that cost beginners silent TLEs: **slow default I/O** and **boxing**. Fix
 those before blaming the language.
+
+**Fast I/O** is the CP name for reading and writing through a single large buffer
+rather than one call per token or per line — the same total data, far fewer
+system calls and far less allocation. Getting it wrong is the single most common
+reason a correct Kotlin solution still times out.
 
 ### ⚠ Fast input — avoid tokenising `readLine()` for large input
 
@@ -364,16 +409,17 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.util.StringTokenizer
 
-private val br = BufferedReader(InputStreamReader(System.`in`))
-private var st = StringTokenizer("")
+private val reader = BufferedReader(InputStreamReader(System.`in`))
+private var tokenizer = StringTokenizer("")
 
 private fun next(): String {
-    while (!st.hasMoreTokens()) {
-        val line = br.readLine()
+    // refill only when the current line is exhausted
+    while (!tokenizer.hasMoreTokens()) {
+        val line = reader.readLine()
             ?: throw NoSuchElementException("Unexpected end of input")
-        st = StringTokenizer(line)
+        tokenizer = StringTokenizer(line)
     }
-    return st.nextToken()
+    return tokenizer.nextToken()
 }
 private fun nextInt() = next().toInt()
 private fun nextLong() = next().toLong()
@@ -416,24 +462,33 @@ when the final output comfortably fits memory; otherwise write incrementally
 through a `BufferedWriter`.
 
 ```kotlin
-val sb = StringBuilder()
-sb.append(7).append('\n')        // state: "7\n"
-sb.append(12).append('\n')       // state: "7\n12\n"
-print(sb)                        // one final write
+// `out` is a StringBuilder holding the whole answer until the very end.
+fun printTwoAnswers() {
+    val out = StringBuilder()
+    out.append(7).append('\n')       // state: "7\n"
+    out.append(12).append('\n')      // state: "7\n12\n"
+    print(out)                       // one final write
+}
 ```
 
 If total output may not fit comfortably in memory, use this **instead**:
 
 ```kotlin
-val writer = System.out.bufferedWriter()
-writer.append(7.toString()).append('\n')
-writer.append(12.toString()).append('\n')
-writer.flush()                   // flush once, not once per answer
+fun streamTwoAnswers() {
+    val writer = System.out.bufferedWriter()
+    writer.append(7.toString()).append('\n')
+    writer.append(12.toString()).append('\n')
+    writer.flush()                   // flush once, not once per answer
+}
 ```
 
 `StringBuilder` uses O(total output) memory. Incremental `BufferedWriter` output
 uses only its buffer, but you must flush at the end. Plain `println` is fine for
 a few lines; avoid it in an output-heavy loop.
+
+> 📖 **Go deeper:** [Kotlin standard library API](https://kotlinlang.org/api/latest/jvm/stdlib/) ·
+> [Java SE API docs](https://docs.oracle.com/en/java/javase/21/docs/api/index.html) ·
+> [25 · Kotlin Toolkit](25-kotlin-toolkit.md)
 
 ### Avoid boxing — primitives, not wrapper collections
 
@@ -442,17 +497,21 @@ memory, indirection, and possible GC pressure. Prefer primitive arrays in hot
 numeric paths; boxed collections remain useful for sparse keys and dynamic size.
 
 ```kotlin
-val a = IntArray(n)              // ✅ primitive, contiguous, fast
-// val a = Array(n) { 0 }        // ❌ Array<Int> = boxed Integer[]
-// val a = ArrayList<Int>()      // ❌ boxes on every add in hot loops
+fun allocateWorkArrays(n: Int, rows: Int, cols: Int) {
+    val a = IntArray(n)              // ✅ primitive, contiguous, fast
+    // val a = Array(n) { 0 }        // ❌ Array<Int> = boxed Integer[]
+    // val a = ArrayList<Int>()      // ❌ boxes on every add in hot loops
 
-val dp = LongArray(n)            // ✅ for sums that overflow Int
-val grid = Array(rows) { IntArray(cols) }   // ✅ 2-D primitive
+    val dp = LongArray(n)            // ✅ for sums that overflow Int
+    val grid = Array(rows) { IntArray(cols) }   // ✅ 2-D primitive
 
-val boxed = ArrayList<Int>()
-boxed.add(1)                     // the Int is boxed
-val primitive = IntArray(3)
-primitive[0] = 1                 // stored as a primitive int
+    val boxed = ArrayList<Int>()
+    boxed.add(1)                     // the Int is boxed
+    val primitive = IntArray(3)
+    primitive[0] = 1                 // stored as a primitive int
+
+    println(a.size + dp.size + grid.size + boxed.size + primitive.size)
+}
 ```
 
 Array access is O(1). Hash-map lookup is expected O(1), but
@@ -475,12 +534,13 @@ even when the source is primitive.
   Keep hot state in local variables / primitive arrays, not object fields.
 
 > 💡 **C++ remains the CP default**, and honestly so: no warm-up, no GC, a faster
-> constant factor, and the STL (`sort`, `set`, `priority_queue`,
-> `gcd`, `next_permutation`) plus the fact that many editorials and
-> reference code are in C++. If language overhead repeatedly becomes your
-> bottleneck, learning C++ is pragmatic. If you want CP as a **Kotlin-friendly
-> interview accelerator**, Kotlin remains viable—just respect I/O, allocation,
-> recursion depth, and boxing.
+> **constant factor** (the hidden per-operation cost that big-O deliberately
+> ignores — two O(n) programs can still differ tenfold), and the STL (`sort`,
+> `set`, `priority_queue`, `gcd`, `next_permutation`) plus the fact that many
+> editorials and reference code are in C++. If language overhead repeatedly
+> becomes your bottleneck, learning C++ is pragmatic. If you want CP as a
+> **Kotlin-friendly interview accelerator**, Kotlin remains viable—just respect
+> I/O, allocation, recursion depth, and boxing.
 
 ### A complete competitive Kotlin template
 
@@ -492,31 +552,36 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.util.StringTokenizer
 
-private val br = BufferedReader(InputStreamReader(System.`in`))
-private var st = StringTokenizer("")
-private val out = StringBuilder()
+// 1. input pipeline
+private val reader = BufferedReader(InputStreamReader(System.`in`))
+private var tokenizer = StringTokenizer("")
 
 private fun next(): String {
-    while (!st.hasMoreTokens()) {
-        val line = br.readLine()
+    while (!tokenizer.hasMoreTokens()) {
+        val line = reader.readLine()
             ?: throw NoSuchElementException("Unexpected end of input")
-        st = StringTokenizer(line)
+        tokenizer = StringTokenizer(line)
     }
-    return st.nextToken()
+    return tokenizer.nextToken()
 }
 private fun nextInt() = next().toInt()
 private fun nextLong() = next().toLong()
 private fun nextDouble() = next().toDouble()
 private fun nextIntArray(n: Int) = IntArray(n) { nextInt() }
 
+// 2. output pipeline: every answer lands here, nothing prints until the end
+private val out = StringBuilder()
+
+// 3. orchestration
 fun main() {
-    val t = nextInt()                 // only when the statement starts with t
-    repeat(t) {
+    val testCases = nextInt()         // only when the statement starts with t
+    repeat(testCases) {
         solve()
     }
     print(out)                        // single flush at the end
 }
 
+// 4. exactly one test case
 private fun solve() {
     val n = nextInt()
     val a = nextIntArray(n)
@@ -531,10 +596,10 @@ private fun solve() {
 
 **What the meaningful blocks do:**
 
-1. `br` + `st` form the input pipeline. `next()` refills tokens only when the
-   current line is exhausted; contest input guarantees a next token.
-2. `out` is the output pipeline. Every test appends its answer, and `main`
-   performs one final write.
+1. `reader` + `tokenizer` form the input pipeline. `next()` refills tokens only
+   when the current line is exhausted; contest input guarantees a next token.
+2. `out` — a `StringBuilder` — is the output pipeline. Every test appends its
+   answer, and `main` performs one final write.
 3. `main` owns test-case orchestration; `solve` owns exactly one case. This
    prevents state from leaking between cases. Any mutable arrays/maps declared
    outside `solve` must be cleared or rebuilt per case.
@@ -552,15 +617,21 @@ Output
 10
 ```
 
-If the statement has **one case and no leading `t`**, remove the `t`/`repeat`
-lines and call `solve()` once. `nextIntArray(n)` stores all values; if the
-algorithm only needs a running sum/count, process each `nextInt()` directly to
-save O(n) memory. Widen before multiplication (`x.toLong() * y`), not after.
-For deep graph traversals, prefer an explicit stack/queue because JVM recursion
-depth is limited by the runtime.
+If the statement has **one case and no leading count**, remove the `testCases`
+and `repeat` lines and call `solve()` once. `nextIntArray(n)` stores all values;
+if the algorithm only needs a running sum or count, process each `nextInt()`
+directly and save O(n) memory.
+
+Two further habits: widen before multiplying (`x.toLong() * y`, not
+`(x * y).toLong()`), and prefer an explicit stack or queue to recursion for deep
+graph traversals, because JVM recursion depth is limited by the runtime.
 
 For a single small interview-style call, this scanner/template would be needless
 ceremony; for a token-heavy contest it is part of the acceptance plan.
+
+> 📖 **Go deeper:** [26 · Templates](26-templates.md) ·
+> [25 · Kotlin Toolkit](25-kotlin-toolkit.md) ·
+> [Kotlin Playground](https://play.kotlinlang.org/)
 
 ---
 
@@ -579,7 +650,7 @@ in the canonical chapters:
 | Contiguous or inward scans | Use a window only when moving an endpoint can repair the invariant | [06 · Two Pointers and Sliding Window](06-two-pointers-and-sliding-window.md) |
 | Monotone answer space | Define `feasible(x)` and binary-search the first/last true value | [07 · Binary Search](07-binary-search.md) |
 | Repeated min/max | Heap: O(log n) update, O(1) peek | [12 · Heaps and Priority Queues](12-heaps-and-priority-queues.md) |
-| Traversal/connectivity | BFS/DFS for static reachability; DSU for repeated unions | [13 · Graphs Fundamentals](13-graphs-fundamentals.md), [14 · Graphs Advanced](14-graphs-advanced.md) |
+| Traversal/connectivity | BFS/DFS for static reachability; **disjoint set union (DSU, also called union-find)** for repeated unions | [13 · Graphs Fundamentals](13-graphs-fundamentals.md), [14 · Graphs Advanced](14-graphs-advanced.md) |
 | Best/count ways | Define state, transition, base case, and evaluation order | [17 · Dynamic Programming](17-dynamic-programming.md) |
 | Modular/prime work | Check overflow and modulus assumptions before using formulas | [19 · Math and Number Theory](19-math-and-number-theory.md) |
 | Point updates + range queries | Prefix sums for static data; Fenwick/segment tree when updates matter | [20 · Advanced Data Structures](20-advanced-data-structures.md) |
@@ -590,36 +661,44 @@ Kotlin Toolkit](25-kotlin-toolkit.md) and [26 · Templates](26-templates.md).
 For specialised CP-only topics without a dedicated chapter here, use
 [CP-Algorithms](https://cp-algorithms.com/) and the handbook in the references.
 
-| Area | Topic | One-line what-it-is |
-|------|-------|---------------------|
-| **Number theory** | Sieve of Eratosthenes | Precompute all primes up to n |
-| | Modular arithmetic & modular inverse | Divide under a prime modulus via Fermat/ext-gcd |
-| | CRT (Chinese Remainder Theorem) | Combine congruences with coprime moduli |
-| **Combinatorics** | nCr with modular factorials | Fast binomials under a modulus |
-| | Inclusion–exclusion | Count by adding/removing overlapping sets |
-| **Advanced graphs** | Dijkstra / MST (Prim, Kruskal) | Shortest paths / minimum spanning tree |
-| | SCC + condensation (Tarjan/Kosaraju) | Collapse strongly-connected components to a DAG |
-| | Max flow / bipartite matching | Push flow through a network; match two sides |
-| | 2-SAT | Solve boolean constraints via implication SCCs |
-| **Advanced DP** | Bitmask DP | State is a subset encoded in an int |
-| | Digit DP | Count numbers with digit constraints |
-| | SOS DP (sum over subsets) | Aggregate over all subsets efficiently |
-| | Divide-and-conquer / convex hull trick / Knuth | Optimisations that drop a DP's complexity |
-| **Strings** | KMP / Z-function | Linear pattern matching / prefix structure |
-| | Hashing (rolling / polynomial) | Compare substrings in O(1) after O(n) prep |
-| | Suffix array / Aho–Corasick | Sorted suffixes / multi-pattern automaton |
-| **Geometry** | Cross product, convex hull | Orientation tests; the outer boundary of points |
-| | Line sweep | Process events sorted by a coordinate |
-| **Game theory** | Sprague–Grundy / Nim | Grundy numbers decide impartial-game winners |
-| **Range / offline** | Sqrt decomposition | Bucket the array to answer range queries |
-| | Mo's algorithm | Reorder queries to move endpoints cheaply |
-| **Persistent** | Persistent segment tree | Keep every historical version of the structure |
+Each row below names a topic and says **what having it unlocks** — read it as a
+shopping list, not a syllabus. Where the guide already teaches the idea, the
+chapter is linked; everything else lives in the references.
+
+| Area | Topic | What it is → what it unlocks |
+|------|-------|------------------------------|
+| **Number theory** | Sieve of Eratosthenes | Every prime below `n` in one pass — unlocks bulk factorisation and divisor counts ([19 · Math](19-math-and-number-theory.md)) |
+| | Modular arithmetic & modular inverse | Divide under a prime modulus via Fermat or the extended gcd — unlocks every "print the answer mod 10⁹+7" problem |
+| | Chinese remainder theorem (CRT) | Combine congruences with coprime moduli — unlocks rebuilding one value from its remainders |
+| **Combinatorics** | nCr with modular factorials | Precomputed factorials and their inverses — unlocks O(1) binomials, so counting arguments stop being the bottleneck |
+| | Inclusion–exclusion | Add, then subtract the overlaps — unlocks counting "at least one of these holds" without double-counting |
+| **Advanced graphs** | Dijkstra / MST (Prim, Kruskal) | Shortest paths / minimum spanning tree — unlocks cost-optimal routing and connection ([14 · Graphs Advanced](14-graphs-advanced.md)) |
+| | Strongly connected component (SCC) + condensation (Tarjan/Kosaraju) | Collapse each mutually-reachable group into one node — unlocks running acyclic algorithms on a cyclic graph |
+| | Max flow / bipartite matching | Push flow through a capacity network — unlocks assignment, scheduling and minimum-cut arguments |
+| | 2-SAT | Solve boolean constraints via implication SCCs — unlocks "every choice is binary with pairwise rules" problems |
+| **Advanced DP** | Bitmask DP | State is a subset encoded in an `Int` — unlocks exact answers over roughly 20 items ([18 · Bit Manipulation](18-bit-manipulation.md)) |
+| | Digit DP | Walk the decimal digits carrying a "still tight" flag — unlocks counting numbers in a huge range by digit property |
+| | SOS DP (sum over subsets) | Aggregate over all subsets in O(2ⁿ·n) — unlocks subset-indexed counting that is otherwise O(3ⁿ) |
+| | Divide-and-conquer / convex hull trick / Knuth | Exploit monotone or convex transitions — unlocks dropping an O(n²) DP to about O(n log n) |
+| **Strings** | KMP / Z-function | Linear pattern matching from a prefix-border table — unlocks substring search and period detection ([20 · Advanced Data Structures](20-advanced-data-structures.md)) |
+| | Hashing (rolling / polynomial) | Compare substrings in O(1) after O(n) prep — unlocks cheap equality tests between arbitrary slices ([05 · Hashing](05-hashing.md)) |
+| | Suffix array / Aho–Corasick | Sorted suffixes / multi-pattern automaton — unlocks repeated-substring questions and many-needle search |
+| **Geometry** | Cross product, convex hull | The sign of the cross product orders three points — unlocks orientation tests and the outer boundary of a point set |
+| | Line sweep | Process events sorted by one coordinate — unlocks intersection, area and interval problems in O(n log n) |
+| **Game theory** | Sprague–Grundy / Nim | Give each position a Grundy number and XOR them — unlocks deciding the winner of impartial games |
+| **Range / offline** | Sqrt decomposition | Bucket the array into about √n blocks — unlocks range queries with updates and almost no proof burden |
+| | Mo's algorithm | Reorder offline queries so endpoints move little — unlocks range queries when no update structure exists |
+| **Persistent** | Persistent segment tree | Share unchanged nodes between versions — unlocks querying the structure as it was at any earlier time |
 
 Note how little of this appears in interviews: **KMP/Z, tries, Dijkstra/MST,
 union-find, and basic bitmask/interval DP** occasionally show up in *hard* loops;
 the more specialised topics above are usually lower priority for mainstream
 interviews. Learn them for contests or role-specific needs, not because a rating
 number guarantees interview value.
+
+> 📖 **Go deeper:** [CP-Algorithms](https://cp-algorithms.com/) ·
+> [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf) ·
+> [USACO Guide](https://usaco.guide/)
 
 ---
 
@@ -649,11 +728,15 @@ flowchart LR
 | **Core patterns** | Slow recognition | Sorting, greedy, prefix sums, two pointers, binary search, basic number theory | Explain the pattern and target cost before coding |
 | **Core algorithms** | Proof and implementation gaps | DSU, BFS/DFS, basic DP, sieve/gcd, collection fluency | Implement from memory and verify invariants |
 | **Advanced structures** | Choosing among tools | Fenwick/segment tree, Dijkstra, richer DP, combinatorics, bitmask DP | Match update/query constraints to the simplest structure |
-| **Specialised topics** | Breadth on unfamiliar tasks | String algorithms, SCC, flows, constructive ideas, advanced DP | Upsolve selectively and record reusable signals |
+| **Specialised topics** | Breadth on unfamiliar tasks | String algorithms, SCC, flows, **constructive** ideas (build *any* valid answer rather than search for one), advanced DP | Upsolve selectively and record reusable signals |
 
 For **interview purposes specifically**, rating is only a rough signal. Once
 standard medium problems feel routine, additional contest time may be less
 valuable than mocks, communication, system design, and behavioural prep.
+
+> 📖 **Go deeper:** [22 · Study Plan](22-study-plan-and-problem-sets.md) ·
+> [Codeforces EDU](https://codeforces.com/edu/courses) ·
+> [AtCoder · Educational DP Contest](https://atcoder.jp/contests/dp)
 
 ---
 
@@ -734,6 +817,67 @@ print(n, target)
 print(*values)
 ```
 
+`brute.kt` — the obviously-correct oracle. It reads the same input contract and
+counts every pair directly, so there is nothing clever left to get wrong:
+
+```kotlin
+// brute.kt — O(n^2) per case, correct by inspection
+fun main() {
+    val tokens = generateSequence(::readLine).joinToString(" ").split(" ")
+        .filter { it.isNotEmpty() }.iterator()
+    fun nextInt() = tokens.next().toInt()
+
+    val testCases = nextInt()
+    val out = StringBuilder()
+    repeat(testCases) {
+        val n = nextInt()
+        val target = nextInt()
+        val values = IntArray(n) { nextInt() }
+        var pairs = 0L
+        for (i in 0 until n) {
+            for (j in i + 1 until n) {
+                if (values[i] + values[j] == target) pairs++
+            }
+        }
+        out.append(pairs).append('\n')
+    }
+    print(out)
+}
+```
+
+`sol.kt` — the same input contract wired to the fast routine from
+[§3](#worked-contest-scenario-pair-counts-under-a-sum-target). Only the counting
+call differs, which is exactly what you want the comparison to isolate:
+
+```kotlin
+// sol.kt — the solution under test
+fun main() {
+    val tokens = generateSequence(::readLine).joinToString(" ").split(" ")
+        .filter { it.isNotEmpty() }.iterator()
+    fun nextInt() = tokens.next().toInt()
+
+    val testCases = nextInt()
+    val out = StringBuilder()
+    repeat(testCases) {
+        val n = nextInt()
+        val target = nextInt()
+        val values = IntArray(n) { nextInt() }
+        out.append(countPairsWithSum(values, target)).append('\n')
+    }
+    print(out)
+}
+
+private fun countPairsWithSum(values: IntArray, target: Int): Long {
+    val seen = HashMap<Int, Int>()
+    var pairs = 0L
+    for (value in values) {
+        pairs += (seen[target - value] ?: 0).toLong()
+        seen[value] = (seen[value] ?: 0) + 1
+    }
+    return pairs
+}
+```
+
 Compile both programs once:
 
 ```powershell
@@ -778,14 +922,24 @@ smallest.
 > inputs" is exactly how you *verify* an optimisation is correct when you can't
 > prove it on the spot.
 
+**🏭 Where this is actually used.** This is property-based and differential
+testing under another name: production test suites compare a fast implementation
+against a slow reference, and compilers, database engines and serialisation
+libraries are routinely fuzzed exactly this way — random inputs, two
+implementations, stop on the first disagreement.
+
+> 📖 **Go deeper:** [23 · The Interview Playbook](23-mock-interview-playbook.md#5-testing-without-a-compiler) ·
+> [02 · Problem-Solving Framework](02-problem-solving-framework.md) ·
+> [Kotlin Playground](https://play.kotlinlang.org/)
+
 ---
 
 ## 8. Converting CP skill to interview performance
 
 Here's the trap: strong CP habits, applied unchanged, can *lower* your interview
 score. CP trains speed and silence; interviews reward communication and clarity.
-If you come from CP, **deliberately reverse four habits** — this is the whole
-translation guide.
+If you come from CP, **deliberately reverse the six habits below** — this is the
+whole translation guide.
 
 | CP habit (fast & solo) | Interview habit (clear & collaborative) |
 |------------------------|------------------------------------------|
