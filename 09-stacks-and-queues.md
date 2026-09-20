@@ -37,15 +37,15 @@ structure is this?"* and ask *"Which unresolved item must be revisited first?"*
 
 ```mermaid
 flowchart TD
-    A["A new item arrives"] --> B{"Does it resolve<br/>the newest pending item?"}
-    B -- yes --> C["Stack: pop resolved items"]
-    B -- no --> D{"Must old items expire<br/>by age/index?"}
-    D -- yes --> E["Deque: evict stale front"]
-    D -- no --> F{"Must processing preserve<br/>arrival order?"}
-    F -- yes --> G["Queue"]
-    F -- no --> H["Ordinary stack or another tool"]
-    C --> I["Store what output needs:<br/>value, index, or aggregate"]
-    E --> I
+    newItem["New item arrives"] --> resolvesNewest{"Does it resolve<br/>the newest pending item?"}
+    resolvesNewest -- yes --> stackChoice["Stack: pop resolved items"]
+    resolvesNewest -- no --> expiresOld{"Must old items expire<br/>by age/index?"}
+    expiresOld -- yes --> dequeChoice["Deque: evict stale front"]
+    expiresOld -- no --> preservesOrder{"Must processing preserve<br/>arrival order?"}
+    preservesOrder -- yes --> queueChoice["Queue"]
+    preservesOrder -- no --> otherTool["Ordinary stack or another tool"]
+    stackChoice --> storedOutput["Store what output needs:<br/>value, index, or aggregate"]
+    dequeChoice --> storedOutput
 ```
 
 ### Walkthrough: from wording to a monotonic stack
@@ -89,13 +89,13 @@ DOM). All operations are **O(1)** because they touch one end.
 ```mermaid
 flowchart TD
     subgraph "Stack (top = last in)"
-    T["30  ← top (peek/pop here)"]
-    B2["20"]
-    B1["10  ← bottom"]
+    topItem["30  ← top (peek/pop here)"]
+    middleItem["20"]
+    bottomItem["10  ← bottom"]
     end
-    T --- B2 --- B1
-    Push["push(40) → 40 on top"] -.-> T
-    Pop["pop() → returns 30"] -.-> T
+    topItem --- middleItem --- bottomItem
+    Push["push(40) → 40 on top"] -.-> topItem
+    Pop["pop() → returns 30"] -.-> topItem
 ```
 
 ### ⚠ In Kotlin: use `ArrayDeque`, **never** `java.util.Stack`
@@ -211,20 +211,20 @@ flowchart LR
 ```kotlin
 // LC 622 — Design Circular Queue, using an explicit size (fix #1)
 class MyCircularQueue(private val capacity: Int) {
-    private val buf = IntArray(capacity)
+    private val buffer = IntArray(capacity)
     private var head = 0
     private var size = 0
     fun enQueue(value: Int): Boolean {
         if (isFull()) return false
-        buf[(head + size) % capacity] = value      // tail = (head + size) mod cap
+        buffer[(head + size) % capacity] = value   // tail = (head + size) mod capacity
         size++; return true
     }
     fun deQueue(): Boolean {
         if (isEmpty()) return false
         head = (head + 1) % capacity; size--; return true
     }
-    fun Front() = if (isEmpty()) -1 else buf[head]
-    fun Rear()  = if (isEmpty()) -1 else buf[(head + size - 1) % capacity]
+    fun Front() = if (isEmpty()) -1 else buffer[head]
+    fun Rear()  = if (isEmpty()) -1 else buffer[(head + size - 1) % capacity]
     fun isEmpty() = size == 0
     fun isFull()  = size == capacity
 }
@@ -275,9 +275,9 @@ drops potential by `2k`, so its amortised cost is 1. A dequeue from a non-empty
 
 ```mermaid
 flowchart LR
-    P["push a,b,c"] --> IN["inStack: [a,b,c]  (c on top)"]
-    IN -->|"outStack is empty → pour"| OUT["outStack: [c,b,a]  (a on top)"]
-    OUT --> D["pop → a  (FIFO!)"]
+    pushStep["push first,second,third"] --> inStackState["inStack: [first,second,third]  (third on top)"]
+    inStackState -->|"outStack is empty → pour"| outStackState["outStack: [third,second,first]  (first on top)"]
+    outStackState --> popStep["pop → first  (FIFO!)"]
 ```
 
 ```kotlin
@@ -285,7 +285,7 @@ flowchart LR
 class MyQueue {
     private val inStack = ArrayDeque<Int>()
     private val outStack = ArrayDeque<Int>()
-    fun push(x: Int) = inStack.addLast(x)
+    fun push(value: Int) = inStack.addLast(value)
     fun pop(): Int { shift(); return outStack.removeLast() }
     fun peek(): Int { shift(); return outStack.last() }
     fun empty() = inStack.isEmpty() && outStack.isEmpty()
@@ -309,8 +309,8 @@ the way there is for the two-stack queue — mention that asymmetry if asked.
 // LC 225 — Implement Stack using Queues (push-heavy: O(n) push, O(1) pop)
 class MyStack {
     private val queue = ArrayDeque<Int>()
-    fun push(x: Int) {
-        queue.addLast(x)
+    fun push(value: Int) {
+        queue.addLast(value)
         repeat(queue.size - 1) { queue.addLast(queue.removeFirst()) }  // rotate newest to front
     }
     fun pop() = queue.removeFirst()
@@ -411,12 +411,12 @@ LIFO is literally the definition of correct nesting. Empty stack at the end ⇔ 
 
 ```kotlin
 // LC 20 — Valid Parentheses
-fun isValid(s: String): Boolean {
+fun isValid(brackets: String): Boolean {
     val stack = ArrayDeque<Char>()
     val pairs = mapOf(')' to '(', ']' to '[', '}' to '{')
-    for (c in s) {
-        if (c in pairs.values) stack.addLast(c)                    // opener
-        else if (stack.isEmpty() || stack.removeLast() != pairs[c]) return false
+    for (character in brackets) {
+        if (character in pairs.values) stack.addLast(character)     // opener
+        else if (stack.isEmpty() || stack.removeLast() != pairs[character]) return false
     }
     return stack.isEmpty()                                          // nothing left open
 }
@@ -442,8 +442,13 @@ fun evalRPN(tokens: Array<String>): Int {
     val stack = ArrayDeque<Int>()
     for (token in tokens) when (token) {
         "+", "-", "*", "/" -> {
-            val b = stack.removeLast(); val a = stack.removeLast()       // order matters for - and /
-            stack.addLast(when (token) { "+" -> a + b; "-" -> a - b; "*" -> a * b; else -> a / b })
+            val rightOperand = stack.removeLast(); val leftOperand = stack.removeLast()
+            stack.addLast(when (token) {
+                "+" -> leftOperand + rightOperand
+                "-" -> leftOperand - rightOperand
+                "*" -> leftOperand * rightOperand
+                else -> leftOperand / rightOperand
+            })
         }
         else -> stack.addLast(token.toInt())
     }
@@ -457,13 +462,14 @@ fun evalRPN(tokens: Array<String>): Int {
 |---|---|---|
 | `2` | push number | `[2]` |
 | `1` | push number | `[2,1]` |
-| `+` | pop `b=1`, `a=2`; push `a+b=3` | `[3]` |
+| `+` | pop `rightOperand=1`, `leftOperand=2`; push `leftOperand+rightOperand=3` | `[3]` |
 | `3` | push number | `[3,3]` |
-| `*` | pop `b=3`, `a=3`; push `9` | `[9]` |
+| `*` | pop `rightOperand=3`, `leftOperand=3`; push `9` | `[9]` |
 
 Final result: `9 ✓`. For subtraction and division, operand order matters: the first pop
-is the **right** operand `b`, so compute `a - b` or `a / b`. Kotlin integer division
-truncates toward zero.
+is the **right** operand `rightOperand`, so compute
+`leftOperand - rightOperand` or `leftOperand / rightOperand`. Kotlin integer
+division truncates toward zero.
 
 **Basic Calculator II** — the "defer `+ -`, apply `* /` now" pattern. Keep the last
 signed number on a stack; multiplication/division combine with the top immediately;
@@ -471,21 +477,22 @@ addition/subtraction just push a signed value. The answer is the sum of the stac
 
 ```kotlin
 // LC 227 — Basic Calculator II  (+ - * /, no parentheses)
-fun calculate(s: String): Int {
+fun calculate(expression: String): Int {
     val stack = ArrayDeque<Int>()
-    var num = 0; var op = '+'                    // pending operator, starts as '+'
-    for (i in s.indices) {
-        val c = s[i]
-        if (c.isDigit()) num = num * 10 + (c - '0')
-        if ((!c.isDigit() && c != ' ') || i == s.lastIndex) {
-            when (op) {
-                '+' -> stack.addLast(num)
-                '-' -> stack.addLast(-num)
-                '*' -> stack.addLast(stack.removeLast() * num)   // combine now: precedence
-                else -> stack.addLast(stack.removeLast() / num)
+    var currentNumber = 0
+    var pendingOperator = '+'                    // starts as '+'
+    for (index in expression.indices) {
+        val character = expression[index]
+        if (character.isDigit()) currentNumber = currentNumber * 10 + (character - '0')
+        if ((!character.isDigit() && character != ' ') || index == expression.lastIndex) {
+            when (pendingOperator) {
+                '+' -> stack.addLast(currentNumber)
+                '-' -> stack.addLast(-currentNumber)
+                '*' -> stack.addLast(stack.removeLast() * currentNumber)   // combine now: precedence
+                else -> stack.addLast(stack.removeLast() / currentNumber)
             }
-            if (c != ' ') op = c
-            num = 0
+            if (character != ' ') pendingOperator = character
+            currentNumber = 0
         }
     }
     return stack.sum()
@@ -567,8 +574,8 @@ discard all shorter entries and record the new taller arrival as their boundary.
 
 > **Invariant:** the stack holds **indices whose values are monotonic**
 > (strictly increasing *or* strictly decreasing, depending on the query). When a new
-> element `a[i]` breaks the monotonic order, **every index it evicts has just found
-> its answer — and that answer is `i`.**
+> element `numbers[index]` breaks the monotonic order, **every index it evicts has
+> just found its answer — and that answer is `index`.**
 
 The time complexity is **amortised O(n)**: even though the inner `while` loop can
 pop multiple elements in a single step, **each index is pushed onto the stack
@@ -580,20 +587,20 @@ The four canonical queries map to a *direction* and a *pop rule*:
 
 ```mermaid
 flowchart TD
-    Q["What do you need for each element?"] --> A["Next GREATER →<br/>non-increasing stack<br/>pop while top < a[i]"]
-    Q --> B["Next SMALLER →<br/>non-decreasing stack<br/>pop while top > a[i]"]
-    Q --> C["Prev GREATER →<br/>decreasing stack<br/>pop while top ≤ a[i], then top is answer"]
-    Q --> D["Prev SMALLER →<br/>increasing stack<br/>pop while top ≥ a[i], then top is answer"]
+    queryChoice["What do you need for each element?"] --> nextGreaterChoice["Next GREATER →<br/>non-increasing stack<br/>pop while top < numbers[index]"]
+    queryChoice --> nextSmallerChoice["Next SMALLER →<br/>non-decreasing stack<br/>pop while top > numbers[index]"]
+    queryChoice --> previousGreaterChoice["Prev GREATER →<br/>decreasing stack<br/>pop while top ≤ numbers[index], then top is answer"]
+    queryChoice --> previousSmallerChoice["Prev SMALLER →<br/>increasing stack<br/>pop while top ≥ numbers[index], then top is answer"]
 ```
 
 > 🤔 **In plain English — the four-way table**
 
-| You want, for each `x` | Stack (bottom→top) | While pushing `i`, pop while | Answer is computed… |
+| You want, for each value | Stack (bottom→top) | While pushing `index`, pop while | Answer is computed… |
 |------------------------|--------------------|------------------------------|---------------------|
-| **Next greater** | non-increasing (equals may remain) | `a[top] < a[i]` | …**on pop**: popped's next-greater = `a[i]` |
-| **Next smaller** | non-decreasing (equals may remain) | `a[top] > a[i]` | …**on pop**: popped's next-smaller = `a[i]` |
-| **Previous greater** | strictly decreasing | `a[top] ≤ a[i]` | …**on push**: new top (after popping) = prev-greater of `a[i]` |
-| **Previous smaller** | strictly increasing | `a[top] ≥ a[i]` | …**on push**: new top (after popping) = prev-smaller of `a[i]` |
+| **Next greater** | non-increasing (equals may remain) | `numbers[top] < numbers[index]` | …**on pop**: popped's next-greater = `numbers[index]` |
+| **Next smaller** | non-decreasing (equals may remain) | `numbers[top] > numbers[index]` | …**on pop**: popped's next-smaller = `numbers[index]` |
+| **Previous greater** | strictly decreasing | `numbers[top] ≤ numbers[index]` | …**on push**: new top (after popping) = prev-greater of `numbers[index]` |
+| **Previous smaller** | strictly increasing | `numbers[top] ≥ numbers[index]` | …**on push**: new top (after popping) = prev-smaller of `numbers[index]` |
 
 Two rules of thumb collapse the table: **"next" answers are found when an element is
 *popped*; "previous" answers are found when an element is *pushed*.** And **greater ⇒
@@ -604,30 +611,30 @@ for handling duplicates.
 
 ```kotlin
 // Generic "next greater to the right" for every index. -1 if none.
-fun nextGreater(a: IntArray): IntArray {
-    val res = IntArray(a.size) { -1 }
+fun nextGreater(numbers: IntArray): IntArray {
+    val result = IntArray(numbers.size) { -1 }
     val stack = ArrayDeque<Int>()               // holds INDICES, values decreasing
-    for (i in a.indices) {
-        while (stack.isNotEmpty() && a[stack.last()] < a[i]) {
-            res[stack.removeLast()] = a[i]       // this popped index found its answer
+    for (index in numbers.indices) {
+        while (stack.isNotEmpty() && numbers[stack.last()] < numbers[index]) {
+            result[stack.removeLast()] = numbers[index]   // popped index found its answer
         }
-        stack.addLast(i)
+        stack.addLast(index)
     }
-    return res
+    return result
 }
 ```
 
-**Dry run** on `a = [2, 1, 2, 4, 3]`:
+**Dry run** on `numbers = [2, 1, 2, 4, 3]`:
 
-| i | a[i] | Action (pop while `a[top] < a[i]`, push `i`) | stack (indices [values]) | res so far |
+| index | numbers[index] | Action (pop while `numbers[top] < numbers[index]`, push `index`) | stack (indices [values]) | result so far |
 |---|---|---|---|---|
 | 0 | 2 | stack empty → push `0` | `[0]` `([2])` | `[-1, -1, -1, -1, -1]` |
 | 1 | 1 | `2 < 1` false → push `1` | `[0, 1]` `([2, 1])` | `[-1, -1, -1, -1, -1]` |
-| 2 | 2 | pop `1` (`res[1] = 2`); `2 < 2` false → push `2` | `[0, 2]` `([2, 2])` | `[-1, 2, -1, -1, -1]` |
-| 3 | 4 | pop `2` (`res[2] = 4`); pop `0` (`res[0] = 4`); push `3` | `[3]` `([4])` | `[4, 2, 4, -1, -1]` |
+| 2 | 2 | pop `1` (`result[1] = 2`); `2 < 2` false → push `2` | `[0, 2]` `([2, 2])` | `[-1, 2, -1, -1, -1]` |
+| 3 | 4 | pop `2` (`result[2] = 4`); pop `0` (`result[0] = 4`); push `3` | `[3]` `([4])` | `[4, 2, 4, -1, -1]` |
 | 4 | 3 | `4 < 3` false → push `4` | `[3, 4]` `([4, 3])` | `[4, 2, 4, -1, -1]` |
 
-Result: `res = [4, 2, 4, -1, -1] ✓`. Indices `3` and `4` remain `-1` because no strictly
+Result: `result = [4, 2, 4, -1, -1] ✓`. Indices `3` and `4` remain `-1` because no strictly
 larger value appeared to their right.
 
 **Worked variants** (all the same skeleton):
@@ -656,15 +663,16 @@ For each bar, the maximal rectangle *using that bar's full height* extends left 
 **shorter** bar and right until a **shorter** bar. A monotonic increasing stack finds
 both boundaries at the moment we pop.
 
-When we reach index `i` with `a[i]` **shorter** than the stack top, the top bar can't
-extend any further right — index `i` is its **right boundary (exclusive)**. Pop it as
-`h = a[popped]`. With the code below, the new stack top is the nearest earlier bar
-whose height is `≤ h`; everything between it and `i` is `≥ h`. Therefore:
+When we reach the current `index` with `heights[index]` **shorter** than the stack
+top, the top bar can't extend any further right — `index` is its **right boundary
+(exclusive)**. Pop it as `height = heights[poppedIndex]`. With the code below, the
+new stack top is the nearest earlier bar whose height is `≤ height`; everything
+between it and `index` is `≥ height`. Therefore:
 
-- If the stack is **empty** after popping → `h` extends all the way to index 0, so
-  **`width = i`**.
-- Otherwise → **`width = i − stack.top − 1`** (everything strictly between the new top
-  and `i` is `≥ h`).
+- If the stack is **empty** after popping → `height` extends all the way to index 0,
+  so **`width = index`**.
+- Otherwise → **`width = index − stack.top − 1`** (everything strictly between the new
+  top and `index` is `≥ height`).
 
 Equal heights form a plateau because the loop pops only on `>`. A later equal bar
 may first receive a narrower candidate, but the earliest surviving equal bar
@@ -678,33 +686,33 @@ drains every waiting bar.
 ```kotlin
 // LC 84 — Largest Rectangle in Histogram
 fun largestRectangleArea(heights: IntArray): Int {
-    val n = heights.size
+    val length = heights.size
     val stack = ArrayDeque<Int>()               // indices, heights increasing
     var best = 0
-    for (i in 0..n) {                           // i == n is the height-0 SENTINEL
-        val cur = if (i < n) heights[i] else 0
-        while (stack.isNotEmpty() && heights[stack.last()] > cur) {
-            val h = heights[stack.removeLast()]
-            val width = if (stack.isEmpty()) i else i - stack.last() - 1
-            best = maxOf(best, h * width)
+    for (index in 0..length) {                  // index == length is the height-0 sentinel
+        val currentHeight = if (index < length) heights[index] else 0
+        while (stack.isNotEmpty() && heights[stack.last()] > currentHeight) {
+            val height = heights[stack.removeLast()]
+            val width = if (stack.isEmpty()) index else index - stack.last() - 1
+            best = maxOf(best, height * width)
         }
-        stack.addLast(i)
+        stack.addLast(index)
     }
     return best
 }
 ```
 
-**Dry run** on `[2,1,5,6,2,3]` (`n=6`, sentinel at `i=6`):
+**Dry run** on `[2,1,5,6,2,3]` (`length=6`, sentinel at `index=6`):
 
-| i | cur | pops (h, width, area) | stack after (indices) |
+| index | currentHeight | pops (height, width, area) | stack after (indices) |
 |---|-----|-----------------------|-----------------------|
 | 0 | 2 | — | `[0]` |
-| 1 | 1 | pop 0: h=2, w=1, area=2 | `[1]` |
+| 1 | 1 | pop 0: height=2, width=1, area=2 | `[1]` |
 | 2 | 5 | — | `[1,2]` |
 | 3 | 6 | — | `[1,2,3]` |
-| 4 | 2 | pop 3: h=6, w=`4−2−1=1`, area=6; pop 2: h=5, w=`4−1−1=2`, **area=10** | `[1,4]` |
+| 4 | 2 | pop 3: height=6, width=`4−2−1=1`, area=6; pop 2: height=5, width=`4−1−1=2`, **area=10** | `[1,4]` |
 | 5 | 3 | — | `[1,4,5]` |
-| 6 | 0 | pop 5: h=3, w=1, area=3; pop 4: h=2, w=`6−1−1=4`, area=8; pop 1: h=1, w=6 (empty), area=6 | `[6]` |
+| 6 | 0 | pop 5: height=3, width=1, area=3; pop 4: height=2, width=`6−1−1=4`, area=8; pop 1: height=1, width=6 (empty), area=6 | `[6]` |
 
 **Max area = 10** (bars at indices 2 and 3 → height 5 × width 2) ✓. **⏱️** O(n): each
 index is pushed and popped at most once.
@@ -719,9 +727,10 @@ Instead of enumerating subarrays, ask **for each element, in how many subarrays 
 the minimum?** — and multiply by its value.
 
 #### 🧠 Why it works — and the duplicate tie-break
-Element `a[i]` is the minimum of exactly `(left) × (right)` subarrays, where `left` =
-distance to the **previous** smaller element and `right` = distance to the **next**
-smaller element. Total contribution is `a[i] × left × right`, summed over `i`.
+Element `numbers[index]` is the minimum of exactly `(left) × (right)` subarrays,
+where `left` = distance to the **previous** smaller element and `right` = distance
+to the **next** smaller element. Total contribution is
+`numbers[index] × left × right`, summed over `index`.
 
 > ⚠️ **The subtle part — duplicates.** If two equal values bound a subarray, you'd
 > **double-count** it (both claim to be "the minimum"). Fix by breaking ties
@@ -731,32 +740,34 @@ smaller element. Total contribution is `a[i] × left × right`, summed over `i`.
 
 ```kotlin
 // LC 907 — Sum of Subarray Minimums (contribution + monotonic stacks)
-fun sumSubarrayMins(arr: IntArray): Int {
-    val MOD = 1_000_000_007L
-    val n = arr.size
-    val left = IntArray(n)   // # subarrays extending left where arr[i] stays the strict min
-    val right = IntArray(n)  // # extending right (ties go right to avoid double count)
+fun sumSubarrayMins(numbers: IntArray): Int {
+    val modulus = 1_000_000_007L
+    val length = numbers.size
+    val left = IntArray(length)   // # extending left where numbers[index] stays the strict min
+    val right = IntArray(length)  // # extending right (ties go right to avoid double count)
     val stack = ArrayDeque<Int>()
-    for (i in 0 until n) {                       // previous STRICTLY smaller
-        while (stack.isNotEmpty() && arr[stack.last()] >= arr[i]) stack.removeLast()
-        left[i] = if (stack.isEmpty()) i + 1 else i - stack.last()
-        stack.addLast(i)
+    for (index in 0 until length) {              // previous STRICTLY smaller
+        while (stack.isNotEmpty() && numbers[stack.last()] >= numbers[index]) stack.removeLast()
+        left[index] = if (stack.isEmpty()) index + 1 else index - stack.last()
+        stack.addLast(index)
     }
     stack.clear()
-    for (i in n - 1 downTo 0) {                  // next smaller-OR-EQUAL (ties here)
-        while (stack.isNotEmpty() && arr[stack.last()] > arr[i]) stack.removeLast()
-        right[i] = if (stack.isEmpty()) n - i else stack.last() - i
-        stack.addLast(i)
+    for (index in length - 1 downTo 0) {         // next smaller-OR-EQUAL (ties here)
+        while (stack.isNotEmpty() && numbers[stack.last()] > numbers[index]) stack.removeLast()
+        right[index] = if (stack.isEmpty()) length - index else stack.last() - index
+        stack.addLast(index)
     }
-    var ans = 0L
-    for (i in 0 until n) ans = (ans + arr[i].toLong() * left[i] % MOD * right[i]) % MOD
-    return ans.toInt()
+    var result = 0L
+    for (index in 0 until length) {
+        result = (result + numbers[index].toLong() * left[index] % modulus * right[index]) % modulus
+    }
+    return result.toInt()
 }
 ```
 
-**Dry run** on `arr = [3, 1, 2, 4]`:
+**Dry run** on `numbers = [3, 1, 2, 4]`:
 
-| i | arr[i] | `left[i]` (strict `<`) | `right[i]` (`<=`) | Contribution (`arr[i] * left * right`) |
+| index | numbers[index] | `left[index]` (strict `<`) | `right[index]` (`<=`) | Contribution (`numbers[index] * left * right`) |
 |---|---|---|---|---|
 | 0 | 3 | 1 (extends to `[3]`) | 1 (stopped by `1`) | `3 * 1 * 1 = 3` |
 | 1 | 1 | 2 (extends to index 0) | 3 (extends to index 3) | `1 * 2 * 3 = 6` |
@@ -770,25 +781,25 @@ Total sum = `3 + 6 + 4 + 4 = 17 ✓`. **⏱️** O(n) time, O(n) space. The mirr
 
 #### 🧠 Why it works
 Water sits in **horizontal layers** bounded by a left and right wall. A decreasing
-stack holds "walls waiting for a taller wall on the right." When `height[i]` is taller
+stack holds "walls waiting for a taller wall on the right." When `height[index]` is taller
 than the top, the popped bar is a **basin floor**; the water above it is
-`(min(leftWall, height[i]) − floor) × width`.
+`(min(leftWall, height[index]) − floor) × width`.
 
 ```kotlin
 // LC 42 — Trapping Rain Water (stack; there is also an O(1)-space two-pointer version)
 fun trap(height: IntArray): Int {
     val stack = ArrayDeque<Int>()                // indices, heights decreasing
     var water = 0
-    for (i in height.indices) {
-        while (stack.isNotEmpty() && height[i] > height[stack.last()]) {
+    for (index in height.indices) {
+        while (stack.isNotEmpty() && height[index] > height[stack.last()]) {
             val floor = height[stack.removeLast()]
             if (stack.isEmpty()) break           // no left wall → nothing traps
-            val left = stack.last()
-            val width = i - left - 1
-            val bounded = minOf(height[left], height[i]) - floor
-            water += width * bounded
+            val leftWallIndex = stack.last()
+            val width = index - leftWallIndex - 1
+            val boundedHeight = minOf(height[leftWallIndex], height[index]) - floor
+            water += width * boundedHeight
         }
-        stack.addLast(i)
+        stack.addLast(index)
     }
     return water
 }
@@ -811,7 +822,8 @@ silhouettes and maximal unobstructed surface rectangles.
 
 ### In one line
 A **deque of indices** whose values remain decreasing gives the **maximum of every
-window of size `k`** in O(n) — each element enters and leaves the deque at most once.
+window of size `windowSize`** in O(n) — each element enters and leaves the deque at
+most once.
 
 ### 🌍 Real-world analogy
 A rotating hourly award display in a gallery that only exhibits winning entries. When a
@@ -824,43 +836,43 @@ The deque maintains two guarantees simultaneously, which is why it needs both en
 
 - **Front = window max.** We keep values **decreasing front→back**, so the front is
   always the largest. **Eviction from the front** discards indices that have fallen
-  out of the active window (`<= i - k`).
-- **Back is pruned.** Before pushing `i`, **remove from the back** every index whose
-  value is `≤ nums[i]` — they are dominated: `nums[i]` is newer *and* not smaller,
+  out of the active window (`<= index - windowSize`).
+- **Back is pruned.** Before pushing `index`, **remove from the back** every index whose
+  value is `≤ numbers[index]` — they are dominated: `numbers[index]` is newer *and* not smaller,
   so they can never be the window maximum again.
 
-Each index is added once and removed once → **O(n)** total, O(k) space.
+Each index is added once and removed once → **O(n)** total, O(windowSize) space.
 
 ```mermaid
 flowchart LR
-    A["window slides →"] --> B["push i: pop back while nums[back] ≤ nums[i]"]
-    B --> C["deque stays DECREASING"]
-    C --> D["front out of window? removeFirst"]
-    D --> E["front = current window max"]
+    windowSlides["window slides →"] --> pushIndex["push index: pop back while numbers[back] ≤ numbers[index]"]
+    pushIndex --> decreasingDeque["deque stays DECREASING"]
+    decreasingDeque --> evictFront["front out of window? removeFirst"]
+    evictFront --> currentMaximum["front = current window max"]
 ```
 
 ```kotlin
 // LC 239 — Sliding Window Maximum
-fun maxSlidingWindow(nums: IntArray, k: Int): IntArray {
-    if (nums.isEmpty() || k <= 0) return intArrayOf()
+fun maxSlidingWindow(numbers: IntArray, windowSize: Int): IntArray {
+    if (numbers.isEmpty() || windowSize <= 0) return intArrayOf()
     val deque = ArrayDeque<Int>()                // INDICES, values decreasing front→back
-    val res = IntArray(nums.size - k + 1)
-    for (i in nums.indices) {
+    val result = IntArray(numbers.size - windowSize + 1)
+    for (index in numbers.indices) {
         // 1) drop indices that dropped out of the window on the left
-        if (deque.isNotEmpty() && deque.first() <= i - k) deque.removeFirst()
-        // 2) prune the back: anything ≤ nums[i] can never win again
-        while (deque.isNotEmpty() && nums[deque.last()] <= nums[i]) deque.removeLast()
-        deque.addLast(i)
+        if (deque.isNotEmpty() && deque.first() <= index - windowSize) deque.removeFirst()
+        // 2) prune the back: anything ≤ numbers[index] can never win again
+        while (deque.isNotEmpty() && numbers[deque.last()] <= numbers[index]) deque.removeLast()
+        deque.addLast(index)
         // 3) once the first full window forms, the front is its max
-        if (i >= k - 1) res[i - k + 1] = nums[deque.first()]
+        if (index >= windowSize - 1) result[index - windowSize + 1] = numbers[deque.first()]
     }
-    return res
+    return result
 }
 ```
 
-**Dry run** on `nums = [1, 3, -1, -3, 5, 3]`, `k = 3`:
+**Dry run** on `numbers = [1, 3, -1, -3, 5, 3]`, `windowSize = 3`:
 
-| i | nums[i] | Action (evict front / prune back / push i) | deque (indices [values]) | res so far |
+| index | numbers[index] | Action (evict front / prune back / push index) | deque (indices [values]) | result so far |
 |---|---|---|---|---|
 | 0 | 1 | push `0` | `[0]` `([1])` | `[]` |
 | 1 | 3 | prune `0` (`1 <= 3`); push `1` | `[1]` `([3])` | `[]` |
@@ -869,7 +881,7 @@ fun maxSlidingWindow(nums: IntArray, k: Int): IntArray {
 | 4 | 5 | evict `1` (`1 <= 4-3`); prune `3` & `2`; push `4` | `[4]` `([5])` | `[3, 3, 5]` |
 | 5 | 3 | push `5` (`5 <= 3` false) | `[4, 5]` `([5, 3])` | `[3, 3, 5, 5]` |
 
-Result: `res = [3, 3, 5, 5] ✓`. **⏱️** O(n) time, O(k) space — beats the O(n log k) heap
+Result: `result = [3, 3, 5, 5] ✓`. **⏱️** O(n) time, O(windowSize) space — beats the O(n log k) heap
 approach and the O(nk) brute force.
 
 ### 🎯 How to recognise a monotonic structure
@@ -877,7 +889,7 @@ approach and the O(nk) brute force.
   stack.
 - "**Largest rectangle**", "**maximal rectangle**", "**trapping water**",
   "**subarray min/max sum**" → monotonic stack with contribution/area.
-- "**Maximum/minimum of every window of size k**", "sliding window extremum" →
+- "**Maximum/minimum of every window of size windowSize**", "sliding window extremum" →
   monotonic deque.
 - Any "for each element, scan left/right until a condition" that *looks* O(n²) → suspect
   a monotonic pass collapses it to O(n).
@@ -910,17 +922,17 @@ overflow** on deep inputs (iterative depth-first search
 
 ```mermaid
 sequenceDiagram
-    participant M as main
-    participant A as fact(3)
-    participant B as fact(2)
-    participant C as fact(1)
-    M->>A: call
-    A->>B: call fact(2)
-    B->>C: call fact(1)
-    C-->>B: return 1
-    B-->>A: return 2
-    A-->>M: return 6
-    Note over M,C: each call is a frame PUSHED then POPPED
+    participant mainProcess as main
+    participant factThree as fact(3)
+    participant factTwo as fact(2)
+    participant factOne as fact(1)
+    mainProcess->>factThree: call
+    factThree->>factTwo: call fact(2)
+    factTwo->>factOne: call fact(1)
+    factOne-->>factTwo: return 1
+    factTwo-->>factThree: return 2
+    factThree-->>mainProcess: return 6
+    Note over mainProcess,factOne: each call is one frame PUSHED then POPPED
 ```
 
 ### ⚠ JVM stack-depth limits — a real interview constraint
@@ -936,16 +948,16 @@ Depending on frame size that's roughly **~10⁴ frames** of ordinary recursion b
 
 ```kotlin
 // Recursive DFS that can overflow on deep graphs → rewrite with an explicit stack:
-fun dfsIterative(start: Int, adj: List<List<Int>>): List<Int> {
-    val visited = BooleanArray(adj.size)
+fun dfsIterative(start: Int, adjacency: List<List<Int>>): List<Int> {
+    val visited = BooleanArray(adjacency.size)
     val order = ArrayList<Int>()
     val stack = ArrayDeque<Int>()
     stack.addLast(start)
     while (stack.isNotEmpty()) {
-        val u = stack.removeLast()
-        if (visited[u]) continue
-        visited[u] = true; order.add(u)
-        for (v in adj[u]) if (!visited[v]) stack.addLast(v)
+        val node = stack.removeLast()
+        if (visited[node]) continue
+        visited[node] = true; order.add(node)
+        for (neighbour in adjacency[node]) if (!visited[neighbour]) stack.addLast(neighbour)
     }
     return order
 }
@@ -1068,22 +1080,22 @@ overflow and harder to explain, so prefer the paired-state design in interviews.
 ```kotlin
 // LC 739 — Daily Temperatures
 fun dailyTemperatures(temperatures: IntArray): IntArray {
-    val res = IntArray(temperatures.size)
+    val result = IntArray(temperatures.size)
     val stack = ArrayDeque<Int>()                // indices, temps decreasing
-    for (i in temperatures.indices) {
-        while (stack.isNotEmpty() && temperatures[i] > temperatures[stack.last()]) {
-            val day = stack.removeLast()
-            res[day] = i - day                   // distance, not value
+    for (today in temperatures.indices) {
+        while (stack.isNotEmpty() && temperatures[today] > temperatures[stack.last()]) {
+            val earlierDay = stack.removeLast()
+            result[earlierDay] = today - earlierDay   // distance, not value
         }
-        stack.addLast(i)
+        stack.addLast(today)
     }
-    return res
+    return result
 }
 ```
 
 **Dry run** on `temperatures = [73, 74, 75, 71, 69, 72, 76, 73]`:
 
-| i | temperatures[i] | Action & pops (day → wait) | stack (indices) | res so far |
+| today | temperatures[today] | Action & pops (earlierDay → wait) | stack (indices) | result so far |
 |---|---|---|---|---|
 | 0 | 73 | stack empty → push `0` | `[0]` | `[0,0,0,0,0,0,0,0]` |
 | 1 | 74 | pop `0`: wait=`1-0=1`; push `1` | `[1]` | `[1,0,0,0,0,0,0,0]` |
@@ -1094,7 +1106,7 @@ fun dailyTemperatures(temperatures: IntArray): IntArray {
 | 6 | 76 | pop `5`: wait=`1`; pop `2`: wait=`4`; push `6` | `[6]` | `[1,1,4,2,1,1,0,0]` |
 | 7 | 73 | `76 > 73` false → push `7` | `[6,7]` | `[1,1,4,2,1,1,0,0]` |
 
-Result: `res = [1, 1, 4, 2, 1, 1, 0, 0] ✓`. **⏱️** O(n): each index is pushed and
+Result: `result = [1, 1, 4, 2, 1, 1, 0, 0] ✓`. **⏱️** O(n): each index is pushed and
 popped at most once.
 
 - **Variants:** **Next Greater Element I** (496: precomputes next greater for all
