@@ -41,7 +41,7 @@ variable sliding window. Decode these facts before choosing a template.
 
 ### Contiguous memory and O(1) access
 
-**In one line.** An array is a single unbroken block of memory; element *i* lives
+**In one line.** An array is a single unbroken block of memory; element *index* lives
 at a position you can *compute*, so reading it is one arithmetic step, not a
 search.
 
@@ -50,8 +50,8 @@ To visit house #47 you don't knock on every door — you know the first house's
 location and each house is the same width, so you walk straight to
 `start + 47 × width`. That single multiply-and-add is the whole magic.
 
-**🧠 Why it works.** The address of element `i` is `base + i × elementSize`. This
-is a **constant-time formula** independent of `i` and independent of the array's
+**🧠 Why it works.** The address of element `index` is `base + index × elementSize`. This
+is a **constant-time formula** independent of `index` and independent of the array's
 length. The **invariant** (a fact that stays true) is: **every element occupies
 the same number of bytes and they are laid out back-to-back with no gaps.**
 
@@ -73,10 +73,10 @@ Two consequences fall straight out of this:
 
 ```mermaid
 flowchart LR
-    B["base = 1000"] --> C["a[0] @ 1000"]
-    C --> D["a[1] @ 1004"]
-    D --> E["a[2] @ 1008"]
-    E --> F["a[i] @ 1000 + i*4"]
+    Base["base = 1000"] --> First["numbers[0] @ 1000"]
+    First --> Second["numbers[1] @ 1004"]
+    Second --> Third["numbers[2] @ 1008"]
+    Third --> Indexed["numbers[index] @ 1000 + index*4"]
 ```
 
 **🤔 In plain English.**
@@ -84,8 +84,8 @@ flowchart LR
 | Symbol | Meaning |
 |--------|---------|
 | `base` | Memory address of the first element. |
-| `i * 4` | Offset in bytes (`4` = size of an `Int`). |
-| `base + i*4` | Address of `a[i]` — computed, never searched. |
+| `index * 4` | Offset in bytes (`4` = size of an `Int`). |
+| `base + index*4` | Address of `numbers[index]` — computed, never searched. |
 | cache line | The ~64-byte chunk the CPU loads around any access. |
 
 **🏭 Where this is actually used.** Audio and image processing keep samples in
@@ -143,10 +143,10 @@ copies still cost `O(n)` total → **O(1) amortised per append.**
 
 ```mermaid
 flowchart LR
-    A["size 4 / cap 4<br/>append!"] --> B["alloc cap 8"]
-    B --> C["copy 4 old elems"]
-    C --> D["write new elem<br/>size 5 / cap 8"]
-    D --> E["next 3 appends<br/>are free O(1)"]
+    Full["size 4 / capacity 4<br/>append!"] --> Allocate["allocate capacity 8"]
+    Allocate --> Copy["copy 4 old elements"]
+    Copy --> Append["write new element<br/>size 5 / capacity 8"]
+    Append --> Spare["next 3 appends<br/>are free O(1)"]
 ```
 
 **🤔 In plain English.**
@@ -226,16 +226,16 @@ object overhead, and creating them stresses the garbage collector.
 | Backing | `int[]` (primitive) | `Integer[]` (boxed) |
 | Per-element memory | 4 bytes | ~16+ bytes (object) |
 | Cache behaviour | contiguous ints | pointer chase per element |
-| Create | `IntArray(n)`, `intArrayOf(1,2)` | `Array(n) { 0 }`, `arrayOf(1,2)` |
-| Default value | `0` | must supply (`Array(n){0}`) |
+| Create | `IntArray(size)`, `intArrayOf(1,2)` | `Array(size) { 0 }`, `arrayOf(1,2)` |
+| Default value | `0` | must supply (`Array(size){0}`) |
 | Use when | numbers, hot loops (**default**) | you truly need `null` or generics |
 
 ```kotlin
-val a = IntArray(5)                 // [0,0,0,0,0] primitive, fast
-val b = intArrayOf(3, 1, 4, 1, 5)   // literal
-val c = Array(5) { 0 }              // Integer[] — boxed, avoid for numbers
-val rows = 2; val cols = 3
-val grid = Array(rows) { IntArray(cols) }  // 2D: array of primitive rows ✅
+val numbers = IntArray(5)                 // [0,0,0,0,0] primitive, fast
+val values = intArrayOf(3, 1, 4, 1, 5)    // literal
+val boxedNumbers = Array(5) { 0 }         // Integer[] — boxed, avoid for numbers
+val rowCount = 2; val colCount = 3
+val grid = Array(rowCount) { IntArray(colCount) }  // 2D: array of primitive rows ✅
 ```
 
 > ⚠️ **Interview default: reach for `IntArray`/`LongArray`/`CharArray`.** Only use
@@ -259,27 +259,27 @@ val grid = Array(rows) { IntArray(cols) }  // 2D: array of primitive rows ✅
 
 ```kotlin
 // ❌ O(n^2): each += copies the whole accumulated string
-fun buildWithConcatenation(chars: CharArray): String {
-    var s = ""
-    for (c in chars) s += c
-    return s
+fun buildWithConcatenation(characters: CharArray): String {
+    var text = ""
+    for (character in characters) text += character
+    return text
 }
 
 // ✅ O(n): amortised O(1) appends, one final materialisation
-fun buildWithBuilder(chars: CharArray): String {
+fun buildWithBuilder(characters: CharArray): String {
     val builder = StringBuilder()
-    for (c in chars) builder.append(c)
+    for (character in characters) builder.append(character)
     return builder.toString()
 }
 ```
 
 - **`CharArray`** is the primitive `char[]` — use it when you need to mutate
   characters in place (e.g. reverse a string, sort characters). `String(charArray)`
-  and `str.toCharArray()` convert.
+  and `text.toCharArray()` convert.
 - **`String.substring` is O(n), not O(1).** Historically (Java 6) substring shared
   the parent's `char[]` in O(1). **Java 7u6+ changed it to copy** (to avoid a
   memory-leak footgun where a tiny substring pinned a huge backing array). So in
-  Kotlin/modern-JVM, `s.substring(i, j)` **allocates and copies `j - i` chars →
+  Kotlin/modern-JVM, `text.substring(start, end)` **allocates and copies `end - start` chars →
   O(n)**.
 
   This matters: building many substrings inside a loop (e.g. naive
@@ -287,22 +287,22 @@ fun buildWithBuilder(chars: CharArray): String {
 
 ```mermaid
 flowchart TD
-    A["s.substring(i, j)"] --> B["allocate new char[j-i]"]
-    B --> C["copy chars i..j-1"]
-    C --> D["O(j - i) time & space"]
+    Slice["text.substring(start, end)"] --> Allocate["allocate new char[end-start]"]
+    Allocate --> Copy["copy chars start..end-1"]
+    Copy --> Cost["O(j - i) time & space"]
 ```
 
 **🤔 In plain English.**
 
 | You wrote | Hidden cost | Fix |
 |-----------|-------------|-----|
-| `s += c` in a loop | O(n²) — copies each time | `StringBuilder.append` |
-| `s.substring(i, j)` | O(n) copy (not O(1)) | compare indices instead of slicing |
+| `text += character` in a loop | O(n²) — copies each time | `StringBuilder.append` |
+| `text.substring(start, end)` | O(n) copy (not O(1)) | compare indices instead of slicing |
 | `Array<Int>` for numbers | boxing, cache misses | `IntArray` |
-| `list.add(0, x)` in a loop | O(n) shift each time | append + reverse, or `ArrayDeque` (a deque supports adding/removing at either end) |
+| `list.add(0, value)` in a loop | O(n) shift each time | append + reverse, or `ArrayDeque` (a deque supports adding/removing at either end) |
 
 **⏱️ Complexity summary.** `StringBuilder.append` amortised O(1); `toString()` O(n);
-`substring(i,j)` O(j−i); `IntArray` access O(1) with no boxing.
+`substring(start,end)` O(j−i); `IntArray` access O(1) with no boxing.
 
 **🎯 How to recognise it.** "Build a string from pieces" → `StringBuilder`.
 "Compare/scan characters" → indices into the original or `CharArray`; avoid
@@ -310,12 +310,12 @@ flowchart TD
 
 **🐛 Bugs & edge cases.**
 - `'a' + 1` in Kotlin is a `Char` → `'b'`; but `'a'.code + 1` is an `Int` `98`.
-  Mixing them up is a common compile/logic error. Use `c - 'a'` (an `Int` 0–25)
+  Mixing them up is a common compile/logic error. Use `character - 'a'` (an `Int` 0–25)
   for frequency indexing.
 - `String.toCharArray()` copies; mutating it does **not** change the string
   (strings are immutable — there's nothing to mutate).
 - Kotlin has no `char`↔`int` implicit conversion like Java; be explicit with
-  `.code` and `Char(intVal)` / `intVal.toChar()`.
+  `.code` and `Char(codePoint)` / `codePoint.toChar()`.
 
 **🎤 How interviewers probe it.**
 - *"Is Kotlin's `substring` O(1)?"* → No, O(n) since Java 7u6; it copies.
@@ -335,7 +335,7 @@ flowchart TD
 
 Example: building `"abcd"` one character at a time should use four
 `StringBuilder.append` calls and one final `toString()`, for Θ(n) total work.
-Repeated `s += c` copies lengths `0+1+2+3`, producing the same answer but
+Repeated `text += character` copies lengths `0+1+2+3`, producing the same answer but
 Θ(n²) work. Prefer the clearer high-level collection API when input is small and
 performance is not binding; prefer primitive arrays in numeric inner loops.
 
@@ -360,7 +360,7 @@ left to right and another marking the next position to fill. Slide keepers into
 that position and discard junk; advance the filling finger only for a keeper.
 The filling finger never passes the inspecting finger, so unread mail stays safe.
 
-**🧠 Why it works — the invariant.** At all times: **`a[0 until write]` contains
+**🧠 Why it works — the invariant.** At all times: **`numbers[0 until write]` contains
 exactly the kept elements seen so far, in their original relative order, and every
 index `< write` is finalised.** Each step, `read` inspects one element; if it
 passes the keep-test (predicate), we write it at `write` and advance `write`.
@@ -374,11 +374,11 @@ It needs O(1) extra space.
 ```mermaid
 flowchart LR
     subgraph pass
-      W["write = k<br/>(kept so far)"]
-      R["read = i<br/>(scanning)"]
+      Write["write = keptCount<br/>(kept so far)"]
+      Read["read = index<br/>(scanning)"]
     end
-    R -->|"keep a[i]?"| Y["a[write++] = a[read]"]
-    R -->|skip| N["read++ only"]
+    Read -->|"keep numbers[index]?"| Keep["numbers[write++] = numbers[read]"]
+    Read -->|skip| Skip["read++ only"]
 ```
 
 **🤔 In plain English.**
@@ -393,43 +393,43 @@ flowchart LR
 
 1. Set `write = 0`; the final prefix is initially empty.
 2. Move `read` through every element exactly once.
-3. If the element should stay, copy it to `a[write]` and increment `write`.
+3. If the element should stay, copy it to `numbers[write]` and increment `write`.
 4. If the output must fill the whole array, overwrite the remaining tail.
 5. Return `write` when the problem asks for the new logical length.
 
 **Kotlin template.**
 
-Here `a`/`nums` names the input array. Across the templates, `i`, `j`, `lo`, `hi`,
-`left`, and `right` are positions or bounds; `n` is a size, `k` a problem parameter,
-`res` a result, and `sum` a total. Kotlin's `indices` gives valid indices;
+Here `numbers` names the input array. Across the templates, `index`, `low`, `high`,
+`left`, and `right` are positions or bounds; `size` is a size, `target` a problem parameter,
+`result` a result, and `sum` a total. Kotlin's `indices` gives valid indices;
 `until` excludes its end, whereas `..` includes both ends.
 
 ```kotlin
 // Generic stable-keep: compact elements satisfying `keep`, return new length.
-fun compact(a: IntArray, keep: (Int) -> Boolean): Int {
+fun compact(numbers: IntArray, keep: (Int) -> Boolean): Int {
     var write = 0
-    for (read in a.indices) {
-        if (keep(a[read])) {
-            a[write] = a[read]   // decision point: sometimes swap instead of copy
+    for (read in numbers.indices) {
+        if (keep(numbers[read])) {
+            numbers[write] = numbers[read]   // decision point: sometimes swap instead of copy
             write++
         }
     }
-    return write                 // a[0 until write] is the compacted result
+    return write                 // numbers[0 until write] is the compacted result
 }
 
 // Move Zeroes (LC 283): keep non-zeros stable, zero-fill the tail.
-fun moveZeroes(nums: IntArray) {
+fun moveZeroes(numbers: IntArray) {
     var write = 0
-    for (read in nums.indices) if (nums[read] != 0) nums[write++] = nums[read]
-    while (write < nums.size) nums[write++] = 0
+    for (read in numbers.indices) if (numbers[read] != 0) numbers[write++] = numbers[read]
+    while (write < numbers.size) numbers[write++] = 0
 }
 
 // Remove Duplicates from Sorted Array (LC 26): keep first of each run.
-fun removeDuplicates(nums: IntArray): Int {
-    if (nums.isEmpty()) return 0
+fun removeDuplicates(numbers: IntArray): Int {
+    if (numbers.isEmpty()) return 0
     var write = 1
-    for (read in 1 until nums.size)
-        if (nums[read] != nums[write - 1]) nums[write++] = nums[read]
+    for (read in 1 until numbers.size)
+        if (numbers[read] != numbers[write - 1]) numbers[write++] = numbers[read]
     return write
 }
 ```
@@ -438,7 +438,7 @@ fun removeDuplicates(nums: IntArray): Int {
 final stable sequence; cells at and after `write` are not meaningful until the
 zero-fill pass.
 
-| `read` / inspected value | action | `write` after | `nums` after: final prefix \| unfinished tail |
+| `read` / inspected value | action | `write` after | `numbers` after: final prefix \| unfinished tail |
 |---|---|---:|---|
 | 0 / 0 | skip | 0 | `[] \| [0,1,0,3,12]` |
 | 1 / 1 | write at 0 | 1 | `[1] \| [1,0,3,12]` |
@@ -449,14 +449,14 @@ zero-fill pass.
 
 ```mermaid
 flowchart LR
-    A["read prefix<br/>[0,1,0,3,12]"] --> B["write=0<br/>no kept values"]
-    B --> C["after read=1<br/>[1 | ?, ?, ?, ?]<br/>write=1"]
-    C --> D["after read=3<br/>[1,3 | ?, ?, ?]<br/>write=2"]
-    D --> E["after read=4<br/>[1,3,12 | ?, ?]<br/>write=3"]
-    E --> F["zero-fill tail<br/>[1,3,12,0,0]"]
+    Input["read prefix<br/>[0,1,0,3,12]"] --> Empty["write=0<br/>no kept values"]
+    Empty --> First["after read=1<br/>[1 | ?, ?, ?, ?]<br/>write=1"]
+    First --> Second["after read=3<br/>[1,3 | ?, ?, ?]<br/>write=2"]
+    Second --> Third["after read=4<br/>[1,3,12 | ?, ?]<br/>write=3"]
+    Third --> Filled["zero-fill tail<br/>[1,3,12,0,0]"]
 ```
 
-The meaningful lines are the predicate and `nums[write++] = nums[read]`: together
+The meaningful lines are the predicate and `numbers[write++] = numbers[read]`: together
 they say “only kept values extend the final prefix.” The second loop does not
 discover more keepers; it overwrites stale tail cells.
 
@@ -477,16 +477,16 @@ input and skip self-writes.
 **🐛 Bugs & edge cases.**
 - Empty array (`removeDuplicates` must guard `write = 1` start).
 - Using `write` vs `write-1` for the comparison in the dedup variant — compare
-  against the **last kept** element (`a[write-1]`), not `a[read-1]`.
+  against the **last kept** element (`numbers[write-1]`), not `numbers[read-1]`.
 - Forgetting to zero-fill the tail in "move zeroes" (the values after `write` are
   stale).
-- The "keep at most 2 of each" variant (LC 80): compare against `a[write-2]`.
+- The "keep at most 2 of each" variant (LC 80): compare against `numbers[write-2]`.
 
 **🎤 How interviewers probe it.**
 - *"Can you do it without extra space?"* → yes, that's the whole point.
 - *"Minimise the number of writes."* → swap only when `read != write` (skip
   self-copies), relevant for wear-levelling/flash storage framings.
-- *"Keep at most k duplicates."* → compare against `a[write - k]`.
+- *"Keep at most limit duplicates."* → compare against `numbers[write - limit]`.
 
 **🏭 Where this is actually used.** Batch-processing code compacts valid records
 in reusable buffers before writing them out, avoiding a second full-sized buffer.
@@ -499,17 +499,17 @@ in reusable buffers before writing them out, avoiding a second full-sized buffer
 
 ### The three-reversal rotation trick
 
-**In one line.** To rotate an array right by `k`, **reverse the whole thing, then
-reverse the first `k`, then reverse the rest** — three linear reversals, O(1)
+**In one line.** To rotate an array right by `rotation`, **reverse the whole thing, then
+reverse the first `rotation`, then reverse the rest** — three linear reversals, O(1)
 space, no temp array.
 
 **🌍 Real-world analogy.** A row of books you want to cycle. Flip the *entire*
 shelf end-for-end, then flip the two sections back individually. The two flips undo
 the internal scrambling but keep the block-swap the full flip achieved.
 
-**🧠 Why it works.** Right-rotating by `k` means the last `k` elements move to the
+**🧠 Why it works.** Right-rotating by `rotation` means the last `rotation` elements move to the
 front, preserving each block's internal order: `[A | B] → [B | A]` where `B` is the
-last `k`. Reversing the whole array gives `[reverse(B) | reverse(A)]`. Reversing
+last `rotation`. Reversing the whole array gives `[reverse(B) | reverse(A)]`. Reversing
 each part *individually* restores each block's order: `reverse(reverse(B)) = B` and
 `reverse(reverse(A)) = A`, leaving `[B | A]` — exactly the rotation.
 
@@ -519,27 +519,27 @@ The algebra is the identity **`rotate(A·B) = reverse(reverse(A)·reverse(B))`**
 
 ```mermaid
 flowchart TD
-    S["[1 2 3 4 5 6 7], k=3"] --> A["reverse all → [7 6 5 4 3 2 1]"]
-    A --> B["reverse first k=3 → [5 6 7] [4 3 2 1]"]
-    B --> C["reverse rest → [5 6 7] [1 2 3 4]"]
-    C --> D["result [5 6 7 1 2 3 4] ✓"]
+    Input["[1 2 3 4 5 6 7], rotation=3"] --> ReverseAll["reverse all → [7 6 5 4 3 2 1]"]
+    ReverseAll --> ReverseFirst["reverse first rotation=3 → [5 6 7] [4 3 2 1]"]
+    ReverseFirst --> ReverseRest["reverse rest → [5 6 7] [1 2 3 4]"]
+    ReverseRest --> Result["result [5 6 7 1 2 3 4] ✓"]
 ```
 
 **🤔 In plain English.**
 
 | Step | Effect |
 |------|--------|
-| reverse `[0, n)` | brings the last `k` to the front, but internally backwards |
-| reverse `[0, k)` | fixes the order of the moved-to-front block |
-| reverse `[k, n)` | fixes the order of the pushed-back block |
+| reverse `[0, size)` | brings the last `rotation` to the front, but internally backwards |
+| reverse `[0, rotation)` | fixes the order of the moved-to-front block |
+| reverse `[rotation, size)` | fixes the order of the pushed-back block |
 
 **Numbered steps:**
 
 1. Return immediately for an empty array.
-2. Normalise `k` into `0 until n`; the code calls this amount `shift`.
+2. Normalise `rotation` into `0 until size`; the code calls this amount `shift`.
 3. Reverse the whole array.
-4. Reverse the first `k` elements.
-5. Reverse the remaining `n-k` elements.
+4. Reverse the first `rotation` elements.
+5. Reverse the remaining `size-rotation` elements.
 
 The copy-to-new-array alternative is easier to derive and has the same O(n) time,
 but it uses O(n) extra space. The
@@ -550,46 +550,46 @@ cycles. That also uses O(1) space, but its bookkeeping is easier to get wrong.
 **Kotlin template.**
 
 ```kotlin
-fun rotate(nums: IntArray, k: Int) {
-    val n = nums.size
-    if (n == 0) return
-    val shift = Math.floorMod(k, n)           // normalise safely for positive n
+fun rotate(numbers: IntArray, rotation: Int) {
+    val size = numbers.size
+    if (size == 0) return
+    val shift = Math.floorMod(rotation, size) // normalise safely for positive size
     if (shift == 0) return
-    reverse(nums, 0, n - 1)
-    reverse(nums, 0, shift - 1)
-    reverse(nums, shift, n - 1)
+    reverse(numbers, 0, size - 1)
+    reverse(numbers, 0, shift - 1)
+    reverse(numbers, shift, size - 1)
 }
 
-private fun reverse(a: IntArray, lo: Int, hi: Int) {
-    var i = lo; var j = hi
-    while (i < j) {
-        val savedValue = a[i]
-        a[i] = a[j]; a[j] = savedValue
-        i++; j--
+private fun reverse(numbers: IntArray, low: Int, high: Int) {
+    var left = low; var right = high
+    while (left < right) {
+        val savedValue = numbers[left]
+        numbers[left] = numbers[right]; numbers[right] = savedValue
+        left++; right--
     }
 }
 ```
 
 **⏱️ Complexity.** Time **O(n)** (three reversals, each ≤ n/2 swaps). Space
-**O(1)** — in place. The naive "copy to a new array at `(i+k)%n`" is also O(n) time
+**O(1)** — in place. The naive "copy to a new array at `(index+rotation)%size`" is also O(n) time
 but **O(n) space**; the juggling/GCD-cycles method is O(n)/O(1) too but far more
 error-prone — the three-reversal trick is the interview favourite.
 
-**🎯 How to recognise it.** "Rotate array by k", "**in place**, O(1) extra space",
+**🎯 How to recognise it.** "Rotate array by rotation", "**in place**, O(1) extra space",
 "cyclically shift". Whole-array reversal alone triggers on "reverse in place".
 
 **🐛 Bugs & edge cases.**
-- **Not normalising `k`.** For non-empty input, use `Math.floorMod(k, n)` for
-  positive or negative shifts. Unlike `((k % n) + n) % n`, it avoids overflowing
-  the intermediate addition when `n` is large.
-- `k % n == 0` → return early. Without the early return the reversals still cancel,
+- **Not normalising `rotation`.** For non-empty input, use `Math.floorMod(rotation, size)` for
+  positive or negative shifts. Unlike `((rotation % size) + size) % size`, it avoids overflowing
+  the intermediate addition when `size` is large.
+- `rotation % size == 0` → return early. Without the early return the reversals still cancel,
   but they do two unnecessary full passes.
-- Left-rotate by `k` = right-rotate by `n - k`.
+- Left-rotate by `rotation` = right-rotate by `size - rotation`.
 
 **🎤 How interviewers probe it.**
 - *"O(1) space?"* → three-reversal or cyclic-juggle; not the copy method.
-- *"Left vs right rotation?"* → adjust the split point (`n - k`).
-- *"What if `k` is huge or negative?"* → normalise with `Math.floorMod(k, n)`.
+- *"Left vs right rotation?"* → adjust the split point (`size - rotation`).
+- *"What if `rotation` is huge or negative?"* → normalise with `Math.floorMod(rotation, size)`.
 
 **🏭 Where this is actually used.** Cyclic shifts align periodic samples or reorder
 stored schedules; three reversals perform the physical rearrangement without a
@@ -608,21 +608,21 @@ these cumulative sums once; then **any** range sum is a single subtraction.
 
 **🌍 Real-world analogy.** A running odometer. To find how far you drove between
 mile-marker readings at 9am and 11am, you don't re-drive the route — you subtract
-the two odometer readings. `prefix[j] − prefix[i]` is exactly that.
+the two odometer readings. `prefix[end] − prefix[start]` is exactly that.
 
 **🧠 Why it works — the invariant.** Define `prefix[0] = 0` and
-`prefix[i] = a[0] + a[1] + … + a[i-1]` (sum of the first `i` elements). The
-invariant is **`prefix[i]` = sum of everything strictly before index `i`.** Then
-the sum of `a[l..r]` (inclusive) telescopes:
-`(a[0]+…+a[r]) − (a[0]+…+a[l-1]) = prefix[r+1] − prefix[l]`.
+`prefix[index] = numbers[0] + numbers[1] + … + numbers[index-1]` (sum of the first `index` elements). The
+invariant is **`prefix[index]` = sum of everything strictly before index `index`.** Then
+the sum of `numbers[left..right]` (inclusive) telescopes:
+`(numbers[0]+…+numbers[right]) − (numbers[0]+…+numbers[left-1]) = prefix[right+1] − prefix[left]`.
 
 All the shared prefix cancels — that cancellation *is* the trick. Using a
-**size `n+1`** array with a leading zero removes every `l == 0` edge case.
+**size `n+1`** array with a leading zero removes every `left == 0` edge case.
 
 ```mermaid
 flowchart LR
-    P["prefix[l] = sum[0..l-1]"] --- Q["prefix[r+1] = sum[0..r]"]
-    Q --> R["range[l..r] = prefix[r+1] − prefix[l]"]
+    BeforeRange["prefix[left] = sum[0..left-1]"] --- ThroughRange["prefix[right+1] = sum[0..right]"]
+    ThroughRange --> Range["range[left..right] = prefix[right+1] − prefix[left]"]
 ```
 
 **🤔 In plain English.**
@@ -630,14 +630,14 @@ flowchart LR
 | Term | Meaning |
 |------|---------|
 | `prefix[0]` | `0` — sum of nothing (a sentinel: an extra boundary value that avoids special cases) |
-| `prefix[i]` | sum of `a[0..i-1]` |
-| `prefix[r+1] − prefix[l]` | sum of `a[l..r]` inclusive, in **O(1)** |
+| `prefix[index]` | sum of `numbers[0..index-1]` |
+| `prefix[right+1] − prefix[left]` | sum of `numbers[left..right]` inclusive, in **O(1)** |
 
 **Numbered steps for immutable range sums:**
 
 1. Allocate `prefix` with length `n+1` and set `prefix[0] = 0`.
-2. Build `prefix[i+1] = prefix[i] + a[i]`.
-3. Answer inclusive `[l,r]` with `prefix[r+1] - prefix[l]`.
+2. Build `prefix[index+1] = prefix[index] + numbers[index]`.
+3. Answer inclusive `[left,right]` with `prefix[right+1] - prefix[left]`.
 
 Example: `[3,-1,4,2]` builds `[0,3,2,6,8]`; query `[1,3]` returns
 `8-3 = 5`. Scanning each query directly uses O(1) space but O(n) time per query.
@@ -649,12 +649,12 @@ Use a Fenwick/segment tree instead when updates and queries are interleaved.
 Kotlin wraps rather than throwing; this template uses `Long` to hold larger sums.
 
 ```kotlin
-class RangeSum(a: IntArray) {
+class RangeSum(numbers: IntArray) {
     // Long guards against Int overflow when summing many/large values.
-    private val prefix = LongArray(a.size + 1)
-    init { for (i in a.indices) prefix[i + 1] = prefix[i] + a[i] }
-    // sum of a[l..r] inclusive
-    fun query(l: Int, r: Int): Long = prefix[r + 1] - prefix[l]
+    private val prefix = LongArray(numbers.size + 1)
+    init { for (index in numbers.indices) prefix[index + 1] = prefix[index] + numbers[index] }
+    // sum of numbers[left..right] inclusive
+    fun query(left: Int, right: Int): Long = prefix[right + 1] - prefix[left]
 }
 ```
 
@@ -665,55 +665,55 @@ many date-range queries over unchanged transaction or sensor histories.
 
 ### Subarray-sum-equals-k with a hashmap
 
-**In one line.** Count subarrays summing to `k` in O(n), even with negative values.
+**In one line.** Count subarrays summing to `target` in O(n), even with negative values.
 
 **🌍 Real-world analogy.** Write the running total of coins earned or spent on a
-paper ledger after each transaction. A stretch earning exactly `k` coins net
-starts at an earlier total `k` lower than today's. Repeated earlier totals mark
+paper ledger after each transaction. A stretch earning exactly `target` coins net
+starts at an earlier total `target` lower than today's. Repeated earlier totals mark
 different possible starting points.
 
 **🧠 Why it works.** A subarray
-`a[l..r]` sums to `k` **if and only if** `prefix[r+1] − prefix[l] = k`, i.e.
-`prefix[l] = prefix[r+1] − k`. So as we sweep `r` and compute the running prefix
-`P`, we ask "how many earlier prefixes equalled `P − k`?" — a hashmap of prefix
+`numbers[left..right]` sums to `target` **if and only if** `prefix[right+1] − prefix[left] = target`, i.e.
+`prefix[left] = prefix[right+1] − target`. So as we sweep `right` and compute the running prefix
+`running`, we ask "how many earlier prefixes equalled `running − target`?" — a hashmap of prefix
 frequencies answers in O(1).
 
 **Numbered steps for prefix-frequency counting:**
 
 1. Seed the map with prefix `0` seen once.
 2. Add the current value to `running`.
-3. Add `seen.getOrDefault(running-k, 0)` to `count`.
+3. Add `seen.getOrDefault(running-target, 0)` to `count`.
 4. Record the current `running` prefix for later endpoints.
 
-Checking before recording matters when `k = 0`: the current prefix is not an
+Checking before recording matters when `target = 0`: the current prefix is not an
 earlier boundary and must not create an empty subarray.
 
 ```kotlin
-// Subarray Sum Equals K (LC 560): count subarrays with sum == k.
-fun subarraySum(nums: IntArray, k: Int): Long {
+// Subarray Sum Equals K (LC 560): count subarrays with sum == target.
+fun subarraySum(numbers: IntArray, target: Int): Long {
     val seen = HashMap<Long, Int>().apply { put(0L, 1) }  // empty prefix
     var running = 0L; var count = 0L
-    for (x in nums) {
-        running += x
-        count += seen.getOrDefault(running - k, 0)  // earlier prefixes = running-k
+    for (value in numbers) {
+        running += value
+        count += seen.getOrDefault(running - target, 0)  // earlier prefixes = running-target
         seen.merge(running, 1, Int::plus)
     }
     return count
 }
 ```
 
-**State snapshot — `[1,-1,1]`, `k = 1`.**
+**State snapshot — `[1,-1,1]`, `target = 1`.**
 
 ```mermaid
 flowchart LR
-    S["seed<br/>running=0<br/>seen={0:1}<br/>count=0"]
-    A["read 1<br/>running=1<br/>need=0<br/>count=1"] -->
-    B["read -1<br/>running=0<br/>need=-1<br/>count=1"] -->
-    C["read 1<br/>running=1<br/>need=0<br/>seen[0]=2<br/>count=3"]
-    S --> A
+    Seed["seed<br/>running=0<br/>seen={0:1}<br/>count=0"]
+    First["read 1<br/>running=1<br/>need=0<br/>count=1"] -->
+    Second["read -1<br/>running=0<br/>need=-1<br/>count=1"] -->
+    Third["read 1<br/>running=1<br/>need=0<br/>seen[0]=2<br/>count=3"]
+    Seed --> First
 ```
 
-In the diagram, `need` labels the expression `running - k`, not a stored variable.
+In the diagram, `need` labels the expression `running - target`, not a stored variable.
 At the last element, `seen[0] == 2` represents two earlier cut positions with
 prefix sum zero, so **two** subarrays ending there sum to `1`. This is why the map
 stores frequencies, not merely membership, and why `{0:1}` must exist before the
@@ -723,26 +723,26 @@ scan.
 time, O(n) space (the hashmap). This beats the O(n²) "try every subarray" brute
 force decisively.
 
-**🎯 How to recognise it.** "Sum of range `[l, r]`" asked **many times** →
-precompute prefix. "Count/find subarrays with sum = k" (works with **negatives**,
-unlike sliding window!) → prefix + hashmap. "Subarray divisible by k" → same idea
-keyed on `prefix mod k`.
+**🎯 How to recognise it.** "Sum of range `[left, right]`" asked **many times** →
+precompute prefix. "Count/find subarrays with sum = target" (works with **negatives**,
+unlike sliding window!) → prefix + hashmap. "Subarray divisible by divisor" → same idea
+keyed on `prefix mod divisor`.
 
 **🐛 Bugs & edge cases.**
 - **Overflow.** Sums of many/large ints overflow `Int`. Use `Long` for `prefix`
   (see ⚠️ overflow section).
 - **Seed the map with `{0: 1}`** — an empty prefix — or you miss subarrays that
   start at index 0. Classic off-by-one.
-- Prefix array of size `n+1`, not `n`, to avoid `l == 0` branching.
-- For "subarray sum = k" with **negatives**, sliding window is *wrong* — you need
+- Prefix array of size `n+1`, not `n`, to avoid `left == 0` branching.
+- For "subarray sum = target" with **negatives**, sliding window is *wrong* — you need
   the prefix+hashmap approach (monotonicity is broken; see
   [sliding window](06-two-pointers-and-sliding-window.md#variable-size-sliding-window)).
 
 **🎤 How interviewers probe it.**
 - *"What if values can be negative?"* → prefix+hashmap still works; sliding window
   doesn't (commonly used to separate candidates who memorised vs understood).
-- *"Count subarrays divisible by k?"* → equal prefix remainders have a difference
-  divisible by `k`; normalise negative remainders with `((prefix % k) + k) % k`.
+- *"Count subarrays divisible by divisor?"* → equal prefix remainders have a difference
+  divisible by `divisor`; normalise negative remainders with `((prefix % divisor) + divisor) % divisor`.
 - *"Immutable vs updatable ranges?"* → prefix sums for immutable; a
   [Fenwick tree (binary indexed tree, BIT)](20-advanced-data-structures.md#-fenwick-tree-binary-indexed-tree)
   or segment tree
@@ -761,7 +761,7 @@ withdrawals make some entries negative.
 ### Batch range-add in O(1) each, materialise once
 
 **In one line.** A **difference array** stores changes between neighbouring values,
-the *inverse* of prefix sums. To add a value throughout `[l, r]`, touch just **two**
+the *inverse* of prefix sums. To add a value throughout `[left, right]`, touch just **two**
 cells; recover the final array with one prefix-sum pass.
 
 **🌍 Real-world analogy.** Signing people into a building. Instead of marking every
@@ -769,10 +769,10 @@ minute someone is present, you stamp `+1` at their entry time and `−1` at thei
 exit. A running total over the day reconstructs the headcount at any minute. Entry
 and exit stamps are the two cell touches.
 
-**🧠 Why it works.** Let `diff[i] = a[i] − a[i-1]` (with `diff[0] = a[0]`). Adding
-`v` to the *whole suffix* starting at `l` is a single `diff[l] += v`. To limit the
-add to `[l, r]`, cancel it just past the end: `diff[r+1] -= v`. The invariant:
-**after all updates, the prefix sum of `diff` reconstructs the final array**,
+**🧠 Why it works.** Let `differences[index] = numbers[index] − numbers[index-1]` (with `differences[0] = numbers[0]`). Adding
+`value` to the *whole suffix* starting at `left` is a single `differences[left] += value`. To limit the
+add to `[left, right]`, cancel it just past the end: `differences[right+1] -= value`. The invariant:
+**after all updates, the prefix sum of `differences` reconstructs the final array**,
 because prefix-sum and difference are inverse operations.
 
 Each range update is **O(1)**; you pay one **O(n)** pass at the end regardless of
@@ -780,60 +780,60 @@ how many updates.
 
 ```mermaid
 flowchart LR
-    U["update [l,r] += v"] --> A["diff[l] += v"]
-    U --> B["diff[r+1] -= v"]
-    A --> P["prefix-sum pass"]
-    B --> P
-    P --> R["final array"]
+    Update["update [left,right] += value"] --> Start["differences[left] += value"]
+    Update --> Stop["differences[right+1] -= value"]
+    Start --> Prefix["prefix-sum pass"]
+    Stop --> Prefix
+    Prefix --> Result["final array"]
 ```
 
 **🤔 In plain English.**
 
 | Action | Cells touched | Cost |
 |--------|---------------|------|
-| `+v` on range `[l, r]` | `diff[l] += v`, `diff[r+1] -= v` | O(1) |
+| `+value` on range `[left, right]` | `differences[left] += value`, `differences[right+1] -= value` | O(1) |
 | `q` such updates | `2q` touches | O(q) |
 | recover final array | one prefix-sum sweep | O(n) |
 
 **Numbered steps:**
 
-1. Allocate `diff` with one sentinel cell beyond the output.
-2. For update `[l,r] += v`, add `v` at `l`.
-3. Subtract `v` at `r+1` to stop the effect after `r`.
-4. Prefix-sum `diff` once to materialise the final values.
+1. Allocate `differences` with one sentinel cell beyond the output.
+2. For update `[left,right] += value`, add `value` at `left`.
+3. Subtract `value` at `right+1` to stop the effect after `right`.
+4. Prefix-sum `differences` once to materialise the final values.
 
 Example: starting from five zeroes, updates `[1,3] += 2` and `[2,4] += 1` produce
-`diff = [0,2,1,0,-2,-1]`, then the running totals produce the expected array
+`differences = [0,2,1,0,-2,-1]`, then the running totals produce the expected array
 `[0,2,3,3,1]`. Updating every covered cell directly is simpler for one small
 range; a difference array wins when there are many offline updates. It is the
 wrong tool when answers are needed between updates.
 
 **Kotlin template.**
 
-Each update is `[l,r,v]`, with `0 ≤ l ≤ r < n`. `Long` storage keeps overlapping
+Each update is `[left,right,value]`, with `0 ≤ left ≤ right < size`. `Long` storage keeps overlapping
 increments from wrapping: adding `Int.MAX_VALUE` twice at one cell must produce
 `4,294,967,294`, not `-2`.
 
 ```kotlin
 // Apply many range-add updates, then read the final array. O(q + n).
-fun rangeAdd(n: Int, updates: List<IntArray>): LongArray {
-    val diff = LongArray(n + 1)             // +1 keeps the r+1 sentinel in bounds
+fun rangeAdd(size: Int, updates: List<IntArray>): LongArray {
+    val differences = LongArray(size + 1)  // +1 keeps the right+1 sentinel in bounds
     for (update in updates) {
-        val l = update[0]
-        val r = update[1]
-        val v = update[2]
-        diff[l] += v
-        diff[r + 1] -= v                    // decision point: the cancel is at r+1
+        val left = update[0]
+        val right = update[1]
+        val value = update[2]
+        differences[left] += value
+        differences[right + 1] -= value    // decision point: the cancel is at right+1
     }
-    val res = LongArray(n)
-    var run = 0L
-    for (i in 0 until n) { run += diff[i]; res[i] = run }
-    return res
+    val result = LongArray(size)
+    var runningTotal = 0L
+    for (index in 0 until size) { runningTotal += differences[index]; result[index] = runningTotal }
+    return result
 }
 ```
 
 **⏱️ Complexity.** `q` updates + build = **O(q + n)** time, **O(n)** space. The
-naive "loop `l..r` per update" is O(q·n) — the diff array collapses the `n` factor.
+naive "loop `left..right` per update" is O(q·n) — the diff array collapses the `n` factor.
 
 **🎯 How to recognise it.** "Apply many range increments then report", "flight
 bookings", "car pooling / capacity over intervals", "how many intervals cover each
@@ -841,9 +841,9 @@ point". LC 1109 (Corporate Flight Bookings), LC 1094 (Car Pooling), LC 370
 (Range Addition) are the canonical trio.
 
 **🐛 Bugs & edge cases.**
-- Size the diff array `n + 1` so `diff[r+1]` is always in bounds when `r = n-1`.
-- Inclusive vs exclusive `r`: if the problem's range is `[l, r)` the cancel goes at
-  `diff[r]`, not `diff[r+1]`.
+- Size the differences array `size + 1` so `differences[right+1]` is always in bounds when `right = size-1`.
+- Inclusive vs exclusive `right`: if the problem's range is `[left, right)` the cancel goes at
+  `differences[right]`, not `differences[right+1]`.
 - 2D version exists (a 2D difference array with 4 corner touches) — the natural
   follow-up.
 
@@ -852,7 +852,7 @@ point". LC 1109 (Corporate Flight Bookings), LC 1094 (Car Pooling), LC 370
   array vs O(q·n) naive.
 - *"What if reads are interleaved with updates?"* → then a
   [Fenwick tree / segment tree](20-advanced-data-structures.md) with range-update.
-- *"2D range increments?"* → 2D difference array, `+v` and `−v` at four corners.
+- *"2D range increments?"* → 2D difference array, `+value` and `−value` at four corners.
 
 **🏭 Where this is actually used.** Offline booking and capacity reports record
 start/end changes, then reconstruct occupancy per time slot or journey segment.
@@ -865,51 +865,51 @@ start/end changes, then reconstruct occupancy per time slot or journey segment.
 
 ### Row-major indexing & index ↔ (r, c)
 
-**In one line.** A truly flat row-major grid uses one `IntArray(R*C)`; Kotlin's
+**In one line.** A truly flat row-major grid uses one `IntArray(rowCount*colCount)`; Kotlin's
 common `Array<IntArray>` representation instead uses separately allocated rows.
-The same `(r,c)` ↔ flat-index arithmetic still describes the **logical** order.
+The same `(row,col)` ↔ flat-index arithmetic still describes the **logical** order.
 
 **🌍 Real-world analogy.** Think of numbered cinema seats, with the same number
 of seats in every row. To locate a seat in one long numbering scheme, count all
 seats in the earlier rows, then move along its own row.
 
-**🧠 Why it works.** In a flat **row-major** allocation, element `(r, c)` of an
-`R × C` matrix sits at physical offset `r * C + c` — skip `r` whole rows, then
-move `c` positions. Inverting: `r = idx / C`, `c = idx % C`. With
+**🧠 Why it works.** In a flat **row-major** allocation, element `(row, col)` of a
+`rowCount × colCount` matrix sits at physical offset `row * colCount + col` — skip `row` whole rows, then
+move `col` positions. Inverting: `row = index / colCount`, `col = index % colCount`. With
 `Array<IntArray>`, that number is a logical position rather than one physical
 address because each row is a separate object.
 
 Row-first iteration is still usually cache-friendlier because each `IntArray`
-row is contiguous; a flat `IntArray(R*C)` gives the strongest locality guarantee.
+row is contiguous; a flat `IntArray(rowCount*colCount)` gives the strongest locality guarantee.
 The mapping also lets you
 **binary search a logically sorted matrix as if it were one sorted array** (see
 [search 2D matrix](07-binary-search.md#search-in-a-2d-matrix)).
 
 ```mermaid
 flowchart LR
-    A["(r, c)"] -->|"r*C + c"| B["flat idx"]
-    B -->|"idx / C, idx % C"| A
+    Cell["(row, col)"] -->|"row*colCount + col"| FlatIndex["flat index"]
+    FlatIndex -->|"index / colCount, index % colCount"| Cell
 ```
 
 **🤔 In plain English.**
 
 | Conversion | Formula | Intuition |
 |------------|---------|-----------|
-| `(r, c)` → idx | `r * C + c` | skip `r` full rows, then `c` |
-| idx → `r` | `idx / C` | how many full rows fit |
-| idx → `c` | `idx % C` | leftover into the row |
+| `(row, col)` → index | `row * colCount + col` | skip `row` full rows, then `col` |
+| index → `row` | `index / colCount` | how many full rows fit |
+| index → `col` | `index % colCount` | leftover into the row |
 
 **Numbered steps:**
 
-1. Keep the column count `C`.
-2. Flatten `(r,c)` as `r*C+c`.
-3. Recover a row with integer division by `C`.
-4. Recover a column with remainder modulo `C`.
+1. Keep the column count `colCount`.
+2. Flatten `(row,col)` as `row*colCount+col`.
+3. Recover a row with integer division by `colCount`.
+4. Recover a column with remainder modulo `colCount`.
 
 ```kotlin
-val R = 3; val C = 4
-fun toIndex(r: Int, c: Int) = r * C + c   // (r,c) -> flat
-fun toRC(idx: Int) = idx / C to idx % C   // flat -> (r,c)
+val rowCount = 3; val colCount = 4
+fun toIndex(row: Int, col: Int) = row * colCount + col   // (row,col) -> flat
+fun toRowCol(index: Int) = index / colCount to index % colCount // flat -> (row,col)
 ```
 
 Example: in a `3×4` matrix, `(2,1)` maps to `2*4+1 = 9`; index `9` maps back to
@@ -955,18 +955,18 @@ Kotlin's `downTo` walks downwards, including both endpoints.
 
 ```kotlin
 // Spiral Matrix (LC 54)
-fun spiralOrder(m: Array<IntArray>): List<Int> {
-    if (m.isEmpty()) return emptyList()
-    var top = 0; var bottom = m.size - 1
-    var left = 0; var right = m[0].size - 1
-    val out = ArrayList<Int>(m.size * m[0].size)
+fun spiralOrder(matrix: Array<IntArray>): List<Int> {
+    if (matrix.isEmpty()) return emptyList()
+    var top = 0; var bottom = matrix.size - 1
+    var left = 0; var right = matrix[0].size - 1
+    val result = ArrayList<Int>(matrix.size * matrix[0].size)
     while (top <= bottom && left <= right) {
-        for (c in left..right) out.add(m[top][c]); top++
-        for (r in top..bottom) out.add(m[r][right]); right--
-        if (top <= bottom) { for (c in right downTo left) out.add(m[bottom][c]); bottom-- }
-        if (left <= right) { for (r in bottom downTo top) out.add(m[r][left]); left++ }
+        for (col in left..right) result.add(matrix[top][col]); top++
+        for (row in top..bottom) result.add(matrix[row][right]); right--
+        if (top <= bottom) { for (col in right downTo left) result.add(matrix[bottom][col]); bottom-- }
+        if (left <= right) { for (row in bottom downTo top) result.add(matrix[row][left]); left++ }
     }
-    return out
+    return result
 }
 ```
 
@@ -994,50 +994,50 @@ it (mirror across the main diagonal), then **reverse each row**.
 above the main diagonal with its reflected partner below, then reverse the tiles
 within every row. The picture makes a clockwise quarter-turn without another tray.
 
-**🧠 Why it works — the composition proof.** Track where cell `(r, c)` must land
-under a 90°-clockwise rotation: it goes to `(c, n-1-r)`. Now compose the two cheap
-ops. **Transpose** sends `(r, c) → (c, r)`. **Reverse each row** sends
-`(r, c) → (r, n-1-c)`.
+**🧠 Why it works — the composition proof.** Track where cell `(row, col)` must land
+under a 90°-clockwise rotation: it goes to `(col, n-1-row)`. Now compose the two cheap
+ops. **Transpose** sends `(row, col) → (col, row)`. **Reverse each row** sends
+`(row, col) → (row, n-1-col)`.
 
-Apply reverse *after* transpose: start at `(r, c)`, transpose
-to `(c, r)`, then row-reverse to `(c, n-1-r)`. That's **exactly** the rotation
-target `(c, n-1-r)`.
+Apply reverse *after* transpose: start at `(row, col)`, transpose
+to `(col, row)`, then row-reverse to `(col, n-1-row)`. That's **exactly** the rotation
+target `(col, n-1-row)`.
 
 Two O(n²) in-place passes need no scratch matrix. (For counter-clockwise:
 transpose then reverse each *column*, or reverse rows *then* transpose.)
 
 ```mermaid
 flowchart LR
-    A["(r, c)"] -->|transpose| B["(c, r)"]
-    B -->|reverse row| C["(c, n-1-r)"]
-    C --> D["= 90° CW target ✓"]
+    Original["(row, col)"] -->|transpose| Transposed["(col, row)"]
+    Transposed -->|reverse row| Reflected["(col, n-1-row)"]
+    Reflected --> Result["= 90° CW target ✓"]
 ```
 
 **🤔 In plain English.**
 
-| Op | Sends `(r,c)` to | Why we chain them |
+| Op | Sends `(row,col)` to | Why we chain them |
 |----|------------------|-------------------|
-| transpose | `(c, r)` | flips across diagonal |
-| reverse row | `(r, n-1-c)` | mirrors horizontally |
-| both | `(c, n-1-r)` | = one 90° clockwise turn |
+| transpose | `(col, row)` | flips across diagonal |
+| reverse row | `(row, n-1-col)` | mirrors horizontally |
+| both | `(col, n-1-row)` | = one 90° clockwise turn |
 
 **Numbered steps:**
 
-1. Swap `matrix[r][c]` with `matrix[c][r]` only for `c > r`.
+1. Swap `matrix[row][col]` with `matrix[col][row]` only for `col > row`.
 2. Reverse every row.
-3. Check one coordinate: original `(r,c)` must land at `(c,n-1-r)`.
+3. Check one coordinate: original `(row,col)` must land at `(col,n-1-row)`.
 
 ```kotlin
 // Rotate Image (LC 48): 90° clockwise, in place.
 fun rotate(matrix: Array<IntArray>) {
-    val n = matrix.size
+    val size = matrix.size
     // 1) transpose: swap across the main diagonal (only upper triangle)
-    for (r in 0 until n) for (c in r + 1 until n) {
-        val savedCell = matrix[r][c]
-        matrix[r][c] = matrix[c][r]; matrix[c][r] = savedCell
+    for (row in 0 until size) for (col in row + 1 until size) {
+        val savedCell = matrix[row][col]
+        matrix[row][col] = matrix[col][row]; matrix[col][row] = savedCell
     }
     // 2) reverse each row
-    for (r in 0 until n) matrix[r].reverse()
+    for (row in 0 until size) matrix[row].reverse()
 }
 ```
 
@@ -1060,19 +1060,19 @@ top-left rectangle with its apple total. To count an inner rectangle, subtract
 the totals above it and to its left. Add the overlapping corner back because
 those two subtractions removed it twice.
 
-**🧠 Why it works.** Define `P[r][c]` = sum of the rectangle from `(0,0)` to
-`(r-1,c-1)`. Build it with **inclusion–exclusion**:
-`P[r+1][c+1] = a[r][c] + P[r][c+1] + P[r+1][c] − P[r][c]` (add the two overlapping
+**🧠 Why it works.** Define `prefix[row][col]` = sum of the rectangle from `(0,0)` to
+`(row-1,col-1)`. Build it with **inclusion–exclusion**:
+`prefix[row+1][col+1] = matrix[row][col] + prefix[row][col+1] + prefix[row+1][col] − prefix[row][col]` (add the two overlapping
 rectangles, subtract the doubly-counted corner).
 
 A query for rectangle
-`(r1,c1)..(r2,c2)` is the same principle in reverse: take the big rectangle,
+`(top,left)..(bottom,right)` is the same principle in reverse: take the big rectangle,
 subtract the strip above and the strip to the left, and **add back** the top-left
 corner you subtracted twice.
 
 **Numbered steps:**
 
-1. Pad `P` with a zero row and zero column.
+1. Pad `prefix` with a zero row and zero column.
 2. Build each cell from `value + above + left - overlap`.
 3. For a query, take the large bottom-right prefix.
 4. Subtract the strip above and the strip left.
@@ -1080,14 +1080,15 @@ corner you subtracted twice.
 
 ```kotlin
 // Range Sum Query 2D - Immutable (LC 304)
-class NumMatrix(mat: Array<IntArray>) {
-    private val P = Array(mat.size + 1) { LongArray(mat[0].size + 1) }
+class NumMatrix(matrix: Array<IntArray>) {
+    private val prefix = Array(matrix.size + 1) { LongArray(matrix[0].size + 1) }
     init {
-        for (r in mat.indices) for (c in mat[0].indices)
-            P[r+1][c+1] = mat[r][c] + P[r][c+1] + P[r+1][c] - P[r][c]
+        for (row in matrix.indices) for (col in matrix[0].indices)
+            prefix[row+1][col+1] = matrix[row][col] + prefix[row][col+1] +
+                prefix[row+1][col] - prefix[row][col]
     }
-    fun sumRegion(r1: Int, c1: Int, r2: Int, c2: Int): Long =
-        P[r2+1][c2+1] - P[r1][c2+1] - P[r2+1][c1] + P[r1][c1]
+    fun sumRegion(top: Int, left: Int, bottom: Int, right: Int): Long =
+        prefix[bottom+1][right+1] - prefix[top][right+1] - prefix[bottom+1][left] + prefix[top][left]
 }
 ```
 
@@ -1097,7 +1098,7 @@ extra space but O(height·width) per query. A 2D Fenwick/segment tree is the
 alternative when values change.
 
 **Watch out.** Do not swap inclusive/exclusive coordinates or forget the
-added-back overlap. The shown constructor accesses `mat[0]`, so it assumes
+added-back overlap. The shown constructor accesses `matrix[0]`, so it assumes
 non-empty input.
 
 **⏱️ Complexity.** Spiral O(R·C)/O(1) extra. Rotate O(n²)/O(1). 2D prefix build
@@ -1109,7 +1110,7 @@ layer order" → shrinking boundaries. "Set entire row/col to zero" (LC 73) → 
 first row/col as markers for O(1) space.
 
 **🐛 Bugs & edge cases.**
-- Transpose only the **upper triangle** (`c` from `r+1`) — looping all cells
+- Transpose only the **upper triangle** (`col` from `row+1`) — looping all cells
   double-swaps back to the original (a very common bug).
 - Empty matrix / non-square for rotation (LC 48 guarantees square; general
   rotation needs a new matrix).
@@ -1119,7 +1120,7 @@ first row/col as markers for O(1) space.
 
 **🎤 How interviewers probe it.**
 - *"Rotate without extra space — prove your steps equal a rotation."* → the
-  `(r,c) → (c, n-1-r)` composition above.
+  `(row,col) → (col, n-1-row)` composition above.
 - *"Counter-clockwise?"* → transpose + reverse **columns** (or reverse rows then
   transpose).
 - *"Millions of sub-rectangle sum queries?"* → 2D prefix, O(1) each.
@@ -1148,16 +1149,16 @@ if the streak has gone negative and is dragging you down — *abandon it and sta
 fresh from here*. The best streak you ever held is the answer.
 
 **🧠 Why it works — DP with optimal substructure.** Let `best[i]` = the maximum sum
-of a subarray **ending at index `i`** (it must include `a[i]`). Any such subarray
-either is just `a[i]` alone, or extends the best subarray ending at `i-1`. So:
+of a subarray **ending at index `i`** (it must include `nums[i]`). Any such subarray
+either is just `nums[i]` alone, or extends the best subarray ending at `i-1`. So:
 
 ```
-best[i] = max(a[i], best[i-1] + a[i]) = a[i] + max(0, best[i-1])
+best[i] = max(nums[i], best[i-1] + nums[i]) = nums[i] + max(0, best[i-1])
 ```
 
 The invariant is that `best[i]` is *exactly* the best sum ending at `i` — proven by
 induction: it's optimal at `i-1`, and any subarray ending at `i` either starts at
-`i` or is (best-ending-at-`i-1`) + `a[i]`, and we take the better. The global answer
+`i` or is (best-ending-at-`i-1`) + `nums[i]`, and we take the better. The global answer
 is `max over i of best[i]`.
 
 We only ever need `best[i-1]`, so we collapse the DP array into one rolling
@@ -1165,11 +1166,11 @@ variable → **O(1) space**. That collapse is the "Kadane" packaging of a plain 
 
 ```mermaid
 flowchart LR
-    A["i=2, value=-3<br/>best=-2, ans=1"] --> B{"next value = 4<br/>extend gives 2<br/>restart gives 4"}
-    B -->|restart wins| C["i=3<br/>best=4<br/>start new subarray"]
-    C --> D["next -1<br/>extend: best=3<br/>ans remains 4"]
-    D --> E["next 2<br/>extend: best=5<br/>ans=5"]
-    E --> F["next 1<br/>extend: best=6<br/>ans=6"]
+    Current["index=2, value=-3<br/>best=-2, answer=1"] --> Choose{"next value = 4<br/>extend gives 2<br/>restart gives 4"}
+    Choose -->|restart wins| Restart["index=3<br/>best=4<br/>start new subarray"]
+    Restart --> ExtendNegative["next -1<br/>extend: best=3<br/>answer remains 4"]
+    ExtendNegative --> ExtendTwo["next 2<br/>extend: best=5<br/>answer=5"]
+    ExtendTwo --> ExtendOne["next 1<br/>extend: best=6<br/>answer=6"]
 ```
 
 **🤔 In plain English.**
@@ -1177,12 +1178,12 @@ flowchart LR
 | Symbol | Meaning |
 |--------|---------|
 | `best` | best subarray sum **ending at the current index** |
-| `ans` | best over *all* indices so far (the final answer) |
-| restart | `best[i-1] < 0` → dragging us down → drop it, start at `a[i]` |
+| `answer` | best over *all* indices so far (the final answer) |
+| restart | `best[i-1] < 0` → dragging us down → drop it, start at `nums[i]` |
 
 **Numbered steps:**
 
-1. Seed `best` and `ans` with the first real element.
+1. Seed `best` and `answer` with the first real element.
 2. At each next element, choose between starting here and extending the previous
    best-ending-here subarray.
 3. Update the global answer from the new `best`.
@@ -1192,14 +1193,14 @@ flowchart LR
 
 ```kotlin
 // Maximum Subarray (LC 53)
-fun maxSubArray(nums: IntArray): Long {
-    var best = nums[0].toLong() // best sum ending here (includes current element)
-    var ans  = best             // best overall — seed with a REAL element, not 0
-    for (i in 1 until nums.size) {
-        best = maxOf(nums[i].toLong(), best + nums[i])   // extend or restart
-        ans  = maxOf(ans, best)
+fun maxSubArray(numbers: IntArray): Long {
+    var best = numbers[0].toLong() // best sum ending here (includes current element)
+    var answer = best             // best overall — seed with a REAL element, not 0
+    for (index in 1 until numbers.size) {
+        best = maxOf(numbers[index].toLong(), best + numbers[index])   // extend or restart
+        answer = maxOf(answer, best)
     }
-    return ans
+    return answer
 }
 ```
 
@@ -1209,7 +1210,7 @@ when the problem's bounds prove it fits.
 
 **Dry run** on `[-2, 1, -3, 4, -1, 2, 1, -5, 4]`:
 
-| i | nums[i] | `best+nums[i]` | `best = max(nums[i], best+nums[i])` | `ans` |
+| index | numbers[index] | `best+numbers[index]` | `best = max(numbers[index], best+numbers[index])` | `answer` |
 |---|------|-------------|-------------------------------|-------|
 | 0 | -2 | — | -2 | -2 |
 | 1 | 1 | -1 | **1** (restart) | 1 |
@@ -1226,10 +1227,10 @@ Answer **6** = subarray `[4, -1, 2, 1]`. ✓
 **⏱️ Complexity.** Time **O(n)** (one pass). Space **O(1)** (two scalars). Beats
 the O(n²) "sum every subarray with a prefix" and the O(n³) triple loop.
 
-**Handling all-negative arrays.** This is the classic trap. If you seed `ans = 0`
+**Handling all-negative arrays.** This is the classic trap. If you seed `answer = 0`
 or allow `best = 0` to represent an empty subarray, `[-3, -1, -2]` can wrongly
-return `0`. Since the problem wants a **non-empty** subarray, **seed with `nums[0]`**
-and let `maxOf(nums[i].toLong(), …)` keep at least one element. Then `[-3,-1,-2]`
+return `0`. Since the problem wants a **non-empty** subarray, **seed with `numbers[0]`**
+and let `maxOf(numbers[index].toLong(), …)` keep at least one element. Then `[-3,-1,-2]`
 correctly returns `-1`.
 
 **🎯 How to recognise it.** "Maximum/largest sum **contiguous** subarray", "best
@@ -1237,10 +1238,10 @@ stock profit as running gain", "maximum sum circular subarray" (LC 918, needs a
 twist). Contiguity + optimise-a-sum + can-restart → Kadane.
 
 **🐛 Bugs & edge cases.**
-- **All-negative** → seed with `nums[0]`, not `0` (empty-subarray bug).
-- Single element → returns `nums[0]`.
-- To **return the indices**, track where `best` restarted (`start = i` when you
-  restart) and update `bestStart/bestEnd` when `ans` improves.
+- **All-negative** → seed with `numbers[0]`, not `0` (empty-subarray bug).
+- Single element → returns `numbers[0]`.
+- To **return the indices**, track where `best` restarted (`start = index` when you
+  restart) and update `bestStart/bestEnd` when `answer` improves.
 - **Overflow** if the running sum uses `Int` near its limits — the template uses
   `Long` for both sums and the result.
 - **Max product** subarray (LC 152) is *not* Kadane-identical: negatives flip
@@ -1248,7 +1249,7 @@ twist). Contiguity + optimise-a-sum + can-restart → Kadane.
 
 **🎤 How interviewers probe it.**
 - *"What if all numbers are negative?"* → return the least-negative single element;
-  seed with `nums[0]` (extremely common check — Amazon/Microsoft).
+  seed with `numbers[0]` (extremely common check — Amazon/Microsoft).
 - *"Return the subarray, not just the sum."* → track restart index.
 - *"Circular array?"* → a wrapping subarray keeps everything except one middle
   interval, so compare `normalKadane` with `total − minSubarray`. If all values
@@ -1269,7 +1270,7 @@ sample and run this maximum-subarray scan.
 ### Frequency arrays of size 26, anagrams & palindromes
 
 **In one line.** For lowercase-ASCII problems, a **26-slot `IntArray`** indexed by
-`c - 'a'` is a perfect O(1) hashmap — faster and simpler than a real `HashMap`.
+`character - 'a'` is a perfect O(1) hashmap — faster and simpler than a real `HashMap`.
 
 **🌍 Real-world analogy.** Sort letter tiles into labelled bowls, one per letter.
 Two handfuls can spell the same words when their bowl counts match, regardless
@@ -1278,37 +1279,37 @@ strip folded in half: the paired marks must line up.
 
 **🧠 Why it works.** A count of characters is order-independent, so two strings are
 **anagrams exactly when their frequency vectors are equal**. Mapping `'a'..'z'` to `0..25`
-via `c - 'a'` (a `Char` minus a `Char` yields an `Int` in Kotlin) gives a dense,
+via `character - 'a'` (a `Char` minus a `Char` yields an `Int` in Kotlin) gives a dense,
 collision-free index — a hashmap with a perfect hash and zero overhead.
 
-For **palindromes**, symmetry means `s[i] == s[n-1-i]` for all `i`; two pointers from
+For **palindromes**, symmetry means `text[i] == text[n-1-i]` for all `i`; two pointers from
 the ends inward verify it in one pass.
 
 These are two related but different scans:
 
-1. **Anagram:** reject unequal lengths; increment counts for `s`; decrement for
+1. **Anagram:** reject unequal lengths; increment counts for `text`; decrement for
    `candidate`; any negative count means `candidate` has an unmatched character.
 2. **Palindrome:** place pointers at both ends; skip ignored characters; compare
    the normalised pair; move inward.
 
 ```kotlin
 // Valid Anagram (LC 242): equal frequency vectors.
-fun isAnagram(s: String, candidate: String): Boolean {
-    if (s.length != candidate.length) return false
-    val cnt = IntArray(26)
-    for (c in s) cnt[c - 'a']++
-    for (c in candidate) if (--cnt[c - 'a'] < 0) return false
+fun isAnagram(text: String, candidate: String): Boolean {
+    if (text.length != candidate.length) return false
+    val count = IntArray(26)
+    for (character in text) count[character - 'a']++
+    for (character in candidate) if (--count[character - 'a'] < 0) return false
     return true
 }
 
 // Valid Palindrome (LC 125): two pointers, skip non-alphanumerics.
-fun isPalindrome(s: String): Boolean {
-    var i = 0; var j = s.length - 1
-    while (i < j) {
-        while (i < j && !s[i].isLetterOrDigit()) i++
-        while (i < j && !s[j].isLetterOrDigit()) j--
-        if (s[i].lowercaseChar() != s[j].lowercaseChar()) return false
-        i++; j--
+fun isPalindrome(text: String): Boolean {
+    var left = 0; var right = text.length - 1
+    while (left < right) {
+        while (left < right && !text[left].isLetterOrDigit()) left++
+        while (left < right && !text[right].isLetterOrDigit()) right--
+        if (text[left].lowercaseChar() != text[right].lowercaseChar()) return false
+        left++; right--
     }
     return true
 }
@@ -1324,7 +1325,7 @@ method is wrong unless the input guarantee really is lowercase English letters.
 
 > ⚠️ For **Unicode** or full ASCII, 26 slots is wrong — use `IntArray(128)` for
 > ASCII. Kotlin `Char` is one UTF-16 code unit, not always one Unicode character;
-> for arbitrary code points, iterate `s.codePoints()` and count the resulting
+> for arbitrary code points, iterate `text.codePoints()` and count the resulting
 > `Int` values in a `HashMap<Int, Int>`. State your alphabet assumption out loud.
 
 **🏭 Where this is actually used.** Word-game dictionaries use letter-count
@@ -1348,8 +1349,8 @@ length) or a gap between two characters (even length). There are `n` characters
 and `n-1` internal gaps, giving `2n-1` centres.
 
 Expand while mirror characters match. Each successful comparison grows the known
-palindrome, then moves `l` and `r` just outside it. When expansion stops, the matched
-interval is `s[l+1..r-1]`; its length is `(r-1)-(l+1)+1 = r-l-1`.
+palindrome, then moves `left` and `right` just outside it. When expansion stops, the matched
+interval is `text[left+1..right-1]`; its length is `(right-1)-(left+1)+1 = right-left-1`.
 Each expansion takes O(n), so trying every centre takes **O(n²)**.
 
 This is the standard interview approach for *Longest Palindromic Substring*.
@@ -1361,23 +1362,23 @@ inside an already known palindrome, exists but is rarely required.
 1. Treat every character as an odd-length centre.
 2. Treat every gap after a character as an even-length centre.
 3. Expand while both indices are valid and characters match.
-4. After expansion fails, convert the exclusive `(l,r)` bounds to length
-   `r-l-1`.
+4. After expansion fails, convert the exclusive `(left,right)` bounds to length
+   `right-left-1`.
 5. Keep the longest interval seen.
 
 ```kotlin
 // Longest Palindromic Substring (LC 5)
-fun longestPalindrome(s: String): String {
-    if (s.length < 2) return s
+fun longestPalindrome(text: String): String {
+    if (text.length < 2) return text
     var start = 0; var maxLength = 1
-    fun expand(l0: Int, r0: Int) {
-        var l = l0; var r = r0
-        while (l >= 0 && r < s.length && s[l] == s[r]) { l--; r++ }
-        val palindromeLength = r - l - 1     // window is (l, r) exclusive after loop
-        if (palindromeLength > maxLength) { maxLength = palindromeLength; start = l + 1 }
+    fun expand(leftStart: Int, rightStart: Int) {
+        var left = leftStart; var right = rightStart
+        while (left >= 0 && right < text.length && text[left] == text[right]) { left--; right++ }
+        val palindromeLength = right - left - 1     // window is (left, right) exclusive after loop
+        if (palindromeLength > maxLength) { maxLength = palindromeLength; start = left + 1 }
     }
-    for (c in s.indices) { expand(c, c); expand(c, c + 1) }  // odd & even centres
-    return s.substring(start, start + maxLength)
+    for (centre in text.indices) { expand(centre, centre); expand(centre, centre + 1) }  // odd & even centres
+    return text.substring(start, start + maxLength)
 }
 ```
 
@@ -1385,7 +1386,7 @@ Example: for `"babad"`, expanding around the first `a` finds `"bab"`; expanding
 around the second `b` finds `"aba"`. Either length-3 result is valid. Dynamic
 programming also takes O(n²) time but O(n²) space; Manacher's algorithm is O(n)
 but much harder to implement correctly. The usual bugs are checking only odd
-centres or returning `s[l..r]` after the loop has already moved one step too far.
+centres or returning `text[left..right]` after the loop has already moved one step too far.
 
 **🏭 Where this is actually used.** Palindrome-search tools can enumerate
 symmetric spans inside short texts with centre expansion, rather than only
@@ -1422,21 +1423,21 @@ This "length-prefix framing" is how real network protocols avoid delimiter injec
 
 ```kotlin
 // Encode and Decode Strings (LC 271)
-fun encode(strs: List<String>): String {
+fun encode(strings: List<String>): String {
     val builder = StringBuilder()
-    for (s in strs) builder.append(s.length).append('#').append(s)
+    for (text in strings) builder.append(text.length).append('#').append(text)
     return builder.toString()
 }
-fun decode(s: String): List<String> {
-    val res = ArrayList<String>(); var i = 0
-    while (i < s.length) {
-        var j = i
-        while (s[j] != '#') j++            // read the length digits
-        val payloadLength = s.substring(i, j).toInt()
-        res.add(s.substring(j + 1, j + 1 + payloadLength))
-        i = j + 1 + payloadLength
+fun decode(text: String): List<String> {
+    val result = ArrayList<String>(); var offset = 0
+    while (offset < text.length) {
+        var separator = offset
+        while (text[separator] != '#') separator++ // read the length digits
+        val payloadLength = text.substring(offset, separator).toInt()
+        result.add(text.substring(separator + 1, separator + 1 + payloadLength))
+        offset = separator + 1 + payloadLength
     }
-    return res
+    return result
 }
 ```
 
@@ -1461,7 +1462,7 @@ deserialise" → length-prefix framing. "Group anagrams" → sorted-key or 26-co
 **🐛 Bugs & edge cases.**
 - Alphabet assumption: 26 (lowercase) vs 128 (ASCII) vs full Unicode.
 - Palindrome with mixed case / non-alphanumeric — normalise first (LC 125).
-- Kotlin `Char` arithmetic: `c - 'a'` is `Int`; `'a' + k` is `Char`. Don't mix.
+- Kotlin `Char` arithmetic: `character - 'a'` is `Int`; `'a' + offset` is `Char`. Don't mix.
 - Empty string and single character are palindromes.
 - Even vs odd centres — you must try both.
 
@@ -1495,53 +1496,53 @@ Walk the rack; whenever a coat is on the wrong hook, carry it to its correct hoo
 and grab whatever was already there. Repeat until the coat in hand belongs where
 you're standing. Every coat gets placed with at most one net move.
 
-**🧠 Why it works.** Value `v ∈ 1..n` has a unique **home index `v - 1`**. Sweep
-`i` from left; while `a[i]` is not already home (`a[i] != a[a[i]-1]`), swap it to
+**🧠 Why it works.** Value `value ∈ 1..n` has a unique **home index `value - 1`**. Sweep
+`index` from left; while `numbers[index]` is not already home (`numbers[index] != numbers[numbers[index]-1]`), swap it to
 its home. The invariant: **each successful swap places at least one element at its
 final correct index**, and an element never leaves a correct index once placed, so
 total swaps ≤ n → **O(n)** despite the inner `while`.
 
-When values are all in `1..n`, any index `i` with `a[i] != i + 1` reveals a missing
-value (`i+1`) and a duplicate (`a[i]`). This is the amortised argument again:
+When values are all in `1..n`, any index `index` with `numbers[index] != index + 1` reveals a missing
+value (`index+1`) and a duplicate (`numbers[index]`). This is the amortised argument again:
 bounded total work across a nested loop.
 
 ```mermaid
 flowchart LR
-    A["at i: v = a[i]"] --> B{"a[v-1] == v?"}
-    B -->|yes: home occupied correctly| C["i++"]
-    B -->|no| D["swap a[i], a[v-1]"]
-    D --> A
+    Read["at index: value = numbers[index]"] --> Home{"numbers[value-1] == value?"}
+    Home -->|yes: home occupied correctly| Advance["index++"]
+    Home -->|no| Swap["swap numbers[index], numbers[value-1]"]
+    Swap --> Read
 ```
 
 **Numbered cyclic-sort steps:**
 
-1. At index `i`, read value `v` and compute home `v-1`.
-2. If `v` is in range and the home contains a different value, swap `v` home.
-3. Recheck the same `i`, because a new value arrived there.
-4. Otherwise advance `i`.
-5. Scan for positions where `a[i] != i+1`.
+1. At index `index`, read value `value` and compute home `value-1`.
+2. If `value` is in range and the home contains a different value, swap `value` home.
+3. Recheck the same `index`, because a new value arrived there.
+4. Otherwise advance `index`.
+5. Scan for positions where `numbers[index] != index+1`.
 
 **Kotlin template.**
 
 ```kotlin
 // Cyclic sort a near-permutation of 1..n in place.
-fun cyclicSort(a: IntArray) {
-    var i = 0
-    while (i < a.size) {
-        val home = a[i] - 1                          // where a[i] belongs
-        if (a[i] in 1..a.size && a[i] != a[home]) {
-            val savedValue = a[i]
-            a[i] = a[home]; a[home] = savedValue     // swap it home
-        } else i++                                   // already placed (or out of range)
+fun cyclicSort(numbers: IntArray) {
+    var index = 0
+    while (index < numbers.size) {
+        val home = numbers[index] - 1                // where numbers[index] belongs
+        if (numbers[index] in 1..numbers.size && numbers[index] != numbers[home]) {
+            val savedValue = numbers[index]
+            numbers[index] = numbers[home]; numbers[home] = savedValue // swap it home
+        } else index++                              // already placed (or out of range)
     }
 }
 
 // Find All Numbers Disappeared in an Array (LC 448) via cyclic sort:
-fun findDisappeared(nums: IntArray): List<Int> {
-    cyclicSort(nums)
-    val res = ArrayList<Int>()
-    for (i in nums.indices) if (nums[i] != i + 1) res.add(i + 1)
-    return res
+fun findDisappeared(numbers: IntArray): List<Int> {
+    cyclicSort(numbers)
+    val result = ArrayList<Int>()
+    for (index in numbers.indices) if (numbers[index] != index + 1) result.add(index + 1)
+    return result
 }
 ```
 
@@ -1558,35 +1559,35 @@ can be checked for missing or repeated IDs in place before storage.
 
 **Index-as-hash** uses an array slot as a record for the value mapped to it,
 instead of allocating a separate hash table. For "which numbers appear" in `1..n`,
-**use the sign of `a[|v|-1]` as a visited-bit.**
+**use the sign of `numbers[|value|-1]` as a visited-bit.**
 
 **🌍 Real-world analogy.** Lay cards in numbered slots and, for each printed
 number `k` you encounter, turn the card in slot `k` face down. Its orientation
 records that `k` was seen, while its printed number remains recoverable.
 Slots still face up at the end identify numbers never encountered.
 
-Reading value `v`, negate the element at index `|v|-1`; if it's *already*
-negative, `v` is a duplicate. At the end, positive slots mark missing numbers.
+Reading value `value`, negate the element at index `|value|-1`; if it's *already*
+negative, `value` is a duplicate. At the end, positive slots mark missing numbers.
 This encodes a boolean "seen" set **inside the array itself** — O(1) extra space,
 no separate hashset.
 
 **Numbered sign-marking steps:**
 
-1. Read `abs(x)` because earlier visits may already have negated the cell.
-2. Map value `v` to index `v-1`.
+1. Read `abs(value)` because earlier visits may already have negated the cell.
+2. Map value `value` to index `value-1`.
 3. Negate that cell if it is positive.
-4. After the scan, every positive index `i` represents missing value `i+1`.
+4. After the scan, every positive index `index` represents missing value `index+1`.
 
 ```kotlin
 // Find All Numbers Disappeared (LC 448) via sign-marking, O(1) space.
-fun findDisappearedNumbers(nums: IntArray): List<Int> {
-    for (x in nums) {
-        val idx = Math.abs(x) - 1
-        if (nums[idx] > 0) nums[idx] = -nums[idx]   // mark 'seen'
+fun findDisappearedNumbers(numbers: IntArray): List<Int> {
+    for (value in numbers) {
+        val home = Math.abs(value) - 1
+        if (numbers[home] > 0) numbers[home] = -numbers[home]   // mark 'seen'
     }
-    val res = ArrayList<Int>()
-    for (i in nums.indices) if (nums[i] > 0) res.add(i + 1)  // never marked = missing
-    return res
+    val result = ArrayList<Int>()
+    for (index in numbers.indices) if (numbers[index] > 0) result.add(index + 1) // never marked = missing
+    return result
 }
 ```
 
@@ -1618,7 +1619,7 @@ Duplicate), 442, 448 are the family.
   `1..n` before placing.
 - **Find the Duplicate (LC 287)** with the "don't modify the array **and** O(1)
   space" constraint can't use sign-marking — it becomes **Floyd's cycle detection**:
-  slow and fast pointers follow `i → nums[i]` until they meet in a cycle.
+  slow and fast pointers follow `index → numbers[index]` until they meet in a cycle.
   This treats values as links in a functional graph (one successor per position; see
   [linked lists](10-linked-lists.md#detect-a-cycle--and-prove-where-it-starts)).
 - `Math.abs(Int.MIN_VALUE)` overflows — irrelevant here (values are `1..n`) but
@@ -1627,7 +1628,7 @@ Duplicate), 442, 448 are the family.
 **🎤 How interviewers probe it.**
 - *"O(1) space and don't modify the array?"* → rules out sign-marking → Floyd's
   cycle detection for the single-duplicate case (Google-favourite twist).
-- *"Range is `0..n-1` not `1..n`?"* → home index becomes `a[i]` (no `-1`).
+- *"Range is `0..n-1` not `1..n`?"* → home index becomes `numbers[index]` (no `-1`).
 - *"Multiple duplicates?"* → sign trick reports each on its second visit.
 - *"First **positive** missing when values are arbitrary?"* → LC 41; place only
   `1..n`, ignore the rest.
@@ -1651,18 +1652,18 @@ wrong (often negative) answer. This bites in three classic places:
 1. **Sums of many/large values.** `prefix` sums, subarray sums, "sum of the whole
    array" — 10⁵ elements each up to 10⁹ overflow `Int` (~2.1×10⁹) instantly. **Use
    `Long`.**
-2. **Midpoint in binary search.** `(lo + hi) / 2` overflows when `lo + hi >
+2. **Midpoint in binary search.** `(low + high) / 2` overflows when `low + high >
    Int.MAX_VALUE`. For ordinary non-negative array indices,
-   `lo + (hi - lo) / 2` or `(lo + hi) ushr 1` is safe. If endpoints may span the
+   `low + (high - low) / 2` or `(low + high) ushr 1` is safe. If endpoints may span the
    full signed `Int` range, widen before subtracting — see
    [binary search](07-binary-search.md#overflow-safe-midpoint).
-3. **Products.** `a * b` overflows far sooner than sums (two 10⁵ values overflow).
-   Cast to `Long` *before* multiplying: `a.toLong() * b`, not `(a * b).toLong()`
+3. **Products.** `first * second` overflows far sooner than sums (two 10⁵ values overflow).
+   Cast to `Long` *before* multiplying: `first.toLong() * second`, not `(first * second).toLong()`
    (the latter overflows first, then widens the garbage).
 
 Kotlin spells unsigned right shift `ushr`: shift bits right and fill with zeroes,
 unlike `shr`, which copies the sign bit. That is why the midpoint shortcut above
-can recover a non-negative average even if `lo + hi` wrapped.
+can recover a non-negative average even if `low + high` wrapped.
 
 **🧠 Why `Long` isn't a free default.** `Long` is 64-bit — it doubles memory in
 large arrays and is marginally slower. So the decision is: **use `Int` by default;
@@ -1679,7 +1680,7 @@ When even `Long` (~9.2×10¹⁸) can overflow (huge products, factorials), you n
 | Index, small count, single element | `Int` | fits easily, cheaper |
 | Prefix/subarray/whole-array **sum** | `Long` | n × maxVal blows past `Int` |
 | **Product** of two ints | `Long` (cast first) | products overflow fast |
-| Binary-search midpoint | `Int` but `lo + (hi-lo)/2` | avoid `lo+hi` overflow |
+| Binary-search midpoint | `Int` but `low + (high-low)/2` | avoid `low+high` overflow |
 | Factorials, giant products | `BigInteger` / mod | exceeds `Long` too |
 
 **Numbered overflow check:**
@@ -1691,28 +1692,28 @@ When even `Long` (~9.2×10¹⁸) can overflow (huge products, factorials), you n
 5. If even `Long` is too small, choose `BigInteger` or the required modulus.
 
 ```kotlin
-val a = 100_000; val b = 100_000
+val first = 100_000; val second = 100_000
 // ❌ overflows: the multiply happens in Int, THEN the wrong result is widened
-val bad: Long = (a * b).toLong()
-// ✅ widen a first → the whole multiply is in Long
-val good: Long = a.toLong() * b
+val bad: Long = (first * second).toLong()
+// ✅ widen first before multiplying → the whole multiply is in Long
+val good: Long = first.toLong() * second
 
 // Safe even when signed Int endpoints are far apart:
-val lo = Int.MIN_VALUE; val hi = Int.MAX_VALUE
-val mid = (lo.toLong() + (hi.toLong() - lo.toLong()) / 2L).toInt()
+val low = Int.MIN_VALUE; val high = Int.MAX_VALUE
+val middle = (low.toLong() + (high.toLong() - low.toLong()) / 2L).toInt()
 ```
 
 These declarations give `bad = 1,410,065,408`, `good = 10,000,000,000`, and
-`mid = -1`. The incorrect multiplication is deliberately labelled ❌.
+`middle = -1`. The incorrect multiplication is deliberately labelled ❌.
 
 Example: `100,000` values of `1,000,000,000` can sum to `10¹⁴`; the expected type
 is `Long`, not `Int`. `LongArray` costs more memory, so `Int` remains the better
 choice for indices and proven-small values. The pitfall is widening after the
-overflow has already happened: `(a*b).toLong()` is too late.
+overflow has already happened: `(first*second).toLong()` is too late.
 
-**🎤 How interviewers probe it.** *"Constraints say `nums.length ≤ 10⁵`,
-`nums[i] ≤ 10⁴` — does your sum fit in an `Int`?"* (10⁵ × 10⁴ = 10⁹, just fits —
-but if `nums[i] ≤ 10⁹`, no). Always **do the multiplication `n × maxVal` in your
+**🎤 How interviewers probe it.** *"Constraints say `numbers.length ≤ 10⁵`,
+`numbers[index] ≤ 10⁴` — does your sum fit in an `Int`?"* (10⁵ × 10⁴ = 10⁹, just fits —
+but if `numbers[index] ≤ 10⁹`, no). Always **do the multiplication `n × maxVal` in your
 head** and pick the type accordingly. Stating this unprompted signals seniority.
 
 > 📖 **Go deeper:** [Kotlin numbers and overflow](25-kotlin-toolkit.md#8-numbers-overflow-modulo-and-bits) · [Safe midpoints](07-binary-search.md#overflow-safe-midpoint)
@@ -1730,12 +1731,12 @@ worked solutions for the six most instructive; compact drill cards follow.
 
 **Easy** — the single most common warm-up in existence; sets up hashing.
 
-**Restate.** Given `nums` and a `target`, return the indices of the two numbers
+**Restate.** Given `numbers` and a `target`, return the indices of the two numbers
 that add to `target` (exactly one solution, can't reuse an index).
 
 **Real-world framing.** Pick two listed items that exactly spend a gift-card balance.
 
-**Expected result.** `nums = [2,7,11,15]`, `target = 9` → `[0,1]` (either index
+**Expected result.** `numbers = [2,7,11,15]`, `target = 9` → `[0,1]` (either index
 order is acceptable if the contract allows it).
 
 **The trigger.** "Find a **pair** that sums to a target" + "return **indices**"
@@ -1743,7 +1744,7 @@ order is acceptable if the contract allows it).
 
 **Brute force.** Two nested loops testing every pair → **O(n²)** time, O(1) space.
 
-**Key insight.** For each `x`, its partner is `target - x`. If we remember every
+**Key insight.** For each `value`, its partner is `target - value`. If we remember every
 number we've already seen (value → index), we can check for the complement in
 **O(1)** as we go — one pass.
 
@@ -1756,24 +1757,24 @@ number we've already seen (value → index), we can check for the complement in
 **Algorithm steps.**
 
 1. Scan indices from left to right.
-2. Compute `need = target.toLong() - nums[i]` without `Int` wraparound.
+2. Compute `need = target.toLong() - numbers[index]` without `Int` wraparound.
 3. Return if `need` is already mapped to an earlier index.
-4. Otherwise map the current value to `i`.
+4. Otherwise map the current value to `index`.
 
 ```kotlin
-fun twoSum(nums: IntArray, target: Int): IntArray {
+fun twoSum(numbers: IntArray, target: Int): IntArray {
     val seen = HashMap<Long, Int>()              // value -> index
-    for (i in nums.indices) {
-        val need = target.toLong() - nums[i]
-        seen[need]?.let { return intArrayOf(it, i) }
-        seen[nums[i].toLong()] = i                // record AFTER checking (no reuse)
+    for (index in numbers.indices) {
+        val need = target.toLong() - numbers[index]
+        seen[need]?.let { return intArrayOf(it, index) }
+        seen[numbers[index].toLong()] = index    // record AFTER checking (no reuse)
     }
     return intArrayOf()                            // unreachable per constraints
 }
 ```
 
-**Code walkthrough.** At index `i`, `need` is the only value that can complete the
-pair. Looking it up **before** inserting `nums[i]` prevents reusing the same
+**Code walkthrough.** At index `index`, `need` is the only value that can complete the
+pair. Looking it up **before** inserting `numbers[index]` prevents reusing the same
 position. `seen` contains exactly the earlier values and their indices; once a
 match appears, both indices are known and the function can return immediately.
 
@@ -1783,9 +1784,9 @@ could falsely appear to sum to zero after wraparound, hiding a later valid pair.
 Kotlin's `?.let { ... }` runs the block only for a non-null lookup result;
 inside it, `it` is the earlier index.
 
-**Dry run** on `nums = [2, 7, 11, 15]`, `target = 9`:
+**Dry run** on `numbers = [2, 7, 11, 15]`, `target = 9`:
 
-| i / nums[i] | need = 9−nums[i] | seen has need? | action |
+| index / numbers[index] | need = 9−numbers[index] | seen has need? | action |
 |---|------------------|----------------|--------|
 | 0 / 2 | 7 | no | put {2→0} |
 | 1 / 7 | 2 | **yes → 0** | return `[0, 1]` ✓ |
@@ -1844,9 +1845,9 @@ before i)`. Track the running minimum; the answer is the max of `price[i] − mi
 fun maxProfit(prices: IntArray): Long {
     var minSoFar = Int.MAX_VALUE
     var best = 0L
-    for (p in prices) {
-        minSoFar = minOf(minSoFar, p)      // cheapest buy up to today
-        best = maxOf(best, p.toLong() - minSoFar)   // best if we sell today
+    for (price in prices) {
+        minSoFar = minOf(minSoFar, price)      // cheapest buy up to today
+        best = maxOf(best, price.toLong() - minSoFar)   // best if we sell today
     }
     return best
 }
@@ -1863,7 +1864,7 @@ function also handles differences spanning the full signed `Int` range.
 
 **Dry run** on `[7, 1, 5, 3, 6, 4]`:
 
-| p | minSoFar | p − minSoFar | best |
+| price | minSoFar | price − minSoFar | best |
 |---|----------|---------|------|
 | 7 | 7 | 0 | 0 |
 | 1 | 1 | 0 | 0 |
@@ -1875,7 +1876,7 @@ function also handles differences spanning the full signed `Int` range.
 Answer **5** (buy @1, sell @6). ✓
 
 **Complexity.** O(n)/O(1). **Why:** invariant — `minSoFar` is the cheapest buy in
-`prices[0..i]`, so `p − minSoFar` is the best sale ending today; the max over days
+`prices[0..i]`, so `price − minSoFar` is the best sale ending today; the max over days
 is optimal.
 
 **Variants.**
@@ -1894,7 +1895,7 @@ is optimal.
 
 **Medium** — the canonical "prefix *and* suffix" problem; and "no division".
 
-**Restate.** Return `out[i]` = product of all elements **except** `nums[i]`, without
+**Restate.** Return `result[index]` = product of all elements **except** `numbers[index]`, without
 using division, in O(n).
 
 **Real-world framing.** Recalculate stacked discounts with each multiplier left out.
@@ -1905,67 +1906,67 @@ using division, in O(n).
 **The trigger.** "Product/sum of everything except me" + "no division" → prefix
 from the left × suffix from the right.
 
-**Brute force.** For each `i`, multiply all others → **O(n²)**. Division approach is
+**Brute force.** For each `index`, multiply all others → **O(n²)**. Division approach is
 O(n) but **breaks on a zero** and is banned here.
 
-**Key insight.** `out[i] = (product of everything left of i) × (product of
-everything right of i)`. Compute the left products in one pass, then fold in the
+**Key insight.** `result[index] = (product of everything left of index) × (product of
+everything right of index)`. Compute the left products in one pass, then fold in the
 right products in a second pass using a running variable → **O(1) extra space**
 (output array doesn't count).
 
 | Approach | Time | Extra space | Why choose/reject it |
 |---|---:|---:|---|
-| Multiply all other elements for each `i` | O(n²) | O(1) | Correct baseline |
-| Divide total product by `nums[i]` | O(n) | O(1) | Banned and fails around zeros without case analysis |
+| Multiply all other elements for each `index` | O(n²) | O(1) | Correct baseline |
+| Divide total product by `numbers[index]` | O(n) | O(1) | Banned and fails around zeros without case analysis |
 | Left products + rolling right product | O(n) | O(1) excluding output | Handles zeros naturally and satisfies the contract |
 
 **Algorithm steps.**
 
-1. Fill `out[i]` with the product strictly left of `i`.
-2. Set `right = 1`, the empty product to the right of the last element.
-3. Sweep right → left, multiply `out[i]` by `right`.
-4. Include `nums[i]` in `right` before moving to `i-1`.
+1. Fill `result[index]` with the product strictly left of `index`.
+2. Set `rightProduct = 1`, the empty product to the right of the last element.
+3. Sweep right → left, multiply `result[index]` by `rightProduct`.
+4. Include `numbers[index]` in `rightProduct` before moving to `index-1`.
 
 ```kotlin
-fun productExceptSelf(nums: IntArray): IntArray {
-    val n = nums.size
-    if (n == 0) return IntArray(0)
-    val out = IntArray(n)
-    out[0] = 1
-    for (i in 1 until n) out[i] = out[i - 1] * nums[i - 1]  // left product
-    var right = 1
-    for (i in n - 1 downTo 0) {                             // fold in right product
-        out[i] = out[i] * right
-        right *= nums[i]
+fun productExceptSelf(numbers: IntArray): IntArray {
+    val size = numbers.size
+    if (size == 0) return IntArray(0)
+    val result = IntArray(size)
+    result[0] = 1
+    for (index in 1 until size) result[index] = result[index - 1] * numbers[index - 1] // left product
+    var rightProduct = 1
+    for (index in size - 1 downTo 0) {                      // fold in right product
+        result[index] = result[index] * rightProduct
+        rightProduct *= numbers[index]
     }
-    return out
+    return result
 }
 ```
 
-**Code walkthrough.** After the first pass, `out[i]` contains only the product to
-the **left** of `i`; `out[0] = 1` represents an empty product. During the reverse
-pass, `right` is the product strictly to the right of `i`. Multiplying the two
-completes `out[i]`, then `right *= nums[i]` prepares the state for `i-1`.
+**Code walkthrough.** After the first pass, `result[index]` contains only the product to
+the **left** of `index`; `result[0] = 1` represents an empty product. During the reverse
+pass, `rightProduct` is the product strictly to the right of `index`. Multiplying the two
+completes `result[index]`, then `rightProduct *= numbers[index]` prepares the state for `index-1`.
 
 **Dry run** on `[1, 2, 3, 4]`:
 
-| Phase | i=0 | i=1 | i=2 | i=3 |
+| Phase | index=0 | index=1 | index=2 | index=3 |
 |-------|-----|-----|-----|-----|
 | after left pass | 1 | 1 | 2 | 6 |
-| `right` before processing this `i` | 24 | 12 | 4 | 1 |
-| final `out` | 24 | 12 | 8 | 6 |
+| `rightProduct` before processing this `index` | 24 | 12 | 4 | 1 |
+| final `result` | 24 | 12 | 8 | 6 |
 
-Right pass (i: 3→0), `right` starts 1: `out[3]=6·1=6, right=4`; `out[2]=2·4=8,
-right=12`; `out[1]=1·12=12, right=24`; `out[0]=1·24=24`. Answer `[24,12,8,6]`. ✓
+Right pass (index: 3→0), `rightProduct` starts 1: `result[3]=6·1=6, rightProduct=4`; `result[2]=2·4=8,
+rightProduct=12`; `result[1]=1·12=12, rightProduct=24`; `result[0]=1·24=24`. Answer `[24,12,8,6]`. ✓
 
-**Complexity.** O(n) time, O(1) extra space (excluding output). **Why:** each `out[i]`
+**Complexity.** O(n) time, O(1) extra space (excluding output). **Why:** each `result[index]`
 is exactly (left product)×(right product), computed by two directional sweeps.
 
 **Variants.**
 - If division were allowed, count zeroes first: two make every output zero;
   with one, only its position gets the product of the non-zero values. With none,
   divide the total product by each element.
-- Sum-except-self → `total − nums[i]` removes exactly the unwanted term.
+- Sum-except-self → `total − numbers[index]` removes exactly the unwanted term.
 - 2D version → clarify which cells "except self" excludes before choosing row,
   column, or flattened prefix/suffix products.
 - **Overflow** → products can exceed `Int` for large inputs; this problem
@@ -1996,36 +1997,36 @@ at `i-1`. Thus `best[i] = max(nums[i], best[i-1] + nums[i])`; take the maximum o
 | Approach | Time | Space | Why choose/reject it |
 |---|---:|---:|---|
 | Re-sum every subarray | O(n³) | O(1) | Simplest baseline but repeats sums |
-| Prefix sum + all `(l,r)` pairs | O(n²) | O(n) | Removes re-summing, still enumerates every range |
+| Prefix sum + all `(left,right)` pairs | O(n²) | O(n) | Removes re-summing, still enumerates every range |
 | Kadane rolling DP | O(n) | O(1) | Keeps only the best extendable suffix |
 
 **Algorithm steps.**
 
-1. Seed `best` and `ans` with `nums[0]`.
+1. Seed `best` and `answer` with `numbers[0]`.
 2. For each later value, restart at it or extend the previous best-ending sum.
 3. Update the global answer.
-4. Return `ans`.
+4. Return `answer`.
 
 ```kotlin
-fun maxSubArray(nums: IntArray): Long {
-    var best = nums[0].toLong(); var ans = best
-    for (i in 1 until nums.size) {
-        best = maxOf(nums[i].toLong(), best + nums[i])
-        ans = maxOf(ans, best)
+fun maxSubArray(numbers: IntArray): Long {
+    var best = numbers[0].toLong(); var answer = best
+    for (index in 1 until numbers.size) {
+        best = maxOf(numbers[index].toLong(), best + numbers[index])
+        answer = maxOf(answer, best)
     }
-    return ans
+    return answer
 }
 ```
 
 **Code/state walkthrough.** `best` is not the best answer so far; it is the best
-sum that **must end at the current index**, so it remains extendable. `ans` is the
+sum that **must end at the current index**, so it remains extendable. `answer` is the
 best completed answer anywhere in the prefix. Both use `Long`, as in the template.
 
 When the scan reaches `4` after a running `best = -2`, restart (`4 > -2 + 4`);
 the next values change `best`
-`4 → 3 → 5 → 6`, and `ans` follows `4 → 4 → 5 → 6`.
+`4 → 3 → 5 → 6`, and `answer` follows `4 → 4 → 5 → 6`.
 
-**Complexity.** O(n)/O(1). **Why:** `best` is provably the max sum ending at `i`
+**Complexity.** O(n)/O(1). **Why:** `best` is provably the max sum ending at `index`
 (optimal substructure); the global max of those is the answer. Dry run is
 [in the Kadane section](#kadanes-algorithm).
 
@@ -2056,12 +2057,12 @@ the next values change `best`
 **The trigger.** "In place" + "square matrix" + "rotate" → transpose then reverse
 rows.
 
-**Brute force.** Copy into a new matrix mapping `(r,c) → (c, n-1-r)` → O(n²) time
+**Brute force.** Copy into a new matrix mapping `(row,col) → (col, n-1-row)` → O(n²) time
 **and space**.
 
 **Key insight.** [Proved above](#rotate-in-place-transpose--reflect--90): transpose
-(`(r,c)→(c,r)`) then reverse each row (`(r,c)→(r,n-1-c)`) composes to
-`(r,c)→(c,n-1-r)` — the rotation — using O(1) extra space.
+(`(row,col)→(col,row)`) then reverse each row (`(row,col)→(row,n-1-col)`) composes to
+`(row,col)→(col,n-1-row)` — the rotation — using O(1) extra space.
 
 | Approach | Time | Extra space | Why choose/reject it |
 |---|---:|---:|---|
@@ -2077,16 +2078,16 @@ rows.
 
 ```kotlin
 fun rotate(matrix: Array<IntArray>) {
-    val n = matrix.size
-    for (r in 0 until n) for (c in r + 1 until n) {   // upper triangle only!
-        val savedCell = matrix[r][c]
-        matrix[r][c] = matrix[c][r]; matrix[c][r] = savedCell
+    val size = matrix.size
+    for (row in 0 until size) for (col in row + 1 until size) {   // upper triangle only!
+        val savedCell = matrix[row][col]
+        matrix[row][col] = matrix[col][row]; matrix[col][row] = savedCell
     }
-    for (r in 0 until n) matrix[r].reverse()
+    for (row in 0 until size) matrix[row].reverse()
 }
 ```
 
-**Code walkthrough.** The transpose loop visits only `c > r`; visiting both
+**Code walkthrough.** The transpose loop visits only `col > row`; visiting both
 triangles would swap each pair twice and undo the work. After transpose, each
 original row has become a column. Reversing every row moves that column to its
 clockwise destination. No extra matrix is allocated; `savedCell` holds
@@ -2105,8 +2106,8 @@ indices and one saved cell. **Why it works:** the two involutions (each undoes
 itself if repeated) compose to the rotation mapping.
 
 **Variants.**
-- Counter-clockwise → transpose then reverse **columns**, mapping `(r,c)` to
-  `(n-1-c,r)` instead.
+- Counter-clockwise → transpose then reverse **columns**, mapping `(row,col)` to
+  `(n-1-col,row)` instead.
 - 180° → reverse the order of rows and each row's contents, so both coordinates
   are mirrored; rotating 90° twice has the same effect.
 - Non-square → allocate a new matrix because the row and column counts exchange.
@@ -2120,21 +2121,21 @@ itself if repeated) compose to the rotation mapping.
 **Medium** — the prefix-sum + hashmap pattern that generalises to dozens of
 problems and works with negatives.
 
-**Restate.** Count contiguous subarrays whose sum equals `k` (values may be
+**Restate.** Count contiguous subarrays whose sum equals `target` (values may be
 negative).
 
 **Real-world framing.** Count transaction stretches with a target net balance change.
 
-**Expected result.** `[1,1,1]`, `k = 2` → `2`; `[1,-1,1]`, `k = 1` → `3`.
+**Expected result.** `[1,1,1]`, `target = 2` → `2`; `[1,-1,1]`, `target = 1` → `3`.
 
-**The trigger.** "Count subarrays with sum = k" + **negatives allowed** → prefix
+**The trigger.** "Count subarrays with sum = target" + **negatives allowed** → prefix
 sum + hashmap (sliding window would be wrong here).
 
 **Brute force.** All subarrays with running sums → **O(n²)**.
 
-**Key insight.** `sum(l..r) = k` ⇔ `prefix[r+1] − prefix[l] = k` ⇔
-`prefix[l] = prefix[r+1] − k`. Sweep the running prefix; count how many earlier
-prefixes equal `running − k` using a frequency map seeded with `{0: 1}`.
+**Key insight.** `sum(left..right) = target` ⇔ `prefix[right+1] − prefix[left] = target` ⇔
+`prefix[left] = prefix[right+1] − target`. Sweep the running prefix; count how many earlier
+prefixes equal `running − target` using a frequency map seeded with `{0: 1}`.
 
 | Approach | Time | Space | Why choose/reject it |
 |---|---:|---:|---|
@@ -2146,36 +2147,36 @@ prefixes equal `running − k` using a frequency map seeded with `{0: 1}`.
 
 1. Seed frequency `0 → 1`.
 2. Extend the running prefix with the current value.
-3. Add the number of earlier prefixes equal to `running-k`.
+3. Add the number of earlier prefixes equal to `running-target`.
 4. Record the current prefix for future endpoints.
 
 ```kotlin
-fun subarraySum(nums: IntArray, k: Int): Long {
-    val freq = HashMap<Long, Int>().apply { put(0L, 1) }
+fun subarraySum(numbers: IntArray, target: Int): Long {
+    val frequency = HashMap<Long, Int>().apply { put(0L, 1) }
     var running = 0L; var count = 0L
-    for (x in nums) {
-        running += x
-        count += freq.getOrDefault(running - k, 0)
-        freq.merge(running, 1, Int::plus)
+    for (value in numbers) {
+        running += value
+        count += frequency.getOrDefault(running - target, 0)
+        frequency.merge(running, 1, Int::plus)
     }
     return count
 }
 ```
 
 **Code walkthrough.** `running` is the prefix sum through the current element.
-Every earlier prefix equal to `running-k` defines a different valid start, so
+Every earlier prefix equal to `running-target` defines a different valid start, so
 `count` increases by a **frequency**, not a boolean. Only after counting do we add
-the current prefix to `freq`; this preserves the interpretation “earlier cut
-positions” and avoids accidentally counting an empty subarray when `k = 0`.
+the current prefix to `frequency`; this preserves the interpretation “earlier cut
+positions” and avoids accidentally counting an empty subarray when `target = 0`.
 
-**Dry run** on `[1, 1, 1]`, `k = 2`:
+**Dry run** on `[1, 1, 1]`, `target = 2`:
 
-| x / running | running−k | `count` increase → total | freq after |
+| value / running | running−target | `count` increase → total | frequency after |
 |---|-----------|---------------------------|------------|
 | — / 0 | — | — → 0 | {0:1} |
 | 1 / 1 | −1 | +0 → 0 | {0:1, 1:1} |
-| 1 / 2 | 0 | **+1 → 1** (freq[0]=1) | {0:1,1:1,2:1} |
-| 1 / 3 | 1 | **+1 → 2** (freq[1]=1) | {0:1,1:1,2:1,3:1} |
+| 1 / 2 | 0 | **+1 → 1** (frequency[0]=1) | {0:1,1:1,2:1} |
+| 1 / 3 | 1 | **+1 → 2** (frequency[1]=1) | {0:1,1:1,2:1,3:1} |
 
 Answer **2** (`[1,1]` twice). ✓
 
@@ -2184,10 +2185,10 @@ prefixes hit this value" into O(1); the `{0:1}` seed accounts for subarrays
 starting at index 0.
 
 **Variants.**
-- Sum divisible by k (LC 974) → equal prefix remainders differ by a multiple of
-  `k`. For positive `k`, `((prefix%k)+k)%k` normalises negative remainders so equal
+- Sum divisible by divisor (LC 974) → equal prefix remainders differ by a multiple of
+  `divisor`. For positive `divisor`, `((prefix%divisor)+divisor)%divisor` normalises negative remainders so equal
   classes share a map key.
-- Longest subarray with sum k (LC 325) → store the **first** index of each prefix;
+- Longest subarray with sum target (LC 325) → store the **first** index of each prefix;
   the earliest matching boundary gives the longest interval ending here.
 - Binary array, equal 0s/1s (LC 525) → treat each 0 as −1, so balanced counts sum
   to zero; matching prefix sums then locate the balanced interval.
@@ -2349,7 +2350,7 @@ starting at index 0.
 - **What it asks.** Given n+1 values in `1..n` with one repeated value, find it
   without modifying the array, using O(1) extra space.
 - **Signal.** The value range permits index links, but no-mutation forbids rearranging.
-- **Approach.** Follow `i → nums[i]` from index 0. A finite path must cycle;
+- **Approach.** Follow `index → numbers[index]` from index 0. A finite path must cycle;
   its entrance has incoming links from both the path and cycle, revealing the
   repeated value. Floyd's slow/fast pointers meet inside the cycle. Reset one to
   index 0, then move both one step at a time to meet at the entrance; see
