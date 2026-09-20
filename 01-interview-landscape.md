@@ -4,12 +4,17 @@
 > overlap; the *emphasis* may not. Recruiter-confirmed details should change how
 > you practise, pace yourself, and prioritise weaknesses.
 
-> ⚠️ **Read this with appropriate scepticism.** Loop structure, round counts and
-> rubric names vary by **team, level, location, req type and year** — and all of the
-> big companies change their process. Everything below is a **preparation model**,
-> assembled from public company guidance and recurring candidate reports—not a
-> promise about your loop. **Your recruiter is the authoritative source**: ask for
-> the exact rounds, allowed languages, platform, timing, and evaluation focus.
+> ⚠️ **Read this with appropriate scepticism.** Two words you will meet throughout: a
+> **loop** is the full set of rounds one candidate goes through, and a **rubric** is the
+> scoring sheet an interviewer fills in afterwards. Loop structure, round counts and
+> rubric names vary by **team, level, location, req (job requisition) type and year** —
+> and all of the big companies change their process.
+>
+> Everything below is a **preparation model**, assembled from public company guidance
+> and recurring candidate reports—not a promise about your loop. **Your recruiter is
+> the authoritative source**: ask for the exact rounds, allowed languages, platform,
+> timing, and evaluation focus.
+>
 > Company-specific notes with official links were rechecked in **September 2026**;
 > they can still change after that date.
 
@@ -43,14 +48,15 @@ A software-engineering process may draw from these components:
 
 | Possible component | What it may assess | What to confirm |
 |---|---|---|
-| **Coding / DSA** | Problem solving, implementation, testing | Number, duration, language, editor, and allowed tools |
-| **System or product design** | Trade-offs, scale, interfaces, judgement | Expected scope and role level |
-| **Behavioural / values** | Past evidence, collaboration, decisions | Competencies or values named in recruiter material |
+| **Coding / DSA** (data structures and algorithms) | Problem solving, implementation, testing | Number, duration, language, editor, and allowed tools |
+| **System or product design** | Trade-offs, scale, interfaces, judgement — how a whole service fits together, not one function | Expected scope and role level |
+| **Behavioural / values** | Past evidence, collaboration, decisions — questions about how you have actually worked, not about code | Competencies or values named in recruiter material |
 | **Domain / deep-dive** | Mobile, ML, security, language, or another specialty | Topics and depth for this exact role |
 
-> 💡 When interviewers submit written feedback or join a debrief, legible reasoning
-> is easier to evaluate than a silently produced answer. Ask your recruiter how the
-> decision process works instead of assuming a committee model.
+> 💡 When interviewers submit written feedback or join a **debrief** — the meeting
+> where interviewers compare notes before a decision — legible reasoning is easier to
+> evaluate than a silently produced answer. Ask your recruiter how the decision
+> process works instead of assuming a committee model.
 
 Use this model in three steps:
 
@@ -65,6 +71,9 @@ coding round in Kotlin" maps to the
 a complete, explained solution with self-run tests. Do not prepare from the generic
 diagram as if every box were guaranteed.
 
+> 📖 **Go deeper:** [22 · three concrete plans](22-study-plan-and-problem-sets.md#3-three-concrete-plans) ·
+> [23 · the 45-minute clock](23-mock-interview-playbook.md#1-the-45-minute-clock)
+
 ---
 
 ## 2. The four scoring axes
@@ -72,6 +81,12 @@ diagram as if every box were guaranteed.
 A useful coding-practice rubric uses these four axes. Several employer guides use
 similar categories, but names and weights vary. Understanding the axes tells you
 what evidence to practise showing.
+
+> **🌍 Real-world analogy.** A driving-test score sheet. The examiner does not record
+> one overall impression; observation, control and signalling are marked separately,
+> so you can drive smoothly for forty minutes and still fail because you never checked
+> a mirror. A four-axis interview rubric behaves the same way: one empty column can
+> sink an otherwise good drive.
 
 | Axis | The question being answered | How you win it |
 |------|------------------------------|----------------|
@@ -97,6 +112,10 @@ flowchart TD
 
 ### Practice signals, not employer labels
 
+A **signal** is a piece of evidence an interviewer could quote in written feedback —
+"stated the invariant before coding" — rather than an overall feeling about you. The
+bands below are for grading your own practice, not real employer verdicts.
+
 | Signal | What it looks like |
 |--------|--------------------|
 | **Very strong evidence** | Efficient approach with a justification, complete code, self-caught bug, useful follow-up discussion, clear narration |
@@ -107,6 +126,10 @@ flowchart TD
 ⚠️ Notice that **"needed hints"** is not automatically fatal — *how* you take a hint
 is itself a signal. Incorporating a hint gracefully and quickly reads as
 coachability. Arguing with it reads badly.
+
+> 📖 **Go deeper:** [23 · how verdicts are graded](23-mock-interview-playbook.md#7-the-rubrics) ·
+> [23 · thinking out loud](23-mock-interview-playbook.md#2-thinking-out-loud) ·
+> [23 · testing without a compiler](23-mock-interview-playbook.md#5-testing-without-a-compiler)
 
 ### A scenario-based coding round
 
@@ -138,10 +161,12 @@ flowchart LR
 You ask whether values are non-negative; they say yes. You first describe an
 `O(n²)` enumeration, then explain that non-negativity makes window sums monotonic,
 which permits a linear
-[sliding window](06-two-pointers-and-sliding-window.md). Halfway through the dry run you notice your
-code updates the answer before shrinking an invalid window. You say so, move the
-update, and re-run the failing case. That self-correction creates positive
-verification signal; hiding the bug or waiting for a hint does not.
+[sliding window](06-two-pointers-and-sliding-window.md).
+
+Halfway through the dry run you notice your code updates the answer before shrinking
+an invalid window. You say so, move the update, and re-run the failing case. That
+self-correction creates positive verification signal; hiding the bug or waiting for a
+hint does not.
 
 ### Worked question-decoding example
 
@@ -171,9 +196,11 @@ the proof obligation.
 Open the canonical chapters when learning these methods:
 [prefix sums](04-arrays-and-strings.md),
 [binary search](07-binary-search.md), and
-[sliding window](06-two-pointers-and-sliding-window.md). They provide the full
-definitions, question signals, proofs, Kotlin templates, complexity derivations,
-and failure cases; this chapter only applies them to interview behaviour.
+[sliding window](06-two-pointers-and-sliding-window.md).
+
+Those chapters carry the full definitions, question signals, proofs, Kotlin
+templates, complexity derivations, and failure cases; this chapter only applies them
+to interview behaviour.
 
 | Approach | Time | Space | Interview trade-off |
 |---|---:|---:|---|
@@ -217,6 +244,9 @@ Use the profiles below as **practice overlays**, not guaranteed process
 descriptions. Even within one company, two teams may use different round counts,
 question styles, and tools. Recalibrate from recruiter guidance.
 
+Read each card bottom-up if you are short of time: **Prepare differently** is the
+only row you act on; the rows above it merely explain why.
+
 ### 🔵 Google
 
 | | |
@@ -227,7 +257,7 @@ question styles, and tools. Recalibrate from recruiter guidance.
 | **Distinctive** | Follow-ups may change the problem—for example, a compact input but an answer range up to `10⁹`, a stream, or an `O(1)`-space requirement |
 | **Prepare differently** | Practise **proofs and invariants**, then re-decode each follow-up instead of patching the first solution blindly |
 
-> Google's rubric language around GCA is about **learning agility** — solving
+> Google's rubric language around general cognitive ability (GCA) is about **learning agility** — solving
 > something you have *not* rehearsed. That is precisely why this guide makes
 > "Why it works" mandatory: rehearsed templates without understanding are exactly
 > what this axis is designed to detect.
@@ -240,17 +270,17 @@ question styles, and tools. Recalibrate from recruiter guidance.
 | **Question style** | Coding details, timing, and topic guidance are role-specific. Use the current preparation material sent for your interview |
 | **What they weight** | Clear problem solving, coding, and communication within the confirmed format |
 | **Distinctive** | The published guide explicitly directs candidates to their recruiter for the number and type of conversations |
-| **Prepare differently** | Practise the exact confirmed format. Do not treat rumours such as "Meta never asks DP" as universal; follow current role-specific recruiter material |
+| **Prepare differently** | Practise the exact confirmed format. Do not treat rumours such as "Meta never asks DP" (dynamic programming) as universal; follow current role-specific recruiter material |
 
 ### 🟠 Amazon
 
 | | |
 |---|---|
-| **Loop** | For SDE II, Amazon's [official OA preparation page](https://amazon.jobs/content/en/how-we-hire/sde-ii-oa-prep), checked September 2026, lists Coding, System Design, and Work Styles sections, plus an optional survey. Other roles can differ |
-| **Question style** | Expect the component-specific instructions in the invitation to control; do not assume an OA is coding-only |
+| **Loop** | For SDE II, Amazon's [official online assessment (OA) preparation page](https://amazon.jobs/content/en/how-we-hire/sde-ii-oa-prep), checked September 2026, lists Coding, System Design, and Work Styles sections, plus an optional survey. Other roles can differ |
+| **Question style** | Expect the component-specific instructions in the invitation to control; do not assume an online assessment is coding-only |
 | **What they weight** | The SDE II material frames the assessment as a view of coding, systems thinking, and preferred ways of working |
 | **Distinctive** | One assessment may combine technical and work-style components with different response formats |
-| **Prepare differently** | Confirm every component, then prepare coding, design, and concise STAR examples as applicable. See [23 · Interview Playbook](23-mock-interview-playbook.md) |
+| **Prepare differently** | Confirm every component, then prepare coding, design, and concise STAR (situation, task, action, result) examples as applicable. See [23 · Interview Playbook](23-mock-interview-playbook.md) |
 
 ### 🟩 Microsoft
 
@@ -286,9 +316,13 @@ question styles, and tools. Recalibrate from recruiter guidance.
 |---|---|---|
 | **Implementation-heavy product roles** | May combine DSA with multi-stage practical coding or API-shaped tasks | Confirm whether the output is an algorithm, working program, or code change |
 | **Values-led processes** | May combine technical work with structured behavioural evidence | Prepare examples for the competencies named in the role material |
-| **Databricks, Snowflake, quant/HFT** | Deeper algorithmic + performance/systems focus | Quant shops go far deeper into math/probability — see [19 · Math](19-math-and-number-theory.md) |
+| **Databricks, Snowflake, quant/HFT** | Deeper algorithmic + performance/systems focus | Quant and high-frequency-trading (HFT) shops go far deeper into math/probability — see [19 · Math](19-math-and-number-theory.md) |
 | **Product roles using competitive OAs** | May emphasise fast implementation and hidden tests before interviews | Use [24 · Competitive Programming](24-competitive-programming.md) when the invitation confirms this format |
 | **High-volume hiring** | May include aptitude, basic coding, projects, or role checks | Follow the invitation instead of assuming a lower or higher algorithmic bar |
+
+> 📖 **Go deeper:** [23 · company by company](23-mock-interview-playbook.md#8-company-by-company) ·
+> [Google · how we hire](https://www.google.com/about/careers/applications/how-we-hire/) ·
+> [Meta Careers](https://www.metacareers.com/)
 
 ---
 
@@ -308,23 +342,32 @@ the job description and recruiter material before inferring the interview mix.
 > List the confirmed rounds for the exact role, then divide practice by their
 > importance and by your current weaknesses.
 
+> 📖 **Go deeper:** [22 · milestones and self-assessment](22-study-plan-and-problem-sets.md#6-milestones-and-self-assessment) ·
+> [levels.fyi](https://www.levels.fyi/)
+
 ---
 
 ## 5. What topics actually show up
 
-This is a default study order for general SWE coding preparation, not a measured
-frequency distribution. Recruiter materials and role-specific guides override it.
+This is a default study order for general software-engineering (SWE) coding
+preparation, not a measured frequency distribution. Recruiter materials and
+role-specific guides override it. Read the tiers as a queue: finish one before
+opening the next.
 
 | Tier | Topics | Why |
 |------|--------|-----|
-| **🔥 Core first** | [Arrays & strings](04-arrays-and-strings.md), [hashing](05-hashing.md), [two pointers & sliding window](06-two-pointers-and-sliding-window.md), [binary search](07-binary-search.md), [trees & BST](11-trees-and-bst.md), [graphs BFS/DFS](13-graphs-fundamentals.md), [heaps](12-heaps-and-priority-queues.md), [sorting & intervals](08-sorting-and-intervals.md) | These patterns support many coding questions; fix weak foundations first |
+| **🔥 Core first** | [Arrays & strings](04-arrays-and-strings.md), [hashing](05-hashing.md), [two pointers & sliding window](06-two-pointers-and-sliding-window.md), [binary search](07-binary-search.md), [trees & binary search trees (BST)](11-trees-and-bst.md), [graphs BFS/DFS](13-graphs-fundamentals.md), [heaps](12-heaps-and-priority-queues.md), [sorting & intervals](08-sorting-and-intervals.md) | These patterns support many coding questions; fix weak foundations first |
 | **⚡ Learn next** | [Dynamic programming](17-dynamic-programming.md), [recursion & backtracking](15-recursion-and-backtracking.md), [monotonic stack](09-stacks-and-queues.md), [greedy](16-greedy.md), [linked lists](10-linked-lists.md), [tries & union-find](20-advanced-data-structures.md) | Add after the core or earlier when the target material calls for them |
-| **📘 Target-dependent** | [Dijkstra and MST](14-graphs-advanced.md), [topological sort](13-graphs-fundamentals.md), [bit manipulation](18-bit-manipulation.md), [math & combinatorics](19-math-and-number-theory.md), [LRU/LFU design](20-advanced-data-structures.md) | Prioritise from recruiter guidance, role domain, and observed practice gaps |
+| **📘 Target-dependent** | [Dijkstra and minimum spanning trees (MST)](14-graphs-advanced.md), [topological sort](13-graphs-fundamentals.md), [bit manipulation](18-bit-manipulation.md), [math & combinatorics](19-math-and-number-theory.md), [least-recently-used and least-frequently-used (LRU/LFU) cache design](20-advanced-data-structures.md) | Prioritise from recruiter guidance, role domain, and observed practice gaps |
 | **🧪 Specialist** | [Segment/Fenwick trees](20-advanced-data-structures.md), [max-flow](14-graphs-advanced.md), [advanced string structures](20-advanced-data-structures.md), [offline range-query techniques](20-advanced-data-structures.md), [heavy number theory](19-math-and-number-theory.md) | Mostly useful for competitive programming or specialist targets; defer unless needed |
 
-> ⚠️ **Do not start with DP.** It feels like the "serious" topic, but a candidate who
-> is shaky on hashing and two pointers will fail far more interviews than one who is
-> shaky on [interval DP](17-dynamic-programming.md). Fix Tier 1 first.
+> ⚠️ **Do not start with dynamic programming (DP).** It feels like the "serious" topic,
+> but a candidate who is shaky on hashing and two pointers will fail far more interviews
+> than one who is shaky on [interval DP](17-dynamic-programming.md). Fix Tier 1 first.
+
+> 📖 **Go deeper:** [22 · the ~150-problem core set](22-study-plan-and-problem-sets.md#5-the-150-problem-core-set) ·
+> [21 · Pattern Recognition](21-pattern-recognition.md) ·
+> [NeetCode roadmap](https://neetcode.io/roadmap)
 
 ---
 
@@ -346,9 +389,12 @@ proctoring, timing, and allowed tools**. The comparison below describes only a
 **Implications:** for a coding-only OA segment you need implementation speed,
 edge-case discipline, and comfort reading constraints to infer the intended
 complexity ([21 · Pattern
-Recognition](21-pattern-recognition.md) has that table). Contest practice —
-LeetCode weeklies, Codeforces Div. 3/4 — is directly useful here in a way it is not
-for onsites. See [24 · Competitive Programming](24-competitive-programming.md).
+Recognition](21-pattern-recognition.md) has that table).
+
+Contest practice — LeetCode weeklies, Codeforces Div. 3/4 — is directly useful here
+in a way it is not for **onsites** (the live, interviewer-led rounds, whether or not
+they happen in a building). See
+[24 · Competitive Programming](24-competitive-programming.md).
 
 #### A simple OA execution loop
 
@@ -366,10 +412,16 @@ you may switch between questions.
 classify one as a familiar `O(n)` array problem and the other as uncertain graph
 work, so you finish and test the array problem first. The expected checkpoint is
 one robust submission before taking risk on the second—not two half-written
-solutions. Unlike an interactive round, there may be no hint or partial credit for
-an idea; the main pitfalls are over-investing in one problem, trusting samples, and
-ignoring input/overflow details. [Chapter 24](24-competitive-programming.md)
-teaches timed implementation, contest strategy, stress testing, and Kotlin I/O.
+solutions.
+
+Unlike an interactive round, there may be no hint or partial credit for an idea; the
+main pitfalls are over-investing in one problem, trusting samples, and ignoring
+input/overflow details. [Chapter 24](24-competitive-programming.md) teaches timed
+implementation, contest strategy, stress testing, and Kotlin I/O.
+
+> 📖 **Go deeper:** [22 · timed practice and mock cadence](22-study-plan-and-problem-sets.md#8-timed-practice-and-mock-cadence) ·
+> [24 · Competitive Programming](24-competitive-programming.md) ·
+> [Codeforces](https://codeforces.com/)
 
 **AI-assisted rounds** may appear in some processes, where you are permitted or
 expected to use an AI assistant. If your recruiter confirms one, expect your
@@ -388,9 +440,11 @@ Use this beginner workflow only when the tool is explicitly allowed:
 **Example:** if generated Kotlin stores a potentially large running total in
 `Int`, identify the overflow risk, change it to `Long`, and test near the numeric
 limit. The expected outcome is owned, verified code—not a successful-looking tool
-response. Compared with an unaided round, the algorithmic bar does not disappear;
-the added pitfall is trusting output you cannot defend. The general verification
-contract is in [23 · Interview Playbook](23-mock-interview-playbook.md).
+response.
+
+Compared with an unaided round, the algorithmic bar does not disappear; the added
+pitfall is trusting output you cannot defend. The general verification contract is in
+[23 · Interview Playbook](23-mock-interview-playbook.md#5-testing-without-a-compiler).
 
 ---
 
@@ -418,6 +472,9 @@ flowchart TD
 5. **Always state complexity** using the derivation method in
    [03 · Complexity Analysis](03-complexity-analysis.md).
 
+> 📖 **Go deeper:** [22 · the solve log](22-study-plan-and-problem-sets.md#2-the-solve-log) ·
+> [interviewing.io](https://interviewing.io/) · [Pramp](https://www.pramp.com/)
+
 **The company-specific overlay:**
 
 | If you're targeting… | Add this |
@@ -434,9 +491,11 @@ flowchart TD
 The interactive DSA contract is the
 [scenario in section 2](#a-scenario-based-coding-round); the OA contract and
 AI-assisted contract are immediately above. Behavioural and résumé-depth workflows
-live in [23 · Interview Playbook](23-mock-interview-playbook.md). System-design and
-specialist domain rounds are outside this DSA guide, so use the recruiter's rubric
-and role-specific preparation material rather than guessing from this table.
+live in [23 · Interview Playbook](23-mock-interview-playbook.md#9-behavioural-and-lp-prep).
+
+System-design and specialist domain rounds are outside this DSA guide, so use the
+recruiter's rubric and role-specific preparation material rather than guessing from
+this table.
 
 | Confirmed round format | Practise this way | Success checkpoint |
 |---|---|---|
