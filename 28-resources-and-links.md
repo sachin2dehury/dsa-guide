@@ -1,9 +1,10 @@
 # 28 · Resources & Master Problem Index
 
-> **Everything in this guide, cross-referenced and linked.** Part 1 is a curated set
-> of external resources — the ones actually worth your time, with a note on what each
-> is *for*. Part 2 is the **master index**: every LeetCode problem referenced anywhere
-> in this guide, with a direct link, its difficulty, and which chapter teaches it.
+> **Everything in this guide, cross-referenced and linked.** Part 1 is a curated
+> (hand-picked, not exhaustive) set of external resources — the ones actually worth
+> your time, with a note on what each is *for*. Part 2 is the **master index**: every
+> LeetCode problem referenced anywhere in this guide, with a direct link, its
+> difficulty, and which chapter teaches it.
 
 **In this chapter:**
 [How to use this](#how-to-use-this-chapter) ·
@@ -60,14 +61,10 @@ Before solving, write this eight-line note in your solve log:
 8. **Solve and verify:** implement without copying, trace a normal and boundary case,
    submit or run locally, then record the bug/invariant that mattered.
 
-This contract applies to **all 322 rows**, including ⭐ and 🧩 rows. A worked chapter may
-teach the method, but you still need the current authoritative contract because platforms
-can clarify examples, bounds, signatures, or edge cases.
-
-Do not mark a row complete until the note, implementation, complexity, and at least one
-failed-or-boundary test are recorded. If the linked chapter teaches a pattern rather than
-that exact problem, take its invariant and pitfalls—not its final answer—back to the
-authoritative statement.
+This applies to **every row**, including ⭐ and 🧩. A worked chapter may teach the
+method; you still need the current statement, because platforms can clarify examples,
+bounds, signatures, or edge cases. Do not mark a row complete until the note,
+implementation, complexity, and at least one failed-or-boundary test are recorded.
 
 ### When the linked statement and guide differ
 
@@ -102,7 +99,7 @@ linked guide chapter or external source for depth.
 |---|---|---|
 | Practice platform | Read the authoritative contract and submit your own solution. | A completed learner-contract note, accepted or locally checked code, and logged pitfall. |
 | Reference site | Look up one definition, invariant, proof, or implementation detail. | You can explain the missing point in one sentence; return to the problem. |
-| Visualiser | Trace one small input when state movement is unclear. | Write the invariant and reproduce the trace without the animation. |
+| Visualiser (step-by-step animation of the structure) | Trace one small input when state movement is unclear. | Write the invariant and reproduce the trace without the animation. |
 | Course or lecture | Learn one topic in sequence. | Solve two linked index problems without following a video solution. |
 | Book | Deepen proof or design intuition; do not read cover-to-cover for a single interview. | Summarise the idea and connect it to a guide chapter/problem. |
 | Kotlin/JVM docs | Confirm exact API, ordering, mutation, overflow, or collection behaviour. | A tiny compiling usage and the relevant pitfall in your notes. |
@@ -118,8 +115,8 @@ linked guide chapter or external source for depth.
    1 week / 1 month. The solve-log template is in
    [22 · Study Plan](22-study-plan-and-problem-sets.md).
 
-> ⚠️ **Don't treat the index as a checklist to rush.** 322 problems solved shallowly
-> is worth less than 120 solved with the [CLEAR framework](02-problem-solving-framework.md)
+> ⚠️ **Don't treat the index as a checklist to rush.** 339 problems solved shallowly
+> is worth less than 120 solved with the [CLEAR framework](02-problem-solving-framework.md#the-framework-clear)
 > and revisited. Depth beats count — see [00 · How to Use This Guide](00-how-to-use-this-guide.md).
 
 ### Resource-selection and problem workflow
@@ -185,7 +182,7 @@ the statement supplies the contract, and the linked chapter supplies the transfe
 |------|----------|------|
 | [LeetCode](https://leetcode.com/) | Interview prep, company-tagged sets | The default. Kotlin is supported |
 | [LeetCode Study Plans](https://leetcode.com/studyplan/) | Structured tracks | "Top Interview 150" and the DSA plans are solid |
-| [NeetCode](https://neetcode.io/) | Curated roadmaps + video solutions | The [roadmap](https://neetcode.io/roadmap) is the best free visual curriculum |
+| [NeetCode](https://neetcode.io/) | Hand-picked problem lists with video solutions | The [roadmap](https://neetcode.io/roadmap) (a suggested order through topics) is the best free visual curriculum |
 | [NeetCode Practice](https://neetcode.io/practice) | Blind 75 / NeetCode 150 / 250 | Pattern-grouped, with progress tracking |
 | [CSES Problem Set](https://cses.fi/problemset/) | Clean, canonical algorithm problems | Best way to drill *technique* without interview noise |
 | [Codeforces](https://codeforces.com/) | Speed, contests, rating | See [24 · Competitive Programming](24-competitive-programming.md) |
@@ -202,19 +199,19 @@ the statement supplies the contract, and the linked chapter supplies the transfe
 | [CP-Algorithms](https://cp-algorithms.com/) | **The single best free algorithm reference.** Rigorous, complete, with proofs and code |
 | [USACO Guide](https://usaco.guide/) | Superbly structured explanations from beginner to advanced |
 | [GeeksforGeeks](https://www.geeksforgeeks.org/) | Broad coverage; quality varies — cross-check anything surprising |
-| [Wikipedia — List of algorithms](https://en.wikipedia.org/wiki/List_of_algorithms) | Definitions, history, formal statements |
+| [Wikipedia — List of algorithms](https://en.wikipedia.org/wiki/List_of_algorithms) | Use when you need a definition, history, or formal statement of a named algorithm |
 | [Big-O Cheat Sheet](https://www.bigocheatsheet.com/) | One-page complexity lookup (see also [27 · Cheatsheet](27-cheatsheet.md)) |
-| [OEIS](https://oeis.org/) | Identify an integer sequence you've stumbled onto |
+| [OEIS](https://oeis.org/) | Use when a recurrence produced a sequence you cannot name |
 
 ---
 
 ## 3. Visualisers
 
-Seeing a structure move is worth an hour of reading.
+A visualiser shows the structure move; that is worth an hour of reading.
 
 | Tool | Shows |
 |------|-------|
-| [VisuAlgo](https://visualgo.net/en) | Sorting, BST, heap, hash table, graph traversal, MST, shortest path, union-find, segment tree — the most complete set |
+| [VisuAlgo](https://visualgo.net/en) | Sorting, BST, heap, hash table, graph traversal, [minimum spanning tree (MST)](14-graphs-advanced.md#kruskals-algorithm), shortest path, union-find, segment tree — the most complete set |
 | [Algorithm Visualizer](https://algorithm-visualizer.org/) | Step-through with the code beside the animation |
 | [USFCA Data Structure Visualizations](https://www.cs.usfca.edu/~galles/visualization/Algorithms.html) | Classic, fast, no-nonsense animations |
 | [Python Tutor](https://pythontutor.com/) | Step through recursion and pointer state (Java/Python) — excellent for understanding the call stack |
@@ -231,7 +228,7 @@ Seeing a structure move is worth an hour of reading.
 | [Codeforces EDU](https://codeforces.com/edu/courses) | Interactive segment-tree and binary-search courses with graded problems |
 | [Stanford CS161 (Roughgarden's *Algorithms Illuminated*)](https://www.algorithmsilluminated.org/) | Very approachable; free lecture videos |
 | [Errichto (YouTube)](https://www.youtube.com/@Errichto) | Competitive programming technique, live problem solving |
-| [NeetCode (YouTube)](https://www.youtube.com/@NeetCode) | Clear per-problem walkthroughs matched to the roadmap |
+| [NeetCode (YouTube)](https://www.youtube.com/@NeetCode) | Clear per-problem walkthroughs matched to that topic order |
 
 ---
 
@@ -252,9 +249,9 @@ Seeing a structure move is worth an hour of reading.
 
 | Resource | For |
 |----------|-----|
-| [Kotlin documentation](https://kotlinlang.org/docs/home.html) | Language reference |
-| [Kotlin standard library API](https://kotlinlang.org/api/latest/jvm/stdlib/) | `IntArray`, `ArrayDeque`, collection operations |
-| [Kotlin collections overview](https://kotlinlang.org/docs/collections-overview.html) | Which collection type to pick |
+| [Kotlin documentation](https://kotlinlang.org/docs/home.html) | Language syntax when a snippet's Kotlin form is unclear |
+| [Kotlin standard library API](https://kotlinlang.org/api/latest/jvm/stdlib/) | Exact `IntArray`, `ArrayDeque`, and collection signatures |
+| [Kotlin collections overview](https://kotlinlang.org/docs/collections-overview.html) | Which collection type to pick for a given access pattern |
 | [Java SE API docs](https://docs.oracle.com/en/java/javase/21/docs/api/index.html) | `PriorityQueue`, `TreeMap`, `ArrayDeque` semantics |
 | [Kotlin Playground](https://play.kotlinlang.org/) | Test a snippet fast without an IDE |
 | [25 · Kotlin Toolkit](25-kotlin-toolkit.md) | This guide's own API crib sheet — the traps are listed there |
@@ -281,8 +278,9 @@ Seeing a structure move is worth an hour of reading.
 
 ## 8. Master problem index
 
-**322 problems** referenced across the guide — 59 Easy, 206 Medium, 57 Hard.
-**93** are fully worked (🧩) and **141** are flagged must-do (⭐).
+**339 problems** referenced across the guide — 64 Easy, 215 Medium, 58 Hard,
+plus 2 rows whose chapters never state a difficulty.
+**93** are fully worked (🧩) and **148** are flagged must-do (⭐).
 
 Sorted by LeetCode number. The **Chapters** column tells you where in this guide the
 technique is taught. Titles link directly to canonical problem pages, rows remain sorted by
@@ -314,7 +312,7 @@ problem number, and blank **Flags** cells intentionally mean “no special marke
 |---|---------|-----------|-------|----------|
 | 1 | [Two Sum](https://leetcode.com/problems/two-sum/) | Easy | ⭐ 🧩 | 04, 05, 22 |
 | 2 | [Add Two Numbers](https://leetcode.com/problems/add-two-numbers/) | Medium | ⭐ | 10, 22 |
-| 3 | [Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/) | Medium | 🧩 | 06 |
+| 3 | [Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/) | Medium | ⭐ 🧩 | 05, 06 |
 | 4 | [Median of Two Sorted Arrays](https://leetcode.com/problems/median-of-two-sorted-arrays/) | Hard | ⭐ 🧩 | 07, 22 |
 | 5 | [Longest Palindromic Substring](https://leetcode.com/problems/longest-palindromic-substring/) | Medium | ⭐ | 17, 22 |
 | 7 | [Reverse Integer](https://leetcode.com/problems/reverse-integer/) | Medium | 🧩 | 19, 22 |
@@ -331,6 +329,7 @@ problem number, and blank **Flags** cells intentionally mean “no special marke
 | 23 | [Merge k Sorted Lists](https://leetcode.com/problems/merge-k-sorted-lists/) | Hard | ⭐ 🧩 | 10, 12, 22 |
 | 24 | [Swap Nodes in Pairs](https://leetcode.com/problems/swap-nodes-in-pairs/) | Medium |  | 10 |
 | 25 | [Reverse Nodes in k-Group](https://leetcode.com/problems/reverse-nodes-in-k-group/) | Hard | ⭐ | 10, 22 |
+| 26 | [Remove Duplicates from Sorted Array](https://leetcode.com/problems/remove-duplicates-from-sorted-array/) | Easy | ⭐ | 04, 06 |
 | 29 | [Divide Two Integers](https://leetcode.com/problems/divide-two-integers/) | Medium | 🧩 | 18 |
 | 33 | [Search in Rotated Sorted Array](https://leetcode.com/problems/search-in-rotated-sorted-array/) | Medium | ⭐ | 07, 22 |
 | 34 | [Find First and Last Position of Element in Sorted Array](https://leetcode.com/problems/find-first-and-last-position-of-element-in-sorted-array/) | Medium | 🧩 | 07 |
@@ -386,14 +385,20 @@ problem number, and blank **Flags** cells intentionally mean “no special marke
 | 99 | [Recover Binary Search Tree](https://leetcode.com/problems/recover-binary-search-tree/) | Medium |  | 11 |
 | 100 | [Same Tree](https://leetcode.com/problems/same-tree/) | Easy |  | 11, 22 |
 | 101 | [Symmetric Tree](https://leetcode.com/problems/symmetric-tree/) | Easy | ⭐ | 11 |
-| 102 | [Binary Tree Level Order Traversal](https://leetcode.com/problems/binary-tree-level-order-traversal/) | Medium | ⭐ | 22 |
+| 102 | [Binary Tree Level Order Traversal](https://leetcode.com/problems/binary-tree-level-order-traversal/) | Medium | ⭐ | 11, 22 |
+| 103 | [Binary Tree Zigzag Level Order Traversal](https://leetcode.com/problems/binary-tree-zigzag-level-order-traversal/) | Medium |  | 11 |
 | 104 | [Maximum Depth of Binary Tree](https://leetcode.com/problems/maximum-depth-of-binary-tree/) | Easy | ⭐ | 11 |
+| 105 | [Construct Binary Tree from Preorder and Inorder Traversal](https://leetcode.com/problems/construct-binary-tree-from-preorder-and-inorder-traversal/) | Medium | ⭐ | 11 |
+| 106 | [Construct Binary Tree from Inorder and Postorder Traversal](https://leetcode.com/problems/construct-binary-tree-from-inorder-and-postorder-traversal/) | Medium |  | 11 |
+| 108 | [Convert Sorted Array to BST](https://leetcode.com/problems/convert-sorted-array-to-binary-search-tree/) | Easy |  | 11 |
 | 110 | [Balanced Binary Tree](https://leetcode.com/problems/balanced-binary-tree/) | Easy | ⭐ | 11, 22 |
 | 111 | [Minimum Depth of Binary Tree](https://leetcode.com/problems/minimum-depth-of-binary-tree/) | Easy |  | 11 |
 | 112 | [Path Sum](https://leetcode.com/problems/path-sum/) | Easy | ⭐ | 11 |
 | 114 | [Flatten Binary Tree to Linked List](https://leetcode.com/problems/flatten-binary-tree-to-linked-list/) | Medium |  | 11 |
 | 115 | [Distinct Subsequences](https://leetcode.com/problems/distinct-subsequences/) | Hard |  | 17, 22 |
-| 121 | [Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/) | Easy | ⭐ 🧩 | 04, 22 |
+| 116 | [Populating Next Right Pointers in Each Node](https://leetcode.com/problems/populating-next-right-pointers-in-each-node/) | Medium |  | 11 |
+| 117 | [Populating Next Right Pointers in Each Node II](https://leetcode.com/problems/populating-next-right-pointers-in-each-node-ii/) | Medium |  | 11 |
+| 121 | [Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/) | Easy | ⭐ 🧩 | 04, 17, 22 |
 | 124 | [Binary Tree Maximum Path Sum](https://leetcode.com/problems/binary-tree-maximum-path-sum/) | Hard | ⭐ 🧩 | 11, 22 |
 | 125 | [Valid Palindrome](https://leetcode.com/problems/valid-palindrome/) | Easy | ⭐ | 04, 06, 22 |
 | 126 | [Word Ladder II](https://leetcode.com/problems/word-ladder-ii/) | Hard |  | 13 |
@@ -412,7 +417,7 @@ problem number, and blank **Flags** cells intentionally mean “no special marke
 | 141 | [Linked List Cycle](https://leetcode.com/problems/linked-list-cycle/) | Easy | ⭐ | 10, 22 |
 | 142 | [Linked List Cycle II](https://leetcode.com/problems/linked-list-cycle-ii/) | Medium | 🧩 | 10 |
 | 143 | [Reorder List](https://leetcode.com/problems/reorder-list/) | Medium | ⭐ | 10, 22 |
-| 146 | [LRU Cache](https://leetcode.com/problems/lru-cache/) | Medium | ⭐ 🧩 | 05, 10, 20, 22 |
+| 146 | [LRU Cache](https://leetcode.com/problems/lru-cache/) (least recently used) | Medium | ⭐ 🧩 | 05, 10, 20, 22 |
 | 148 | [Sort List](https://leetcode.com/problems/sort-list/) | Medium | ⭐ | 10 |
 | 149 | [Max Points on a Line](https://leetcode.com/problems/max-points-on-a-line/) | Hard | 🧩 | 19 |
 | 150 | [Evaluate Reverse Polish Notation](https://leetcode.com/problems/evaluate-reverse-polish-notation/) | Medium | ⭐ | 09, 22 |
@@ -432,7 +437,7 @@ problem number, and blank **Flags** cells intentionally mean “no special marke
 | 190 | [Reverse Bits](https://leetcode.com/problems/reverse-bits/) | Easy | 🧩 | 18, 22 |
 | 191 | [Number of 1 Bits](https://leetcode.com/problems/number-of-1-bits/) | Easy | ⭐ | 18, 22 |
 | 198 | [House Robber](https://leetcode.com/problems/house-robber/) | Medium | ⭐ | 17, 22 |
-| 199 | [Binary Tree Right Side View](https://leetcode.com/problems/binary-tree-right-side-view/) | Medium |  | 22 |
+| 199 | [Binary Tree Right Side View](https://leetcode.com/problems/binary-tree-right-side-view/) | Medium | ⭐ | 11, 22 |
 | 200 | [Number of Islands](https://leetcode.com/problems/number-of-islands/) | Medium | ⭐ 🧩 | 13, 22 |
 | 201 | [Bitwise AND of Numbers Range](https://leetcode.com/problems/bitwise-and-of-numbers-range/) | Medium |  | 18 |
 | 202 | [Happy Number](https://leetcode.com/problems/happy-number/) | Easy | ⭐ | 19, 22 |
@@ -453,19 +458,21 @@ problem number, and blank **Flags** cells intentionally mean “no special marke
 | 221 | [Maximal Square](https://leetcode.com/problems/maximal-square/) | Medium | ⭐ | 17 |
 | 222 | [Count Complete Tree Nodes](https://leetcode.com/problems/count-complete-tree-nodes/) | Medium |  | 11 |
 | 224 | [Basic Calculator](https://leetcode.com/problems/basic-calculator/) | Hard |  | 09 |
+| 225 | [Implement Stack using Queues](https://leetcode.com/problems/implement-stack-using-queues/) | — |  | 09 |
 | 226 | [Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/) | Easy | ⭐ | 11, 22 |
 | 227 | [Basic Calculator II](https://leetcode.com/problems/basic-calculator-ii/) | Medium | ⭐ | 09 |
 | 230 | [Kth Smallest Element in a BST](https://leetcode.com/problems/kth-smallest-element-in-a-bst/) | Medium | 🧩 | 11 |
 | 231 | [Power of Two](https://leetcode.com/problems/power-of-two/) | Easy | ⭐ | 18 |
 | 232 | [Implement Queue using Stacks](https://leetcode.com/problems/implement-queue-using-stacks/) | Easy | 🧩 | 09 |
 | 234 | [Palindrome Linked List](https://leetcode.com/problems/palindrome-linked-list/) | Easy | ⭐ | 10 |
+| 235 | [Lowest Common Ancestor of a BST](https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/) | Medium | ⭐ | 11 |
 | 236 | [Lowest Common Ancestor of a Binary Tree](https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/) | Medium | 🧩 | 11 |
 | 238 | [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Medium | ⭐ 🧩 | 04, 22 |
 | 239 | [Sliding Window Maximum](https://leetcode.com/problems/sliding-window-maximum/) | Hard | 🧩 | 09, 22 |
 | 240 | [Search a 2D Matrix II](https://leetcode.com/problems/search-a-2d-matrix-ii/) | Medium | ⭐ 🧩 | 07 |
 | 241 | [Different Ways to Add Parentheses](https://leetcode.com/problems/different-ways-to-add-parentheses/) | Medium |  | 15 |
 | 242 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | Easy | ⭐ | 04, 05, 22 |
-| 252 | [Meeting Rooms](https://leetcode.com/problems/meeting-rooms/) | Easy | 🔒 | 22 |
+| 252 | [Meeting Rooms](https://leetcode.com/problems/meeting-rooms/) | Easy | 🔒 | 08, 22 |
 | 253 | [Meeting Rooms II](https://leetcode.com/problems/meeting-rooms-ii/) | Medium | ⭐ 🧩 🔒 | 08, 12, 16, 22 |
 | 260 | [Single Number III](https://leetcode.com/problems/single-number-iii/) | Medium |  | 18 |
 | 261 | [Graph Valid Tree](https://leetcode.com/problems/graph-valid-tree/) | Medium | ⭐ 🔒 | 13, 14, 22 |
@@ -506,6 +513,7 @@ problem number, and blank **Flags** cells intentionally mean “no special marke
 | 376 | [Wiggle Subsequence](https://leetcode.com/problems/wiggle-subsequence/) | Medium |  | 16 |
 | 377 | [Combination Sum IV](https://leetcode.com/problems/combination-sum-iv/) | Medium |  | 17 |
 | 380 | [Insert Delete GetRandom O(1)](https://leetcode.com/problems/insert-delete-getrandom-o1/) | Medium | ⭐ | 05 |
+| 387 | [First Unique Character in a String](https://leetcode.com/problems/first-unique-character-in-a-string/) | Easy | ⭐ | 05 |
 | 394 | [Decode String](https://leetcode.com/problems/decode-string/) | Medium | ⭐ | 09 |
 | 399 | [Evaluate Division](https://leetcode.com/problems/evaluate-division/) | Medium | ⭐ | 14, 20 |
 | 402 | [Remove K Digits](https://leetcode.com/problems/remove-k-digits/) | Medium | ⭐ | 09, 16 |
@@ -514,20 +522,22 @@ problem number, and blank **Flags** cells intentionally mean “no special marke
 | 416 | [Partition Equal Subset Sum](https://leetcode.com/problems/partition-equal-subset-sum/) | Medium | ⭐ | 17, 22 |
 | 417 | [Pacific Atlantic Water Flow](https://leetcode.com/problems/pacific-atlantic-water-flow/) | Medium | ⭐ | 13, 22 |
 | 421 | [Maximum XOR of Two Numbers in an Array](https://leetcode.com/problems/maximum-xor-of-two-numbers-in-an-array/) | Medium | 🧩 | 18, 20 |
-| 424 | [Longest Repeating Character Replacement](https://leetcode.com/problems/longest-repeating-character-replacement/) | Medium |  | 22 |
+| 424 | [Longest Repeating Character Replacement](https://leetcode.com/problems/longest-repeating-character-replacement/) | Medium |  | 06, 22 |
 | 430 | [Flatten a Multilevel Doubly Linked List](https://leetcode.com/problems/flatten-a-multilevel-doubly-linked-list/) | Medium |  | 10 |
 | 433 | [Minimum Genetic Mutation](https://leetcode.com/problems/minimum-genetic-mutation/) | Medium |  | 13 |
 | 435 | [Non-overlapping Intervals](https://leetcode.com/problems/non-overlapping-intervals/) | Medium | 🧩 | 08, 16, 22 |
 | 437 | [Path Sum III](https://leetcode.com/problems/path-sum-iii/) | Medium | 🧩 | 11 |
 | 438 | [Find All Anagrams in a String](https://leetcode.com/problems/find-all-anagrams-in-a-string/) | Medium |  | 06 |
 | 445 | [Add Two Numbers II](https://leetcode.com/problems/add-two-numbers-ii/) | Medium |  | 10 |
+| 448 | [Find All Numbers Disappeared in an Array](https://leetcode.com/problems/find-all-numbers-disappeared-in-an-array/) | Easy | ⭐ | 04 |
 | 450 | [Delete Node in a BST](https://leetcode.com/problems/delete-node-in-a-bst/) | Medium |  | 11 |
 | 451 | [Sort Characters By Frequency](https://leetcode.com/problems/sort-characters-by-frequency/) | Medium |  | 08, 12 |
 | 454 | [4Sum II](https://leetcode.com/problems/4sum-ii/) | Medium | ⭐ 🧩 | 05 |
 | 455 | [Assign Cookies](https://leetcode.com/problems/assign-cookies/) | Easy | 🧩 | 16 |
-| 460 | [LFU Cache](https://leetcode.com/problems/lfu-cache/) | Hard |  | 05, 20 |
+| 460 | [LFU Cache](https://leetcode.com/problems/lfu-cache/) (least frequently used) | Hard |  | 05, 20 |
 | 461 | [Hamming Distance](https://leetcode.com/problems/hamming-distance/) | Easy |  | 18 |
 | 463 | [Island Perimeter](https://leetcode.com/problems/island-perimeter/) | Easy |  | 13 |
+| 470 | [Implement Rand10() Using Rand7()](https://leetcode.com/problems/implement-rand10-using-rand7/) | Medium |  | 19 |
 | 473 | [Matchsticks to Square](https://leetcode.com/problems/matchsticks-to-square/) | Medium |  | 15 |
 | 477 | [Total Hamming Distance](https://leetcode.com/problems/total-hamming-distance/) | Medium |  | 18 |
 | 480 | [Sliding Window Median](https://leetcode.com/problems/sliding-window-median/) | Hard |  | 12 |
@@ -558,10 +568,11 @@ problem number, and blank **Flags** cells intentionally mean “no special marke
 | 685 | [Redundant Connection II](https://leetcode.com/problems/redundant-connection-ii/) | Hard |  | 20 |
 | 692 | [Top K Frequent Words](https://leetcode.com/problems/top-k-frequent-words/) | Medium |  | 12 |
 | 695 | [Max Area of Island](https://leetcode.com/problems/max-area-of-island/) | Medium | ⭐ | 13, 22 |
-| 698 | [Partition to K Equal Sum Subsets](https://leetcode.com/problems/partition-to-k-equal-sum-subsets/) | Medium | ⭐ | 15 |
+| 698 | [Partition to K Equal Sum Subsets](https://leetcode.com/problems/partition-to-k-equal-sum-subsets/) | Medium | ⭐ | 15, 17 |
 | 704 | [Binary Search](https://leetcode.com/problems/binary-search/) | Easy | ⭐ | 07, 22 |
 | 706 | [Design HashMap](https://leetcode.com/problems/design-hashmap/) | Easy |  | 05 |
 | 715 | [Range Module](https://leetcode.com/problems/range-module/) | Hard |  | 20 |
+| 716 | [Max Stack](https://leetcode.com/problems/max-stack/) | — |  | 09 |
 | 720 | [Longest Word in Dictionary](https://leetcode.com/problems/longest-word-in-dictionary/) | Medium |  | 20 |
 | 721 | [Accounts Merge](https://leetcode.com/problems/accounts-merge/) | Medium | ⭐ | 14, 20 |
 | 729 | [My Calendar I](https://leetcode.com/problems/my-calendar-i/) | Medium | ⭐ | 20 |
@@ -590,6 +601,7 @@ problem number, and blank **Flags** cells intentionally mean “no special marke
 | 847 | [Shortest Path Visiting All Nodes](https://leetcode.com/problems/shortest-path-visiting-all-nodes/) | Hard |  | 17 |
 | 853 | [Car Fleet](https://leetcode.com/problems/car-fleet/) | Medium |  | 22 |
 | 860 | [Lemonade Change](https://leetcode.com/problems/lemonade-change/) | Easy | ⭐ | 16 |
+| 863 | [All Nodes Distance K in Binary Tree](https://leetcode.com/problems/all-nodes-distance-k-in-binary-tree/) | Medium |  | 11 |
 | 870 | [Advantage Shuffle](https://leetcode.com/problems/advantage-shuffle/) | Medium |  | 16 |
 | 875 | [Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/) | Medium | ⭐ 🧩 | 07, 22 |
 | 876 | [Middle of the Linked List](https://leetcode.com/problems/middle-of-the-linked-list/) | Easy | ⭐ | 10 |
@@ -605,6 +617,7 @@ problem number, and blank **Flags** cells intentionally mean “no special marke
 | 968 | [Binary Tree Cameras](https://leetcode.com/problems/binary-tree-cameras/) | Hard |  | 17 |
 | 973 | [K Closest Points to Origin](https://leetcode.com/problems/k-closest-points-to-origin/) | Medium | ⭐ | 12, 19, 22 |
 | 981 | [Time Based Key-Value Store](https://leetcode.com/problems/time-based-key-value-store/) | Medium |  | 22 |
+| 987 | [Vertical Order Traversal of a Binary Tree](https://leetcode.com/problems/vertical-order-traversal-of-a-binary-tree/) | Hard |  | 11 |
 | 990 | [Satisfiability of Equality Equations](https://leetcode.com/problems/satisfiability-of-equality-equations/) | Medium |  | 14 |
 | 992 | [Subarrays with K Different Integers](https://leetcode.com/problems/subarrays-with-k-different-integers/) | Hard | 🧩 | 06 |
 | 994 | [Rotting Oranges](https://leetcode.com/problems/rotting-oranges/) | Medium | ⭐ 🧩 | 13, 22 |
@@ -612,6 +625,7 @@ problem number, and blank **Flags** cells intentionally mean “no special marke
 | 1029 | [Two City Scheduling](https://leetcode.com/problems/two-city-scheduling/) | Medium |  | 16 |
 | 1046 | [Last Stone Weight](https://leetcode.com/problems/last-stone-weight/) | Easy | ⭐ | 12, 22 |
 | 1049 | [Last Stone Weight II](https://leetcode.com/problems/last-stone-weight-ii/) | Medium |  | 17 |
+| 1071 | [Greatest Common Divisor of Strings](https://leetcode.com/problems/greatest-common-divisor-of-strings/) | Easy |  | 19 |
 | 1091 | [Shortest Path in Binary Matrix](https://leetcode.com/problems/shortest-path-in-binary-matrix/) | Medium |  | 13 |
 | 1094 | [Car Pooling](https://leetcode.com/problems/car-pooling/) | Medium |  | 08 |
 | 1122 | [Relative Sort Array](https://leetcode.com/problems/relative-sort-array/) | Easy |  | 08 |
@@ -625,6 +639,7 @@ problem number, and blank **Flags** cells intentionally mean “no special marke
 | 1310 | [XOR Queries of a Subarray](https://leetcode.com/problems/xor-queries-of-a-subarray/) | Medium |  | 18 |
 | 1318 | [Minimum Flips to Make a OR b Equal to c](https://leetcode.com/problems/minimum-flips-to-make-a-or-b-equal-to-c/) | Medium |  | 18 |
 | 1319 | [Number of Operations to Make Network Connected](https://leetcode.com/problems/number-of-operations-to-make-network-connected/) | Medium |  | 14 |
+| 1448 | [Count Good Nodes in Binary Tree](https://leetcode.com/problems/count-good-nodes-in-binary-tree/) | Medium |  | 11 |
 | 1483 | [Kth Ancestor of a Tree Node](https://leetcode.com/problems/kth-ancestor-of-a-tree-node/) | Hard |  | 20 |
 | 1514 | [Path with Maximum Probability](https://leetcode.com/problems/path-with-maximum-probability/) | Medium | ⭐ | 14 |
 | 1584 | [Min Cost to Connect All Points](https://leetcode.com/problems/min-cost-to-connect-all-points/) | Medium | 🧩 | 14, 22 |
