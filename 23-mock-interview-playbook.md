@@ -1,12 +1,13 @@
 # 23 · The Interview Playbook
 
 > **The algorithm is half the score.** Two candidates write the same correct
-> function; one gets a strong-hire and one gets a no-hire. The difference is
-> everything *around* the code — how they clarified, narrated, tested, and
-> recovered. This chapter is the playbook for the 45 minutes that decide the
-> offer: a minute-by-minute clock, verbatim scripts you can say out loud,
-> clarifying checklists, interview-quality coding, compiler-free testing, the
-> real scoring rubrics, and how to prepare differently for each company.
+> function; one gets a strong-hire (hire enthusiastically) and one gets a
+> no-hire (do not hire). The difference is everything *around* the code — how
+> they clarified, narrated, tested, and recovered. This chapter is the playbook
+> for the 45 minutes that decide the offer: a minute-by-minute clock, verbatim
+> scripts you can say out loud, clarifying checklists, interview-quality coding,
+> compiler-free testing, the real scoring rubrics (the score sheets interviewers
+> fill in), and how to prepare differently for each company.
 
 > ⚠️ **Read [01 · The Interview Landscape](01-interview-landscape.md) first** if
 > you haven't — it covers *what each company tests*. This chapter is about *how to
@@ -26,7 +27,8 @@
 [Behavioural & LP prep](#9-behavioural-and-lp-prep) ·
 [Remote specifics](#10-remote-and-virtual-specifics) ·
 [Failure modes](#11-failure-modes-and-their-fixes) ·
-[24 hours before](#12-the-24-hours-before-and-the-day-of)
+[24 hours before](#12-the-24-hours-before-and-the-day-of) ·
+[References](#-references--further-reading)
 
 ---
 
@@ -34,8 +36,18 @@
 
 The single biggest avoidable mistake is **poor time management** — coding for 30
 minutes then having no time to test, or clarifying for 15 minutes and never
-finishing. Treat the interview as a budget. Here is the allocation that works for
-a standard single-question coding round.
+finishing. Treat the interview as a budget.
+
+**In one line.** Spend the 45 minutes in a fixed order — clarify, brute force,
+optimise with buy-in, code, test, follow-ups — so a finished, tested solution
+beats a half-written optimal one.
+
+A **signal** is the evidence the interviewer can write on the score sheet: not
+what you meant, but what they heard and saw. A **dry run** is a hand-trace of
+the code on a tiny input; **edge cases** are the unusual inputs (empty, one
+element, duplicates, overflow) that break naive code.
+
+Here is the allocation that works for a standard single-question coding round.
 
 | Time | Phase | What you are doing | The signal you send |
 |------|-------|--------------------|---------------------|
@@ -69,7 +81,7 @@ reasoning.
 | **Constraints** | `n`, value range, memory, recursion depth | Sets the feasible time/space budget and whether `Int` can overflow |
 | **Hidden signals** | Words such as *contiguous*, *online*, *nearest*, *top k*, *all paths* | Suggests windows, streaming state, ordered structures, heaps, or graph search |
 | **Target complexity** | A justified budget, not a guess | Example: `n ≈ 10^5` usually rules out O(n²), subject to constants and the operation |
-| **Verification artifact** | Example, invariant, trace table, or tiny counterexample | Makes correctness inspectable instead of ending with “looks right” |
+| **Verification artifact** | Example, invariant (a fact that stays true after every step), trace table, or tiny counterexample | Makes correctness inspectable instead of ending with “looks right” |
 
 Use the card in this order:
 
@@ -102,6 +114,9 @@ flowchart TD
     T --> V["Choose proof artifact:<br/>invariant + dry-run"]
     V --> I["Ask for buy-in, then implement"]
 ```
+
+**DSU** in the diagram is **disjoint set union** (union-find): the structure
+that merges sets and answers "are these two already connected?"
 
 #### A decoded example
 
@@ -138,7 +153,8 @@ Window](06-two-pointers-and-sliding-window.md).
 
 **Why/cost/pitfall:** non-negative values make pointer movement safe. Both
 pointers move only forward, at most `n` times each, so the nested `while` is
-**O(n) amortised**, not O(n²); extra space is O(1). Updating `best` after
+**O(n) amortised** (total inner-loop steps across the whole run, not per
+outer iteration), not O(n²); extra space is O(1). Updating `best` after
 removing the left value is the common off-by-one bug.
 
 ### A concrete 45-minute mock: what a strong candidate produces
@@ -159,16 +175,28 @@ each phase ends with something the interviewer can score.
 | **38:00–42:00** | States O(n) time because each pointer moves at most `n` times; O(1) auxiliary space | Defended complexity |
 | **42:00–45:00** | Handles follow-up: “To return indices, store the best `(left,right)` when `best` changes.” | Adaptability without rewriting |
 
-The core trace should be visible in the scratch area:
+The core trace should be visible in the scratch area. First the running
+state, then which windows you actually recorded.
 
-| `right` | added | sum before shrinking | valid windows recorded | removed | sum after | `left` | `best` |
-|---:|---:|---:|---|---|---:|---:|---:|
-| 0 | 2 | 2 | none | none | 2 | 0 | ∞ |
-| 1 | 3 | 5 | none | none | 5 | 0 | ∞ |
-| 2 | 1 | 6 | none | none | 6 | 0 | ∞ |
-| 3 | 2 | 8 | `[2,3,1,2] → 4` | 2 | 6 | 1 | 4 |
-| 4 | 4 | 10 | `[3,1,2,4] → 4`; `[1,2,4] → 3` | 3, 1 | 6 | 3 | 3 |
-| 5 | 3 | 9 | `[2,4,3] → 3`; `[4,3] → 2` | 2, 4 | 3 | 5 | 2 |
+| `right` | added | sum before shrink | `left` after | `best` |
+|---:|---:|---:|---:|---:|
+| 0 | 2 | 2 | 0 | ∞ |
+| 1 | 3 | 5 | 0 | ∞ |
+| 2 | 1 | 6 | 0 | ∞ |
+| 3 | 2 | 8 | 1 | 4 |
+| 4 | 4 | 10 | 3 | 3 |
+| 5 | 3 | 9 | 5 | 2 |
+
+Windows recorded while shrinking (same `right` values as above):
+
+| `right` | valid windows recorded | removed | sum after |
+|---:|---|---|---:|
+| 0 | none | none | 2 |
+| 1 | none | none | 5 |
+| 2 | none | none | 6 |
+| 3 | `[2,3,1,2] → 4` | 2 | 6 |
+| 4 | `[3,1,2,4] → 4`; `[1,2,4] → 3` | 3, 1 | 6 |
+| 5 | `[2,4,3] → 3`; `[4,3] → 2` | 2, 4 | 3 |
 
 ### Route algorithm details to the canonical chapter
 
@@ -182,7 +210,7 @@ linked chapter for derivation, templates, and proofs.
 | Opposite-end or same-direction pointers | What fact proves that moving this pointer cannot skip an answer? | [06 · Two Pointers and Sliding Window](06-two-pointers-and-sliding-window.md) |
 | Sorted/monotone search space | What is the interval convention and monotone predicate? | [07 · Binary Search](07-binary-search.md) |
 | Repeated minimum/maximum or top `k` | Which item must be available next, and what is the tie rule? | [12 · Heaps and Priority Queues](12-heaps-and-priority-queues.md) |
-| Reachability/components | Is this one static traversal (BFS/DFS) or repeated online unions (DSU)? | [13 · Graphs Fundamentals](13-graphs-fundamentals.md), [14 · Graphs Advanced](14-graphs-advanced.md) |
+| Reachability/components | Is this one static traversal (BFS/DFS) or repeated online unions (**DSU** — disjoint set union / union-find)? | [13 · Graphs Fundamentals](13-graphs-fundamentals.md), [14 · Graphs Advanced](14-graphs-advanced.md) |
 | All combinations/paths | What choices exist, and how is each choice undone? | [15 · Recursion and Backtracking](15-recursion-and-backtracking.md) |
 | Locally best choice | What ordering or exchange argument makes the choice safe? | [16 · Greedy](16-greedy.md) |
 | Best/count ways with repeated states | What are the state, transition, base case, and evaluation order? | [17 · Dynamic Programming](17-dynamic-programming.md) |
@@ -231,20 +259,48 @@ flowchart TD
   *"let me trace the tricky case"* signals the verification skill the rubric
   explicitly rewards.
 
+> 📖 **Go deeper:** [CLEAR framework](02-problem-solving-framework.md#the-framework-clear) ·
+> [Four scoring axes](01-interview-landscape.md#2-the-four-scoring-axes) ·
+> [Study cheatsheet](https://www.techinterviewhandbook.org/algorithms/study-cheatsheet/)
+
 ---
 
 ## 2. Thinking out loud
 
-This is **the single most under-rated skill** and the one that most separates a
-hire from a no-hire at equal coding ability. The interviewer is scoring what they
-can *hear*. A silent correct solution is a weak signal; a narrated one is a
-strong one. **If you think it, say it.**
+**Thinking out loud** means narrating your reasoning as you work, not chatting
+for its own sake. This is **the single most under-rated skill** and the one that
+most separates a hire from a no-hire at equal coding ability. The interviewer is
+scoring what they can *hear*. A silent correct solution is a weak signal; a
+narrated one is a strong one.
+
+**In one line.** If you think it, say it — they cannot give you credit for a
+thought that never left your head.
+
+**🌍 Real-world analogy.** A pilot calls out each checklist item so the co-pilot
+can catch a missed switch. Narrating your plan is the same: the interviewer
+hears the next step in time to redirect you. Silence is a cockpit with no
+call-outs — they cannot tell a careful pause from a stall.
+
+**🧠 Why it works — the mechanism, step by step.**
+
+1. The interviewer fills the communication and problem-solving boxes from
+   spoken evidence, not from mind-reading.
+2. A wrong idea said early is cheap to correct; a wrong idea typed for twenty
+   minutes is a lost round.
+3. Asking for buy-in turns them into a collaborator who wants the approach to
+   work.
+
+**🤔 In plain English.** Talk through the *why* of each decision. If you need
+quiet, announce the pause so it still counts as communication.
 
 The problem is that "just talk more" is useless advice under stress. So here are
 **verbatim scripts** — actual sentences you can memorise and deploy. Adapt the
-nouns; keep the structure.
+nouns; keep the structure. Every script below is in a blockquote so you can
+find the lines to say out loud without rereading the prose.
 
 ### Clarifying inputs / outputs / constraints
+
+**Say this.**
 
 > - *"Before I start — can I restate the problem to make sure I have it? You want
 >   `<X>`, given `<Y>`, returning `<Z>`. Is that right?"*
@@ -254,6 +310,8 @@ nouns; keep the structure.
 > - *"Are the values integers? Can they be negative? Can there be duplicates?"*
 
 ### Stating assumptions
+
+**Say this.**
 
 > - *"I'll assume the input fits in memory and the array isn't sorted — I'll call
 >   that out and revisit if it matters."*
@@ -267,6 +325,8 @@ nouns; keep the structure.
 The trick: frame the brute force as a *deliberate baseline*, not a failure of
 imagination.
 
+**Say this.**
+
 > - *"Let me start with a straightforward approach so we have something correct
 >   to improve on. The obvious solution is `<brute force>`, which is O(n²) time.
 >   I can see the bottleneck is the repeated scan — let me improve that."*
@@ -275,12 +335,16 @@ imagination.
 
 ### Asking "should I optimise or start coding?"
 
+**Say this.**
+
 > - *"I have an O(n) idea using a hash map. Would you like me to code this, or
 >   would you rather I explore whether we can reduce the space first?"*
 > - *"I think O(n log n) is the target here. Are you happy for me to code that,
 >   or is the O(n) version worth the extra complexity for this problem?"*
 
 ### Narrating a decision while coding
+
+**Say this.**
 
 > - *"I'm using a `dummy` head node here so I don't special-case the first
 >   element."*
@@ -294,6 +358,8 @@ imagination.
 The recovery *is* the signal. Handling a mistake calmly scores *higher* than
 never making one, because real engineering is full of wrong turns.
 
+**Say this.**
+
 > - *"Wait — I think this breaks when the array has duplicates. Let me reconsider…
 >   yes, I need to skip equal elements. Good catch on my part, let me fix it."*
 > - *"I'm going down a path that's getting complicated, which usually means
@@ -303,6 +369,8 @@ never making one, because real engineering is full of wrong turns.
 
 Needing a nudge is not a failure — pretending you're fine while stuck for five
 silent minutes is. Ask *specifically*.
+
+**Say this.**
 
 > - *"I'm weighing two approaches and I'm not sure which fits the constraints
 >   better — can I talk them through with you?"*
@@ -315,6 +383,8 @@ silent minutes is. Ask *specifically*.
 
 This question almost always means "yes, and I want to see your process." Don't
 panic — reason.
+
+**Say this.**
 
 > - *"Probably. My current cost is dominated by `<the expensive step>`. To beat it
 >   I'd need to avoid `<that>` — a hash map / sorting / a heap might let me trade
@@ -342,6 +412,10 @@ sequenceDiagram
 > think about the edge cases"* is a perfectly good sentence. What kills you is
 > *unexplained* silence — the interviewer can't score a blank screen and a quiet
 > room.
+
+> 📖 **Go deeper:** [Scripts you can say](02-problem-solving-framework.md#scripts-you-can-say-verbatim) ·
+> [interviewing.io](https://interviewing.io/) ·
+> [Pramp](https://www.pramp.com/)
 
 ---
 
@@ -388,9 +462,10 @@ matter for *this* problem.
 ## 4. Writing interview-quality code
 
 Interview code is judged differently from production code. You may have only a
-shared editor, limited tests, or no compiler, while a human reads the code in
-real time. Optimise for **legibility and correctness the reader can see**—not
-for terseness or micro-performance.
+**shared editor** (a collaborative buffer you and the interviewer both see),
+limited tests, or no compiler, while a human reads the code in real time.
+Optimise for **legibility and correctness the reader can see**—not for terseness
+or micro-performance.
 
 The principles:
 
@@ -419,11 +494,13 @@ many four-directionally connected land components it contains. For
 ```
 
 the **expected output is `2`**. The clues are “connected component” and
-four-directional adjacency, which point to DFS/BFS. A DSU solution also works and
-is useful if cells arrive online, but it adds parent/rank machinery; BFS avoids
-recursion-depth risk but needs an explicit queue. The in-place DFS below is the
-shortest interview solution when mutation is allowed. The contract assumes a
-rectangular grid; ragged rows need row-specific column bounds.
+four-directional adjacency, which point to DFS/BFS.
+
+A DSU solution also works and is useful if cells arrive online, but it adds
+parent/rank machinery. BFS avoids recursion-depth risk but needs an explicit
+queue. The in-place DFS below is the shortest interview solution when mutation
+is allowed. The contract assumes a rectangular grid; ragged rows need
+row-specific column bounds.
 
 **❌ Bad — correct, but the interviewer has to fight it:**
 
@@ -514,13 +591,16 @@ Fundamentals](13-graphs-fundamentals.md).
 > remember to actually write the helper before time runs out.
 
 > ⚠️ **Kotlin API traps to code correctly under pressure** (from the accuracy
-> rules in [25 · Kotlin Toolkit](25-kotlin-toolkit.md)): when the platform's
-> Kotlin version supports `kotlin.collections.ArrayDeque`, use
-> `addLast`/`removeLast` for a stack and `addLast`/`removeFirst` for a queue;
-> avoid mixing it with Java deque verbs. `PriorityQueue`
-> needs an explicit `compareBy { }` for anything but natural order; `Int`
-> overflows at ~2.1 billion, so sums may need `Long`; and use `lo + (hi - lo) / 2`
-> (or `(lo + hi) ushr 1`) for binary-search midpoints to avoid overflow.
+> rules in [25 · Kotlin Toolkit](25-kotlin-toolkit.md)):
+>
+> - When the platform's Kotlin version supports `kotlin.collections.ArrayDeque`,
+>   use `addLast`/`removeLast` for a stack and `addLast`/`removeFirst` for a
+>   queue; avoid mixing it with Java deque verbs.
+> - `PriorityQueue` needs an explicit `compareBy { }` for anything but natural
+>   order.
+> - `Int` overflows at ~2.1 billion, so sums may need `Long`.
+> - Use `lo + (hi - lo) / 2` (or `(lo + hi) ushr 1`) for binary-search midpoints
+>   to avoid overflow.
 
 ---
 
@@ -528,8 +608,24 @@ Fundamentals](13-graphs-fundamentals.md).
 
 You may have a run button, but you cannot rely on one in every coding interview.
 Verifying by hand is a *scored skill*, not an afterthought — and doing it
-unprompted is a strong-hire signal. The technique is the **dry-run table**: pick
-a small concrete input and trace your program's state, one row per step.
+unprompted is a strong-hire signal.
+
+**In one line.** Pick a tiny input, write down every variable that changes, and
+walk one row per step until the return value is forced — that is a **dry run**.
+
+**🧠 Why it works — the mechanism, step by step.**
+
+1. A bug is a state you did not expect. Writing the state makes the surprise
+   visible.
+2. Saying the row out loud lets the interviewer follow, and often they spot the
+   off-by-one the same moment you do.
+3. The table is also your proof: you did not just "think it looked right".
+
+**🤔 In plain English.** Pretend the compiler is gone. If you cannot fill the
+next row, you do not yet understand your own code.
+
+The technique is the **dry-run table**: pick a small concrete input and trace
+your program's state, one row per step.
 
 ### The dry-run table technique
 
@@ -537,23 +633,38 @@ Take a concrete input and tabulate the variables that change. Example — tracin
 the classic longest-substring-without-repeating window on `"abcabcbb"`:
 
 **Paraphrased ask:** return the maximum length of a substring containing no
-repeated character. The expected result for `"abcabcbb"` is `3`. “Substring”
-means contiguous; the repeated-character constraint suggests a window, and a
-last-seen map lets `left` jump rather than move one step at a time. A set-based
-window is equally O(n) and simpler, but may remove several characters one by one;
-brute-force enumeration is O(n²) or worse. The trace table is the verification
-artifact.
+repeated character. The expected result for `"abcabcbb"` is `3`.
 
-| `right` | char | window | `seen` map (char→idx) | `left` | best |
-|--------|------|--------|------------------------|--------|------|
-| 0 | a | `a` | a:0 | 0 | 1 |
-| 1 | b | `ab` | a:0 b:1 | 0 | 2 |
-| 2 | c | `abc` | a:0 b:1 c:2 | 0 | 3 |
-| 3 | a | `bca` | a:3 b:1 c:2 | 1 | 3 |
-| 4 | b | `cab` | a:3 b:4 c:2 | 2 | 3 |
-| 5 | c | `abc` | a:3 b:4 c:5 | 3 | 3 |
-| 6 | b | `cb` | a:3 b:6 c:5 | 5 | 3 |
-| 7 | b | `b` | a:3 b:7 c:5 | 7 | 3 |
+“Substring” means contiguous; the repeated-character constraint suggests a
+window, and a last-seen map lets `left` jump rather than move one step at a
+time. A set-based window is equally O(n) and simpler, but may remove several
+characters one by one; brute-force enumeration is O(n²) or worse. The trace
+table is the verification artifact.
+
+| `right` | char | window | `left` | best |
+|--------|------|--------|--------|------|
+| 0 | a | `a` | 0 | 1 |
+| 1 | b | `ab` | 0 | 2 |
+| 2 | c | `abc` | 0 | 3 |
+| 3 | a | `bca` | 1 | 3 |
+| 4 | b | `cab` | 2 | 3 |
+| 5 | c | `abc` | 3 | 3 |
+| 6 | b | `cb` | 5 | 3 |
+| 7 | b | `b` | 7 | 3 |
+
+The `seen` map after the same steps (last index of each character) is why
+`left` jumps rather than crawling:
+
+| `right` | `seen` map (char→idx) |
+|--------|------------------------|
+| 0 | a:0 |
+| 1 | a:0 b:1 |
+| 2 | a:0 b:1 c:2 |
+| 3 | a:3 b:1 c:2 |
+| 4 | a:3 b:4 c:2 |
+| 5 | a:3 b:4 c:5 |
+| 6 | a:3 b:6 c:5 |
+| 7 | a:3 b:7 c:5 |
 
 Walking this table *out loud* proves the window slides correctly and `left`
 jumps past the previous occurrence. If a row contradicts your expectation, you've
@@ -590,6 +701,8 @@ easier to audit.
 Beyond examples, state the **invariant** — the property that's true at every
 iteration — and check it holds. For binary search:
 
+**Say this.**
+
 > *"My invariant is: if the target exists, it's always within `[lo, hi]`. Each
 > step I discard a half that can't contain it, so the invariant is preserved and
 > the range shrinks — so it must terminate, and when `lo > hi` the target isn't
@@ -613,6 +726,10 @@ returns `-1`.
 Cost: O(log n) time and O(1) space. If duplicates require the **first** or
 **last** match, do not return immediately—use the boundary-search form in
 [07 · Binary Search](07-binary-search.md).
+
+> 📖 **Go deeper:** [Verify step](02-problem-solving-framework.md#step-6--verify-5-7-min) ·
+> [The dry-run table](02-problem-solving-framework.md#the-dry-run-table) ·
+> [Ten-minute review](27-cheatsheet.md#10-ten-minute-pre-interview-review)
 
 ---
 
@@ -669,10 +786,11 @@ length `2`.
 
 ## 7. The rubrics
 
-Big-tech interviewers don't score on vibes — they fill out a structured rubric
-and write a recommendation. The axis *names* differ by company and change over
-time, but almost every coding round maps to roughly **four dimensions**. This
-mirrors the four scoring axes in [01 · The Interview
+Big-tech interviewers don't score on vibes — they fill out a structured
+**rubric** (the score sheet they complete after the round) and write a
+recommendation. The axis *names* differ by company and change over time, but
+almost every coding round maps to roughly **four dimensions**. This mirrors the
+four scoring axes in [01 · The Interview
 Landscape](01-interview-landscape.md).
 
 | Dimension | The question it answers | Weak signal | Strong signal |
@@ -685,9 +803,10 @@ Landscape](01-interview-landscape.md).
 ### The hire / no-hire ladder
 
 Most companies collapse the rubric into a recommendation on a scale like:
-**strong no-hire → no-hire → leaning hire → hire → strong hire.** The debrief
-committee weighs the *written* feedback, which is why legible reasoning matters
-more than a silent correct answer.
+**strong no-hire → no-hire → leaning hire → hire → strong hire.** The
+**debrief committee** (the post-loop meeting that reads written feedback) weighs
+that write-up, which is why legible reasoning matters more than a silent correct
+answer.
 
 ```mermaid
 flowchart LR
@@ -716,12 +835,16 @@ flowchart LR
   interviewer may pivot from your solution to *"tell me about a time you
   disagreed with a teammate on an approach."* The Bar Raiser (a trained
   interviewer outside the hiring team) can veto an otherwise-positive loop. Prep
-  LP stories as seriously as algorithms (see [§9](#9-behavioural-and-lp-prep)).
+  LP (leadership-principle) stories as seriously as algorithms
+  (see [§9](#9-behavioural-and-lp-prep)).
 
 > ⚠️ **Rubric names vary and companies change them.** Do not treat the labels
 > above as official for any specific company or year. The *shape* — problem
 > solving, coding, verification, communication, plus a values/leadership axis —
 > is stable; the exact wording is not.
+
+> 📖 **Go deeper:** [Four scoring axes](01-interview-landscape.md#2-the-four-scoring-axes) ·
+> [Company profiles](01-interview-landscape.md#3-company-by-company)
 
 ---
 
@@ -747,16 +870,23 @@ conversations** spanning coding, design, and behavioural evaluation; it does not
 establish a universal “design starts at E5” cutoff. Confirm the exact mix and
 timing for your loop.
 
+> 📖 **Go deeper:** [Company by company](01-interview-landscape.md#3-company-by-company) ·
+> [Levels change everything](01-interview-landscape.md#4-levels-change-everything)
+
 ---
 
 ## 9. Behavioural and LP prep
 
-Coding gets you *considered*; behavioural rounds frequently decide *close calls*
-— and at Amazon they're graded in **every** round. Don't wing them.
+Coding gets you *considered*; **behavioural rounds** (the interviews that score
+how you work with people, not your code) frequently decide *close calls* — and
+at Amazon they're graded in **every** round. Don't wing them. **LP** here means
+Amazon's **leadership principles** — the values statements interviewers grade
+stories against.
 
 ### STAR — the format that keeps you concrete
 
-Answer every behavioural question as a **STAR** story:
+Answer every behavioural question as a **STAR** story (Situation, Task, Action,
+Result):
 
 | Letter | Means | Keep it… |
 |--------|-------|----------|
@@ -814,15 +944,21 @@ follow-ups.
 
 Amazon grades its **16 Leadership Principles** across the loop, including in
 coding rounds. You don't need 16 separate stories — map your ~8 bank stories onto
-the LPs (one story covers several). Prioritise the heavy hitters: **Customer
-Obsession, Ownership, Invent and Simplify, Dive Deep, Have Backbone (Disagree and
-Commit), Deliver Results, Are Right (A Lot), Bias for Action.** Expect the Bar
-Raiser to probe *depth* — metrics, your specific decisions, what you'd change.
+the LPs (one story covers several).
+
+Prioritise the heavy hitters: **Customer Obsession, Ownership, Invent and
+Simplify, Dive Deep, Have Backbone (Disagree and Commit), Deliver Results, Are
+Right (A Lot), Bias for Action.** Expect the Bar Raiser to probe *depth* —
+metrics, your specific decisions, what you'd change.
 
 > ⚠️ **Prep behavioural *early*, not the night before.** Strong stories need to be
 > *recalled* smoothly and survive follow-ups — that takes rehearsal. Candidates
 > routinely ace the coding and lose the offer on a vague, "we"-heavy behavioural
 > round.
+
+> 📖 **Go deeper:** [STAR method (Wikipedia)](https://en.wikipedia.org/wiki/Situation,_task,_action,_result) ·
+> [Amazon Leadership Principles](https://www.amazon.jobs/content/en/our-workplace/leadership-principles) ·
+> [Tech Interview Handbook · behavioural](https://www.techinterviewhandbook.org/behavioral-interview/)
 
 ---
 
@@ -835,11 +971,11 @@ otherwise-prepared candidates. Practise the *environment*, not just the problems
   effectively plain text with no autocomplete or run button. Practise writing
   correct Kotlin in a **plain text editor** so you're not lost without IDE
   crutches. Know your standard-library APIs from memory.
-- **Screen-share etiquette.** Close everything else. Silence notifications. If you
-  want to open external documentation, **ask permission first**: *"May I check
-  the official Kotlin documentation for the exact `PriorityQueue` signature?"*
-  Narrating that you are opening a page is not permission. If the interviewer
-  says no, state the API assumption you are making and continue without browsing.
+- **Screen-share etiquette.** Close everything else. Silence notifications.
+  Ask permission before opening docs: *"May I check the official Kotlin
+  documentation for the exact `PriorityQueue` signature?"* Saying you are
+  opening a page is not permission; if they say no, state your API assumption
+  and continue.
 - **Keep a scratch area.** Reserve the top of the editor (or a side pane) for
   your examples, the approach, and your dry-run table. Structure signals
   organised thinking and keeps *you* oriented.
@@ -860,22 +996,81 @@ otherwise-prepared candidates. Practise the *environment*, not just the problems
 ## 11. Failure modes and their fixes
 
 The ways candidates lose are predictable. Find your tendencies here and drill the
-fix *before* the loop.
+fix *before* the loop. Each mode costs points for a specific reason — the fix is
+a behaviour you can rehearse.
 
-| Failure mode | What it looks like | The fix |
-|--------------|--------------------|---------|
-| **Silent coding** | Long stretches of quiet typing | Narrate every decision (see [§2](#2-thinking-out-loud)); if you must think, say *"give me 20 seconds"* |
-| **Jumping to code** | Coding at minute 2, no clarify/plan | Enforce the 0–15 min clock: clarify → brute → optimise → **buy-in** → code |
-| **Over-optimising early** | Chasing the perfect O(n) before anything works | Get a correct brute force *first*; optimise second. A running program scores |
-| **Freezing** | Blank screen, rising panic | Fall back to brute force out loud; ask a *specific* question; write down what you *do* know |
-| **Arguing with the interviewer** | Defending a wrong approach; resisting hints | Treat every hint as a gift. *"Good point, let me reconsider."* Hints are collaboration, not criticism |
-| **Not testing** | *"I think that's it"* with no verification | Always dry-run unprompted (see [§5](#5-testing-without-a-compiler)); it's a scored axis |
-| **Poor time management** | 30 min coding, no time to test | Budget the clock; if behind, get *something* complete (see [§1](#when-youre-behind-schedule)) |
-| **Mumbling complexity** | *"It's probably O(n)-ish?"* | State time **and** space with a one-line justification, confidently. Practise saying it |
+**Silent coding.**
+- **What it looks like.** Long stretches of quiet typing while the interviewer
+  watches the cursor.
+- **Why it loses points.** They can only score spoken reasoning. Silence looks
+  the same as being stuck, so the communication box stays empty even if the
+  function is correct — and that written note follows you into the debrief.
+- **The fix.** Narrate every decision (see [§2](#2-thinking-out-loud)). If you
+  need to think, say *"give me 20 seconds"*.
+
+**Jumping to code.**
+- **What it looks like.** Coding at minute 2 with no restated contract and no
+  plan.
+- **Why it loses points.** The first 15 minutes are where they score "do they
+  understand the problem?". Implementing the wrong contract wastes the coding
+  budget on a function you then have to rewrite.
+- **The fix.** Enforce the 0–15 min clock: clarify → brute → optimise →
+  **buy-in** → code.
+
+**Over-optimising early.**
+- **What it looks like.** Chasing the perfect O(n) before anything runs.
+- **Why it loses points.** A half-finished optimal solution is an incomplete
+  program. Interviewers can score a working brute force plus a described
+  improvement; they cannot score code that never returns an answer.
+- **The fix.** Get a correct brute force *first*; optimise second. A running
+  program scores.
+
+**Freezing.**
+- **What it looks like.** A blank screen and rising panic.
+- **Why it loses points.** Five silent minutes produce no evidence on any
+  rubric axis. The interviewer cannot hint at a thought they cannot hear, so
+  the round stalls instead of recovering.
+- **The fix.** Fall back to brute force out loud; ask a *specific* question;
+  write down what you *do* know.
+
+**Arguing with the interviewer.**
+- **What it looks like.** Defending a wrong approach; treating a hint as an
+  attack.
+- **Why it loses points.** Collaboration is on the rubric. Digging in — even
+  when you are right — reads as "hard to work with", which is a values miss
+  independent of the algorithm.
+- **The fix.** Treat every hint as a gift. *"Good point, let me reconsider."*
+
+**Not testing.**
+- **What it looks like.** *"I think that's it"* with no dry-run.
+- **Why it loses points.** Verification is its own scored axis. Declaring done
+  untested tells them you will ship unreviewed code, even if this particular
+  function happens to be right.
+- **The fix.** Always dry-run unprompted (see [§5](#5-testing-without-a-compiler)).
+
+**Poor time management.**
+- **What it looks like.** 30 minutes of coding and no time to test.
+- **Why it loses points.** The clock in [§1](#1-the-45-minute-clock) exists
+  because testing and follow-ups are scored. A correct-looking function that
+  was never traced is still an unverified claim.
+- **The fix.** Budget the clock; if behind, get *something* complete
+  (see [§1](#when-youre-behind-schedule)).
+
+**Mumbling complexity.**
+- **What it looks like.** *"It's probably O(n)-ish?"*
+- **Why it loses points.** Complexity is a claim you must justify. Hedging
+  without a reason tells them you cannot see which loop dominates, which is a
+  problem-solving miss even when the code is accidentally linear.
+- **The fix.** State time **and** space with a one-line justification,
+  confidently. Practise saying it.
 
 > ⚠️ **Arguing with the interviewer is the most self-inflicted no-hire.** Even if
 > you're *right*, digging in reads as "hard to work with". Acknowledge the point,
 > reason through it, and adjust. Collaboration is on the rubric.
+
+> 📖 **Go deeper:** [Timed mocks](22-study-plan-and-problem-sets.md#8-timed-practice-and-mock-cadence) ·
+> [Thinking out loud](#2-thinking-out-loud) ·
+> [Testing without a compiler](#5-testing-without-a-compiler)
 
 ---
 
@@ -887,20 +1082,19 @@ before a match: taper, don't train.
 
 ### The 24 hours before
 
-**Do:**
-- **Light review only** — skim your solve-log one-line insights and [27 ·
-  Cheatsheet](27-cheatsheet.md). Reinforce, don't cram.
-- **Do 1–2 *easy* problems** to feel fluent and confident — not hards that could
-  rattle you.
-- **Re-read your ~8 behavioural stories** as bullets, out loud once.
-- **Confirm the logistics:** time zone, platform, allowed language, links,
-  working camera/mic/headset, recruiter's number.
-- **Sleep.** Full night. This is the single most impactful thing you can do.
-
-**Don't:**
-- ❌ Learn a *new* topic. It won't stick and it will shake your confidence.
-- ❌ Grind hard problems and spiral if you miss one.
-- ❌ Stay up late. Tired brains freeze, forget APIs, and miss edge cases.
+- [ ] **Light review only** — skim your solve-log one-line insights and [27 ·
+      Cheatsheet](27-cheatsheet.md). Reinforce, don't cram.
+- [ ] **Do 1–2 *easy* problems** to feel fluent and confident — not hards that
+      could rattle you.
+- [ ] **Re-read your ~8 behavioural stories** as bullets, out loud once.
+- [ ] **Confirm the logistics:** time zone, platform, allowed language, links,
+      working camera/mic/headset, recruiter's number.
+- [ ] **Sleep.** Full night. This is the single most impactful thing you can do.
+- [ ] **Do not** learn a *new* topic. It won't stick and it will shake your
+      confidence.
+- [ ] **Do not** grind hard problems and spiral if you miss one.
+- [ ] **Do not** stay up late. Tired brains freeze, forget APIs, and miss
+      edge cases.
 
 ### The day-of pre-flight checklist
 
@@ -928,6 +1122,10 @@ flowchart LR
 > 💡 **The interviewer is on your side.** Open reqs cost the team time and money;
 > they are hoping you're the answer. Walk in treating them as a collaborator you're
 > pair-programming with, and both your composure and your score improve.
+
+> 📖 **Go deeper:** [Ten-minute review](27-cheatsheet.md#10-ten-minute-pre-interview-review) ·
+> [Readiness checklist](22-study-plan-and-problem-sets.md#the-readiness-checklist) ·
+> [Timed mocks](22-study-plan-and-problem-sets.md#8-timed-practice-and-mock-cadence)
 
 ---
 
