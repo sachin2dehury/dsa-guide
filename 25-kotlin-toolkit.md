@@ -65,12 +65,12 @@ execute vary by company, team, and round.
 
 ```mermaid
 flowchart TD
-    A["Interview scheduled"] --> B{"Recruiter confirms<br/>Kotlin on the platform?"}
-    B -->|Yes, and it runs code| C["Use Kotlin.<br/>Lean on stdlib."]
-    B -->|Yes, but no-run editor| D["Use Kotlin, but<br/>be your own compiler:<br/>rehearse APIs"]
-    B -->|No / unsure| E{"Comfortable in Java?"}
-    E -->|Yes| F["Write Java.<br/>Mechanical translation."]
-    E -->|No| G["Push recruiter for a<br/>supported language;<br/>fall back to Python"]
+    Scheduled["Interview scheduled"] --> Supported{"Recruiter confirms<br/>Kotlin on the platform?"}
+    Supported -->|Yes, and it runs code| RunKotlin["Use Kotlin.<br/>Lean on stdlib."]
+    Supported -->|Yes, but no-run editor| Rehearse["Use Kotlin, but<br/>be your own compiler:<br/>rehearse APIs"]
+    Supported -->|No / unsure| KnowJava{"Comfortable in Java?"}
+    KnowJava -->|Yes| WriteJava["Write Java.<br/>Mechanical translation."]
+    KnowJava -->|No| Fallback["Push recruiter for a<br/>supported language;<br/>fall back to Python"]
 ```
 
 ### Decode the problem before reaching for an API
@@ -89,25 +89,25 @@ problem contract, not from habit:
 
 ```mermaid
 flowchart TD
-    Q["Decode input + output contract"] --> V{"Values primitive<br/>and performance-sensitive?"}
-    V -->|Yes| A["Prefer IntArray / LongArray<br/>or bounded frequency array"]
-    V -->|No / objects| C["Use Array, List, Map,<br/>or a data class"]
-    A --> O{"Required operation?"}
-    C --> O
-    O -->|"both ends / FIFO / LIFO"| D["ArrayDeque"]
-    O -->|"repeated min/max or top k"| P["PriorityQueue"]
-    O -->|"floor / ceiling / sorted keys"| T["TreeMap / TreeSet"]
-    O -->|"membership / counts"| H["HashSet / HashMap"]
-    O -->|"sequential scan"| R["Array + indices"]
-    D --> I{"Contest-sized token stream?"}
-    P --> I
-    T --> I
-    H --> I
-    R --> I
-    I -->|Yes| F["Fast scanner + buffered output"]
-    I -->|No| S["Function signature / simple I/O"]
-    F --> X["Trace changing variables<br/>and verify expected output"]
-    S --> X
+    Contract["Decode input + output contract"] --> Primitive{"Values primitive<br/>and performance-sensitive?"}
+    Primitive -->|Yes| Arrays["Prefer IntArray / LongArray<br/>or bounded frequency array"]
+    Primitive -->|No / objects| Objects["Use Array, List, Map,<br/>or a data class"]
+    Arrays --> Operation{"Required operation?"}
+    Objects --> Operation
+    Operation -->|"both ends / FIFO / LIFO"| Deque["ArrayDeque"]
+    Operation -->|"repeated min/max or top count"| Heap["PriorityQueue"]
+    Operation -->|"floor / ceiling / sorted keys"| Ordered["TreeMap / TreeSet"]
+    Operation -->|"membership / counts"| Hashed["HashSet / HashMap"]
+    Operation -->|"sequential scan"| Scan["Array + indices"]
+    Deque --> Input{"Contest-sized token stream?"}
+    Heap --> Input
+    Ordered --> Input
+    Hashed --> Input
+    Scan --> Input
+    Input -->|Yes| FastInput["Fast scanner + buffered output"]
+    Input -->|No| SimpleInput["Function signature / simple I/O"]
+    FastInput --> Verify["Trace changing variables<br/>and verify expected output"]
+    SimpleInput --> Verify
 ```
 
 ### Interview Kotlin vs contest Kotlin
@@ -153,26 +153,26 @@ more memory and indirection. **Reach for `IntArray`, `LongArray`, `BooleanArray`
 
 ```kotlin
 fun main() {
-    val n = 4
-    val a = IntArray(n)                 // [0, 0, 0, 0]
-    val b = IntArray(n) { it }          // [0, 1, 2, 3]  (init lambda, index = it)
-    val c = intArrayOf(3, 1, 2)         // literal
-    val d = IntArray(n) { -1 }          // [-1, -1, -1, -1]  (memo/dist sentinel)
+    val size = 4
+    val numbers = IntArray(size)        // [0, 0, 0, 0]
+    val indices = IntArray(size) { it } // [0, 1, 2, 3]  (init lambda, index = it)
+    val values = intArrayOf(3, 1, 2)     // literal
+    val cachedResults = IntArray(size) { -1 } // [-1, -1, -1, -1] (cache/distance sentinel)
 }
 ```
 
 **State/cost example:** `intArrayOf(3,1,2)` stores three primitive values.
-Reading or writing `a[i]` is O(1); creating either array is O(n). Converting with
-`a.toTypedArray()` allocates and boxes every element—O(n) time and space.
+Reading or writing `numbers[index]` is O(1); creating either array is O(n). Converting with
+`numbers.toTypedArray()` allocates and boxes every element—O(n) time and space.
 
 ### 2-D arrays — and the trap
 
 ```kotlin
 fun main() {
-    val n = 3
-    val m = 4
-    val grid = Array(n) { IntArray(m) }             // ✅ 3×4 ints, each row its own array
-    val dp   = Array(n) { IntArray(m) { -1 } }      // ✅ 3×4, filled with -1
+    val rowCount = 3
+    val colCount = 4
+    val grid = Array(rowCount) { IntArray(colCount) } // ✅ 3×4 ints, each row its own array
+    val cachedResults = Array(rowCount) { IntArray(colCount) { -1 } } // ✅ 3×4, filled with -1
 }
 ```
 
@@ -180,57 +180,57 @@ fun main() {
 
 ```kotlin
 fun main() {
-    val n = 3
-    val m = 4
+    val rowCount = 3
+    val colCount = 4
     // TRAP 1 — boxed + nullable. Compiles, but the type is Array<Array<Int?>>:
-    val bad = Array(n) { arrayOfNulls<Int>(m) }     // every cell is a boxed Int?
+    val bad = Array(rowCount) { arrayOfNulls<Int>(colCount) } // every cell is a boxed Int?
 
     // TRAP 2 — aliased rows. All rows are the SAME array:
-    val row = IntArray(m)
-    val aliased = Array(n) { row }  // writing aliased[0][0] changes every row
+    val row = IntArray(colCount)
+    val aliased = Array(rowCount) { row } // writing aliased[0][0] changes every row
 }
 ```
 
-The lambda form `Array(n) { IntArray(m) }` is correct precisely because the lambda
-**runs once per row**, allocating a fresh row each time. `arrayOfNulls<Int>(m)` gives
-you boxed, nullable cells you then fight the type system to use — pick `IntArray(m)`.
+The lambda form `Array(rowCount) { IntArray(colCount) }` is correct precisely because the lambda
+**runs once per row**, allocating a fresh row each time. `arrayOfNulls<Int>(colCount)` gives
+you boxed, nullable cells you then fight the type system to use — pick `IntArray(colCount)`.
 
 > 💡 Debugging a 2-D array: `grid.contentDeepToString()`. For 1-D:
-> `a.contentToString()`. Never `a.toString()` — that prints the object identity hash.
+> `numbers.contentToString()`. Never `numbers.toString()` — that prints the object identity hash.
 
 ### The array API you actually use
 
 Lookup of the calls that show up on a whiteboard. Half-open ranges
-(`[i, j)`) are the default; `sort()` mutates and returns `Unit`;
+(`[start, end)`) are the default; `sort()` mutates and returns `Unit`;
 `sortedArray()` copies; `sum()` can overflow `Int`; `max()` throws on empty.
 
 | Call | Result | Java equivalent |
 |---|---|---|
-| `a.size` | length (`Int`) | `a.length` |
-| `a.indices` | `0 until a.size` (`IntRange`) | `for (i = 0; i < a.length; i++)` |
-| `a.lastIndex` | `a.size - 1` | `a.length - 1` |
-| `a.copyOf()` | full copy | `Arrays.copyOf(a, a.length)` |
-| `a.copyOf(k)` | resized copy (pads/truncates) | `Arrays.copyOf(a, k)` |
-| `a.copyOfRange(i, j)` | copy of `[i, j)` | `Arrays.copyOfRange(a, i, j)` |
-| `a.fill(v)` | set every element to `v` (in place) | `Arrays.fill(a, v)` |
-| `a.fill(v, i, j)` | fill `[i, j)` | `Arrays.fill(a, i, j, v)` |
-| `a.sort()` | in-place **ascending** | `Arrays.sort(a)` |
-| `a.sort(i, j)` | in-place sort of `[i, j)` | `Arrays.sort(a, i, j)` |
-| `a.sortedArray()` | sorted **copy** (leaves `a` alone) | manual copy + `sort` |
-| `a.reversedArray()` | reversed copy | manual |
-| `a.reverse()` | in-place reverse | `Collections.reverse` (on a List) |
-| `a.withIndex()` | `(index, value)` pairs | manual index |
-| `a.sum()` | sum as `Int` (⚠️ can overflow) | manual loop |
-| `a.average()` | `Double` (NaN if empty) | manual |
-| `a.max()` / `a.min()` | element (⚠️ throws on empty) | manual |
-| `a.maxOrNull()` / `a.minOrNull()` | element or `null` | `Arrays.stream(a).max()` |
-| `a.contentEquals(b)` | element-wise equality | `Arrays.equals(a, b)` |
-| `a.contentToString()` | `"[1, 2, 3]"` for debugging | `Arrays.toString(a)` |
-| `a.toTypedArray()` | `IntArray` → `Array<Int>` | boxing conversion |
+| `numbers.size` | length (`Int`) | `numbers.length` |
+| `numbers.indices` | `0 until numbers.size` (`IntRange`) | `for (index = 0; index < numbers.length; index++)` |
+| `numbers.lastIndex` | `numbers.size - 1` | `numbers.length - 1` |
+| `numbers.copyOf()` | full copy | `Arrays.copyOf(numbers, numbers.length)` |
+| `numbers.copyOf(newSize)` | resized copy (pads/truncates) | `Arrays.copyOf(numbers, newSize)` |
+| `numbers.copyOfRange(start, end)` | copy of `[start, end)` | `Arrays.copyOfRange(numbers, start, end)` |
+| `numbers.fill(value)` | set every element to `value` (in place) | `Arrays.fill(numbers, value)` |
+| `numbers.fill(value, start, end)` | fill `[start, end)` | `Arrays.fill(numbers, start, end, value)` |
+| `numbers.sort()` | in-place **ascending** | `Arrays.sort(numbers)` |
+| `numbers.sort(start, end)` | in-place sort of `[start, end)` | `Arrays.sort(numbers, start, end)` |
+| `numbers.sortedArray()` | sorted **copy** (leaves `numbers` alone) | manual copy + `sort` |
+| `numbers.reversedArray()` | reversed copy | manual |
+| `numbers.reverse()` | in-place reverse | `Collections.reverse` (on a List) |
+| `numbers.withIndex()` | `(index, value)` pairs | manual index |
+| `numbers.sum()` | sum as `Int` (⚠️ can overflow) | manual loop |
+| `numbers.average()` | `Double` (NaN if empty) | manual |
+| `numbers.max()` / `numbers.min()` | element (⚠️ throws on empty) | manual |
+| `numbers.maxOrNull()` / `numbers.minOrNull()` | element or `null` | `Arrays.stream(numbers).max()` |
+| `numbers.contentEquals(other)` | element-wise equality | `Arrays.equals(numbers, other)` |
+| `numbers.contentToString()` | `"[1, 2, 3]"` for debugging | `Arrays.toString(numbers)` |
+| `numbers.toTypedArray()` | `IntArray` → `Array<Int>` | boxing conversion |
 | `list.toIntArray()` | `List<Int>` → `IntArray` | unboxing conversion |
 
 ⚠️ **`sort()` vs `sortedArray()`:** `sort()` mutates in place and returns `Unit`;
-`sortedArray()` returns a new array. Writing `val s = a.sort()` gives you `Unit`, not
+`sortedArray()` returns a new array. Writing `val result = numbers.sort()` gives you `Unit`, not
 a sorted array — a genuine time-waster.
 
 ⚠️ **`max()` availability:** in Kotlin 1.4–1.6 the non-null `max()`/`min()` were
@@ -252,15 +252,15 @@ sorted with a comparator (`intervals.sortBy { it[0] }`) because it's an object a
 
 **Array operations as a beginner contract:**
 
-1. Start with `a = [4,1,3,2]`.
-2. `val middle = a.copyOfRange(1,3)` creates `[1,3]`; the end index is excluded.
-3. `a.fill(9,0,2)` mutates `a` to `[9,9,3,2]`.
-4. `val sortedCopy = a.sortedArray()` returns `[2,3,9,9]`; `a` stays unchanged.
-5. `a.sort()` then mutates `a` to `[2,3,9,9]`.
+1. Start with `numbers = [4,1,3,2]`.
+2. `val middle = numbers.copyOfRange(1,3)` creates `[1,3]`; the end index is excluded.
+3. `numbers.fill(9,0,2)` mutates `numbers` to `[9,9,3,2]`.
+4. `val sortedCopy = numbers.sortedArray()` returns `[2,3,9,9]`; `numbers` stays unchanged.
+5. `numbers.sort()` then mutates `numbers` to `[2,3,9,9]`.
 
 Copies/fills cost O(n) over the affected size; sorting costs O(n log n) in the
-usual complexity model. Invalid ranges throw. `a == b` compares array identity
-(referential equality), while `a.contentEquals(b)` compares elements
+usual complexity model. Invalid ranges throw. `numbers == other` compares array identity
+(referential equality), while `numbers.contentEquals(other)` compares elements
 (structural equality).
 
 > 📖 **Go deeper:** [Kotlin · Arrays](https://kotlinlang.org/docs/arrays.html) ·
@@ -277,7 +277,7 @@ usual complexity model. Invalid ranges throw. `a == b` compares array identity
 | Read-only list | `listOf(1, 2, 3)` | `List.of(...)` |
 | Growable list | `mutableListOf<Int>()` / `ArrayList()` | `new ArrayList<>()` |
 | Build then freeze | `buildList { add(1); add(2) }` | manual |
-| Fixed-value list | `MutableList(n) { 0 }` | manual |
+| Fixed-value list | `MutableList(size) { 0 }` | manual |
 | Hash set | `hashSetOf<Int>()` / `HashSet()` | `new HashSet<>()` |
 | Insertion-ordered set | `linkedSetOf<Int>()` / `LinkedHashSet()` | `new LinkedHashSet<>()` |
 | Hash map | `hashMapOf<Int, Int>()` / `HashMap()` | `new HashMap<>()` |
@@ -295,55 +295,55 @@ usual complexity model. Invalid ranges throw. `a == b` compares array identity
 
 ```kotlin
 fun main() {
-    val s = "aba"
+    val text = "aba"
     // Four alternatives — choose one; do not run all four on the same map.
     val explicit = HashMap<Char, Int>()
-    for (c in s) explicit[c] = (explicit[c] ?: 0) + 1   // {a=2, b=1}
+    for (character in text) explicit[character] = (explicit[character] ?: 0) + 1   // {a=2, b=1}
 
     val merged = HashMap<Char, Int>()
-    for (c in s) merged.merge(c, 1) { old, add -> old + add }
+    for (character in text) merged.merge(character, 1) { old, add -> old + add }
 
     val computed = HashMap<Char, Int>()
-    for (c in s) computed.compute(c) { _, old -> (old ?: 0) + 1 }
+    for (character in text) computed.compute(character) { _, old -> (old ?: 0) + 1 }
 
-    val grouped = s.groupingBy { it }.eachCount()
+    val grouped = text.groupingBy { it }.eachCount()
 }
 ```
 
-`merge` and `compute` are Java/JVM map APIs. `merge(k, 1)` inserts `1` when the
+`merge` and `compute` are Java/JVM map APIs. `merge(key, 1)` inserts `1` when the
 key is absent; otherwise its lambda combines old and new values. `compute`
 replaces the value, and returning `null` removes the key.
 
-The explicit `(m[k] ?: 0) + 1` form is the easiest to explain and is portable
+The explicit `(map[key] ?: 0) + 1` form is the easiest to explain and is portable
 Kotlin. `?:` is the **elvis operator**: if the left side is `null`, use the
 right side.
 
 | Call | What it does | Use when / watch out | Java equivalent |
 |---|---|---|---|
-| `m[k]` | value or **`null`** if absent | Read. `null` means absent *or* a stored null — not a contains-test | `m.get(k)` |
-| `m.getOrDefault(k, d)` | value or `d` (map unchanged) | Read a default without inserting | `m.getOrDefault(k, d)` |
-| `m.getOrPut(k) { d }` | value, or insert `d` and return it | Building adjacency lists / groups. **Mutates** | `m.computeIfAbsent(k, ...)` |
-| `m.getValue(k)` | value or **throws** | Only with `withDefault`; otherwise it throws | — |
-| `m.merge(k, v) { a, b -> ... }` | combine on collision | Counting: `merge(k, 1) { old, n -> old + n }` | `m.merge(k, v, ...)` |
-| `m.compute(k) { k, v -> ... }` | recompute from current | Replace or **remove** (returning `null` deletes) | `m.compute(k, ...)` |
-| `m.withDefault { k -> ... }` | default for `getValue` only | Does **not** change `m[k]` — that still returns `null` | — |
+| `map[key]` | value or **`null`** if absent | Read. `null` means absent *or* a stored null — not a contains-test | `map.get(key)` |
+| `map.getOrDefault(key, defaultValue)` | value or `defaultValue` (map unchanged) | Read a default without inserting | `map.getOrDefault(key, defaultValue)` |
+| `map.getOrPut(key) { defaultValue }` | value, or insert `defaultValue` and return it | Building adjacency lists / groups. **Mutates** | `map.computeIfAbsent(key, ...)` |
+| `map.getValue(key)` | value or **throws** | Only with `withDefault`; otherwise it throws | — |
+| `map.merge(key, value) { old, added -> ... }` | combine on collision | Counting: `merge(key, 1) { old, added -> old + added }` | `map.merge(key, value, ...)` |
+| `map.compute(key) { key, value -> ... }` | recompute from current | Replace or **remove** (returning `null` deletes) | `map.compute(key, ...)` |
+| `map.withDefault { key -> ... }` | default for `getValue` only | Does **not** change `map[key]` — that still returns `null` | — |
 
-⚠️ **`withDefault` only affects `getValue`, not `m[k]`.** `m[k]` still returns `null`
+⚠️ **`withDefault` only affects `getValue`, not `map[key]`.** `map[key]` still returns `null`
 for an absent key. This surprises people:
 
 ```kotlin
 fun main() {
-    val m = mutableMapOf<String, Int>().withDefault { 0 }
-    val viaGetValue = m.getValue("absent")   // 0   ✅
-    val viaIndex = m["absent"]               // null ❗ (indexing ignores the default)
+    val map = mutableMapOf<String, Int>().withDefault { 0 }
+    val viaGetValue = map.getValue("absent") // 0   ✅
+    val viaIndex = map["absent"]            // null ❗ (indexing ignores the default)
 }
 ```
 
 ⚠️ **`getOrPut` mutates the map** (that's the point — build adjacency lists with it):
 
 ```kotlin
-fun addEdge(adj: HashMap<Int, MutableList<Int>>, u: Int, v: Int) {
-    adj.getOrPut(u) { mutableListOf() }.add(v)   // insert empty list on first touch, then add
+fun addEdge(adjacency: HashMap<Int, MutableList<Int>>, from: Int, to: Int) {
+    adjacency.getOrPut(from) { mutableListOf() }.add(to)   // insert empty list on first touch, then add
 }
 ```
 
@@ -360,13 +360,13 @@ fun main() {
 ```
 
 Hash-map get/put is expected O(1), with O(n) stored entries. Use
-`containsKey(k)` rather than `m[k] != null` when a nullable value could be
+`containsKey(key)` rather than `map[key] != null` when a nullable value could be
 present. Do not structurally add/remove keys while iterating the same map unless
 the API explicitly supports it.
 
 **Three list calls beginners confuse:**
 
-- `list.removeAt(i)` removes by **index** and shifts later elements: O(n).
+- `list.removeAt(index)` removes by **index** and shifts later elements: O(n).
 - `list.remove(value)` removes the first equal **value**: O(n).
 - `list.subList(from,to)` is a backed view, not an independent copy; copy it with
   `.toList()` before changing the parent list independently.
@@ -382,26 +382,26 @@ encoding `-(insertionPoint) - 1`. For algorithmic boundary search, prefer the ex
 |---|---|---|
 | `groupBy { keyOf(it) }` | `Map<K, List<T>>` | buckets by key |
 | `groupingBy { }.eachCount()` | `Map<K, Int>` | count per key, no intermediate lists |
-| `associateWith { f(it) }` | `Map<T, R>` | keys = elements |
+| `associateWith { transform(it) }` | `Map<T, R>` | keys = elements |
 | `associateBy { keyOf(it) }` | `Map<K, T>` | keys = derived |
-| `partition { pred(it) }` | `Pair<List, List>` | (matches, non-matches) |
+| `partition { predicate(it) }` | `Pair<List, List>` | (matches, non-matches) |
 | `zip(other)` | `List<Pair<A, B>>` | truncates to shorter |
-| `windowed(k)` / `windowed(k, step, partial)` | sliding sublists | `windowed(3)` → each length-3 view |
-| `chunked(k)` | consecutive blocks of ≤k | last chunk may be shorter |
+| `windowed(windowSize)` / `windowed(windowSize, step, partialWindows)` | sliding sublists | `windowed(3)` → each length-3 view |
+| `chunked(chunkSize)` | consecutive blocks of ≤chunkSize | last chunk may be shorter |
 | `flatten()` | `List<List<T>>` → `List<T>` | one level |
 | `flatMap { }` | map-then-flatten | each element → a list; flattens one level |
 | `distinct()` | de-dup, keeps first | order preserved |
 | `sumOf { it.toLong() }` | typed sum | pick `Long` to avoid overflow |
-| `count { pred(it) }` | number matching | when you only need the tally |
+| `count { predicate(it) }` | number matching | when you only need the tally |
 | `any/all/none { }` | `Boolean` | short-circuit; stop as soon as the answer is known |
 | `firstOrNull { }` / `lastOrNull { }` | element or null | never throws — prefer over `first()` |
 | `indexOfFirst { }` / `indexOfLast { }` | index or `-1` | `-1` means not found, not an error |
-| `fold(init) { acc, x -> }` | single accumulate | final value only; `acc` is the running total |
-| `runningFold(init) { }` / `scan(init) { }` | list of every prefix result | prefix sums; includes the initial value |
+| `fold(initial) { total, value -> }` | single accumulate | final value only; `total` is the running total |
+| `runningFold(initial) { }` / `scan(initial) { }` | list of every prefix result | prefix sums; includes the initial value |
 
 ```kotlin
 fun main() {
-    val prefix = listOf(1, 2, 3, 4).runningFold(0) { acc, x -> acc + x }
+    val prefix = listOf(1, 2, 3, 4).runningFold(0) { total, value -> total + value }
     // prefix == [0, 1, 3, 6, 10] — each slot is the sum of everything before it
     val letterCounts = "aabbbc".groupingBy { it }.eachCount() // {a=2, b=3, c=1}
     val (evens, odds) = listOf(5, 1, 4, 2).partition { it % 2 == 0 }
@@ -422,7 +422,7 @@ fun main() {
    lists. By default partial final windows are omitted.
 
 Most transformations allocate a new collection and cost O(n) plus the produced
-output. `windowed(k)` can copy O(k) elements per window; use index loops for hot
+output. `windowed(windowSize)` can copy O(k) elements per window; use index loops for hot
 paths. A **sequence** (`asSequence()`) is lazy — it computes each element on
 demand instead of building an intermediate **collection**. That can skip some
 allocations, but the extra machinery is rarely worth it in a short interview
@@ -431,17 +431,17 @@ solution.
 ### Sorting collections with comparators
 
 ```kotlin
-data class P(val name: String, val age: Int)
+data class Person(val name: String, val age: Int)
 
 fun main() {
-    val ps = listOf(P("A", 30), P("B", 30), P("C", 20))
-    val byAge = ps.sortedBy { it.age }  // [C, A, B] — stable: A stays before B
-    val byAgeDesc = ps.sortedByDescending { it.age }
-    val ageThenName = ps.sortedWith(compareBy({ it.age }, { it.name }))
-    val ageDescNameAsc = ps.sortedWith(
-        compareByDescending<P> { it.age }.thenBy { it.name }
+    val people = listOf(Person("A", 30), Person("B", 30), Person("C", 20))
+    val byAge = people.sortedBy { it.age }  // [C, A, B] — stable: A stays before B
+    val byDescendingAge = people.sortedByDescending { it.age }
+    val ageThenName = people.sortedWith(compareBy({ it.age }, { it.name }))
+    val byDescendingAgeThenName = people.sortedWith(
+        compareByDescending<Person> { it.age }.thenBy { it.name }
     )  // [A, B, C]
-    val descendingInts = listOf(3, 1, 2).sortedDescending()  // [3, 2, 1]
+    val descendingNumbers = listOf(3, 1, 2).sortedDescending()  // [3, 2, 1]
 }
 ```
 
@@ -461,12 +461,12 @@ fun main() {
 Sorting costs O(n log n); returning a sorted copy also needs O(n) result space.
 Always encode every required tie-break in the comparator. The **comparator
 contract** is: return negative / zero / positive for less / equal / greater,
-and the order must be consistent (`a < b` and `b < c` implies `a < c`).
-Avoid subtraction comparators such as `{ a, b -> a.score - b.score }`, which
-can overflow; use `compareBy`, `compareValues`, or `a.score.compareTo(b.score)`.
+and the order must be consistent (`first < second` and `second < third` implies `first < third`).
+Avoid subtraction comparators such as `{ first, second -> first.score - second.score }`, which
+can overflow; use `compareBy`, `compareValues`, or `first.score.compareTo(second.score)`.
 
-> `// Java note:` Kotlin's `compareBy(a, b)` == `Comparator.comparing(a).thenComparing(b)`.
-> `thenByDescending { it.x }` == `.thenComparing(Comparator.comparingInt(x).reversed())`.
+> `// Java note:` Kotlin's `compareBy(firstKey, secondKey)` == `Comparator.comparing(firstKey).thenComparing(secondKey)`.
+> `thenByDescending { it.score }` == `.thenComparing(Comparator.comparingInt(scoreSelector).reversed())`.
 
 > 📖 **Go deeper:** [Kotlin · Collections overview](https://kotlinlang.org/docs/collections-overview.html) ·
 > [Kotlin stdlib API](https://kotlinlang.org/api/latest/jvm/stdlib/) ·
@@ -498,13 +498,13 @@ Implements `MutableList`, so it also indexes and iterates like a list.
 
 | Operation | Call | Empty behaviour |
 |---|---|---|
-| Push to top (stack) | `addLast(x)` | — |
+| Push to top (stack) | `addLast(value)` | — |
 | Pop from top (stack) | `removeLast()` | throws `NoSuchElementException` |
 | Peek top (stack) | `last()` | throws |
-| Enqueue (queue) | `addLast(x)` | — |
+| Enqueue (queue) | `addLast(value)` | — |
 | Dequeue (queue) | `removeFirst()` | throws |
 | Peek front (queue) | `first()` | throws |
-| Front push (deque) | `addFirst(x)` | — |
+| Front push (deque) | `addFirst(value)` | — |
 | Safe pop | `removeLastOrNull()` / `removeFirstOrNull()` | returns `null` |
 | Empty check | `isEmpty()` / `isNotEmpty()` | — |
 | Size | `size` | — |
@@ -534,22 +534,22 @@ Different verbs. `push`/`pop`/`peek` all operate on the **head** (stack semantic
 
 | Operation | Call | Empty behaviour |
 |---|---|---|
-| Push (stack, at head) | `push(x)` | — |
+| Push (stack, at head) | `push(value)` | — |
 | Pop (stack, from head) | `pop()` | throws |
 | Peek (head) | `peek()` | returns **`null`** |
-| Enqueue (at tail) | `offer(x)` / `offerLast(x)` | — |
+| Enqueue (at tail) | `offer(value)` / `offerLast(value)` | — |
 | Dequeue (from head) | `poll()` / `pollFirst()` | returns **`null`** |
 | Both ends | `offerFirst/offerLast`, `pollFirst/pollLast`, `peekFirst/peekLast` | null on empty |
 
 ```mermaid
 flowchart LR
-    subgraph K["kotlin ArrayDeque"]
-    KS["stack: addLast / removeLast / last()"]
-    KQ["queue: addLast / removeFirst / first()"]
+    subgraph KotlinDeque["kotlin ArrayDeque"]
+    KotlinStack["stack: addLast / removeLast / last()"]
+    KotlinQueue["queue: addLast / removeFirst / first()"]
     end
-    subgraph J["java.util ArrayDeque"]
-    JS["stack: push / pop / peek"]
-    JQ["queue: offer / poll / peek"]
+    subgraph JavaDeque["java.util ArrayDeque"]
+    JavaStack["stack: push / pop / peek"]
+    JavaQueue["queue: offer / poll / peek"]
     end
 ```
 
@@ -565,7 +565,7 @@ algorithmic stack/queue patterns live in [09 · Stacks and
 Queues](09-stacks-and-queues.md) and [26 · Templates](26-templates.md).
 
 > 💡 `removeLastOrNull()`/`pollLast()` returning null is the clean way to drain:
-> `while (true) { val x = deque.removeLastOrNull() ?: break; ... }`.
+> `while (true) { val value = deque.removeLastOrNull() ?: break; ... }`.
 
 > 📖 **Go deeper:** [Kotlin · ArrayDeque](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-array-deque/) ·
 > [Java · ArrayDeque](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) ·
@@ -603,7 +603,7 @@ fun main() {
 
 | Operation | Call | Returns | Complexity |
 |---|---|---|---|
-| Insert | `offer(x)` / `add(x)` | `Boolean` | O(log n) |
+| Insert | `offer(value)` / `add(value)` | `Boolean` | O(log n) |
 | Remove top | `poll()` | element or **`null`** | O(log n) |
 | Peek top | `peek()` | element or **`null`** | O(1) |
 | Size / empty | `size` / `isEmpty()` | | O(1) |
@@ -614,11 +614,11 @@ fun main() {
 
 ⚠️ **Traps that lose points:**
 
-- **`remove(x)` (a specific element) is O(n)** — it linear-scans. Fine occasionally,
+- **`remove(value)` (a specific element) is O(n)** — it linear-scans. Fine occasionally,
   catastrophic in a loop. There is **no decrease-key**; the standard workaround is
   *lazy deletion*: push the updated entry and skip stale ones on pop
-  (`if (d > dist[u]) continue` in [Dijkstra](26-templates.md#dijkstra)).
-- **Iteration order is arbitrary.** `for (x in pq)` does **not** yield sorted order —
+  (`if (distance > distances[node]) continue` in [Dijkstra](26-templates.md#dijkstra)).
+- **Iteration order is arbitrary.** `for (value in heap)` does **not** yield sorted order —
   only `poll()` does. Printing a `PriorityQueue` shows heap array order, not sorted.
 - **Constructor overload trap:** `PriorityQueue<Int>(11)` is *initial capacity*, not a
   seed value. `PriorityQueue<Int>(compareByDescending { it })` is the comparator form.
@@ -627,8 +627,8 @@ fun main() {
 - **`poll()`/`peek()` return `null` on empty**, not an exception — guard with
   `isNotEmpty()` or handle the null.
 - **Comparator subtraction can overflow.** Prefer
-  `compareBy<Node> { it.distance }.thenBy { it.id }` over
-  `{ a, b -> a.distance - b.distance }`.
+  `compareBy<Node> { it.distance }.thenBy { it.identifier }` over
+  `{ first, second -> first.distance - second.distance }`.
 
 **Heap state example:**
 
@@ -645,30 +645,30 @@ when the next min/max is needed repeatedly or when keeping only top `k`. See
 ```kotlin
 import java.util.PriorityQueue
 
-fun kthLargest(nums: IntArray, k: Int): Int? {
-    // Size-k MIN-heap: discard anything smaller than the current k-th.
-    val pq = PriorityQueue<Int>()
-    for (x in nums) {
-        pq.offer(x)
-        if (pq.size > k) pq.poll()
+fun largestAtRank(numbers: IntArray, rank: Int): Int? {
+    // Size-rank MIN-heap: discard anything smaller than the current rank-th.
+    val heap = PriorityQueue<Int>()
+    for (value in numbers) {
+        heap.offer(value)
+        if (heap.size > rank) heap.poll()
     }
-    return pq.peek()  // k-th largest when nums.size >= k
+    return heap.peek()  // rank-th largest when numbers.size >= rank
 }
 ```
 
 ### Worked scenario: top-k frequency with deterministic ties
 
-> **Paraphrased prompt:** Given integer observations and `k`, return the `k`
+> **Paraphrased prompt:** Given integer observations and `limit`, return the `limit`
 > values with highest frequency. Higher frequency comes first; ties use the
 > smaller value first.
 
-For `nums = [4,4,1,1,1,2]`, `k = 2`, the **expected output is `[1,4]`**.
+For `numbers = [4,4,1,1,1,2]`, `limit = 2`, the **expected output is `[1,4]`**.
 
 | Decode field | Evidence and API decision |
 |---|---|
 | **Given** | Wide signed integers; duplicates; input itself is primitive |
-| **Asked** | Exactly `k` distinct values in deterministic order |
-| **Constraints** | Suppose `n` is large and `k` is much smaller than distinct count `d` |
+| **Asked** | Exactly `limit` distinct values in deterministic order |
+| **Constraints** | Suppose `n` is large and `limit` is much smaller than distinct count `d` |
 | **Hidden signals** | “Frequency” → counts; “top k” → bounded min-heap; tie rule must appear in both comparator and final ordering |
 | **Target** | O(n + d log k) time; O(d + k) extra space |
 | **Verification** | Frequency map, heap-after-each-entry trace, expected `[1,4]` |
@@ -678,13 +678,13 @@ import java.util.PriorityQueue
 
 private data class Frequency(val value: Int, val count: Int)
 
-fun topKFrequent(nums: IntArray, k: Int): IntArray {
+fun mostFrequentValues(numbers: IntArray, limit: Int): IntArray {
     val frequency = HashMap<Int, Int>()
-    for (value in nums) {
+    for (value in numbers) {
         frequency[value] = (frequency[value] ?: 0) + 1
     }
-    require(k in 0..frequency.size)
-    if (k == 0) return IntArray(0)
+    require(limit in 0..frequency.size)
+    if (limit == 0) return IntArray(0)
 
     // Heap root is the worst retained answer: lower count, then larger value.
     val best = PriorityQueue<Frequency>(
@@ -692,10 +692,10 @@ fun topKFrequent(nums: IntArray, k: Int): IntArray {
     )
     for ((value, count) in frequency) {
         best.offer(Frequency(value, count))
-        if (best.size > k) best.poll()
+        if (best.size > limit) best.poll()
     }
 
-    val answer = ArrayList<Frequency>(k)
+    val answer = ArrayList<Frequency>(limit)
     while (best.isNotEmpty()) answer.add(best.poll())
     answer.sortWith(
         compareByDescending<Frequency> { it.count }.thenBy { it.value }
@@ -704,16 +704,16 @@ fun topKFrequent(nums: IntArray, k: Int): IntArray {
 }
 ```
 
-The function's `require(k in 0..frequency.size)` throws
-`IllegalArgumentException` for an invalid `k`; that is an explicit input
+The function's `require(limit in 0..frequency.size)` throws
+`IllegalArgumentException` for an invalid `limit`; that is an explicit input
 contract, not a universal production choice. A caller-facing API could instead
-return an empty result or clamp `k`, but only if its specification says so.
+return an empty result or clamp `limit`, but only if its specification says so.
 
 **Meaningful blocks and changing variables:**
 
 1. The counting loop changes only `frequency[value]`. For the sample it finishes
    as `{1→3, 4→2, 2→1}`; that map is the first verification artifact.
-2. `best` never grows beyond `k`. In an illustrative iteration order where
+2. `best` never grows beyond `limit`. In an illustrative iteration order where
    `(4,2)` and `(1,3)` are retained before `(2,1)` is considered, `(2,1)` becomes
    the root (the worst candidate) and is immediately removed. Correctness does
    not depend on the hash map's iteration order.
@@ -738,7 +738,7 @@ discrete-event simulators, Dijkstra's frontier, and top-K recommendation feeds.
 ## 6. TreeMap / TreeSet
 
 When you need a **sorted** map/set with `floor`/`ceiling` queries—“largest key
-≤ x,” “smallest key ≥ x”—use **`java.util.TreeMap` / `TreeSet`**. Lookup,
+≤ key,” “smallest key ≥ key”—use **`java.util.TreeMap` / `TreeSet`**. Lookup,
 insertion, removal, and navigation are O(log n); iterating all entries is O(n).
 There is no Kotlin stdlib equivalent.
 
@@ -779,15 +779,15 @@ does not matter and `PriorityQueue` when only repeated min/max access matters.
 
 | I want… | `TreeMap` | `TreeSet` |
 |---|---|---|
-| Largest key **≤ x** | `floorKey(x)` | `floor(x)` |
-| Smallest key **≥ x** | `ceilingKey(x)` | `ceiling(x)` |
-| Strictly greater `> x` | `higherKey(x)` | `higher(x)` |
-| Strictly smaller `< x` | `lowerKey(x)` | `lower(x)` |
+| Largest key **≤ key** | `floorKey(key)` | `floor(key)` |
+| Smallest key **≥ key** | `ceilingKey(key)` | `ceiling(key)` |
+| Strictly greater `> key` | `higherKey(key)` | `higher(key)` |
+| Strictly smaller `< key` | `lowerKey(key)` | `lower(key)` |
 | Minimum | `firstKey()` | `first()` |
 | Maximum | `lastKey()` | `last()` |
-| Everything `< x` (view) | `headMap(x)` | `headSet(x)` |
-| Everything `≥ x` (view) | `tailMap(x)` | `tailSet(x)` |
-| Range `[lo, hi)` (view) | `subMap(lo, hi)` | `subSet(lo, hi)` |
+| Everything `< key` (view) | `headMap(key)` | `headSet(key)` |
+| Everything `≥ key` (view) | `tailMap(key)` | `tailSet(key)` |
+| Range `[low, high)` (view) | `subMap(low, high)` | `subSet(low, high)` |
 | Pop minimum entry | `pollFirstEntry()` | `pollFirst()` |
 | Pop maximum entry | `pollLastEntry()` | `pollLast()` |
 
@@ -795,8 +795,8 @@ does not matter and `PriorityQueue` when only repeated min/max access matters.
 **`floorKey`/`ceilingKey`/`higherKey`/`lowerKey` return `null`** when no such key
 exists. Always null-check the four navigation calls.
 
-⚠️ **`headMap`/`tailMap`/`subMap` are boundary-exclusive by default** (`headMap(x)` is
-`< x`, `tailMap(x)` is `≥ x`, `subMap(lo, hi)` is `[lo, hi)`). There are overloads
+⚠️ **`headMap`/`tailMap`/`subMap` are boundary-exclusive by default** (`headMap(key)` is
+`< key`, `tailMap(key)` is `≥ key`, `subMap(low, high)` is `[low, high)`). There are overloads
 taking an `inclusive` boolean when you need the other end.
 
 > 💡 `TreeMap` is the workhorse for **calendar/interval booking** ("My Calendar"),
@@ -805,10 +805,10 @@ taking an `inclusive` boolean when you need the other end.
 
 ```mermaid
 flowchart TD
-    Q{"What ordering do I need?"} -->|"unordered, O(1) lookup"| H["HashMap / HashSet"]
-    Q -->|"insertion order"| L["LinkedHashMap / LinkedHashSet"]
-    Q -->|"sorted + floor/ceiling"| T["TreeMap / TreeSet<br/>O(log n)"]
-    Q -->|"min or max only"| P["PriorityQueue"]
+    Ordering{"What ordering do I need?"} -->|"unordered, O(1) lookup"| Hashed["HashMap / HashSet"]
+    Ordering -->|"insertion order"| Linked["LinkedHashMap / LinkedHashSet"]
+    Ordering -->|"sorted + floor/ceiling"| Tree["TreeMap / TreeSet<br/>O(log n)"]
+    Ordering -->|"min or max only"| Heap["PriorityQueue"]
 ```
 
 > 📖 **Go deeper:** [Java · TreeMap](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeMap.html) ·
@@ -831,12 +831,12 @@ the selected string data; repeated slicing can have the same problem. Use
 
 | Call | Effect | Java equivalent |
 |---|---|---|
-| `append(x)` | add to end (any type) | `append` |
-| `insert(i, x)` | insert at index | `insert` |
+| `append(value)` | add to end (any type) | `append` |
+| `insert(index, value)` | insert at index | `insert` |
 | `reverse()` | reverse in place | `reverse` |
-| `deleteAt(i)` | remove one char | `deleteCharAt` |
-| `builder[i] = c` / `builder.set(i, c)` | overwrite one char | `setCharAt` |
-| `builder[i]` | read char at `i` | `charAt(i)` |
+| `deleteAt(index)` | remove one char | `deleteCharAt` |
+| `builder[index] = character` / `builder.set(index, character)` | overwrite one char | `setCharAt` |
+| `builder[index]` | read char at `index` | `charAt(index)` |
 | `length` | current length | `length()` |
 | `toString()` | materialise the `String` | `toString()` |
 
@@ -860,54 +860,54 @@ Inserting/deleting away from the end shifts characters and is O(n). Use a
 
 | Call | Result | Note |
 |---|---|---|
-| `s[i]` | `Char` at `i` | O(1) |
-| `s.substring(i, j)` | substring `[i, j)` | **O(j − i) copy** — avoid in a loop |
-| `s.length` | length | property, not `length()` |
-| `s.split(",")` | `List<String>` | vararg delimiters allowed |
-| `s.split(Regex("\\s+"))` | split on regex | whitespace-runs |
-| `s.trim()` | strip surrounding whitespace | `trimStart`/`trimEnd` too |
+| `text[index]` | `Char` at `index` | O(1) |
+| `text.substring(start, end)` | substring `[start, end)` | **O(j − i) copy** — avoid in a loop |
+| `text.length` | length | property, not `length()` |
+| `text.split(",")` | `List<String>` | vararg delimiters allowed |
+| `text.split(Regex("\\s+"))` | split on regex | whitespace-runs |
+| `text.trim()` | strip surrounding whitespace | `trimStart`/`trimEnd` too |
 | `list.joinToString("")` | concatenate | default separator is `", "` |
-| `s.toCharArray()` | `CharArray` | mutable working copy |
+| `text.toCharArray()` | `CharArray` | mutable working copy |
 | `String(charArray)` | `CharArray` → `String` | also `charArray.concatToString()` |
-| `s.compareTo(t)` | `<0`, `0`, `>0` lexicographic | powers sorting |
+| `text.compareTo(otherText)` | `<0`, `0`, `>0` lexicographic | powers sorting |
 
-`s[i]` and `substring(i,j)` throw for invalid bounds; substring requires
-`0 <= i <= j <= s.length`. Kotlin `Char` is one UTF-16 code unit, not always one
+`text[index]` and `substring(start,end)` throw for invalid bounds; substring requires
+`0 <= start <= end <= text.length`. Kotlin `Char` is one UTF-16 code unit, not always one
 human-visible Unicode character. Ask whether the contract is ASCII/lowercase
-letters before using `IntArray(26)` or `c - 'a'`.
+letters before using `IntArray(26)` or `character - 'a'`.
 
 ### Char arithmetic — the interview bread-and-butter
 
 ```kotlin
 fun main() {
-    val c = 'c'
-    val idx = c - 'a'          // 2  (0..25 for lowercase a..z)
-    val ch  = 'a' + idx        // 'c'
+    val character = 'c'
+    val letterIndex = character - 'a'  // 2  (0..25 for lowercase a..z)
+    val letter = 'a' + letterIndex     // 'c'
     val digit = '7'
-    val dig = digit - '0'      // 7
+    val digitValue = digit - '0'       // 7
     val fromDigitToInt = digit.digitToInt()  // 7  (Kotlin 1.5+; radix overload available)
 }
 ```
 
-⚠️ **Order matters:** `'a' + i` works (`Char.plus(Int): Char`) but `i + 'a'` does
+⚠️ **Order matters:** `'a' + letterIndex` works (`Char.plus(Int): Char`) but `letterIndex + 'a'` does
 **not** compile — `Int` has no `plus(Char)`. Keep the `Char` on the left.
 
 | Char test | Call |
 |---|---|
-| Is `0`–`9`? | `c.isDigit()` |
-| Is a letter? | `c.isLetter()` |
-| Letter or digit? | `c.isLetterOrDigit()` |
-| Lowercase it | `c.lowercaseChar()` *(1.5+; older: `toLowerCase()` — deprecated)* |
-| Uppercase it | `c.uppercaseChar()` |
-| Whitespace? | `c.isWhitespace()` |
+| Is `0`–`9`? | `character.isDigit()` |
+| Is a letter? | `character.isLetter()` |
+| Letter or digit? | `character.isLetterOrDigit()` |
+| Lowercase it | `character.lowercaseChar()` *(1.5+; older: `toLowerCase()` — deprecated)* |
+| Uppercase it | `character.uppercaseChar()` |
+| Whitespace? | `character.isWhitespace()` |
 
 > 💡 A **fixed-size `IntArray(26)` or `IntArray(128)`** beats a `HashMap<Char, Int>`
-> for letter frequencies — no boxing, no hashing, index by `c - 'a'`.
+> for letter frequencies — no boxing, no hashing, index by `character - 'a'`.
 
 ```kotlin
 fun main() {
     val count = IntArray(26)
-    for (c in "aba") count[c - 'a']++
+    for (character in "aba") count[character - 'a']++
     // count[0] == 2 ('a'), count[1] == 1 ('b')
 }
 ```
@@ -933,7 +933,7 @@ checks. For simple digit/letter scans, a loop with `isDigit()`/`isLetter()` is
 usually clearer and faster.
 
 > `// Java note:` `Regex("...")` ≈ `Pattern.compile("...")`; `matches` ≈ full-match,
-> whereas Java's `Matcher.find()` ≈ Kotlin `Regex.containsMatchIn(s)`.
+> whereas Java's `Matcher.find()` ≈ Kotlin `Regex.containsMatchIn(text)`.
 
 > 📖 **Go deeper:** [Kotlin stdlib API](https://kotlinlang.org/api/latest/jvm/stdlib/) ·
 > [Kotlin Playground](https://play.kotlinlang.org/)
@@ -954,22 +954,22 @@ This bites in three classic places:
 
 ```kotlin
 fun main() {
-    val lo = Int.MAX_VALUE - 2
-    val hi = Int.MAX_VALUE
-    val midOverflows = (lo + hi) / 2      // ❌ lo + hi wraps; result is wrong
-    val mid = lo + (hi - lo) / 2          // ✅ or (lo + hi) ushr 1 for non-negative indices
-    val a = intArrayOf(1_000_000_000, 1_000_000_000, 1_000_000_000)
-    val sum = a.sum()                     // ❌ Int sum wraps on this input
-    val longSum = a.sumOf { it.toLong() } // ✅ 3000000000
-    val x = 100_000
-    val y = 100_000
-    val prod = x * y                      // ❌ 1e5 * 1e5 overflows Int
-    val longProduct = x.toLong() * y      // ✅ 10000000000 — widen BEFORE multiplying
+    val low = Int.MAX_VALUE - 2
+    val high = Int.MAX_VALUE
+    val overflowedMiddle = (low + high) / 2 // ❌ low + high wraps; result is wrong
+    val middle = low + (high - low) / 2     // ✅ or (low + high) ushr 1 for non-negative indices
+    val numbers = intArrayOf(1_000_000_000, 1_000_000_000, 1_000_000_000)
+    val sum = numbers.sum()                     // ❌ Int sum wraps on this input
+    val longSum = numbers.sumOf { it.toLong() }  // ✅ 3000000000
+    val first = 100_000
+    val second = 100_000
+    val product = first * second                // ❌ 1e5 * 1e5 overflows Int
+    val longProduct = first.toLong() * second   // ✅ 10000000000 — widen BEFORE multiplying
 }
 ```
 
-> 💡 Widen **before** the operation, not after: `x.toLong() * y` is correct;
-> `(x * y).toLong()` has already overflowed in `Int` before the cast.
+> 💡 Widen **before** the operation, not after: `first.toLong() * second` is correct;
+> `(first * second).toLong()` has already overflowed in `Int` before the cast.
 
 Narrowing is also unchecked: `someLong.toInt()` keeps only the low 32 bits.
 Validate the range first when truncation is not part of the contract. For text
@@ -983,28 +983,29 @@ negate array values as a "visited" marker.
 
 ```kotlin
 fun main() {
-    val divPos = 7 / 2        //  3   (truncates toward zero)
-    val divNeg = -7 / 2       // -3   (toward zero, not floor)
-    val modPos = 7 % 3        //  1
-    val modNeg = -7 % 3       // -1   ⚠️ NEGATIVE — sign follows the dividend
+    val positiveQuotient = 7 / 2   //  3   (truncates toward zero)
+    val negativeQuotient = -7 / 2  // -3   (toward zero, not floor)
+    val positiveRemainder = 7 % 3  //  1
+    val negativeRemainder = -7 % 3 // -1   ⚠️ NEGATIVE — sign follows the dividend
 }
 ```
 
 **This is a common hashing/cycle bug.** If you index an array with
-`x % m` and `x` can be negative, you get a negative index → crash or wrong bucket.
+`value % modulus` and `value` can be negative, you get a negative index → crash or wrong bucket.
 
 ```kotlin
-fun nonNegativeMod(x: Int, m: Int): Int {
-    require(m > 0)
-    val rem = x % m
-    val adjusted = if (rem < 0) rem + m else rem // |rem| < m, so one add is enough
-    // Math.floorMod(x, m) is the same result with clearer intent
+fun nonNegativeModulo(value: Int, modulus: Int): Int {
+    require(modulus > 0)
+    val remainder = value % modulus
+    val adjusted = if (remainder < 0) remainder + modulus else remainder
+    // |remainder| < modulus, so one add is enough
+    // Math.floorMod(value, modulus) is the same result with clearer intent
     return adjusted
 }
 ```
 
-For `x = -7`, `m = 3`, both safe forms produce `2`. The modulus must be nonzero;
-the result is in `0 until m` only when `m > 0`. `m == 0` throws.
+For `value = -7`, `modulus = 3`, both safe forms produce `2`. The modulus must be nonzero;
+the result is in `0 until modulus` only when `modulus > 0`. `modulus == 0` throws.
 
 > `// Python note:` Python's `%` already floors (`-7 % 3 == 2`), so ported Python
 > solutions that rely on that behaviour break in Kotlin. Wrap with `floorMod`.
@@ -1013,13 +1014,13 @@ the result is in `0 until m` only when `m > 0`. `m == 0` throws.
 
 | Call | Meaning |
 |---|---|
-| `abs(x)` | absolute value *(import `kotlin.math.abs`)* |
-| `minOf(a, b)` / `maxOf(a, b)` | 2-arg (or vararg) min/max |
-| `min(a, b)` / `max(a, b)` | `kotlin.math` two-arg |
-| `x.coerceIn(lo, hi)` | clamp to `[lo, hi]` |
-| `x.coerceAtLeast(lo)` / `x.coerceAtMost(hi)` | one-sided clamp |
-| `Math.floorMod(a, m)` | non-negative modulo |
-| `Math.floorDiv(a, m)` | floor division |
+| `abs(value)` | absolute value *(import `kotlin.math.abs`)* |
+| `minOf(first, second)` / `maxOf(first, second)` | 2-arg (or vararg) min/max |
+| `min(first, second)` / `max(first, second)` | `kotlin.math` two-arg |
+| `value.coerceIn(low, high)` | clamp to `[low, high]` |
+| `value.coerceAtLeast(low)` / `value.coerceAtMost(high)` | one-sided clamp |
+| `Math.floorMod(value, modulus)` | non-negative modulo |
+| `Math.floorDiv(dividend, divisor)` | floor division |
 
 Example: `Math.floorDiv(-7,3) == -3`, while Kotlin `-7 / 3 == -2` because `/`
 truncates toward zero. Choose from the mathematical contract, not convenience.
@@ -1030,33 +1031,33 @@ Kotlin uses **named infix functions**, not C-style symbols — a frequent portin
 
 | Kotlin | C / Java | Meaning |
 |---|---|---|
-| `a and b` | `a & b` | bitwise AND |
-| `a or b` | `a \| b` | bitwise OR |
-| `a xor b` | `a ^ b` | bitwise XOR |
-| `a.inv()` | `~a` | bitwise NOT |
-| `a shl n` | `a << n` | left shift |
-| `a shr n` | `a >> n` | **arithmetic** right shift (sign-extends) |
-| `a ushr n` | `a >>> n` | **logical** right shift (zero-fills) |
+| `first and second` | `first & second` | bitwise AND |
+| `first or second` | `first \| second` | bitwise OR |
+| `first xor second` | `first ^ second` | bitwise XOR |
+| `value.inv()` | `~value` | bitwise NOT |
+| `value shl shift` | `value << shift` | left shift |
+| `value shr shift` | `value >> shift` | **arithmetic** right shift (sign-extends) |
+| `value ushr shift` | `value >>> shift` | **logical** right shift (zero-fills) |
 
 ```kotlin
 fun main() {
     val mask = 0b1010  // bits 1 and 3 set; value 10
-    val i = 3
-    val bit    = (mask shr i) and 1       // 1 — read bit i
-    val set    = mask or (1 shl i)        // set bit i
-    val clear  = mask and (1 shl i).inv() // clear bit i
-    val toggle = mask xor (1 shl i)       // flip bit i
+    val bitIndex = 3
+    val bit    = (mask shr bitIndex) and 1       // 1 — read bit bitIndex
+    val set    = mask or (1 shl bitIndex)        // set bit bitIndex
+    val clear  = mask and (1 shl bitIndex).inv() // clear bit bitIndex
+    val toggle = mask xor (1 shl bitIndex)       // flip bit bitIndex
     val lowest = mask and (-mask)         // 2 — isolate lowest set bit
 }
 ```
 
 | Utility | Kotlin (1.5+) | Java |
 |---|---|---|
-| Count set bits | `x.countOneBits()` | `Integer.bitCount(x)` |
-| Highest set bit (as a power of two) | `x.takeHighestOneBit()` | `Integer.highestOneBit(x)` |
-| Leading zeros | `x.countLeadingZeroBits()` | `Integer.numberOfLeadingZeros(x)` |
-| Trailing zeros | `x.countTrailingZeroBits()` | `Integer.numberOfTrailingZeros(x)` |
-| Binary string (debug) | `x.toString(2)` | `Integer.toBinaryString(x)` |
+| Count set bits | `value.countOneBits()` | `Integer.bitCount(value)` |
+| Highest set bit (as a power of two) | `value.takeHighestOneBit()` | `Integer.highestOneBit(value)` |
+| Leading zeros | `value.countLeadingZeroBits()` | `Integer.numberOfLeadingZeros(value)` |
+| Trailing zeros | `value.countTrailingZeroBits()` | `Integer.numberOfTrailingZeros(value)` |
+| Binary string (debug) | `value.toString(2)` | `Integer.toBinaryString(value)` |
 
 ⚠️ **Operator precedence:** infix bit functions bind **tighter** than comparisons but
 you should still parenthesise for readability and safety, e.g. write
@@ -1074,8 +1075,8 @@ Manipulation](18-bit-manipulation.md) for mask algorithms and subset patterns.
 ```kotlin
 import kotlin.math.abs
 
-fun roughlyEqual(a: Double, b: Double): Boolean =
-    abs(a - b) < 1e-9   // epsilon comparison; 0.1 + 0.2 vs 0.3 needs this
+fun roughlyEqual(first: Double, second: Double): Boolean =
+    abs(first - second) < 1e-9   // epsilon comparison; 0.1 + 0.2 vs 0.3 needs this
 ```
 
 Floating error makes `0.1 + 0.2 == 0.3` **false**. For results of arithmetic,
@@ -1145,10 +1146,10 @@ class TrieNode
 
 lateinit var trie: TrieNode  // file/class property: "I'll set this before first use"
 
-fun demoNullOps(node: TreeNode, map: Map<String, Int>, key: String, default: Int) {
+fun showNullHandling(node: TreeNode, map: Map<String, Int>, key: String, default: Int) {
     val queue = ArrayDeque<TreeNode>()
     node.left?.let { queue.addLast(it) }  // act only if non-null
-    val v = map[key] ?: default           // elvis for defaults
+    val value = map[key] ?: default       // elvis for defaults
     val found = map[key] ?: return        // elvis-return to bail early
 }
 ```
@@ -1172,34 +1173,34 @@ a clear nullable state.
 
 | Idiom | Use it for | Example |
 |---|---|---|
-| **Destructuring** | unpack a pair/entry/array into named locals | `val (a, b) = pair`; `for ((k, v) in map)` |
-| **`data class`** | tuple keys with free `equals`/`hashCode` | `data class Cell(val r: Int, val c: Int)` as a `HashMap` key |
+| **Destructuring** | unpack a pair/entry/array into named locals | `val (first, second) = pair`; `for ((key, value) in map)` |
+| **`data class`** | tuple keys with free `equals`/`hashCode` | `data class Cell(val row: Int, val col: Int)` as a `HashMap` key |
 | **`Pair` / `Triple`** | quick tuples | `1 to 2` builds a `Pair`; `.first`/`.second` |
-| **`repeat(n) { }`** | do something a fixed number of times | BFS level loop: `repeat(levelSize) { ... }` |
-| **Ranges** | clean loops | `for (i in 0 until n)`, `for (i in n - 1 downTo 0)`, `for (i in 0..n step 2)` |
-| **`require` / `check`** | guard clauses | `require(k in 1..n)` |
-| **Local functions** | recursion that closes over state | `fun dfs(u: Int) { ... }` inside the solver |
-| **`tailrec`** | optimise a valid self-tail-call | `tailrec fun gcd(a: Long, b: Long): Long = ...` |
-| **`run/let/also/apply`** | *sparingly* — scoping and chaining | `builder.apply { append(x); append(y) }` |
+| **`repeat(count) { }`** | do something a fixed number of times | BFS level loop: `repeat(levelSize) { ... }` |
+| **Ranges** | clean loops | `for (index in 0 until size)`, `for (index in size - 1 downTo 0)`, `for (index in 0..size step 2)` |
+| **`require` / `check`** | guard clauses | `require(rank in 1..size)` |
+| **Local functions** | recursion that closes over state | `fun visitDepthFirst(node: Int) { ... }` inside the solver |
+| **`tailrec`** | optimise a valid self-tail-call | `tailrec fun greatestCommonDivisor(first: Long, second: Long): Long = ...` |
+| **`run/let/also/apply`** | *sparingly* — scoping and chaining | `builder.apply { append(first); append(second) }` |
 
 ```kotlin
 // Grid cell as a map key — data class gives structural equality for free:
-data class Cell(val r: Int, val c: Int)
+data class Cell(val row: Int, val col: Int)
 
 fun main() {
     val seen = HashSet<Cell>()
     seen.add(Cell(0, 0))
     val alreadySeen = seen.contains(Cell(0, 0))  // true — structural, not referential
     // Destructuring an IntArray (component1..component5 exist for arrays):
-    val (x, y) = intArrayOf(3, 4)  // x = 3, y = 4
+    val (first, second) = intArrayOf(3, 4)  // first = 3, second = 4
 }
 ```
 
 Operational caveats:
 
-1. `repeat(n)` evaluates `n` once. In BFS, save `val levelSize = queue.size`;
+1. `repeat(count)` evaluates `count` once. In BFS, save `val levelSize = queue.size`;
    nodes added during the loop belong to the next level.
-2. `0 until n` excludes `n`; `0..n` includes it. `n - 1 downTo 0` runs backward.
+2. `0 until size` excludes `size`; `0..size` includes it. `size - 1 downTo 0` runs backward.
 3. `require(condition)` throws `IllegalArgumentException`; `check(condition)`
    throws `IllegalStateException`.
 4. `Pair`, `Triple`, and data-class instances allocate when created repeatedly.
@@ -1208,16 +1209,16 @@ Operational caveats:
    the call, multiple recursive branches, and mutual recursion are not optimised.
 
 ```kotlin
-tailrec fun gcd(a: Long, b: Long): Long =
-    if (b == 0L) a else gcd(b, a % b)
+tailrec fun greatestCommonDivisor(first: Long, second: Long): Long =
+    if (second == 0L) first else greatestCommonDivisor(second, first % second)
 
 fun main() {
-    val g = gcd(48, 18) // 6
+    val divisor = greatestCommonDivisor(48, 18) // 6
 }
 ```
 
-Encoding non-negative coordinates as `r * cols + c` avoids a `Cell` allocation,
-but ensure the product fits `Int`; otherwise use `r.toLong() * cols + c`.
+Encoding non-negative coordinates as `row * colCount + col` avoids a `Cell` allocation,
+but ensure the product fits `Int`; otherwise use `row.toLong() * colCount + col`.
 Algorithmic recursion and backtracking belong in [15 · Recursion and
 Backtracking](15-recursion-and-backtracking.md).
 
@@ -1241,23 +1242,23 @@ can turn an accepted solution into **time limit exceeded (TLE)**.
 
 ```mermaid
 flowchart TD
-    T["Solution is logically O(n) but TLEs"] --> A["Boxing:<br/>List&lt;Int&gt; / Map&lt;Int,Int&gt;"]
-    T --> B["Growing String + in a loop<br/>can reach O(n²)"]
-    T --> C["Repeated substring copies<br/>can reach O(n²)"]
-    T --> D["removeAt(0) / front insert<br/>on ArrayList → O(n)"]
-    T --> E["Deep recursion<br/>→ StackOverflow"]
-    T --> F["Allocating inside<br/>the hot loop"]
+    Slow["Solution is logically O(n) but TLEs"] --> Boxing["Boxing:<br/>List&lt;Int&gt; / Map&lt;Int,Int&gt;"]
+    Slow --> Concatenation["Growing String + in a loop<br/>can reach O(n²)"]
+    Slow --> Slicing["Repeated substring copies<br/>can reach O(n²)"]
+    Slow --> FrontRemoval["removeAt(0) / front insert<br/>on ArrayList → O(n)"]
+    Slow --> Recursion["Deep recursion<br/>→ StackOverflow"]
+    Slow --> Allocation["Allocating inside<br/>the hot loop"]
 ```
 
 | Trap | Why it's slow | Fix |
 |---|---|---|
 | `List<Int>`, `Map<Int, Int>`, `Set<Int>` in a hot path | every element **boxed** to `Integer`; cache-hostile, **garbage collection (GC)** pressure | `IntArray`; for maps, `IntArray` as a direct-address table when keys are bounded |
-| `s += c` / `result = result + x` while the result keeps growing | repeated copies can make the total **O(n²)** | `StringBuilder().append(...)` once, `toString()` at the end |
-| Repeated `substring(i, j)` over growing/overlapping ranges | repeated copies can make the total **O(n²)** | work with indices; compare via `s[i]`; use canonical string techniques when needed |
+| `text += character` / `result = result + value` while the result keeps growing | repeated copies can make the total **O(n²)** | `StringBuilder().append(...)` once, `toString()` at the end |
+| Repeated `substring(start, end)` over growing/overlapping ranges | repeated copies can make the total **O(n²)** | work with indices; compare via `text[index]`; use canonical string techniques when needed |
 | `list.removeAt(0)` / inserting at front of `ArrayList` | shifts all elements → **O(n)** per call | use `ArrayDeque` (O(1) both ends); or iterate with an index/pointer |
 | `java.util.Stack` | synchronised on every op | `ArrayDeque` |
 | Deep recursion (for example a linear graph) | available stack depth varies by runtime and frame size; sufficiently deep calls throw **StackOverflowError** | convert to an explicit stack or make it iterative |
-| `pq.remove(x)` in a loop | O(n) linear scan each time | lazy deletion (skip stale entries on `poll`) |
+| `heap.remove(value)` in a loop | O(n) linear scan each time | lazy deletion (skip stale entries on `poll`) |
 | Allocating (`IntArray`, `Pair`, boxing) **inside** the innermost loop | GC churn dominates | hoist allocations out; encode coordinates as `Int` |
 | `Array<Int>` where `IntArray` would do | boxing (see §2) | `IntArray` |
 
@@ -1270,8 +1271,8 @@ flowchart TD
 **Triage a slow Kotlin solution in this order:**
 
 1. Recalculate the algorithmic cost over the **total** input, not one test case.
-2. Check numeric width: `x * y` overflows before assignment to `Long`; write
-   `x.toLong() * y`.
+2. Check numeric width: `first * second` overflows before assignment to `Long`; write
+   `first.toLong() * second`.
 3. Inspect input/output only if token or output count is large.
 4. Look for allocation in the innermost loop: `Pair`, `map`, `windowed`,
    `substring`, boxed collections, or new arrays.
@@ -1313,23 +1314,23 @@ name** if you have to switch languages.
 
 | I need… | Kotlin construction | Push / add | Pop / remove | Peek | Java type |
 |---|---|---|---|---|---|
-| Dynamic array | `ArrayList<Int>()` / `mutableListOf()` | `add(x)` | `removeAt(i)` | `a[i]` | `ArrayList<>` |
-| Stack | `ArrayDeque<Int>()` | `addLast(x)` | `removeLast()` | `last()` | `ArrayDeque` (`push/pop/peek`) |
-| Queue | `ArrayDeque<Int>()` | `addLast(x)` | `removeFirst()` | `first()` | `ArrayDeque` (`offer/poll/peek`) |
+| Dynamic array | `ArrayList<Int>()` / `mutableListOf()` | `add(value)` | `removeAt(index)` | `list[index]` | `ArrayList<>` |
+| Stack | `ArrayDeque<Int>()` | `addLast(value)` | `removeLast()` | `last()` | `ArrayDeque` (`push/pop/peek`) |
+| Queue | `ArrayDeque<Int>()` | `addLast(value)` | `removeFirst()` | `first()` | `ArrayDeque` (`offer/poll/peek`) |
 | Deque | `ArrayDeque<Int>()` | `addFirst/addLast` | `removeFirst/removeLast` | `first/last` | `ArrayDeque` |
-| Min-heap | `PriorityQueue<Int>()` | `offer(x)` | `poll()` | `peek()` | `PriorityQueue<>` |
-| Max-heap | `PriorityQueue<Int>(compareByDescending { it })` | `offer(x)` | `poll()` | `peek()` | `PriorityQueue<>(reverseOrder())` |
-| Hash map | `HashMap<Int, Int>()` | `m[k] = v` | `m.remove(k)` | `m[k]` | `HashMap<>` |
-| Hash set | `HashSet<Int>()` | `add(x)` | `remove(x)` | `contains(x)` | `HashSet<>` |
-| Sorted map | `TreeMap<Int, Int>()` | `m[k] = v` | `pollFirstEntry()` | `firstKey()` / `floorKey(x)` | `TreeMap<>` |
-| Sorted set | `TreeSet<Int>()` | `add(x)` | `pollFirst()` | `first()` / `floor(x)` / `ceiling(x)` | `TreeSet<>` |
-| String builder | `StringBuilder()` | `append(x)` | `deleteAt(i)` | `builder[i]` / `builder[i] = c` | `StringBuilder` |
+| Min-heap | `PriorityQueue<Int>()` | `offer(value)` | `poll()` | `peek()` | `PriorityQueue<>` |
+| Max-heap | `PriorityQueue<Int>(compareByDescending { it })` | `offer(value)` | `poll()` | `peek()` | `PriorityQueue<>(reverseOrder())` |
+| Hash map | `HashMap<Int, Int>()` | `map[key] = value` | `map.remove(key)` | `map[key]` | `HashMap<>` |
+| Hash set | `HashSet<Int>()` | `add(value)` | `remove(value)` | `contains(value)` | `HashSet<>` |
+| Sorted map | `TreeMap<Int, Int>()` | `map[key] = value` | `pollFirstEntry()` | `firstKey()` / `floorKey(key)` | `TreeMap<>` |
+| Sorted set | `TreeSet<Int>()` | `add(value)` | `pollFirst()` | `first()` / `floor(value)` / `ceiling(value)` | `TreeSet<>` |
+| String builder | `StringBuilder()` | `append(value)` | `deleteAt(index)` | `builder[index]` / `builder[index] = character` | `StringBuilder` |
 
 **The five that most often go wrong under pressure:**
 
 1. **Max-heap** = `PriorityQueue<Int>(compareByDescending { it })` (default is *min*).
-2. **Negative modulo with `m > 0`** → `Math.floorMod(x, m)`, or add `m` once
-   only when `x % m` is negative.
+2. **Negative modulo with `modulus > 0`** → `Math.floorMod(value, modulus)`, or add `modulus` once
+   only when `value % modulus` is negative.
 3. **Bit ops are words**: `and`, `or`, `xor`, `shl`, `ushr`, `inv()` — not `& | ^ << >>> ~`.
 4. **`ArrayDeque` not `Stack`**; know which verb-set (`addLast/removeLast` vs `push/pop`).
 5. **`IntArray` not `Array<Int>`** for numbers; **`StringBuilder` not `+`** in loops.
