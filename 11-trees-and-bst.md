@@ -3,12 +3,14 @@
 > **Trees are recursion made visible.** Almost every tree problem is "do something
 > to the children, combine their answers, return upward" — once you can decide
 > *what each call returns*, half the interview is solved. This chapter builds that
-> instinct from traversals up to LCA, serialization, and the BST invariant that
-> quietly powers a dozen "hard" problems.
+> instinct from traversals up to **lowest common ancestor (LCA)**, serialization,
+> and the **binary search tree (BST)** invariant that quietly powers a dozen "hard"
+> problems.
 
 **In this chapter:**
 [Terminology](#terminology) ·
 [The TreeNode](#the-treenode) ·
+[Decode the question](#-decode-the-question-before-choosing-a-traversal) ·
 [Traversals](#traversals) ·
 [Why inorder on a BST is sorted](#why-inorder-on-a-bst-is-sorted) ·
 [The DFS return-value pattern](#the-dfs-return-value-pattern) ·
@@ -18,7 +20,8 @@
 [BST operations](#bst-operations) ·
 [Balanced trees](#balanced-trees-avl-and-red-black) ·
 [N-ary trees & the graph bridge](#n-ary-trees-and-the-graph-bridge) ·
-[Problem set](#-problem-set--trees-and-bsts)
+[Problem set](#-problem-set--trees-and-bsts) ·
+[References](#-references--further-reading)
 
 ---
 
@@ -27,18 +30,23 @@
 Get this vocabulary exact. Interviewers use it precisely, and a single confusion
 (**depth vs height**) causes more off-by-one bugs than anything else in this topic.
 
+**🌍 Real-world analogy.** A company organisational hierarchy. The chief executive
+is the root with no manager; department heads are internal nodes managing teams;
+individual contributors with no direct reports are leaves. Every employee reports to
+exactly one manager, so there are no reporting cycles.
+
 | Term | Definition |
 |------|------------|
 | **Node** | A single element holding a value and links to children. |
 | **Edge** | The link between a parent and a child. A tree with `n` nodes has exactly **`n − 1` edges**. |
-| **Root** | The single node with no parent. Entry point for everything. |
-| **Leaf** | A node with **no children**. |
+| **Root** | The single node with no parent. Entry point for all traversals. |
+| **Leaf** | A node with **no children** (both child links are null). |
 | **Internal node** | A node with at least one child (non-leaf). |
 | **Parent / child** | Directly connected nodes, one level apart. |
-| **Ancestor / descendant** | Reachable by walking strictly up / strictly down. |
-| **Sibling** | Nodes sharing the same parent. |
+| **Ancestor / descendant** | Reachable by stepping strictly up toward the root / strictly down toward leaves. |
+| **Sibling** | Nodes sharing the exact same parent. |
 | **Subtree** | A node together with *all* its descendants. |
-| **Size** | The number of nodes in the (sub)tree. |
+| **Size** | The total number of nodes in the (sub)tree. |
 
 ### Depth vs height — the one everyone confuses
 
@@ -51,17 +59,16 @@ graph TD
 ```
 
 - **Depth of a node** = number of edges on the path **from the root down to it**.
-  The root has depth `0`. Depth is measured *from the top*.
+  The root has depth `0`. Depth is measured strictly **from the top down**.
 - **Height of a node** = number of edges on the **longest path down to a leaf**.
-  A leaf has height `0`. Height is measured *from the bottom*.
+  A leaf has height `0`. Height is measured strictly **from the bottom up**.
 - **Height of the tree** = height of the root = depth of the deepest node.
 
-> ⚠️ **The classic trap.** "Depth of the tree" is not a thing — trees have a
-> *height*; *nodes* have a depth. And some textbooks/LeetCode count **nodes** on
-> the path instead of edges, so a single leaf has height `1` not `0`. **Always ask
-> or state your convention.** In this guide: **edges**, so leaf height = 0. LeetCode
-> problem *Maximum Depth of Binary Tree* (104) counts **nodes**, so its answer for a
-> single node is `1`. Read each problem's examples and match them.
+> ⚠️ **The classic trap.** "Depth of the tree" is not a formal term — trees have a
+> *height*; *nodes* have a depth. Some textbooks and LeetCode count **nodes** on
+> the path instead of edges, so a single leaf has height `1` not `0`. **Always state
+> your convention.** In this guide: **edges**, so leaf height = 0. LeetCode
+> *Maximum Depth of Binary Tree* (104) counts **nodes**, so a root-only tree is `1`.
 
 ### Shapes of binary trees
 
@@ -95,27 +102,25 @@ graph TD
 
 | Shape | Rule | Node count relation |
 |-------|------|---------------------|
-| **Full** (a.k.a. *proper* / *strict*) | Every node has **0 or 2** children — never exactly 1. | — |
-| **Complete** | Every level is full **except possibly the last**, which fills **left to right**. | This is the shape a **binary heap** uses (see [ch.12](12-heaps-and-priority-queues.md)). |
+| **Full** (strict / proper) | Every node has **0 or 2** children — never exactly 1. | Leaves = internal nodes + 1. |
+| **Complete** | Every level is full **except possibly the last**, which fills strictly **left to right**. | Shape of a **binary heap** ([ch.12](12-heaps-and-priority-queues.md)). |
 | **Perfect** | All internal nodes have 2 children **and** all leaves share the same depth. | Exactly `n = 2^(h+1) − 1` nodes; `h = log₂(n+1) − 1`. |
-| **Balanced** | Height is `O(log n)` — no subtree is dramatically taller than its sibling. | AVL: sibling heights differ by ≤ 1. |
+| **Balanced** | Height is bounded by `O(log n)` — subtrees stay roughly equal. | **AVL tree**, named after its inventors Adelson-Velsky and Landis: heights differ by ≤ 1. |
 
 ### The n-vs-height relations (know these cold)
 
 For a binary tree with `n` nodes and height `h` (in edges):
 
-- **Minimum height:** `h ≥ ⌈log₂(n + 1)⌉ − 1`. You *pack* the most nodes into a
-  given height with a perfect tree (`n = 2^(h+1) − 1`), so height can never drop
-  below the logarithm. This is why balanced-tree operations are `O(log n)`.
-- **Maximum height:** `h = n − 1`. A tree where every node has one child is a
-  glorified **linked list** — a straight spine.
-- **Random BST:** if you insert `n` distinct keys in *random* order, the expected
-  height is `Θ(log n)` (expected depth of a node ≈ `2 ln n`). Operations are
-  `O(log n)` **expected**.
-- **Adversarial BST:** insert keys **already sorted** (`1, 2, 3, …`) and every new
-  key goes right — the BST degenerates into that `n − 1` tall spine, and
-  search/insert become **`O(n)`**. This single failure mode is *why balanced BSTs
-  (AVL, red-black) exist* — see [Balanced trees](#balanced-trees-avl-and-red-black).
+- **Minimum height:** `h ≥ ⌈log₂(n + 1)⌉ − 1`. Packed into a perfect tree
+  (`n = 2^(h+1) − 1`), height cannot drop below `Ω(log n)`. Balanced operations
+  run in `O(log n)`.
+- **Maximum height:** `h = n − 1`. Degenerates into a **linked list** spine.
+- **Random BST:** `n` keys in random order yield expected height `Θ(log n)`
+  (expected depth ≈ `2 ln n`). Operations run in `O(log n)` on average.
+- **Adversarial BST:** inserting sorted keys (`1, 2, 3, …`) sends every key right,
+  collapsing the tree into an `O(n)` chain where search/insert take **`O(n)`**.
+  This failure mode is why self-balancing trees (AVL, red-black) exist — see
+  [Balanced trees](#balanced-trees-avl-and-red-black).
 
 ```mermaid
 graph TD
@@ -126,12 +131,22 @@ graph TD
     end
 ```
 
+**🏭 Where this is actually used.** Filesystem directory trees (`/usr/local/bin`),
+the browser HTML Document Object Model (DOM), and compiler Abstract Syntax Trees
+(ASTs) representing structured code expressions.
+
+> 📖 **Go deeper:** [Tree data structure (Wikipedia)](https://en.wikipedia.org/wiki/Tree_(data_structure)) ·
+> [Binary tree (Wikipedia)](https://en.wikipedia.org/wiki/Binary_tree)
+
 ---
 
 ## The TreeNode
 
 Every LeetCode tree problem hands you this exact class. Memorise it. Note that
 `val` is a **Kotlin keyword**, so LeetCode wraps it in backticks — you must too.
+
+> 💡 **Shared definition:** All subsequent code blocks throughout this chapter rely on
+> this `TreeNode` declaration (`val`, `left`, `right`).
 
 ```kotlin
 class TreeNode(var `val`: Int) {
@@ -140,8 +155,7 @@ class TreeNode(var `val`: Int) {
 }
 ```
 
-- The value is `` `val` `` — access it as ``node.`val```. Ugly, but it is what
-  the judge gives you. Many people alias it locally: ``val v = node.`val```.
+- The value is `` `val` `` — access it as ``node.`val```.
 - `left` / `right` are **nullable** (`TreeNode?`). Null = "no child here". Almost
   every bug in this chapter is a missing null check, so lean on Kotlin's `?.`,
   `?:`, and `!!` deliberately.
@@ -154,27 +168,38 @@ class TreeNode(var `val`: Int) {
 For an **N-ary** tree the shape changes to a list of children — covered in
 [N-ary trees](#n-ary-trees-and-the-graph-bridge).
 
+<a id="decode-the-question-before-choosing-a-traversal"></a>
 ### 🎯 Decode the question before choosing a traversal
 
-Translate the prompt into a return contract before writing DFS. This table captures
-the details worth saying aloud.
+Translate the prompt into a return contract before writing **depth-first search (DFS)**
+or **breadth-first search (BFS)**. This table captures the decision rules worth stating.
 
-| Prompt shape | Input representation | Expected return | Constraints / guarantees to extract | Clue | Target complexity | Traversal / state that follows |
-|--------------|----------------------|-----------------|-------------------------------------|------|-------------------|-------------------------------|
-| "per level", minimum depth, side view | `TreeNode?` root | levels, a depth, or one value per level | empty tree? width can be `O(n)` | distance from root matters | `O(n)` time, `O(width)` space | **BFS queue** + level-size snapshot |
-| subtree height, balance, diameter | binary-tree root | scalar per tree or boolean | height counted in nodes or edges? skew can reach `n` | parent needs children's completed answers | `O(n)` / `O(h)` | **postorder DFS** returning height or a sentinel |
-| kth / predecessor / sorted keys | BST root, often `k` | one key or ordered sequence | strict keys? `1 <= k <= n`? repeated queries? | BST inorder is sorted | `O(h+k)` once; `O(h)` if augmented | **inorder** stack; subtree sizes for repeated rank queries |
-| root-to-leaf condition | root + target | boolean, count, or paths | must end at a true leaf? negative values? | state belongs to the current ancestor chain | `O(n)` / `O(h)` plus output | preorder-style DFS carrying sum/path |
-| any-node path optimum | root | global maximum / minimum | negatives? path may bend once? | answer through a node differs from extendable return | `O(n)` / `O(h)` | postorder; global best + one-branch return |
-| LCA / ancestor query | root + node references | a node reference | BST or generic? nodes guaranteed present? one or many queries? | ordering may avoid searching both sides | `O(h)` BST, `O(n)` generic | BST split walk; otherwise postorder find/bubble |
+| Prompt shape | Return contract | Clues & guarantees | Target complexity | Traversal & mechanism |
+|---|---|---|---|---|
+| "per level", minimum depth, side view | Levels, a depth, or one value per level | Distance from root matters; width can reach `O(n)` | `O(n)` time, `O(w)` space | **BFS queue** + level-size snapshot |
+| Subtree height, balance, diameter | Scalar per tree or boolean | Parent needs completed child results; skew can reach `n` | `O(n)` time, `O(h)` space | **Postorder DFS** returning height or sentinel |
+| Kth, predecessor, sorted keys | One key or ordered sequence | BST inorder is sorted; strict keys; `1 <= k <= n` | `O(h + k)` once; `O(h)` if augmented | **Inorder** stack; subtree sizes for repeated rank queries |
+| Root-to-leaf condition | Boolean, count, or path list | Must end at a true leaf; state belongs to ancestor chain | `O(n)` time, `O(h)` space (+ output) | **Preorder DFS** carrying sum/path down; backtrack |
+| Any-node path optimum | Global maximum or minimum | Path bends once through highest node; negatives allowed | `O(n)` time, `O(h)` space | **Postorder DFS**; update global best + return single-branch gain |
+| LCA / ancestor query | Node reference | BST value split vs generic tree bubble; targets present | `O(h)` BST, `O(n)` generic | **BST split walk**; generic **postorder bubble-up** |
 
 ---
 
 ## Traversals
 
-A **traversal** is a rule for the order in which you visit every node exactly once.
+A **traversal** is a systematic procedure for visiting every node in a tree exactly once.
 The three depth-first orders differ **only in where you place the root** relative to
 recursing into the two subtrees:
+
+- **Preorder** (prefix order): root → left → right (**before** children).
+- **Inorder** (infix / symmetric order): left → root → right (**between** children).
+- **Postorder** (postfix order): left → right → root (**after** children).
+
+**🌍 Real-world analogy.** Touring an exhibition hall with branching wings. In
+preorder, you log the gallery entrance hall before touring its rooms. In postorder,
+a facility manager inspects both display wings and turns off their lights before
+locking up the central hallway. Inorder walks an exhibit arranged chronologically
+from earliest artifact to latest.
 
 | Order | Visit sequence | Root position |
 |-------|----------------|---------------|
@@ -227,6 +252,7 @@ The recursive forms are trivial and you should be able to write all three in
 fifteen seconds. The *only* thing that moves is the `out.add(...)` line.
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode" (val / left / right)
 fun preorder(node: TreeNode?, out: MutableList<Int>) {
     if (node == null) return
     out.add(node.`val`)          // ← root FIRST
@@ -262,6 +288,7 @@ call stack.
 **Preorder** — push right before left so left pops first:
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun preorderIter(root: TreeNode?): List<Int> {
     val out = ArrayList<Int>()
     val stack = ArrayDeque<TreeNode>()
@@ -279,6 +306,7 @@ fun preorderIter(root: TreeNode?): List<Int> {
 **Inorder** — walk left as far as possible, pushing; pop, emit, then go right:
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun inorderIter(root: TreeNode?): List<Int> {
     val out = ArrayList<Int>()
     val stack = ArrayDeque<TreeNode>()
@@ -346,6 +374,7 @@ children are done**. Two standard techniques:
 a second stack, then drain it. Draining reverses to (left, right, root) = postorder.
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun postorderTwoStacks(root: TreeNode?): List<Int> {
     val out = ArrayList<Int>()
     if (root == null) return out
@@ -370,6 +399,7 @@ exists and was not the node you just finished**, you must go right first; otherw
 both subtrees are done, so emit and pop.
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun postorderOneStack(root: TreeNode?): List<Int> {
     val out = ArrayList<Int>()
     val stack = ArrayDeque<TreeNode>()
@@ -399,10 +429,12 @@ fun postorderOneStack(root: TreeNode?): List<Int> {
 
 ### Morris traversal — inorder in O(1) space
 
-Every traversal above pays `O(h)` for a stack (implicit or explicit). **Morris
-traversal** achieves inorder in **`O(1)` extra space** by temporarily wiring each
-subtree's rightmost node (the **inorder predecessor**) to thread back up to the
-current node — so you can find your way back without remembering it on a stack.
+Every traversal above pays `O(h)` for a stack (implicit or explicit). A **threaded tree**
+temporarily repurposes null pointers to point back to higher-level ancestor nodes.
+**Morris traversal** creates these threads dynamically to achieve inorder in
+**`O(1)` extra space** by temporarily wiring each subtree's rightmost node (the
+**inorder predecessor**) to thread back up to the current node — finding the path back
+without remembering it on a stack.
 
 ### 🧠 Why it works
 
@@ -433,6 +465,7 @@ flowchart TD
 | Thread exists | We already did the left subtree and looped back — remove the breadcrumb, emit `curr`, go right. |
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun morrisInorder(root: TreeNode?): List<Int> {
     val out = ArrayList<Int>()
     var curr = root
@@ -478,6 +511,7 @@ this floor right now" — you serve exactly them, and they press buttons that lo
 next floor.
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun levelOrder(root: TreeNode?): List<List<Int>> {
     val res = ArrayList<List<Int>>()
     val q = ArrayDeque<TreeNode>()
@@ -512,6 +546,7 @@ index of each level **before** creating child indices. Normalising keeps the sam
 relative gaps without letting indices grow exponentially on a deep sparse tree.
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun widthOfBinaryTree(root: TreeNode?): Int {
     if (root == null) return 0
     val q = ArrayDeque<Pair<TreeNode, Long>>()
@@ -538,6 +573,15 @@ fun widthOfBinaryTree(root: TreeNode?): Int {
 }
 ```
 
+**🏭 Where this is actually used.** Preorder copies directory trees and serializes
+ASTs; postorder computes folder disk usage (`du`) and frees heap memory in garbage
+collection; level-order BFS broadcasts packets across network hops and generates web
+crawler frontiers.
+
+> 📖 **Go deeper:** [Tree traversal (Wikipedia)](https://en.wikipedia.org/wiki/Tree_traversal) ·
+> [Threaded binary tree (Wikipedia)](https://en.wikipedia.org/wiki/Threaded_binary_tree) ·
+> [VisuAlgo · BST Traversals](https://visualgo.net/en/bst)
+
 ### 🎤 How interviewers probe traversals
 
 - *"Do it iteratively"* — they want to see you convert recursion to an explicit
@@ -551,7 +595,7 @@ fun widthOfBinaryTree(root: TreeNode?): Int {
 
 ## Why inorder on a BST is sorted
 
-A **binary search tree** adds one rule to a binary tree:
+A **binary search tree (BST)** adds one rule to a binary tree:
 
 > **BST property:** for every node, *all* keys in its **left** subtree are `<` its key,
 > and *all* keys in its **right** subtree are `>` its key. (Recursively — it must hold
@@ -559,6 +603,11 @@ A **binary search tree** adds one rule to a binary tree:
 
 **This single fact drives half of all BST problems.** Learn to *see* it: an inorder
 traversal of a BST emits keys in **strictly ascending order**.
+
+**🌍 Real-world analogy.** A Dewey Decimal library shelf. Every book shelved to your
+left has a smaller catalog number, and every book to your right has a larger catalog
+number. Walking left-to-right along the shelf visits books in strictly sorted order
+without any extra sorting step.
 
 ### 🧠 Why it works — proof by induction
 
@@ -600,6 +649,7 @@ Once you internalise "inorder(BST) = sorted", these problems become one idea:
 **Validate BST**, done via inorder with a running previous value:
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun isValidBST(root: TreeNode?): Boolean {
     var prev: Long = Long.MIN_VALUE            // Long guards against Int.MIN_VALUE nodes
     var ok = true
@@ -635,6 +685,14 @@ it when it is available.
 | kth smallest | Traverse/collect and select | Inorder early-stop, or subtree-size augmentation |
 | Worst case | Traversal remains `O(n)` | Plain BST can still have `h=n`; balance is not guaranteed |
 
+**🏭 Where this is actually used.** Database B-tree index range scans (PostgreSQL,
+SQLite), sorted collections (`java.util.TreeSet`, C++ `std::set`), and real-time
+order books in high-frequency trading.
+
+> 📖 **Go deeper:** [Binary search tree (Wikipedia)](https://en.wikipedia.org/wiki/Binary_search_tree) ·
+> [Sedgewick · BSTs](https://algs4.cs.princeton.edu/32bst/) ·
+> [VisuAlgo · BST](https://visualgo.net/en/bst)
+
 ---
 
 ## The DFS return-value pattern
@@ -642,6 +700,11 @@ it when it is available.
 This is the **single most transferable idea in the chapter.** Most "hard" tree
 problems are one recursion where the only real decision is: **what does each call
 return to its parent?** Get that contract right and the code writes itself.
+
+**🌍 Real-world analogy.** An annual corporate budget roll-up. Each regional vice
+president asks branch offices for their figures, combines them with local costs,
+records the single highest-performing branch on the executive leaderboard, but reports
+only the single consolidated bottom-line total upward to the board.
 
 ### 🧠 Why it works — "compute for children, combine, return upward"
 
@@ -699,14 +762,15 @@ entire subtree result when one height or pair suffices usually creates avoidable
 nodes:
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun diameterOfBinaryTree(root: TreeNode?): Int {
     var best = 0
-    fun height(node: TreeNode?): Int {         // downward node count; l+r counts path edges
+    fun height(node: TreeNode?): Int {         // downward node count; left+right counts path edges
         if (node == null) return 0
-        val l = height(node.left)
-        val r = height(node.right)
-        best = maxOf(best, l + r)               // path THROUGH node (both sides)
-        return 1 + maxOf(l, r)                  // RETURN a straight, extendable path
+        val left = height(node.left)
+        val right = height(node.right)
+        best = maxOf(best, left + right)       // path THROUGH node (both sides)
+        return 1 + maxOf(left, right)          // RETURN a straight, extendable path
     }
     height(root)
     return best
@@ -718,34 +782,37 @@ negative, so we clamp each child's contribution at `0` ("don't take a branch tha
 hurts"):
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun maxPathSum(root: TreeNode?): Int {
     var best = Int.MIN_VALUE
     fun gain(node: TreeNode?): Int {
         if (node == null) return 0
-        val l = maxOf(gain(node.left), 0)       // drop a branch if it is negative
-        val r = maxOf(gain(node.right), 0)
-        best = maxOf(best, node.`val` + l + r)  // THROUGH node: use both branches
-        return node.`val` + maxOf(l, r)         // RETURN: at most one branch upward
+        val left = maxOf(gain(node.left), 0)       // drop a branch if it is negative
+        val right = maxOf(gain(node.right), 0)
+        best = maxOf(best, node.`val` + left + right)  // THROUGH node: use both branches
+        return node.`val` + maxOf(left, right)         // RETURN: at most one branch upward
     }
     gain(root)
     return best
 }
 ```
 
-**Balanced binary tree** (LC 110) — the **sentinel** variant. Instead of a bool +
-separate height (which recomputes heights → `O(n²)`), return the height, but return
-`-1` the instant any subtree is unbalanced, and short-circuit upward:
+**Balanced binary tree** (LC 110) — the **sentinel** variant. A **sentinel** is a
+special marker value (here `-1` for height) that signals failure upward. Instead of
+a boolean + separate height (which recomputes heights → `O(n²)`), return the height,
+but return `-1` the instant any subtree is unbalanced, and short-circuit upward:
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun isBalanced(root: TreeNode?): Boolean {
-    fun check(node: TreeNode?): Int {          // height, or -1 = "already unbalanced"
+    fun check(node: TreeNode?): Int {          // height, or -1 = "already unbalanced" sentinel
         if (node == null) return 0
-        val l = check(node.left)
-        if (l == -1) return -1                  // early exit propagates up
-        val r = check(node.right)
-        if (r == -1) return -1
-        if (kotlin.math.abs(l - r) > 1) return -1
-        return 1 + maxOf(l, r)
+        val left = check(node.left)
+        if (left == -1) return -1              // early exit propagates up
+        val right = check(node.right)
+        if (right == -1) return -1
+        if (kotlin.math.abs(left - right) > 1) return -1
+        return 1 + maxOf(left, right)
     }
     return check(root) != -1
 }
@@ -759,12 +826,25 @@ fun isBalanced(root: TreeNode?): Boolean {
   different from your answer?"* — if you can articulate the through-vs-return split
   crisply, you have demonstrated the exact insight they are testing.
 
+**🏭 Where this is actually used.** Decision trees in machine learning, minimax game
+tree evaluation with alpha-beta pruning in chess engines, and UI layout engines
+computing component box dimensions bottom-up.
+
+> 📖 **Go deeper:** [Recursion and tree DFS (GeeksforGeeks)](https://www.geeksforgeeks.org/tree-traversals-inorder-preorder-and-postorder/) ·
+> [Tree diameter (Wikipedia)](https://en.wikipedia.org/wiki/Longest_path_problem)
+
 ---
 
 ## Lowest common ancestor
 
-The **LCA** of nodes `p` and `q` is the **deepest** node that has both as
-descendants (a node is its own ancestor). Four situations, four techniques:
+The **lowest common ancestor (LCA)** of nodes `p` and `q` is the **deepest** node
+in the tree that has both `p` and `q` as descendants (a node is defined as its own
+ancestor). Four situations, four techniques:
+
+**🌍 Real-world analogy.** Finding the closest shared junction switch in a railway
+network where two converging branch lines merge into a single main track, or
+identifying the most recent shared ancestor language (Vulgar Latin) between Spanish
+and Italian on an Indo-European linguistic family tree.
 
 ### In a BST — O(h) using the value split
 
@@ -774,6 +854,7 @@ they **split** (one on each side, or one equals the node), you are standing on t
 LCA.
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun lcaBST(root: TreeNode?, p: TreeNode, q: TreeNode): TreeNode? {
     var node = root
     while (node != null) {
@@ -802,13 +883,14 @@ find, then `p` and `q` are on opposite sides, so **this node is their LCA**. If 
 one side reports, pass that report upward unchanged.
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun lowestCommonAncestor(root: TreeNode?, p: TreeNode?, q: TreeNode?): TreeNode? {
     if (root == null || root === p || root === q) return root  // found one, or dead end
-    val l = lowestCommonAncestor(root.left, p, q)
-    val r = lowestCommonAncestor(root.right, p, q)
+    val left = lowestCommonAncestor(root.left, p, q)
+    val right = lowestCommonAncestor(root.right, p, q)
     return when {
-        l != null && r != null -> root         // p and q split here → LCA
-        else -> l ?: r                          // bubble up whichever side found one
+        left != null && right != null -> root   // p and q split here → LCA
+        else -> left ?: right                   // bubble up whichever side found one
     }
 }
 ```
@@ -828,17 +910,30 @@ the two-pointer "switch heads" trick for `O(1)` space.
 
 If you must answer *many* LCA queries on a static tree, preprocess with **binary
 lifting** (`up[k][v]` = the `2^k`-th ancestor of `v`) for `O(n log n)` build and
-`O(log n)` per query, or Euler tour + sparse-table RMQ for `O(1)` per query. That
-machinery lives in
+`O(log n)` per query, or Euler tour + sparse-table **range minimum query (RMQ)** for
+`O(1)` per query. That machinery lives in
 [20 · Advanced data structures](20-advanced-data-structures.md).
+
+**🏭 Where this is actually used.** Version control commit ancestry in `git merge-base`,
+phylogenetic evolutionary biology trees, and hierarchical access-control permission
+inheritance in enterprise directories (LDAP / Active Directory).
+
+> 📖 **Go deeper:** [Lowest common ancestor (Wikipedia)](https://en.wikipedia.org/wiki/Lowest_common_ancestor) ·
+> [LCA via binary lifting (CP-Algorithms)](https://cp-algorithms.com/graph/lca_binary_lifting.html)
 
 ---
 
 ## Serialize and deserialize
 
-**Serialize** = turn a tree into a string; **deserialize** = rebuild the identical
-tree from that string (LC 297). The clean, canonical solution is **preorder with
-explicit null markers**.
+To **serialize** a tree is to encode its hierarchical structure and values into a linear
+string or byte sequence; to **deserialize** is to reconstruct the original identical tree
+from that stream (LC 297). The clean, canonical solution is **preorder with explicit
+null markers**.
+
+**🌍 Real-world analogy.** Packing a modular flat-pack shelving unit into a shipping
+crate. You write down the exact sequence of assembly joints and put a blank placeholder
+tag at every socket where an optional shelf was omitted, so the recipient can rebuild
+the exact same unit without guessing.
 
 ### 🧠 Why it works — why null markers are the whole trick
 
@@ -859,6 +954,7 @@ graph TD
 *Serializes (preorder) to:* `1,2,#,#,3,4,#,#,5,#,#`
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 class Codec {
     fun serialize(root: TreeNode?): String {
         val sb = StringBuilder()
@@ -875,9 +971,9 @@ class Codec {
     fun deserialize(data: String): TreeNode? {
         val tokens = data.split(',').iterator()
         fun build(): TreeNode? {
-            val t = tokens.next()
-            if (t == "#") return null                        // marker → no node
-            val node = TreeNode(t.toInt())
+            val token = tokens.next()
+            if (token == "#") return null                    // marker → no node
+            val node = TreeNode(token.toInt())
             node.left = build()                              // preorder: left then right
             node.right = build()
             return node
@@ -907,15 +1003,16 @@ find it in inorder to split into left/right sizes. The `O(1)` **index map** avoi
 re-scanning inorder each call, dropping `O(n²)` → `O(n)`:
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun buildTree(preorder: IntArray, inorder: IntArray): TreeNode? {
-    val idx = HashMap<Int, Int>()                    // value → its index in inorder
-    for (i in inorder.indices) idx[inorder[i]] = i
-    var pre = 0                                       // next root to place, from preorder
+    val inorderIndex = HashMap<Int, Int>()            // value → its index in inorder
+    for (i in inorder.indices) inorderIndex[inorder[i]] = i
+    var preIndex = 0                                  // next root to place, from preorder
     fun build(lo: Int, hi: Int): TreeNode? {         // inorder range [lo, hi]
         if (lo > hi) return null
-        val rootVal = preorder[pre++]
+        val rootVal = preorder[preIndex++]
         val node = TreeNode(rootVal)
-        val mid = idx[rootVal]!!                      // root's split point in inorder
+        val mid = inorderIndex[rootVal]!!            // root's split point in inorder
         node.left = build(lo, mid - 1)               // left BEFORE right (preorder order)
         node.right = build(mid + 1, hi)
         return node
@@ -929,15 +1026,16 @@ element, and because you consume postorder from the back, you must build the
 **right** subtree **before** the left:
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun buildTreePost(inorder: IntArray, postorder: IntArray): TreeNode? {
-    val idx = HashMap<Int, Int>()
-    for (i in inorder.indices) idx[inorder[i]] = i
-    var post = postorder.size - 1
+    val inorderIndex = HashMap<Int, Int>()
+    for (i in inorder.indices) inorderIndex[inorder[i]] = i
+    var postIndex = postorder.size - 1
     fun build(lo: Int, hi: Int): TreeNode? {
         if (lo > hi) return null
-        val rootVal = postorder[post--]
+        val rootVal = postorder[postIndex--]
         val node = TreeNode(rootVal)
-        val mid = idx[rootVal]!!
+        val mid = inorderIndex[rootVal]!!
         node.right = build(mid + 1, hi)              // RIGHT first (postorder reversed)
         node.left = build(lo, mid - 1)
         return node
@@ -945,6 +1043,13 @@ fun buildTreePost(inorder: IntArray, postorder: IntArray): TreeNode? {
     return build(0, inorder.size - 1)
 }
 ```
+
+**🏭 Where this is actually used.** Network remote procedure calls (Protocol
+Buffers, gRPC, JSON APIs), browser DOM snapshot serialization for server-side
+rendering, and game state save files storing hierarchical scene graphs.
+
+> 📖 **Go deeper:** [Serialization (Wikipedia)](https://en.wikipedia.org/wiki/Serialization) ·
+> [Tree reconstruction (GeeksforGeeks)](https://www.geeksforgeeks.org/construct-tree-from-given-inorder-and-preorder-traversal/)
 
 ---
 
@@ -961,6 +1066,7 @@ II** (LC 113 — list them all) subtract the current value on the way down and c
 the leaf:
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun hasPathSum(root: TreeNode?, targetSum: Int): Boolean {
     if (root == null) return false
     if (root.left == null && root.right == null)   // leaf?
@@ -994,6 +1100,7 @@ contribution as you backtrack**, so counts only ever reflect ancestors of the
 current node.
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun pathSumIII(root: TreeNode?, targetSum: Int): Int {
     val prefix = HashMap<Long, Int>()
     prefix[0L] = 1                                  // empty prefix (path starting at root)
@@ -1023,6 +1130,7 @@ A node is "good" if no node on the path from the root to it has a **greater** va
 Carry the running **max** down; increment when `node.val >= maxSoFar`:
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun goodNodes(root: TreeNode?): Int {
     fun dfs(node: TreeNode?, maxSoFar: Int): Int {
         if (node == null) return 0
@@ -1033,6 +1141,13 @@ fun goodNodes(root: TreeNode?): Int {
     return dfs(root, Int.MIN_VALUE)
 }
 ```
+
+**🏭 Where this is actually used.** Auditing financial transaction trees for
+suspicious cumulative transfers, packet route validation across networks, and static
+analysis checkers verifying security policy constraints on code paths.
+
+> 📖 **Go deeper:** [Prefix sum (Wikipedia)](https://en.wikipedia.org/wiki/Prefix_sum) ·
+> [Backtracking (Wikipedia)](https://en.wikipedia.org/wiki/Backtracking)
 
 ---
 
@@ -1046,6 +1161,7 @@ Search, insert, delete — the three you must be able to write. All are `O(h)`:
 Both follow the same comparison walk that the BST property makes possible.
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun searchBST(root: TreeNode?, target: Int): TreeNode? {
     var node = root
     while (node != null && node.`val` != target) {
@@ -1054,6 +1170,7 @@ fun searchBST(root: TreeNode?, target: Int): TreeNode? {
     return node
 }
 
+// Uses TreeNode defined in "The TreeNode"
 fun insertIntoBST(root: TreeNode?, value: Int): TreeNode? {
     if (root == null) return TreeNode(value)       // fell off the tree → new leaf here
     when {
@@ -1091,6 +1208,7 @@ flowchart TD
    most one* child, so it collapses to case 1 or 2).
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun deleteNode(root: TreeNode?, key: Int): TreeNode? {
     if (root == null) return null
     when {
@@ -1122,6 +1240,13 @@ fun deleteNode(root: TreeNode?, key: Int): TreeNode? {
   which is exactly why the inorder or `(min, max)` methods are correct and the
   "compare only to children" method is wrong.
 
+**🏭 Where this is actually used.** Dynamic symbol tables in compilers, in-memory
+key-value caches, and network routing lookup tables where IP prefixes or keys are
+inserted and retired continuously.
+
+> 📖 **Go deeper:** [Hibbard deletion in BSTs (Sedgewick)](https://algs4.cs.princeton.edu/32bst/) ·
+> [VisuAlgo · BST Operations](https://visualgo.net/en/bst)
+
 ---
 
 ## Balanced trees (AVL and red-black)
@@ -1138,6 +1263,10 @@ A plain BST built from sorted input degrades to an `O(n)` spine (shown
 `O(1)`-ish local restructurings (**rotations**) on insert/delete to *guarantee*
 `O(log n)` height — no matter the insertion order.
 
+**🌍 Real-world analogy.** A mechanical balance scale or suspension bridge. When weight
+accumulates excessively on one arm, an automated counterweight shifts across the pivot
+(a rotation) to restore balance and prevent the entire structure from listing.
+
 ```mermaid
 flowchart LR
     A["right-heavy: x < y, chain x->y->z"] -->|left rotation about x| B["balanced: y as root, x left, z right"]
@@ -1148,6 +1277,10 @@ locally **without breaking the BST ordering** (an inorder walk is unchanged befo
 and after). That "inorder is preserved" property is why rotations are safe.
 
 ### AVL vs red-black — the guarantees
+
+An **AVL tree** (named after Soviet mathematicians Georgy Adelson-Velsky and Evgenii
+Landis, who introduced it in 1962) enforces strict balance. A **red-black tree**
+uses node colors to maintain looser, cheaper-to-update balance.
 
 | Property | **AVL tree** | **Red-black tree** |
 |----------|--------------|--------------------|
@@ -1173,6 +1306,15 @@ black. Together these force the longest path to be at most twice the shortest �
 Kotlin/JVM has no *balanced BST literal*, but `java.util.TreeMap` / `TreeSet` give
 you one with `firstKey`, `lastKey`, `floorKey`, `ceilingKey`, `headMap`, `tailMap`,
 `subMap` — all `O(log n)`.
+
+**🏭 Where this is actually used.** The Linux kernel Completely Fair Scheduler (CFS)
+tracks task execution runtimes using a red-black tree; `java.util.TreeMap`, C++
+`std::map`, and database B-tree storage engines (PostgreSQL, SQLite, MySQL InnoDB)
+rely on self-balancing tree invariants.
+
+> 📖 **Go deeper:** [AVL tree (Wikipedia)](https://en.wikipedia.org/wiki/AVL_tree) ·
+> [Red–black tree (Wikipedia)](https://en.wikipedia.org/wiki/Red%E2%80%93black_tree) ·
+> [VisuAlgo · AVL](https://visualgo.net/en/bst)
 
 ---
 
@@ -1208,6 +1350,7 @@ graph TD
 - **Level-order:** `[[1], [3, 2, 4], [5, 6]]`
 
 ```kotlin
+// Uses Node defined above (val / children)
 fun naryPreorder(root: Node?): List<Int> {
     val out = ArrayList<Int>()
     fun dfs(node: Node?) {
@@ -1267,6 +1410,8 @@ Here is the bridge to the next chapters. **A tree is just a special graph:**
   path between any two nodes, so you can never revisit). **General graphs can have
   cycles and multiple paths, so they *do* need a visited set** — that single
   difference is most of what [13 · Graphs](13-graphs-fundamentals.md) is about.
+  Cycle detection using **Disjoint-Set Union (DSU)** or DFS/BFS is the central
+  bridge to general graphs.
 
 **Tries** — prefix trees over strings — are another tree variant; they get full
 treatment in [20 · Advanced data structures](20-advanced-data-structures.md).
@@ -1276,30 +1421,30 @@ treatment in [20 · Advanced data structures](20-advanced-data-structures.md).
 Each row is the answer to: *what is it, when do I use it, why does it work, and what
 can go wrong?*
 
-| Algorithm | What / when | Core steps and why | Tiny example | Complexity | Alternative / pitfall |
-|-----------|-------------|--------------------|--------------|------------|-----------------------|
-| Recursive preorder / inorder / postorder | Visit every node in a chosen root position | Null-stop; recurse in the required order; each node is reached once | BST `2←1,→3`: inorder `[1,2,3]` | `O(n)` time, `O(h)` stack | Iterative stack avoids call overflow; moving the emit line changes the order |
-| Iterative inorder | Sorted BST scan, kth smallest | Push left spine; pop/emit; move right | same tree → `[1,2,3]` | `O(n)` or `O(h+k)`, `O(h)` space | Do not forget `curr != null \|\| stack.isNotEmpty()` |
-| Iterative postorder | Need children before parent without recursion | Track whether the right subtree was already completed, or reverse a modified preorder | `2←1,→3` → `[1,3,2]` | `O(n)`, `O(h)` one-stack | Compare node identity with `!==`, not values |
-| Morris inorder | Inorder with constant auxiliary space | Thread predecessor to current; on second visit remove thread and emit | BST emits sorted order | `O(n)` time, `O(1)` space | Mutates temporarily; early exit can leave corrupt threads |
-| Level-order BFS | Per-level output, minimum depth, views | Queue root; snapshot level size; enqueue children | `[[2],[1,3]]` | `O(n)` time, `O(w)` space | Without the size snapshot, levels mix |
-| BST validation | Decide whether every key respects all ancestors | Carry open `(low, high)` bounds or require increasing inorder | `[2,1,3]` → true | `O(n)`, `O(h)` | Local parent-child checks miss ancestor violations; use `Long` bounds |
-| Postorder aggregation | Height, diameter, max path, balance | Get child returns; update any through-node answer; return one extendable value | leaf returns 1 for diameter helper | `O(n)`, `O(h)` | The global answer and returned value may be different shapes |
-| LCA | Deepest shared ancestor | BST: follow value side; generic tree: bubble non-null finds upward | targets on opposite root sides → root | `O(h)` BST; `O(n)` generic | Generic solution usually assumes both nodes exist |
-| Serialize / deserialize | Round-trip values **and shape** | Preorder value/null tokens; rebuild by consuming one subtree at a time | `1,#,#` ↔ one node | `O(n)` time/space | Values alone are ambiguous; malformed input needs validation outside judge code |
-| Rebuild from traversals | Construct tree from preorder/postorder plus inorder | Root comes from one order; index map splits inorder; recurse matching ranges | pre `[2,1,3]`, in `[1,2,3]` | `O(n)`, `O(h)` | Requires unique values unless duplicate positions are handled explicitly |
-| Root-to-leaf DFS | Test or collect paths that must end at leaves | Carry sum/path downward; accept only when both children are null | `1→2`, target 3 → true | `O(n)`, `O(h)` plus output | A null child is not a leaf; backtrack mutable path lists |
-| Prefix sums on a tree path | Count any downward path with target sum | Lookup `curr-target`; add current prefix; recurse; undo on return | `5→3`, target 8 → one | `O(n)` time, `O(h)`–`O(n)` space | Missing the undo mixes sibling branches |
-| BST search / insert / delete | Dynamic ordered keys | Compare down one path; deletion handles 0/1/2 children | delete 2 from `1,2,3` using successor 3 | `O(h)` | Plain BST can degrade to `O(n)`; duplicate policy must be consistent |
-| AVL / red-black balancing | Keep ordered-map height logarithmic under adversarial updates | Rotate locally while preserving inorder; each scheme enforces its balance rules | sorted inserts do not form a spine | `O(log n)` search/update | Use `TreeMap` in interviews; hand-coding rotations is error-prone unless requested |
-| N-ary preorder / postorder / BFS | Traverse nodes with any child count | Loop through children in stored order; emit before, after, or by level | example above gives three expected orders | `O(n)`; DFS `O(h)`, BFS `O(w)` | No canonical N-ary inorder; nullable children and order still matter |
+| Algorithm & Complexity | When to use | Core mechanism and why | Tiny example | Alternative / pitfall |
+|---|---|---|---|---|
+| **Recursive traversals**<br>`O(n)` time, `O(h)` stack | Visit every node in chosen order | Null-stop; recurse in required order (pre/in/post); each node reached once | BST `2←1,→3`: inorder `[1,2,3]` | Iterative stack avoids call-stack overflow; moving emit line changes order |
+| **Iterative inorder**<br>`O(n)` or `O(h+k)`, `O(h)` space | Sorted BST scan, kth smallest | Push left spine; pop/emit; move right | Same tree → `[1,2,3]` | Do not forget `curr != null \|\| stack.isNotEmpty()` |
+| **Iterative postorder**<br>`O(n)`, `O(h)` one-stack | Children before parent without recursion | Track whether right subtree completed (`lastVisited`), or reverse modified preorder | `2←1,→3` → `[1,3,2]` | Compare node identity with `!==`, not values |
+| **Morris inorder**<br>`O(n)` time, `O(1)` space | Inorder with constant auxiliary space | Thread predecessor to current; on second visit remove thread and emit | BST emits sorted order | Mutates temporarily; early exit can leave corrupt threads |
+| **Level-order BFS**<br>`O(n)` time, `O(w)` space | Per-level output, minimum depth, views | Queue root; snapshot level size; enqueue children | `[[2],[1,3]]` | Without size snapshot, levels mix |
+| **BST validation**<br>`O(n)` time, `O(h)` space | Verify every key respects all ancestors | Carry open `(low, high)` bounds or require strictly increasing inorder | `[2,1,3]` → true | Local parent-child checks miss ancestor violations; use `Long` bounds |
+| **Postorder aggregation**<br>`O(n)` time, `O(h)` space | Height, diameter, max path, balance | Get child returns; update through-node answer; return one extendable value | Leaf returns 1 for diameter | Global answer and returned value often have different shapes |
+| **LCA**<br>`O(h)` BST, `O(n)` generic | Deepest shared ancestor | BST: follow value side; generic tree: bubble non-null finds upward | Opposite root sides → root | Generic solution assumes both nodes exist |
+| **Serialize / deserialize**<br>`O(n)` time, `O(n)` space | Round-trip values **and shape** | Preorder value/null tokens; rebuild by consuming one subtree at a time | `1,#,#` ↔ one node | Values alone are ambiguous; malformed input needs validation |
+| **Rebuild from traversals**<br>`O(n)` time, `O(h)` space | Construct tree from orders | Root comes from preorder/postorder; index map splits inorder; recurse | Pre `[2,1,3]`, in `[1,2,3]` | Requires unique values unless duplicate positions are handled explicitly |
+| **Root-to-leaf DFS**<br>`O(n)` time, `O(h)` space | Test or collect root-to-leaf paths | Carry sum/path downward; accept only when both children are null | `1→2`, target 3 → true | A null child is not a leaf; backtrack mutable path lists |
+| **Prefix sums on path**<br>`O(n)` time, `O(h)` space | Count any downward path summing to target | Lookup `curr-target`; add current prefix; recurse; undo on return | `5→3`, target 8 → one | Missing the backtrack undo mixes sibling branches |
+| **BST search / insert / delete**<br>`O(h)` time, `O(1)` space | Dynamic ordered keys | Compare down one path; deletion handles 0/1/2 children | Delete 2 from `1,2,3` via succ 3 | Plain BST can degrade to `O(n)`; duplicate policy must be consistent |
+| **AVL / red-black balancing**<br>`O(log n)` search/update | Keep tree height logarithmic under adversarial input | Rotate locally while preserving inorder; enforce balance invariants | Sorted inserts do not form spine | Use `TreeMap` in interviews; hand-coding rotations is error-prone |
+| **N-ary preorder / post / BFS**<br>`O(n)` time, `O(h)`/`O(w)` space | Traverse nodes with arbitrary child count | Iterate through children in stored order; emit before, after, or by level | Example tree gives 3 orders | No canonical N-ary inorder; nullable children and order still matter |
 
 ---
 
 ## 📋 Problem set — trees and BSTs
 
 Ordered easy → hard. ⭐ = must-do (heavy Blind-75 / NeetCode-150 overlap). Six are
-worked in full; the rest are compact triggers.
+worked in full; the rest are compact drill cards.
 
 ### 🧩 Worked: 1. Validate Binary Search Tree — LC 98 ⭐
 
@@ -1330,6 +1475,7 @@ worked in full; the rest are compact triggers.
   subtree respects that interval.
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun isValidBST(root: TreeNode?): Boolean {
     fun valid(node: TreeNode?, low: Long, high: Long): Boolean {
         if (node == null) return true
@@ -1384,6 +1530,7 @@ fun isValidBST(root: TreeNode?): Boolean {
   and `remaining == 0` identifies rank `k`.
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun kthSmallest(root: TreeNode?, k: Int): Int {
     val stack = ArrayDeque<TreeNode>()
     var curr = root
@@ -1441,6 +1588,7 @@ distinction.
   includes the best path whose highest node is each processed node, including `u`.
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun maxPathSum(root: TreeNode?): Int {
     var best = Int.MIN_VALUE
     fun gain(node: TreeNode?): Int {
@@ -1460,13 +1608,13 @@ fun maxPathSum(root: TreeNode?): Int {
   node plus only the better branch so the parent still receives a path, not a fork.
 - **Dry run** on `[-10, 9, 20, null, null, 15, 7]`:
 
-| Node | l | r | through = val+l+r | best | return = val+max(l,r) |
-|------|---|---|-------------------|------|-----------------------|
-| 15 | 0 | 0 | 15 | 15 | 15 |
-| 7 | 0 | 0 | 7 | 15 | 7 |
-| 20 | 15 | 7 | **42** | **42** | 35 |
-| 9 | 0 | 0 | 9 | 42 | 9 |
-| −10 | 9 | 35 | 34 | 42 | 25 |
+| Node | l, r | through = val+l+r | best | return = val+max(l,r) |
+|------|------|-------------------|------|-----------------------|
+| 15 | 0, 0 | 15 | 15 | 15 |
+| 7 | 0, 0 | 7 | 15 | 7 |
+| 20 | 15, 7 | **42** | **42** | 35 |
+| 9 | 0, 0 | 9 | 42 | 9 |
+| −10 | 9, 35 | 34 | 42 | 25 |
 
   Answer **42** = `15 + 20 + 7`, a path that bends through `20` and is therefore never
   returned upward. That is the crux.
@@ -1503,6 +1651,7 @@ fun maxPathSum(root: TreeNode?): Int {
   are below it.
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun lowestCommonAncestor(root: TreeNode?, p: TreeNode?, q: TreeNode?): TreeNode? {
     if (root == null || root === p || root === q) return root
     val l = lowestCommonAncestor(root.left, p, q)
@@ -1557,6 +1706,7 @@ values.
   exactly two child slots; every `build()` consumes exactly one subtree encoding.
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 class Codec {
     fun serialize(root: TreeNode?): String = buildString {
         fun dfs(n: TreeNode?) {
@@ -1617,6 +1767,7 @@ class Codec {
   sibling paths from being combined.
 
 ```kotlin
+// Uses TreeNode defined in "The TreeNode"
 fun pathSum(root: TreeNode?, targetSum: Int): Int {
     val prefix = HashMap<Long, Int>().apply { put(0L, 1) }
     var count = 0
@@ -1651,43 +1802,355 @@ fun pathSum(root: TreeNode?, targetSum: Int): Int {
 - **Variants:** *Longest path with equal 0/1 sums*, *paths XOR-ing to a value* — same
   prefix-on-path skeleton with a different combiner.
 
-### The rest — trigger table
+### The rest — drill these
 
-| # | Problem | Diff | Trigger | Key insight | Complexity |
-|---|---------|------|---------|-------------|------------|
-| LC 104 ⭐ | [Maximum Depth of Binary Tree](https://leetcode.com/problems/maximum-depth-of-binary-tree/) | Easy | "depth / height" | `1 + max(depthL, depthR)`; counts **nodes** here | `O(n)` / `O(h)` |
-| LC 111 | [Minimum Depth of Binary Tree](https://leetcode.com/problems/minimum-depth-of-binary-tree/) | Easy | "min depth" | BFS (first leaf) beats DFS; a one-child node is **not** a leaf | `O(n)` |
-| LC 226 ⭐ | [Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/) | Easy | "mirror / flip" | Swap children at every node (any order) | `O(n)` |
-| LC 100 | [Same Tree](https://leetcode.com/problems/same-tree/) | Easy | "identical?" | Compare structure + value in lockstep | `O(n)` |
-| LC 101 ⭐ | [Symmetric Tree](https://leetcode.com/problems/symmetric-tree/) | Easy | "mirror of itself" | Compare `(L.left, R.right)` and `(L.right, R.left)` | `O(n)` |
-| LC 112 ⭐ | [Path Sum](https://leetcode.com/problems/path-sum/) | Easy | "root-to-leaf == target" | Subtract down; test at a true leaf | `O(n)` |
-| LC 543 ⭐ | [Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree/) | Easy | "longest path" | `best = max(leftH + rightH)`; return `1+max` | `O(n)` |
-| LC 110 ⭐ | [Balanced Binary Tree](https://leetcode.com/problems/balanced-binary-tree/) | Easy | "height-balanced" | Height DFS with `-1` sentinel for early exit | `O(n)` |
-| LC 108 | Convert Sorted Array to BST | Easy | "sorted array → balanced BST" | Pick the **middle** as root, recurse halves | `O(n)` |
-| LC 235 ⭐ | LCA of a BST | Medium | "LCA" + BST | Descend until `p`, `q` split by value | `O(h)` |
-| LC 102 ⭐ | Level Order Traversal | Medium | "per level" | BFS with the **size snapshot** idiom | `O(n)` |
-| LC 103 | Zigzag Level Order | Medium | "alternate direction" | BFS; reverse odd levels | `O(n)` |
-| LC 199 ⭐ | Right Side View | Medium | "what you see from the right" | BFS; last node per level (or DFS right-first, depth-keyed) | `O(n)` |
-| LC 105 ⭐ | Build Tree (preorder + inorder) | Medium | "reconstruct from two orders" | Preorder gives roots; index-map splits inorder | `O(n)` |
-| LC 106 | Build Tree (postorder + inorder) | Medium | same | Consume postorder from the back; **right before left** | `O(n)` |
-| LC 114 | [Flatten Binary Tree to Linked List](https://leetcode.com/problems/flatten-binary-tree-to-linked-list/) | Medium | "flatten to preorder list" | Rewire right-pointers; Morris-style `O(1)` variant | `O(n)` |
-| LC 116/117 | Populating Next Right Pointers | Medium | "connect same-level nodes" | BFS, or use existing `next` links for `O(1)` space | `O(n)` |
-| LC 129 | [Sum Root to Leaf Numbers](https://leetcode.com/problems/sum-root-to-leaf-numbers/) | Medium | "path spells a number" | Carry `cur*10 + val`; add at leaves | `O(n)` |
-| LC 1448 | Count Good Nodes | Medium | "no bigger ancestor" | Carry running **max** down the path | `O(n)` |
-| LC 662 | [Maximum Width of Binary Tree](https://leetcode.com/problems/maximum-width-of-binary-tree/) | Medium | "widest level" | BFS with `Long` indices; normalise by the first index each level before `2i`, `2i+1` | `O(n)` |
-| LC 222 | [Count Complete Tree Nodes](https://leetcode.com/problems/count-complete-tree-nodes/) | Medium | "count nodes, complete tree" | Compare left/right spine heights → `O(log² n)` | `O(log² n)` |
-| LC 230 ⭐ | Kth Smallest in a BST | Medium | "kth smallest" + BST | Inorder, stop at k | `O(h + k)` |
-| LC 98 ⭐ | Validate BST | Medium | "is it a BST" | `(low, high)` bounds or inorder-increasing | `O(n)` |
-| LC 450 | [Delete Node in a BST](https://leetcode.com/problems/delete-node-in-a-bst/) | Medium | "delete a key" | Three cases; two-children → inorder successor | `O(h)` |
-| LC 99 | [Recover Binary Search Tree](https://leetcode.com/problems/recover-binary-search-tree/) | Medium | "two nodes swapped" | Inorder finds the 1–2 inversions; swap them | `O(n)`, `O(1)` Morris |
-| LC 236 ⭐ | LCA of a Binary Tree | Medium | "LCA", general tree | Post-order; both sides non-null → this node | `O(n)` |
-| LC 863 | All Nodes Distance K | Medium | "distance k from a target" | Add parent pointers → BFS on the resulting graph | `O(n)` |
-| LC 337 | [House Robber III](https://leetcode.com/problems/house-robber-iii/) | Medium | "no two adjacent on a tree" | DFS returns `(rob, skip)` pair | `O(n)` |
-| LC 124 ⭐ | Max Path Sum | Hard | "max path any-to-any" | through vs return; clamp negatives | `O(n)` |
-| LC 297 ⭐ | Serialize/Deserialize | Hard | "encode a tree" | Preorder + null markers | `O(n)` |
-| LC 987 | Vertical Order Traversal | Hard | "group by column" | DFS/BFS keyed by `(col, row, val)`, then sort | `O(n log n)` |
+Each card gives you the question, the signal, and *why* the trick works — enough to
+attempt the problem without being handed the code.
 
----
+#### [104 · Maximum Depth of Binary Tree](https://leetcode.com/problems/maximum-depth-of-binary-tree/) ⭐ — Easy
+
+- **What it asks.** Given a binary tree, return how far it is from the root down to
+  the deepest node.
+- **Signal.** "depth / height" of the whole tree, not of one named node.
+- **Approach.** Each recursive call returns the depth of *its* subtree: `0` for
+  null, otherwise `1 + max(left, right)`. That return is a **node count**, so a
+  root-only tree is `1`. The parent only needs those two numbers — it never
+  inspects grandchildren. See [Depth vs height](#depth-vs-height--the-one-everyone-confuses).
+- **Complexity.** `O(n)` time, `O(h)` space.
+- **Watch out.** This guide measures height in **edges** (a leaf is `0`); LeetCode
+  104 counts **nodes**. State the convention before coding.
+
+#### [111 · Minimum Depth of Binary Tree](https://leetcode.com/problems/minimum-depth-of-binary-tree/) — Easy
+
+- **What it asks.** Given a binary tree, return the shortest root-to-leaf depth.
+- **Signal.** "min depth" — the first finished path, not the longest.
+- **Approach.** BFS returns at the first **true leaf** because level-order visits
+  nodes by distance from the root, so that leaf is the closest. Each dequeued node
+  is one step farther than its parent; you never need a child's return value, only
+  "is this a leaf?". DFS would still walk the whole tree.
+- **Complexity.** `O(n)` time, `O(w)` space.
+- **Watch out.** A node with one child is **not** a leaf — do not treat a null
+  child as a finished path.
+
+#### [226 · Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/) ⭐ — Easy
+
+- **What it asks.** Given a binary tree, swap every left and right child so the
+  tree is mirrored, and return the root.
+- **Signal.** "mirror / flip" the whole tree.
+- **Approach.** At each node swap the two child pointers, then recurse in either
+  order. Each call returns after its subtree has already been inverted, so the
+  parent sees mirrored children and does not rearrange them again.
+- **Complexity.** `O(n)` time, `O(h)` space.
+
+#### [100 · Same Tree](https://leetcode.com/problems/same-tree/) — Easy
+
+- **What it asks.** Given two binary trees, return whether they have the same
+  structure and the same values.
+- **Signal.** "identical?" compared node-for-node.
+- **Approach.** Recurse in lockstep. A call returns `true` when both nodes are
+  null, `false` when exactly one is null or the values differ, otherwise the
+  boolean AND of "left pair same" and "right pair same". Two booleans are enough;
+  you never return the trees themselves.
+- **Complexity.** `O(n)` time, `O(h)` space.
+
+#### [101 · Symmetric Tree](https://leetcode.com/problems/symmetric-tree/) ⭐ — Easy
+
+- **What it asks.** Given one binary tree, return whether it is a mirror of itself.
+- **Signal.** "mirror of itself" — symmetry, not equality with a second tree.
+- **Approach.** Compare the two sides as Same Tree but **crossed**:
+  `(L.left, R.right)` and `(L.right, R.left)`. Each call returns whether that pair
+  of nodes is a mirror pair. The root's two children are the first pair.
+- **Complexity.** `O(n)` time, `O(h)` space.
+
+#### [112 · Path Sum](https://leetcode.com/problems/path-sum/) ⭐ — Easy
+
+- **What it asks.** Return whether any root-to-leaf path sums to a given target.
+- **Signal.** "root-to-leaf == target".
+- **Approach.** Subtract the node's value on the way down. A call returns `true`
+  if this node is a **true leaf** whose remaining target is `0`, or if either
+  child path succeeds. Null returns `false` — it is not a leaf. See
+  [Root-to-leaf sums](#root-to-leaf-sums).
+- **Complexity.** `O(n)` time, `O(h)` space.
+- **Watch out.** `hasPathSum(null, 0)` must be `false`. Check
+  `left == null && right == null`, not `root == null`, for the leaf test.
+
+#### [543 · Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree/) ⭐ — Easy
+
+- **What it asks.** Return the longest path between any two nodes, counted in
+  **edges**.
+- **Signal.** "longest path" that need not pass through the root.
+- **Approach.** Height DFS: a call returns `1 + max(left, right)` — a downward
+  node count the parent can extend. The path *through* the node uses both sides
+  (`leftH + rightH` edges) and updates a global best; that bent path cannot be
+  returned upward. See [The DFS return-value pattern](#the-dfs-return-value-pattern).
+- **Complexity.** `O(n)` time, `O(h)` space.
+
+#### [110 · Balanced Binary Tree](https://leetcode.com/problems/balanced-binary-tree/) ⭐ — Easy
+
+- **What it asks.** Return whether every node's two subtree heights differ by at
+  most one.
+- **Signal.** "height-balanced".
+- **Approach.** Each call returns a height, or `-1` if that subtree is already
+  unbalanced. After both children return, if either is `-1` or
+  `|left − right| > 1`, return `-1`; else `1 + max(left, right)`. The sentinel
+  bubbles failure in one pass instead of recomputing heights.
+- **Complexity.** `O(n)` time, `O(h)` space.
+- **Watch out.** Checking `isBalanced(left) && isBalanced(right)` plus a separate
+  height walk is `O(n²)`.
+
+#### [108 · Convert Sorted Array to BST](https://leetcode.com/problems/convert-sorted-array-to-binary-search-tree/) — Easy
+
+- **What it asks.** Convert a sorted array into a height-balanced BST.
+- **Signal.** "sorted array → balanced BST".
+- **Approach.** The middle element becomes the root, which keeps left and right
+  counts within one. Recurse on the left half for the left subtree and the right
+  half for the right. Each call returns the root of a balanced BST over its slice;
+  inorder of the result is the original array because you pick in sorted order.
+- **Complexity.** `O(n)` time, `O(n)` space.
+
+#### [235 · Lowest Common Ancestor of a BST](https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/) ⭐ — Medium
+
+- **What it asks.** Given two nodes in a BST, return their lowest common ancestor.
+- **Signal.** "LCA" **and** the tree is a BST.
+- **Approach.** Walk from the root using the value split: if both keys are smaller
+  go left; both larger go right; otherwise they split (or one equals the node) and
+  you are standing on the LCA. No child's return value is required — the BST
+  property tells you which single child to follow. See
+  [Lowest common ancestor](#lowest-common-ancestor).
+- **Complexity.** `O(h)` time, `O(1)` space.
+
+#### [102 · Binary Tree Level Order Traversal](https://leetcode.com/problems/binary-tree-level-order-traversal/) ⭐ — Medium
+
+- **What it asks.** Return the node values grouped by level, top to bottom, left
+  to right.
+- **Signal.** "per level" / "each row".
+- **Approach.** BFS with a queue. Snapshot `q.size` at the start of each outer
+  iteration so you drain exactly one level and enqueue only the next. The snapshot
+  *is* the return contract for that level. See
+  [Level-order traversal (BFS)](#level-order-traversal-bfs).
+- **Complexity.** `O(n)` time, `O(w)` space.
+- **Watch out.** Reading `q.size` inside the loop after enqueueing children mixes
+  two levels.
+
+#### [103 · Binary Tree Zigzag Level Order Traversal](https://leetcode.com/problems/binary-tree-zigzag-level-order-traversal/) — Medium
+
+- **What it asks.** Return level order, but alternate left-to-right and
+  right-to-left.
+- **Signal.** "alternate direction" / zigzag.
+- **Approach.** Same BFS size snapshot as 102; reverse (or insert-at-front) on odd
+  levels. The queue stays left-to-right so children are discovered in a stable
+  order; only the emitted list flips.
+- **Complexity.** `O(n)` time, `O(w)` space.
+
+#### [199 · Binary Tree Right Side View](https://leetcode.com/problems/binary-tree-right-side-view/) ⭐ — Medium
+
+- **What it asks.** Return the values you would see looking at the tree from the
+  right.
+- **Signal.** "what you see from the right".
+- **Approach.** BFS: the last node processed in each level is the rightmost, so
+  each level contributes one value. Equivalently, DFS right-child first and record
+  the first node seen at each depth. Either way the per-level "last / first" is
+  the whole answer.
+- **Complexity.** `O(n)` time, `O(w)` or `O(h)` space.
+
+#### [105 · Construct Binary Tree from Preorder and Inorder Traversal](https://leetcode.com/problems/construct-binary-tree-from-preorder-and-inorder-traversal/) ⭐ — Medium
+
+- **What it asks.** Rebuild a binary tree from its preorder and inorder arrays.
+- **Signal.** "reconstruct from two orders".
+- **Approach.** Preorder's next value is the root. Its index in inorder splits
+  left and right sizes. Each call consumes one preorder root and returns the
+  subtree for an inorder range `[lo, hi]`. An index map makes the split `O(1)`.
+  See [Rebuilding from two traversals](#rebuilding-from-two-traversals).
+- **Complexity.** `O(n)` time, `O(n)` space.
+- **Watch out.** Inorder alone cannot pin the root — many trees share one inorder
+  sequence.
+
+#### [106 · Construct Binary Tree from Inorder and Postorder Traversal](https://leetcode.com/problems/construct-binary-tree-from-inorder-and-postorder-traversal/) — Medium
+
+- **What it asks.** Rebuild a binary tree from its inorder and postorder arrays.
+- **Signal.** Same reconstruction prompt, but the second array is postorder.
+- **Approach.** Postorder's **last** value is the root. Consume postorder from the
+  back; because reversed postorder emits root then right then left, each call
+  builds the **right** subtree **before** the left, then returns that root.
+- **Complexity.** `O(n)` time, `O(n)` space.
+
+#### [114 · Flatten Binary Tree to Linked List](https://leetcode.com/problems/flatten-binary-tree-to-linked-list/) — Medium
+
+- **What it asks.** Flatten the tree into a linked list in preorder, using the
+  `right` pointers, in place.
+- **Signal.** "flatten to preorder list".
+- **Approach.** Rewire each node's `right` pointer so the preorder sequence
+  becomes a single right spine (old left first, then old right). A Morris-style
+  thread from the left subtree's predecessor onto the old right does this in
+  `O(1)` extra space, mutating as you walk. See
+  [Morris traversal](#morris-traversal--inorder-in-o1-space).
+- **Complexity.** `O(n)` time; `O(1)` extra space for the threaded variant.
+
+#### [116 · Populating Next Right Pointers in Each Node](https://leetcode.com/problems/populating-next-right-pointers-in-each-node/) / [117 · II](https://leetcode.com/problems/populating-next-right-pointers-in-each-node-ii/) — Medium
+
+- **What it asks.** Connect each node's `next` pointer to its right-hand neighbour
+  on the same level.
+- **Signal.** "connect same-level nodes".
+- **Approach.** BFS processes a level left to right, so consecutive dequeued nodes
+  can be linked. Once `next` pointers exist on a level, you can walk that level
+  via `next` and wire the level below with no extra queue — `O(1)` extra space.
+- **Complexity.** `O(n)` time, `O(w)` or `O(1)` extra space.
+
+#### [129 · Sum Root to Leaf Numbers](https://leetcode.com/problems/sum-root-to-leaf-numbers/) — Medium
+
+- **What it asks.** Each root-to-leaf path spells a decimal number; return the sum
+  of those numbers.
+- **Signal.** "path spells a number".
+- **Approach.** Carry `cur = cur * 10 + node.val` down. A call returns that number
+  at a true leaf, otherwise the sum of the values its children return. The parent
+  only needs those integers — not the paths themselves.
+- **Complexity.** `O(n)` time, `O(h)` space.
+
+#### [1448 · Count Good Nodes in Binary Tree](https://leetcode.com/problems/count-good-nodes-in-binary-tree/) — Medium
+
+- **What it asks.** Count nodes that are greater than or equal to every ancestor
+  on the path from the root.
+- **Signal.** "no bigger ancestor".
+- **Approach.** Carry the running **max** down. A call returns the count of good
+  nodes in its subtree: `1` if `node.val >= maxSoFar`, plus the two children's
+  counts with the updated max. See [Count Good Nodes](#count-good-nodes-lc-1448).
+- **Complexity.** `O(n)` time, `O(h)` space.
+
+#### [662 · Maximum Width of Binary Tree](https://leetcode.com/problems/maximum-width-of-binary-tree/) — Medium
+
+- **What it asks.** Return the maximum width of any level, counting the null-shaped
+  gaps between the leftmost and rightmost real nodes.
+- **Signal.** "widest level".
+- **Approach.** BFS with `Long` virtual heap indices. Subtract the first index of
+  the level **before** forming `2i` and `2i+1`, so relative gaps stay the same
+  without exponential blow-up. Width of a level is `last − first + 1`. See the
+  template under [Level-order traversal](#level-order-traversal-bfs).
+- **Complexity.** `O(n)` time, `O(w)` space.
+- **Watch out.** Use `Long` indices; the problem guarantees the answer fits in
+  `Int`.
+
+#### [222 · Count Complete Tree Nodes](https://leetcode.com/problems/count-complete-tree-nodes/) — Medium
+
+- **What it asks.** Return the number of nodes in a **complete** binary tree.
+- **Signal.** "count nodes, complete tree" — the shape is the clue.
+- **Approach.** Walk the left and right spines. If those heights match, the
+  subtree is **perfect** and the chapter formula `n = 2^(h+1) − 1` applies in
+  `O(1)`. Otherwise recurse on both children. Each spine walk is `O(h) = O(log n)`
+  on a complete tree, so the whole count is `O(log² n)` rather than `O(n)`.
+- **Complexity.** `O(log² n)` time, `O(log n)` space.
+
+#### [230 · Kth Smallest Element in a BST](https://leetcode.com/problems/kth-smallest-element-in-a-bst/) ⭐ — Medium
+
+- **What it asks.** Return the kth smallest key in a BST (`k` is 1-indexed).
+- **Signal.** "kth smallest" **and** BST.
+- **Approach.** Inorder of a BST is sorted, so emit until the kth node and stop.
+  The iterative stack pushes the left spine, pops/emits, then moves right — each
+  pop returns the next value in sorted order. See
+  [Why inorder on a BST is sorted](#why-inorder-on-a-bst-is-sorted).
+- **Complexity.** `O(h + k)` time, `O(h)` space.
+
+#### [98 · Validate Binary Search Tree](https://leetcode.com/problems/validate-binary-search-tree/) ⭐ — Medium
+
+- **What it asks.** Decide whether a binary tree obeys the BST property at every
+  node.
+- **Signal.** "is it a BST".
+- **Approach.** Thread an open `(low, high)` interval down: a call returns whether
+  every key in that subtree lies strictly inside it, tightening `high` on the left
+  and `low` on the right. Equivalently, inorder must be strictly increasing. See
+  the [worked solution](#-worked-1-validate-binary-search-tree--lc-98-).
+- **Complexity.** `O(n)` time, `O(h)` space.
+- **Watch out.** Comparing a node only to its immediate children misses an
+  ancestor violation. Use `Long` bounds so `Int.MIN_VALUE` is legal.
+
+#### [450 · Delete Node in a BST](https://leetcode.com/problems/delete-node-in-a-bst/) — Medium
+
+- **What it asks.** Delete a key from a BST and return the (possibly new) root.
+- **Signal.** "delete a key" in a BST.
+- **Approach.** Recurse to the node; the call returns the root of that subtree
+  after the deletion. Zero children → `null`; one child → that child; two children
+  → copy the inorder successor (leftmost of the right subtree) into the node, then
+  delete the successor (which has at most one child). See
+  [Delete — the three cases](#delete--the-three-cases-lc-450).
+- **Complexity.** `O(h)` time, `O(h)` space.
+
+#### [99 · Recover Binary Search Tree](https://leetcode.com/problems/recover-binary-search-tree/) — Medium
+
+- **What it asks.** Two nodes of a BST were swapped; restore the BST.
+- **Signal.** "two nodes swapped".
+- **Approach.** Inorder of a valid BST is sorted, so a swap produces one or two
+  inversions. The first and last out-of-order nodes are the swapped pair; swap
+  their values back. Morris inorder does this in `O(1)` extra space.
+- **Complexity.** `O(n)` time; `O(1)` extra space with Morris.
+
+#### [236 · Lowest Common Ancestor of a Binary Tree](https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/) ⭐ — Medium
+
+- **What it asks.** Given two nodes in a general binary tree, return their lowest
+  common ancestor.
+- **Signal.** "LCA" with **no** BST ordering.
+- **Approach.** Each call returns a find (`p`, `q`, or an already-known LCA) or
+  `null`. If both children report a find, this node is the LCA — `p` and `q` split
+  here — and that is what you return; otherwise bubble the non-null side. See
+  [In a general binary tree](#in-a-general-binary-tree--the-post-order-return).
+- **Complexity.** `O(n)` time, `O(h)` space.
+
+#### [863 · All Nodes Distance K in Binary Tree](https://leetcode.com/problems/all-nodes-distance-k-in-binary-tree/) — Medium
+
+- **What it asks.** Return every node at distance `k` from a given target.
+- **Signal.** "distance k from a target".
+- **Approach.** Parent pointers turn the tree into an undirected graph (a tree is
+  connected and acyclic). BFS from the target on that graph, `k` steps, using a
+  visited set so you do not walk back through the parent. Each BFS layer is one
+  edge farther.
+- **Complexity.** `O(n)` time, `O(n)` space.
+
+#### [337 · House Robber III](https://leetcode.com/problems/house-robber-iii/) — Medium
+
+- **What it asks.** Max money from tree nodes such that no two adjacent
+  (parent–child) nodes are both robbed.
+- **Signal.** "no two adjacent on a tree".
+- **Approach.** Each call returns a `(rob, skip)` pair: `rob` is this node's value
+  plus `skip` of both children; `skip` is the max of each child's two states. The
+  parent only needs those two numbers — the DFS return-value pattern with a pair
+  instead of a single gain. See [DFS return-value shapes](#dfs-return-value-shapes).
+- **Complexity.** `O(n)` time, `O(h)` space.
+
+#### [124 · Binary Tree Maximum Path Sum](https://leetcode.com/problems/binary-tree-maximum-path-sum/) ⭐ — Hard
+
+- **What it asks.** Return the maximum sum of any node-to-node path (it need not
+  pass through the root or a leaf).
+- **Signal.** "max path any-to-any".
+- **Approach.** `gain` returns the best **downward, extendable** sum: the node
+  plus at most one child, with negatives clamped at `0`. The path *through* the
+  node uses both children and updates a global best; that fork cannot be returned.
+  See [The DFS return-value pattern](#the-dfs-return-value-pattern).
+- **Complexity.** `O(n)` time, `O(h)` space.
+
+#### [297 · Serialize and Deserialize Binary Tree](https://leetcode.com/problems/serialize-and-deserialize-binary-tree/) ⭐ — Hard
+
+- **What it asks.** Encode a binary tree to a string and rebuild the identical
+  tree from that string.
+- **Signal.** "encode a tree" / design a `Codec`.
+- **Approach.** Preorder with explicit null markers records values **and** shape.
+  `serialize`'s DFS returns after emitting one node (or a `#`) plus both children.
+  `deserialize`'s `build()` consumes one token and returns one subtree: `#` →
+  null, else a node whose left and right are the next two `build()` results. See
+  [Serialize and deserialize](#serialize-and-deserialize).
+- **Complexity.** `O(n)` time and space each way.
+
+#### [987 · Vertical Order Traversal of a Binary Tree](https://leetcode.com/problems/vertical-order-traversal-of-a-binary-tree/) — Hard
+
+- **What it asks.** Group node values by vertical column, left column to right.
+- **Signal.** "group by column".
+- **Approach.** DFS or BFS keyed by `(col, row, val)`, then sort so columns go
+  left to right and nodes in the same column follow row then value. Each visit
+  records one triple; the return is the sorted grouping, not a recursive subtree
+  answer. Sorting dominates.
+- **Complexity.** `O(n log n)` time, `O(n)` space.
+
+**⭐ Must-do core:** 104, 226, 101, 112, 543, 110, 235, 102, 199, 105, 98, 230,
+236, 124, 297 — height and balance, BFS levels, BST inorder, LCA, and the
+through-versus-return path pattern, which between them unlock most tree questions
+you will see in a loop.
 
 ## 📚 References & further reading
 
