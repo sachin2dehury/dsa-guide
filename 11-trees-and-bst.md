@@ -605,7 +605,7 @@ A **binary search tree (BST)** adds one rule to a binary tree:
 traversal of a BST emits keys in **strictly ascending order**.
 
 > 🌍 **Real-world analogy.** A Dewey Decimal library shelf. Every book shelved to your
-left has a smaller catalog number, and every book to your right has a larger catalog
+left has a smaller catalogue number, and every book to your right has a larger catalogue
 number. Walking left-to-right along the shelf visits books in strictly sorted order
 without any extra sorting step.
 

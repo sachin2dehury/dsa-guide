@@ -154,7 +154,7 @@ while web browsers maintain them for back/forward page navigation. Compilers and
 language runtimes use call stacks to manage subroutine scopes and evaluate nested
 arithmetic expressions.
 
-> 📖 **Go deeper:** [Stack (Wikipedia)](https://en.wikipedia.org/wiki/Stack_%28abstract_data_type%29) · [USFCA · Stack visualizer](https://www.cs.usfca.edu/~galles/visualization/StackArray.html) · [Kotlin · ArrayDeque](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-array-deque/)
+> 📖 **Go deeper:** [Stack (Wikipedia)](https://en.wikipedia.org/wiki/Stack_%28abstract_data_type%29) · [USFCA · Stack visualiser](https://www.cs.usfca.edu/~galles/visualization/StackArray.html) · [Kotlin · ArrayDeque](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-array-deque/)
 
 ---
 
@@ -239,7 +239,7 @@ threads fairly, and web servers use bounded request queues to absorb traffic spi
 Real-time media pipelines and network drivers use circular ring buffers to stream audio
 and network packets without garbage collection pauses.
 
-> 📖 **Go deeper:** [Queue (Wikipedia)](https://en.wikipedia.org/wiki/Queue_%28abstract_data_type%29) · [USFCA · Queue visualizer](https://www.cs.usfca.edu/~galles/visualization/QueueArray.html) · [Java · ArrayDeque](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html)
+> 📖 **Go deeper:** [Queue (Wikipedia)](https://en.wikipedia.org/wiki/Queue_%28abstract_data_type%29) · [USFCA · Queue visualiser](https://www.cs.usfca.edu/~galles/visualization/QueueArray.html) · [Java · ArrayDeque](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html)
 
 ---
 
@@ -971,7 +971,7 @@ and V8) use explicit-stack depth-first traversal to mark reachable object graphs
 crashing on deep recursive object structures. CPU profilers sample thread call stacks to
 generate execution flame graphs for performance tuning.
 
-> 📖 **Go deeper:** [Python Tutor call-stack visualizer](https://pythontutor.com/) · [Graph DFS fundamentals](13-graphs-fundamentals.md) · [Recursion & Backtracking](15-recursion-and-backtracking.md)
+> 📖 **Go deeper:** [Python Tutor call-stack visualiser](https://pythontutor.com/) · [Graph DFS fundamentals](13-graphs-fundamentals.md) · [Recursion & Backtracking](15-recursion-and-backtracking.md)
 
 ---
 

@@ -213,7 +213,7 @@ buckets + load factor + treeify.
 **In one line.** `equals` decides identity; `hashCode` decides the bucket — and they
 **must agree**, or the map loses your entries.
 
-> 🌍 **Real-world analogy.** A library catalog card with a call number. The call number
+> 🌍 **Real-world analogy.** A library catalogue card with a call number. The call number
 (`hashCode`) directs the librarian to a specific shelf; the title and author (`equals`)
 distinguish the exact book from others on that shelf. If someone rewrites the call number
 on the card after the book is shelved, you will search the wrong shelf and conclude the book
