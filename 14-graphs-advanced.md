@@ -56,9 +56,10 @@ appear on the same graph and answer different questions.
 **This table is the chapter.** Almost every shortest-path interview question is a
 disguised row in it. Read the constraints, find the row, write the algorithm.
 
-One word appears in every row, so fix it now. To **relax** an edge `(u, v, w)` is
-to ask *"is `dist[u] + w` cheaper than the best route to `v` I know of?"* and, if
-so, lower `dist[v]` to that. **Relaxation** is the *only* thing these algorithms
+One word appears in every row, so fix it now. To **relax** an edge
+`(from, to, weight)` is to ask *"is `dist[from] + weight` cheaper than the best
+route to `to` I know of?"* and, if so, lower `dist[to]` to that. **Relaxation**
+is the *only* thing these algorithms
 do to distances; they differ purely in the order they relax edges and when they
 may stop.
 
@@ -72,7 +73,7 @@ may stop.
 | **All-pairs, dense, small V (≤ ~400–500)** | **Floyd–Warshall** | O(V³) | Three nested loops, trivial to code, handles negatives; V³ is fine when V is small. |
 | **All-pairs, sparse** | **Dijkstra × V** (or Johnson's) | O(V·(V+E) log V) | Run Dijkstra from every source; Johnson's reweights to allow this even with negatives. |
 | **DAG, any weights** | **Topological-order DP** | O(V+E) | Process vertices in topo order; each is final when reached. Also gives **longest** path (which is NP-hard on a general graph). |
-| **Minimise the *maximum* edge on the path** (minimax / bottleneck) | **Dijkstra with `max` relaxation** or **union-find + sort** | O((V+E) log V) | Replace `dist[u] + w` with `max(dist[u], w)`; `max` is monotonic so the greedy invariant still holds. |
+| **Minimise the *maximum* edge on the path** (minimax / bottleneck) | **Dijkstra with `max` relaxation** or **union-find + sort** | O((V+E) log V) | Replace `dist[from] + weight` with `max(dist[from], weight)`; `max` is monotonic so the greedy invariant still holds. |
 | **Maximise a *product* of edge factors in [0,1]** (probabilities) | **Dijkstra (max-heap)** | O((V+E) log V) | Factors ≤ 1 make the product non-increasing along a path — same monotonicity Dijkstra needs. |
 | **Cheapest path with ≤ k stops (`k+1` edges)** | **Bellman–Ford by layers** or **state-augmented Dijkstra `(node, stops)`** | O((k+1)·E) | Plain Dijkstra is *wrong* here — see [state augmentation](#variant-cheapest-flights-within-k-stops-the-state-augmentation-lesson). |
 
@@ -103,23 +104,27 @@ flowchart TD
 ```
 
 Throughout this chapter graphs are represented as an **adjacency list**, built
-once like this. Note the naming that holds for the rest of the chapter: `u` and
-`v` are vertices, and `w` is an edge weight.
+once like this. Note the naming that holds for the rest of the chapter: an edge
+runs `from` one vertex `to` another and carries a `weight`; when we walk a
+vertex's adjacency list, the vertex being expanded is `node` and each entry it
+leads to is a `neighbour`.
 
 ```kotlin
-// adj[u] = list of edges leaving u, each edge = intArrayOf(neighbour, weight).
+// adjacency[from] = list of edges leaving `from`; each edge = intArrayOf(to, weight).
 fun buildWeightedAdjacency(
-    n: Int,
-    edges: Array<IntArray>,          // each entry is [u, v, w]
+    vertexCount: Int,
+    edges: Array<IntArray>,          // each entry is [from, to, weight]
     directed: Boolean
 ): Array<MutableList<IntArray>> {
-    val adj = Array(n) { mutableListOf<IntArray>() }
-    for (e in edges) {
-        val u = e[0]; val v = e[1]; val w = e[2]
-        adj[u].add(intArrayOf(v, w))                  // the edge u -> v
-        if (!directed) adj[v].add(intArrayOf(u, w))   // undirected: add both directions
+    val adjacency = Array(vertexCount) { mutableListOf<IntArray>() }
+    for (edge in edges) {
+        val from = edge[0]; val to = edge[1]; val weight = edge[2]
+        adjacency[from].add(intArrayOf(to, weight))            // the edge from -> to
+        if (!directed) {
+            adjacency[to].add(intArrayOf(from, weight))        // undirected: add both directions
+        }
     }
-    return adj
+    return adjacency
 }
 ```
 
@@ -140,9 +145,9 @@ objective, state, and proof are unrelated:
 
 | Question | What is selected? | State that evolves | Safe-decision proof | A tempting wrong choice |
 |---|---|---|---|---|
-| **Shortest path** | one route (or best route to every vertex) from a source | `dist[v]`, plus budget dimensions such as stops | relaxation invariant; Dijkstra's popped minimum is final only with non-negative weights | MST: its globally cheap edges need not form the cheapest `s→t` route |
+| **Shortest path** | one route (or best route to every vertex) from a source | `dist[node]`, plus budget dimensions such as stops | relaxation invariant; Dijkstra's popped minimum is final only with non-negative weights | MST: its globally cheap edges need not form the cheapest source-to-target route |
 | **MST** | `V-1` edges connecting every vertex with minimum **sum** | DSU components (Kruskal) or `inTree/minEdge` (Prim) | cut/cycle property | Dijkstra: a shortest-path tree minimises source distances, not total tree weight |
-| **SCC** | maximal directed groups with two-way reachability | finish order/transpose, or `disc/low/onStack` | condensation graph is a DAG; SCC root boundary is exact | DSU: direction and reachability paths cannot be represented by undirected unions |
+| **SCC** | maximal directed groups with two-way reachability | finish order/transpose, or `discovery/lowLink/onStack` | condensation graph is a DAG; SCC root boundary is exact | Union-Find: direction and reachability paths cannot be represented by undirected unions |
 
 ```mermaid
 flowchart TD
@@ -155,14 +160,14 @@ flowchart TD
     R -->|No| C{"Connect every vertex<br/>at minimum total cost?"}
     C -->|Yes| M["MST<br/>Kruskal: sorted edge + DSU<br/>Prim: frontier edge + inTree"]
     C -->|No| S{"Mutual reachability<br/>in a directed graph?"}
-    S -->|Yes| SCC["SCC<br/>finish order or disc/low/stack"]
+    S -->|Yes| SCC["SCC<br/>finish order or discovery/lowLink/stack"]
     S -->|No| X["Bridge / topo / flow / another graph model"]
 ```
 
-**Tiny separation example.** With edges `s-a=2`, `s-b=2`, `a-b=1`, the shortest
-`s→b` path costs `2`, while an MST uses `a-b=1` plus either source edge for total
+**Tiny separation example.** With edges `S-A=2`, `S-B=2`, `A-B=1`, the shortest
+`S→B` path costs `2`, while an MST uses `A-B=1` plus either source edge for total
 `3`. A shortest-path tree may use both source edges (total `4`); an MST may route
-`s→b` through `a` (cost `3`). Each is correct for its own objective.
+`S→B` through `A` (cost `3`). Each is correct for its own objective.
 
 ---
 
@@ -181,23 +186,25 @@ one nearest-junction-at-a-time.
 
 **🧠 Why it works** ⭐ — The engine is one **greedy invariant**:
 
-> **When a vertex `u` is popped from the priority queue with the smallest
+> **When a vertex `node` is popped from the priority queue with the smallest
 > tentative distance, that tentative distance is already its true shortest
 > distance and will never change.**
 
-*Proof sketch (by contradiction).* Suppose `u` is popped with tentative value
-`d[u]`, but the true shortest distance `δ(u) < d[u]`.
+*Proof sketch (by contradiction).* Suppose `node` is popped with tentative value
+`d[node]`, but the true shortest distance `δ(node) < d[node]`.
 
-1. The real shortest path from the source `s` to `u` starts inside the set of
-   already-settled vertices (at least `s` is settled) and at some point leaves it.
-   Let `(x, y)` be the first edge on that path crossing from settled to unsettled,
-   so `x` is settled and `y` is not.
-2. When `x` was settled we relaxed `(x, y)`, so `d[y] ≤ δ(x) + w(x,y) = δ(y)` —
-   that prefix is itself a shortest path.
-3. Because all edge weights are **≥ 0**, the rest of the path from `y` to `u` has
-   non-negative length, so `δ(y) ≤ δ(u) < d[u]`.
-4. Therefore `d[y] ≤ δ(y) < d[u]` — but then `y`, not `u`, would have the smallest
-   tentative value and would have been popped first. Contradiction. ∎
+1. The real shortest path from the source `source` to `node` starts inside the set
+   of already-settled vertices (at least `source` is settled) and at some point
+   leaves it. Let `(inside, outside)` be the first edge on that path crossing from
+   settled to unsettled, so `inside` is settled and `outside` is not.
+2. When `inside` was settled we relaxed `(inside, outside)`, so
+   `d[outside] ≤ δ(inside) + weight(inside, outside) = δ(outside)` — that prefix is
+   itself a shortest path.
+3. Because all edge weights are **≥ 0**, the rest of the path from `outside` to
+   `node` has non-negative length, so `δ(outside) ≤ δ(node) < d[node]`.
+4. Therefore `d[outside] ≤ δ(outside) < d[node]` — but then `outside`, not `node`,
+   would have the smallest tentative value and would have been popped first.
+   Contradiction. ∎
 
 The load-bearing step is **"all edge weights ≥ 0"**. That is the single assumption
 that lets the greedy commit.
@@ -238,10 +245,10 @@ negative edge can violate.
 
 ```mermaid
 flowchart TD
-    S["Pop (d, u) = min of PQ"] --> G{"d > dist(u)?"}
+    S["Pop (distance, from) = min of heap"] --> G{"distance > dist(from)?"}
     G -->|"Yes - stale entry"| S
-    G -->|No| R["For each edge (u,v,w):<br/>relax if dist(u)+w < dist(v)"]
-    R --> P["dist(v) = dist(u)+w<br/>push (dist(v), v)"]
+    G -->|No| R["For each edge (from, to, weight):<br/>relax if dist(from)+weight < dist(to)"]
+    R --> P["dist(to) = dist(from)+weight<br/>push (dist(to), to)"]
     P --> S
 ```
 
@@ -249,35 +256,39 @@ flowchart TD
 
 | Piece | What it means |
 |-------|---------------|
-| `dist[u]` | Best distance to `u` found *so far* (tentative until popped). |
+| `dist[from]` | Best distance to `from` found *so far* (tentative until popped). |
 | priority queue | Always hands back the smallest tentative distance next. |
-| **relaxation** | "Is going through `u` a cheaper way to reach `v`?" If yes, update. |
-| `d > dist[u]` guard | This PQ entry is **stale** — a better one was pushed after it. Skip it. |
-| "settle / finalise" | The moment we pop `u`, `dist[u]` is provably final. |
+| **relaxation** | "Is going through `from` a cheaper way to reach `to`?" If yes, update. |
+| `distance > dist[from]` guard | This heap entry is **stale** — a better one was pushed after it. Skip it. |
+| "settle / finalise" | The moment we pop `from`, `dist[from]` is provably final. |
 
 **Kotlin template — `PriorityQueue` + lazy deletion:**
 
 ```kotlin
 import java.util.PriorityQueue
 
-// Shortest distances from src to every vertex. Unreachable stays Int.MAX_VALUE.
-fun dijkstra(n: Int, adj: Array<MutableList<IntArray>>, src: Int): IntArray {
-    val dist = IntArray(n) { Int.MAX_VALUE }
-    dist[src] = 0
-    // `pq` is the priority queue (a min-heap). Entry = [tentativeDistance, vertex],
+// Shortest distances from source to every vertex. Unreachable stays Int.MAX_VALUE.
+fun dijkstra(
+    vertexCount: Int,
+    adjacency: Array<MutableList<IntArray>>,
+    source: Int
+): IntArray {
+    val dist = IntArray(vertexCount) { Int.MAX_VALUE }
+    dist[source] = 0
+    // `heap` is the priority queue (a min-heap). Entry = [tentativeDistance, vertex],
     // ordered by distance ascending, so poll() always returns the nearest candidate.
-    val pq = PriorityQueue<IntArray>(compareBy { it[0] })
-    pq.add(intArrayOf(0, src))
+    val heap = PriorityQueue<IntArray>(compareBy { it[0] })
+    heap.add(intArrayOf(0, source))
 
-    while (pq.isNotEmpty()) {
-        val (d, u) = pq.poll()
-        if (d > dist[u]) continue            // ← lazy deletion: stale entry, skip
-        for (e in adj[u]) {
-            val v = e[0]; val w = e[1]
-            val nd = d + w                    // nd = "new distance"; d is finite, w >= 0
-            if (nd < dist[v]) {
-                dist[v] = nd
-                pq.add(intArrayOf(nd, v))     // push the improved entry
+    while (heap.isNotEmpty()) {
+        val (distance, from) = heap.poll()
+        if (distance > dist[from]) continue   // ← lazy deletion: stale entry, skip
+        for (edge in adjacency[from]) {
+            val to = edge[0]; val weight = edge[1]
+            val newDistance = distance + weight   // distance is finite, weight >= 0
+            if (newDistance < dist[to]) {
+                dist[to] = newDistance
+                heap.add(intArrayOf(newDistance, to))   // push the improved entry
             }
         }
     }
@@ -288,8 +299,9 @@ fun dijkstra(n: Int, adj: Array<MutableList<IntArray>>, src: Int): IntArray {
 > 💡 **Two Kotlin idioms used above, once for the whole chapter.**
 > `compareBy { it[0] }` builds a comparator that orders entries by their first
 > element, so the heap is a *min*-heap on distance (`compareByDescending` flips
-> it). `val (d, u) = pq.poll()` is **destructuring** — it unpacks the returned
-> `IntArray` into two named locals instead of writing `entry[0]` and `entry[1]`.
+> it). `val (distance, from) = heap.poll()` is **destructuring** — it unpacks the
+> returned `IntArray` into two named locals instead of writing `entry[0]` and
+> `entry[1]`.
 
 **Dry run** on a 5-vertex graph, `src = 0`, with edges
 `0→1=4, 0→2=1, 2→1=2, 2→3=5, 1→3=1, 3→4=3`:
@@ -304,10 +316,10 @@ flowchart LR
     N3 -->|3| N4((4))
 ```
 
-`pq` entries are `[d, u]`; `dist` is shown for vertices `0..4` with `∞` for
-`Int.MAX_VALUE`:
+`heap` entries are `[distance, from]`; `dist` is shown for vertices `0..4` with
+`∞` for `Int.MAX_VALUE`:
 
-| pop `(d, u)` | stale? | relaxations performed | `dist` after | `pq` after |
+| pop `(distance, from)` | stale? | relaxations performed | `dist` after | `heap` after |
 |---|---|---|---|---|
 | — (init) | — | — | `[0,∞,∞,∞,∞]` | `[(0,0)]` |
 | `(0,0)` | no | `1←4`, `2←1` | `[0,4,1,∞,∞]` | `[(1,2),(4,1)]` |
@@ -320,7 +332,7 @@ flowchart LR
 
 Returns `dist = [0, 3, 1, 4, 7]`. ✓ Note vertex `1` was **improved after** it was
 first pushed (`4` then `3`), which is exactly what produces the two stale entries —
-and the `d > dist[u]` guard, not a visited set, is what discards them.
+and the `distance > dist[from]` guard, not a visited set, is what discards them.
 
 **Why lazy deletion instead of decrease-key?**
 
@@ -328,8 +340,8 @@ and the `d > dist[u]` guard, not a visited set, is what discards them.
   place. `java.util.PriorityQueue` (a binary heap) has **no O(log n)
   decrease-key** — just locating the element is O(n).
 - So on the JVM we never mutate the old entry. We **push a new, smaller entry**
-  and let the old one rot; when it finally surfaces, `if (d > dist[u]) continue`
-  discards it in O(1).
+  and let the old one rot; when it finally surfaces,
+  `if (distance > dist[from]) continue` discards it in O(1).
 - The heap can therefore hold up to `E` entries instead of `V` — but
   `log E = O(log V)` for simple graphs (`E ≤ V²`), so the bound is unchanged and
   the code is simpler and more cache-friendly.
@@ -338,8 +350,8 @@ This is the **idiomatic Dijkstra on the JVM** — write it this way in the inter
 
 ```
 // Java note: identical idea. Use PriorityQueue<int[]> with
-//   new PriorityQueue<>((a,b) -> Integer.compare(a[0], b[0]))
-// Python note: heapq has no decrease-key either — the lazy (dist, node) push
+//   new PriorityQueue<>((left, right) -> Integer.compare(left[0], right[0]))
+// Python note: heapq has no decrease-key either — the lazy (distance, node) push
 //   with a visited-check is THE standard pattern there too.
 ```
 
@@ -349,8 +361,8 @@ This is the **idiomatic Dijkstra on the JVM** — write it this way in the inter
   most one push. The heap holds ≤ E entries, each push/pop is O(log E) = O(log V),
   giving O(E log V); plus O(V log V) for the pops → **O((V+E) log V)**.
 - **Space O(V + E)** for the graph and `dist`, plus O(E) worst case for the heap.
-- ⚠️ **Overflow:** `dist[u] + w` can overflow `Int` if weights are large. Use
-  `Long` distances when weights or path lengths can exceed ~2·10⁹.
+- ⚠️ **Overflow:** `dist[from] + weight` can overflow `Int` if weights are large.
+  Use `Long` distances when weights or path lengths can exceed ~2·10⁹.
 
 **🎯 How to recognise it** — "shortest / cheapest / fastest path", **non-negative**
 weights (times, costs, distances), a single source. Trigger words: *minimum time
@@ -358,13 +370,13 @@ for all nodes to receive a signal*, *cheapest cost*, *shortest travel time*.
 
 **🐛 Bugs & edge cases**
 
-- Forgetting the `if (d > dist[u]) continue` guard → still correct but slower
-  (reprocesses stale entries); on huge graphs it matters.
+- Forgetting the `if (distance > dist[from]) continue` guard → still correct but
+  slower (reprocesses stale entries); on huge graphs it matters.
 - Using a **visited set that blocks re-relaxation** *and* having negative edges →
   silently wrong. (With non-negative edges a visited set is fine, but the lazy
   guard is cleaner.)
 - Initialising `dist[src]` but forgetting to push it.
-- Integer overflow on `dist[u] + w`.
+- Integer overflow on `dist[from] + weight`.
 - Reporting unreachable nodes as `Int.MAX_VALUE` instead of `-1` when the problem
   asks for `-1`.
 
@@ -386,37 +398,43 @@ Record *who relaxed you*, then walk the parents backward from the target.
 ```kotlin
 import java.util.PriorityQueue
 
-fun dijkstraPath(n: Int, adj: Array<MutableList<IntArray>>, src: Int, dst: Int): List<Int> {
-    val dist = IntArray(n) { Int.MAX_VALUE }
-    val parent = IntArray(n) { -1 }
-    dist[src] = 0
-    val pq = PriorityQueue<IntArray>(compareBy { it[0] })
-    pq.add(intArrayOf(0, src))
-    while (pq.isNotEmpty()) {
-        val (d, u) = pq.poll()
-        if (d > dist[u]) continue
-        if (u == dst) break                       // optional early exit
-        for (e in adj[u]) {
-            val v = e[0]; val w = e[1]
-            if (d + w < dist[v]) {
-                dist[v] = d + w
-                parent[v] = u                     // remember the predecessor
-                pq.add(intArrayOf(dist[v], v))
+fun dijkstraPath(
+    vertexCount: Int,
+    adjacency: Array<MutableList<IntArray>>,
+    source: Int,
+    target: Int
+): List<Int> {
+    val dist = IntArray(vertexCount) { Int.MAX_VALUE }
+    val parent = IntArray(vertexCount) { -1 }
+    dist[source] = 0
+    val heap = PriorityQueue<IntArray>(compareBy { it[0] })
+    heap.add(intArrayOf(0, source))
+    while (heap.isNotEmpty()) {
+        val (distance, from) = heap.poll()
+        if (distance > dist[from]) continue
+        if (from == target) break                 // optional early exit
+        for (edge in adjacency[from]) {
+            val to = edge[0]; val weight = edge[1]
+            if (distance + weight < dist[to]) {
+                dist[to] = distance + weight
+                parent[to] = from                 // remember the predecessor
+                heap.add(intArrayOf(dist[to], to))
             }
         }
     }
-    if (dist[dst] == Int.MAX_VALUE) return emptyList()
+    if (dist[target] == Int.MAX_VALUE) return emptyList()
     val path = ArrayDeque<Int>()
-    var cur = dst
-    while (cur != -1) { path.addFirst(cur); cur = parent[cur] }  // walk back
+    var current = target
+    while (current != -1) { path.addFirst(current); current = parent[current] }  // walk back
     return path
 }
 ```
 
 ### Variant: Network Delay Time
 
-> Signals start at node `k` and take `w` time along each directed edge. Return the
-> time for **all** nodes to receive the signal, or `-1` if some node never does.
+> Signals start at node `start` and take `weight` time along each directed edge.
+> Return the time for **all** nodes to receive the signal, or `-1` if some node
+> never does.
 
 Pure Dijkstra: the answer is `max` over all finalised distances; `-1` if any is
 still `Int.MAX_VALUE`.
@@ -424,12 +442,12 @@ still `Int.MAX_VALUE`.
 ```kotlin
 // Reuses the `dijkstra` function from the Kotlin template earlier in this section
 // (## Dijkstra's algorithm). Paste that function alongside this one to run it.
-fun networkDelayTime(times: Array<IntArray>, n: Int, k: Int): Int {
-    val adj = Array(n + 1) { mutableListOf<IntArray>() }   // nodes are 1..n
-    for (edge in times) adj[edge[0]].add(intArrayOf(edge[1], edge[2]))
-    val dist = dijkstra(n + 1, adj, k)
-    val ans = (1..n).maxOf { dist[it] }
-    return if (ans == Int.MAX_VALUE) -1 else ans
+fun networkDelayTime(times: Array<IntArray>, nodeCount: Int, start: Int): Int {
+    val adjacency = Array(nodeCount + 1) { mutableListOf<IntArray>() }   // nodes are 1..nodeCount
+    for (edge in times) adjacency[edge[0]].add(intArrayOf(edge[1], edge[2]))
+    val dist = dijkstra(nodeCount + 1, adjacency, start)
+    val answer = (1..nodeCount).maxOf { dist[it] }
+    return if (answer == Int.MAX_VALUE) -1 else answer
 }
 ```
 
@@ -449,22 +467,34 @@ non-negative-weight shortest path — the classic reduction.
 ```kotlin
 import java.util.PriorityQueue
 
-fun maxProbability(n: Int, edges: Array<IntArray>, succProb: DoubleArray, start: Int, end: Int): Double {
-    val adj = Array(n) { mutableListOf<Pair<Int, Double>>() }
-    for (i in edges.indices) {
-        val (a, b) = edges[i]
-        adj[a].add(b to succProb[i]); adj[b].add(a to succProb[i])   // undirected
+fun maxProbability(
+    nodeCount: Int,
+    edges: Array<IntArray>,
+    successProbability: DoubleArray,
+    start: Int,
+    end: Int
+): Double {
+    val adjacency = Array(nodeCount) { mutableListOf<Pair<Int, Double>>() }
+    for (index in edges.indices) {
+        val (nodeA, nodeB) = edges[index]
+        adjacency[nodeA].add(nodeB to successProbability[index])
+        adjacency[nodeB].add(nodeA to successProbability[index])   // undirected
     }
-    val best = DoubleArray(n)                                  // best[v] = max product to v
+    val best = DoubleArray(nodeCount)              // best[node] = max product to node
     best[start] = 1.0
-    val pq = PriorityQueue<Pair<Double, Int>>(compareByDescending { it.first }) // MAX-heap
-    pq.add(1.0 to start)
-    while (pq.isNotEmpty()) {
-        val (p, u) = pq.poll()
-        if (p < best[u]) continue                             // stale
-        if (u == end) return p
-        for ((v, edgeProb) in adj[u]) {
-            if (p * edgeProb > best[v]) { best[v] = p * edgeProb; pq.add(best[v] to v) }
+    // MAX-heap: the largest surviving probability is expanded first.
+    val heap = PriorityQueue<Pair<Double, Int>>(compareByDescending { it.first })
+    heap.add(1.0 to start)
+    while (heap.isNotEmpty()) {
+        val (probability, node) = heap.poll()
+        if (probability < best[node]) continue     // stale
+        if (node == end) return probability
+        for ((neighbour, edgeProbability) in adjacency[node]) {
+            val candidate = probability * edgeProbability
+            if (candidate > best[neighbour]) {
+                best[neighbour] = candidate
+                heap.add(candidate to neighbour)
+            }
         }
     }
     return 0.0
@@ -473,14 +503,14 @@ fun maxProbability(n: Int, edges: Array<IntArray>, succProb: DoubleArray, start:
 
 ### Variant: Cheapest Flights Within K Stops, the state-augmentation lesson
 
-> Cheapest price from `src` to `dst` using **at most `k` stops** (so ≤ `k+1`
-> edges).
+> Cheapest price from `source` to `destination` using **at most `maxStops`
+> stops** (so `maxStops + 1` edges at most).
 
 **⚠️ Plain Dijkstra is wrong here.** Dijkstra finalises a city by *cheapest cost*
 and never reconsiders it. But the cheapest way to reach an intermediate city might
 use *too many stops*, causing Dijkstra to discard a **pricier-but-fewer-stops**
-route that is the only one able to reach `dst` within budget. The stop budget
-makes "cheapest so far" an **insufficient state**.
+route that is the only one able to reach `destination` within budget. The stop
+budget makes "cheapest so far" an **insufficient state**.
 
 **The fix is state augmentation:** make the state `(city, stopsUsed)` instead of
 just `city`. Two states for the same city with different stop counts are genuinely
@@ -498,23 +528,32 @@ flowchart LR
 
 Two clean implementations:
 
-**(a) Bellman–Ford by layers** — relax *all* edges exactly `k+1` times; after
-round `i`, `dist[v]` is the cheapest cost reaching `v` using ≤ `i` edges. Snapshot
-the array each round so a single round can't chain multiple edges.
+**(a) Bellman–Ford by layers** — relax *all* edges exactly `maxStops + 1` times;
+after `round` sweeps, `dist[to]` is the cheapest cost reaching `to` using at most
+`round` edges. Snapshot the array each round so a single round can't chain
+multiple edges.
 
 ```kotlin
-fun findCheapestPrice(n: Int, flights: Array<IntArray>, src: Int, dst: Int, k: Int): Int {
-    var dist = IntArray(n) { Int.MAX_VALUE }
-    dist[src] = 0
-    repeat(k + 1) {                                  // at most k stops = k+1 edges
-        val next = dist.copyOf()                     // ← snapshot: use last round's values
-        for (f in flights) {
-            val (u, v, w) = f
-            if (dist[u] != Int.MAX_VALUE && dist[u] + w < next[v]) next[v] = dist[u] + w
+fun findCheapestPrice(
+    cityCount: Int,
+    flights: Array<IntArray>,
+    source: Int,
+    destination: Int,
+    maxStops: Int
+): Int {
+    var dist = IntArray(cityCount) { Int.MAX_VALUE }
+    dist[source] = 0
+    repeat(maxStops + 1) {                           // at most maxStops stops = that many + 1 edges
+        val nextRound = dist.copyOf()                // ← snapshot: use last round's values
+        for (flight in flights) {
+            val (from, to, price) = flight
+            if (dist[from] != Int.MAX_VALUE && dist[from] + price < nextRound[to]) {
+                nextRound[to] = dist[from] + price
+            }
         }
-        dist = next
+        dist = nextRound
     }
-    return if (dist[dst] == Int.MAX_VALUE) -1 else dist[dst]
+    return if (dist[destination] == Int.MAX_VALUE) -1 else dist[destination]
 }
 ```
 
@@ -539,7 +578,7 @@ relaxation operator: instead of *adding* edge weights, take the **max** of the
 running bottleneck and the new edge:
 
 ```
-dist[v] = min(dist[v], max(dist[u], weight(u, v)))
+dist[to] = min(dist[to], max(dist[from], weight(from, to)))
 ```
 
 `max` is monotonic (extending a path can only keep or raise the bottleneck), so
@@ -549,24 +588,27 @@ the popped-is-final invariant survives and Dijkstra applies unchanged.
 import java.util.PriorityQueue
 
 fun minimumEffortPath(heights: Array<IntArray>): Int {
-    val R = heights.size; val C = heights[0].size
-    val effort = Array(R) { IntArray(C) { Int.MAX_VALUE } }
+    val rowCount = heights.size; val colCount = heights[0].size
+    val effort = Array(rowCount) { IntArray(colCount) { Int.MAX_VALUE } }
     effort[0][0] = 0
-    val pq = PriorityQueue<IntArray>(compareBy { it[0] })   // [effort, r, c]
-    pq.add(intArrayOf(0, 0, 0))
-    val dirs = arrayOf(intArrayOf(0,1), intArrayOf(0,-1), intArrayOf(1,0), intArrayOf(-1,0))
-    while (pq.isNotEmpty()) {
-        val (currentEffort, r, c) = pq.poll()
-        if (currentEffort > effort[r][c]) continue
-        if (r == R - 1 && c == C - 1) return currentEffort
-        for (d in dirs) {
-            val nr = r + d[0]; val nc = c + d[1]
-            if (nr in 0 until R && nc in 0 until C) {
+    val heap = PriorityQueue<IntArray>(compareBy { it[0] })   // [effort, row, col]
+    heap.add(intArrayOf(0, 0, 0))
+    val directions = arrayOf(
+        intArrayOf(0, 1), intArrayOf(0, -1), intArrayOf(1, 0), intArrayOf(-1, 0)
+    )
+    while (heap.isNotEmpty()) {
+        val (currentEffort, row, col) = heap.poll()
+        if (currentEffort > effort[row][col]) continue
+        if (row == rowCount - 1 && col == colCount - 1) return currentEffort
+        for (direction in directions) {
+            val nextRow = row + direction[0]; val nextCol = col + direction[1]
+            if (nextRow in 0 until rowCount && nextCol in 0 until colCount) {
                 // newEffort = bottleneck of this route so far — max, NOT a sum.
-                val newEffort = maxOf(currentEffort, Math.abs(heights[nr][nc] - heights[r][c]))
-                if (newEffort < effort[nr][nc]) {
-                    effort[nr][nc] = newEffort
-                    pq.add(intArrayOf(newEffort, nr, nc))
+                val step = Math.abs(heights[nextRow][nextCol] - heights[row][col])
+                val newEffort = maxOf(currentEffort, step)
+                if (newEffort < effort[nextRow][nextCol]) {
+                    effort[nextRow][nextCol] = newEffort
+                    heap.add(intArrayOf(newEffort, nextRow, nextCol))
                 }
             }
         }
@@ -604,21 +646,22 @@ stops.
 
 **🧠 Why it works** ⭐ — Store `(queuedDistance, vertex)`, not just the vertex.
 Ignoring stale entries, the deque's live entries are in non-decreasing distance
-order. When a live `(d,u)` is popped, a 0-edge proposes distance `d`, so its target
-goes to the front; a 1-edge proposes `d+1`, so its target goes to the back.
+order. When a live `(distance, node)` is popped, a 0-edge proposes distance
+`distance`, so its target goes to the front; a 1-edge proposes `distance + 1`, so
+its target goes to the back.
 
 This is Dijkstra's finalisation argument specialised to weights 0/1: the first
-**non-stale** pop of `u` has the smallest possible distance. A vertex may have old
-entries left in the deque after being improved; comparing the queued distance with
-`dist[u]` discards them without rescanning edges.
+**non-stale** pop of `node` has the smallest possible distance. A vertex may have
+old entries left in the deque after being improved; comparing the queued distance
+with `dist[node]` discards them without rescanning edges.
 
 ```mermaid
 flowchart LR
     subgraph Deque
-    F["live front: distance d"] --- M["... live d ..."] --- B["live back: distance d+1"]
+    F["live front: distance"] --- M["... same distance ..."] --- B["live back: distance + 1"]
     end
-    Z["0-weight edge -> push FRONT (stays d)"] -.-> F
-    O["1-weight edge -> push BACK (becomes d+1)"] -.-> B
+    Z["0-weight edge -> push FRONT (distance unchanged)"] -.-> F
+    O["1-weight edge -> push BACK (distance + 1)"] -.-> B
     S["older queued distances may be stale<br/>skip when queuedDistance != dist(vertex)"] -.-> M
 ```
 
@@ -633,23 +676,28 @@ flowchart LR
 **Kotlin template:**
 
 ```kotlin
-fun zeroOneBfs(n: Int, adj: Array<MutableList<IntArray>>, src: Int): IntArray {
-    val dist = IntArray(n) { Int.MAX_VALUE }
-    dist[src] = 0
+fun zeroOneBfs(
+    vertexCount: Int,
+    adjacency: Array<MutableList<IntArray>>,
+    source: Int
+): IntArray {
+    val dist = IntArray(vertexCount) { Int.MAX_VALUE }
+    dist[source] = 0
     // Kotlin's ArrayDeque is a double-ended queue: O(1) push/pop at either end.
     val deque = ArrayDeque<IntArray>()              // entry = [queuedDistance, vertex]
-    deque.addFirst(intArrayOf(0, src))
+    deque.addFirst(intArrayOf(0, source))
     while (deque.isNotEmpty()) {
-        val (queuedDistance, u) = deque.removeFirst()
-        if (queuedDistance != dist[u]) continue     // stale entry from an older, worse route
-        for (e in adj[u]) {
-            val v = e[0]; val w = e[1]   // w is 0 or 1
-            require(w == 0 || w == 1) { "0-1 BFS requires edge weights 0 or 1" }
-            val nextDistance = queuedDistance + w
-            if (nextDistance < dist[v]) {
-                dist[v] = nextDistance
-                val entry = intArrayOf(nextDistance, v)
-                if (w == 0) deque.addFirst(entry) else deque.addLast(entry)  // ← the whole trick
+        val (queuedDistance, node) = deque.removeFirst()
+        if (queuedDistance != dist[node]) continue  // stale entry from an older, worse route
+        for (edge in adjacency[node]) {
+            val neighbour = edge[0]; val weight = edge[1]   // weight is 0 or 1
+            require(weight == 0 || weight == 1) { "0-1 BFS requires edge weights 0 or 1" }
+            val nextDistance = queuedDistance + weight
+            if (nextDistance < dist[neighbour]) {
+                dist[neighbour] = nextDistance
+                val entry = intArrayOf(nextDistance, neighbour)
+                // ← the whole trick: 0-edges jump the queue, 1-edges join the back
+                if (weight == 0) deque.addFirst(entry) else deque.addLast(entry)
             }
         }
     }
@@ -669,8 +717,8 @@ Implementations that remove old deque entries can reduce queue space to O(V).
 0-1 BFS).
 
 **🐛 Bugs & edge cases** — pushing to the wrong end (0→back, 1→front) silently
-returns non-shortest paths; forgetting the improvement check `nextDistance < dist[v]`
-lets a vertex thrash.
+returns non-shortest paths; forgetting the improvement check
+`nextDistance < dist[neighbour]` lets a vertex thrash.
 
 **🏭 Where this is actually used.** Grid pathfinding in games and robot motion
 planning, wherever some moves are free and others cost exactly one — continuing
@@ -694,17 +742,18 @@ re-checks *every* conversion repeatedly until nothing improves — and if someth
 *still* improves after the books should have settled, they've found the illegal
 money loop.
 
-**🧠 Why it works** ⭐ — **Invariant for the in-place code below:** *after round
-`i`, every path with at most `i` edges has had a chance to set its endpoint's
-distance.* In-place updates may discover a path with **more** than `i` edges early
-when its edges happen to appear in helpful order, so do not claim exact
-edge-layer semantics unless each round reads from a snapshot.
+**🧠 Why it works** ⭐ — **Invariant for the in-place code below:** *after `round`
+sweeps, every path with at most `round` edges has had a chance to set its
+endpoint's distance.* In-place updates may discover a path with **more** than
+`round` edges early when its edges happen to appear in helpful order, so do not
+claim exact edge-layer semantics unless each round reads from a snapshot.
 
-**Base case.** Before any round, only `dist[src] = 0` — a path of zero edges.
+**Base case.** Before any round, only `dist[source] = 0` — a path of zero edges.
 
-**Inductive step.** Take any path of at most `i` edges. Its prefix to the
-predecessor `u` has at most `i−1` edges and was therefore available by the
-previous round; round `i` scans edge `u→v`, so the full path can relax `v`.
+**Inductive step.** Take any path of at most `round` edges. Its prefix to the
+predecessor `from` has at most `round − 1` edges and was therefore available by
+the previous round; this round scans edge `from → to`, so the full path can relax
+`to`.
 
 Extra in-place improvements are also the costs of real walks, so when no
 reachable negative cycle exists they cannot undercut the true shortest path — and
@@ -720,7 +769,7 @@ edges — only possible if a **negative cycle** is reachable from the source.
 
 ```mermaid
 flowchart TD
-    A["Round i = 1..V-1"] --> B["For EVERY edge (u,v,w):<br/>if dist(u)+w < dist(v): relax"]
+    A["Rounds 1 .. V-1"] --> B["For EVERY edge (from, to, weight):<br/>if dist(from)+weight < dist(to): relax"]
     B --> A
     A --> C["Round V (extra):<br/>any edge still relaxes?"]
     C -->|Yes| D["Negative cycle reachable"]
@@ -738,40 +787,43 @@ flowchart TD
 **Kotlin template:**
 
 ```kotlin
-// edges: array of [u, v, w]. Returns dist[], or null if a negative cycle is reachable.
-fun bellmanFord(n: Int, edges: Array<IntArray>, src: Int): LongArray? {
-    // `inf` is the "not reached yet / unreachable" sentinel — a stand-in for ∞.
+// edges: array of [from, to, weight]. Returns dist[], or null if a negative
+// cycle is reachable.
+fun bellmanFord(vertexCount: Int, edges: Array<IntArray>, source: Int): LongArray? {
+    // `infinity` is the "not reached yet / unreachable" sentinel — a stand-in for ∞.
     // It is NOT Long.MAX_VALUE: dividing by 4 leaves headroom so that a guarded
-    // dist[u] + w can never silently wrap around to a negative number.
-    val inf = Long.MAX_VALUE / 4
-    val dist = LongArray(n) { inf }
-    dist[src] = 0L
-    for (round in 1 until n) {                         // V-1 rounds
+    // dist[from] + weight can never silently wrap around to a negative number.
+    val infinity = Long.MAX_VALUE / 4
+    val dist = LongArray(vertexCount) { infinity }
+    dist[source] = 0L
+    for (round in 1 until vertexCount) {               // V-1 rounds
         var changed = false
-        for (e in edges) {
-            val (u, v, w) = e
-            if (dist[u] == inf) continue
-            val candidate = dist[u] + w.toLong()       // safe under the stated finite-path bound
-            if (candidate < dist[v]) {
-                dist[v] = candidate
+        for (edge in edges) {
+            val (from, to, weight) = edge
+            if (dist[from] == infinity) continue
+            val candidate = dist[from] + weight.toLong()   // safe under the finite-path bound
+            if (candidate < dist[to]) {
+                dist[to] = candidate
                 changed = true
             }
         }
         if (!changed) break                            // early exit: converged
     }
-    for (e in edges) {                                 // V-th round: detection
-        val (u, v, w) = e
-        if (dist[u] != inf && dist[u] + w.toLong() < dist[v]) return null  // neg cycle
+    for (edge in edges) {                              // V-th round: detection
+        val (from, to, weight) = edge
+        if (dist[from] != infinity && dist[from] + weight.toLong() < dist[to]) {
+            return null                                // negative cycle
+        }
     }
     return dist
 }
 ```
 
 Precondition: every finite simple-path distance fits strictly inside
-`(-inf, inf)`. Using `Long.MAX_VALUE / 4` leaves room for guarded additions while
-keeping the sentinel distinct from real distances.
+`(-infinity, infinity)`. Using `Long.MAX_VALUE / 4` leaves room for guarded
+additions while keeping the sentinel distinct from real distances.
 
-**Dry run** on 5 vertices, `src = 0`, with a negative edge. The edge list is
+**Dry run** on 5 vertices, `source = 0`, with a negative edge. The edge list is
 deliberately given in a *bad* order so each round advances exactly one layer:
 `3→4 = 2`, `2→3 = −1`, `1→2 = 3`, `0→1 = 6`, `0→2 = 7`.
 
@@ -786,9 +838,9 @@ flowchart LR
 
 | round | edges that relaxed | `dist` `[0,1,2,3,4]` after | `changed` |
 |---|---|---|---|
-| init | — | `[0, inf, inf, inf, inf]` | — |
-| 1 | `0→1` (6), `0→2` (7); the other three start from `inf` and are skipped | `[0, 6, 7, inf, inf]` | `true` |
-| 2 | `2→3` (7 + (−1) = 6) | `[0, 6, 7, 6, inf]` | `true` |
+| init | — | `[0, ∞, ∞, ∞, ∞]` | — |
+| 1 | `0→1` (6), `0→2` (7); the other three start from `∞` and are skipped | `[0, 6, 7, ∞, ∞]` | `true` |
+| 2 | `2→3` (7 + (−1) = 6) | `[0, 6, 7, 6, ∞]` | `true` |
 | 3 | `3→4` (6 + 2 = 8) | `[0, 6, 7, 6, 8]` | `true` |
 | 4 | none — the `if (!changed) break` fires | `[0, 6, 7, 6, 8]` | `false` |
 
@@ -808,8 +860,8 @@ than Dijkstra, but it's the price of handling negatives.
 cycle*; *arbitrage*; "at most k edges" (the layered variant — see
 [Cheapest Flights](#variant-cheapest-flights-within-k-stops-the-state-augmentation-lesson)).
 
-**🐛 Bugs & edge cases** — use `Long`, keep `inf` well below `Long.MAX_VALUE`, and
-never add from an infinite state. To recover *which* vertices are poisoned by a
+**🐛 Bugs & edge cases** — use `Long`, keep `infinity` well below
+`Long.MAX_VALUE`, and never add from an infinite state. To recover *which* vertices are poisoned by a
 negative cycle, run extra rounds and mark everything reachable from a relaxed
 vertex as `-∞`.
 
@@ -835,7 +887,8 @@ exchange rates whose product exceeds 1.
 
 **In one line** — **Floyd–Warshall** (Robert Floyd and Stephen Warshall): all-pairs
 shortest paths by dynamic programming over *"which intermediate vertices am I
-allowed to route through?"* — three nested loops, `k` **outermost**.
+allowed to route through?"* — three nested loops, the **intermediate loop
+outermost**.
 
 **🌍 Real-world analogy.** A flight-connections table. You start with only direct
 flights, then ask: *"if I'm allowed a layover in city 0, does any route get
@@ -853,70 +906,75 @@ When the outer loop considers vertex `k`, the next stage is:
 The best route either does not use new intermediate `k`, or uses it and splits
 into `i→k` plus `k→j`; both halves use only earlier intermediates `{0..k−1}`.
 
-**⚠️ Why the `k` loop MUST be outermost.**
+**⚠️ Why the `via` loop MUST be outermost.**
 
-1. Stage `D_{k+1}` depends on the *completed* stage `D_k`. Making `k` the outer
-   loop finishes every route that uses only earlier intermediates before it
-   introduces vertex `k` at all.
+1. Stage `D_{k+1}` depends on the *completed* stage `D_k`. Making the intermediate
+   the outer loop finishes every route that uses only earlier intermediates before
+   it introduces the new one at all.
 2. We can still collapse the stages into a **single 2D array updated in place**,
    because `D_k[i][k]` and `D_k[k][j]` are never improved by allowing `k` as an
    intermediate — routing `i→k` through `k` itself is pointless, and
    `D_k[k][k] = 0` when there is no negative cycle. Those two cells therefore hold
    the same value this round as last round.
-3. Put `k` inside, and stages mix before `D_k` is complete: the recurrence no
-   longer describes what the array actually contains, and answers come out wrong.
+3. Put the intermediate loop inside, and stages mix before `D_k` is complete: the
+   recurrence no longer describes what the array actually contains, and answers
+   come out wrong.
 
 ```mermaid
 flowchart TD
-    K["for k in 0..V-1  (INTERMEDIATE, outermost)"] --> I["for i in 0..V-1  (source)"]
-    I --> J["for j in 0..V-1  (target)"]
-    J --> U["dist(i,j) = min(dist(i,j), dist(i,k) + dist(k,j))"]
+    K["for via in 0..V-1  (INTERMEDIATE, outermost)"] --> I["for from in 0..V-1  (source)"]
+    I --> J["for to in 0..V-1  (target)"]
+    J --> U["dist(from,to) = min(dist(from,to), dist(from,via) + dist(via,to))"]
 ```
 
 **🤔 In plain English**
 
 | Symbol | Meaning |
 |--------|---------|
-| `k` (outer) | "allowed to use vertices `0..k` as stopovers" |
-| `dist[i][k] + dist[k][j]` | best route from `i` to `j` that *goes through* `k` |
-| after all `k` | every stopover allowed → every pair optimal |
+| `via` (outer loop) | "allowed to use the vertices seen so far as stopovers" |
+| `dist[from][via] + dist[via][to]` | best route from `from` to `to` that *goes through* `via` |
+| after every `via` | every stopover allowed → every pair optimal |
 
 **Kotlin template:**
 
 ```kotlin
-fun floydWarshall(n: Int, w: Array<LongArray>): Array<LongArray> {
-    val inf = Long.MAX_VALUE / 4                     // the "no route" sentinel, with add headroom
-    val dist = Array(n) { i -> w[i].copyOf() }       // w[i][j]=inf if no edge, 0 on diagonal
-    for (k in 0 until n)                  // ← intermediate: OUTERMOST
-        for (i in 0 until n)
-            for (j in 0 until n) {
-                if (dist[i][k] == inf || dist[k][j] == inf) continue
-                val throughK = dist[i][k] + dist[k][j]      // safe when finite paths stay in (-inf, inf)
-                if (throughK < dist[i][j]) dist[i][j] = throughK
+fun floydWarshall(vertexCount: Int, weights: Array<LongArray>): Array<LongArray> {
+    // the "no route" sentinel, with headroom so a guarded addition cannot wrap
+    val infinity = Long.MAX_VALUE / 4
+    // weights[from][to] = infinity if no edge, 0 on the diagonal
+    val dist = Array(vertexCount) { row -> weights[row].copyOf() }
+    for (via in 0 until vertexCount)              // ← intermediate: OUTERMOST
+        for (from in 0 until vertexCount)
+            for (to in 0 until vertexCount) {
+                if (dist[from][via] == infinity || dist[via][to] == infinity) continue
+                // safe when finite paths stay inside (-infinity, infinity)
+                val candidate = dist[from][via] + dist[via][to]
+                if (candidate < dist[from][to]) dist[from][to] = candidate
             }
-    // Negative cycle iff any dist[i][i] < 0 after the loops.
+    // Negative cycle iff any dist[node][node] < 0 after the loops.
     return dist
 }
 ```
 
-The caller should use the same `inf = Long.MAX_VALUE / 4` sentinel when building
-`w`. The finite guards are required: “no path + no path” is not a candidate route.
+The caller should use the same `infinity = Long.MAX_VALUE / 4` sentinel when
+building `weights`. The finite guards are required: “no path + no path” is not a
+candidate route.
 
 **⏱️ Complexity** — **Time O(V³)**, **space O(V²)**. Perfectly fine for **small,
 dense** graphs (V up to a few hundred). For sparse graphs, V Dijkstras beat it.
 
 **Transitive closure** — swap `min/+` for `OR/AND`:
-`reach[i][j] = reach[i][j] || (reach[i][k] && reach[k][j])`. Same triple loop
-answers *"is j reachable from i?"* for all pairs
+`reach[from][to] = reach[from][to] || (reach[from][via] && reach[via][to])`. Same
+triple loop answers *"is `to` reachable from `from`?"* for all pairs
 (the Floyd–Warshall/Warshall reachability variant).
 
 **🎯 How to recognise it** — *all-pairs* shortest paths; **small V**; "find the
 city with the fewest reachable neighbours within a distance threshold" (LeetCode
 1334); dense graph; you need the whole distance matrix.
 
-**🐛 Bugs & edge cases** — `k` not outermost (wrong answers); overflow from adding
-two `INF`s; forgetting the diagonal is 0; negative cycle shows up as a negative
-diagonal.
+**🐛 Bugs & edge cases** — the intermediate (`via`) loop not outermost (wrong
+answers); overflow from adding two sentinels; forgetting the diagonal is 0;
+negative cycle shows up as a negative diagonal.
 
 **🏭 Where this is actually used.** Anywhere a small, dense distance matrix is
 computed once and then queried constantly — transit journey-time tables, and the
@@ -939,49 +997,57 @@ a task can't start before its prerequisites, if you tackle tasks in dependency
 order, by the time you reach a task you already know the earliest/latest it can
 happen. No cycles means no chicken-and-egg, so no iteration is needed.
 
-**🧠 Why it works** ⭐ — In topological order, **every predecessor of `v` is
-processed before `v`**. So when we relax `v`'s incoming edges (equivalently, relax
-outgoing edges as we visit each `u`), `dist[u]` is already final. One pass suffices
-— no need for Dijkstra's heap or Bellman–Ford's V−1 rounds. Negative weights are
-fine because acyclicity guarantees finiteness (no negative cycle can exist).
+**🧠 Why it works** ⭐ — In topological order, **every predecessor of a vertex is
+processed before that vertex**. So when we relax a vertex's incoming edges
+(equivalently, relax outgoing edges as we visit each `from`), `dist[from]` is
+already final. One pass suffices — no need for Dijkstra's heap or Bellman–Ford's
+V−1 rounds. Negative weights are fine because acyclicity guarantees finiteness (no
+negative cycle can exist).
 
 ```mermaid
 flowchart LR
     A["Topological sort<br/>(Kahn or DFS)"] --> B["Visit vertices in that order"]
-    B --> C["For each u, relax every edge u->v:<br/>dist(v) = min(dist(v), dist(u)+w)"]
-    C --> D["Each dist(v) final when u..preds done"]
+    B --> C["For each from, relax every edge from->to:<br/>dist(to) = min(dist(to), dist(from)+weight)"]
+    C --> D["Each dist(to) final once all its predecessors are done"]
 ```
 
 **Kotlin template (shortest path):**
 
 ```kotlin
-fun dagShortestPath(n: Int, adj: Array<MutableList<IntArray>>, src: Int): LongArray {
-    val indeg = IntArray(n)
-    for (u in 0 until n) for (e in adj[u]) indeg[e[0]]++
-    val order = ArrayList<Int>(n)
-    val q = ArrayDeque<Int>()
-    for (u in 0 until n) if (indeg[u] == 0) q.addLast(u)
-    while (q.isNotEmpty()) {                          // Kahn's topological sort
-        val u = q.removeFirst(); order.add(u)
-        for (e in adj[u]) if (--indeg[e[0]] == 0) q.addLast(e[0])
+fun dagShortestPath(
+    vertexCount: Int,
+    adjacency: Array<MutableList<IntArray>>,
+    source: Int
+): LongArray {
+    val indegree = IntArray(vertexCount)
+    for (node in 0 until vertexCount) for (edge in adjacency[node]) indegree[edge[0]]++
+    val order = ArrayList<Int>(vertexCount)
+    val queue = ArrayDeque<Int>()
+    for (node in 0 until vertexCount) if (indegree[node] == 0) queue.addLast(node)
+    while (queue.isNotEmpty()) {                      // Kahn's topological sort
+        val node = queue.removeFirst(); order.add(node)
+        for (edge in adjacency[node]) if (--indegree[edge[0]] == 0) queue.addLast(edge[0])
     }
-    require(order.size == n) { "Graph must be acyclic" }
-    val inf = Long.MAX_VALUE / 4                      // "unreachable" sentinel, not Long.MAX_VALUE
-    val dist = LongArray(n) { inf }
-    dist[src] = 0L
-    for (u in order) {                                // relax in topo order
-        if (dist[u] == inf) continue
-        for (e in adj[u]) {
-            val candidate = dist[u] + e[1].toLong()
-            if (candidate < dist[e[0]]) dist[e[0]] = candidate
+    require(order.size == vertexCount) { "Graph must be acyclic" }
+    // "unreachable" sentinel, deliberately not Long.MAX_VALUE
+    val infinity = Long.MAX_VALUE / 4
+    val dist = LongArray(vertexCount) { infinity }
+    dist[source] = 0L
+    for (from in order) {                             // relax in topo order
+        if (dist[from] == infinity) continue
+        for (edge in adjacency[from]) {
+            val to = edge[0]; val weight = edge[1]
+            val candidate = dist[from] + weight.toLong()
+            if (candidate < dist[to]) dist[to] = candidate
         }
     }
     return dist
 }
 ```
 
-As with Bellman–Ford, choose `inf` so every finite path value fits strictly inside
-`(-inf, inf)`; the finite-state guard prevents adding the sentinel.
+As with Bellman–Ford, choose `infinity` so every finite path value fits strictly
+inside `(-infinity, infinity)`; the finite-state guard prevents adding the
+sentinel.
 
 **Longest path in a DAG** — flip the relaxation to `max` (start `dist` at `-∞`
 except the source, or at `0` everywhere if any start is allowed), use `Long`, and
@@ -1033,21 +1099,25 @@ the most expensive trench on that loop was wasted money."
 > **A *cut* is any split of the vertices into two non-empty groups `S` and
 > `V∖S`. The minimum-weight edge crossing that cut belongs to some MST.**
 
-**Proof sketch (exchange argument).** Let `e` be a lightest edge crossing the cut,
-and suppose an MST `T` doesn't contain `e`. Adding `e` to `T` creates exactly one
-cycle. That cycle must cross the cut an **even** number of times (it leaves and
-returns), so it contains **another** crossing edge `f ≠ e`. Since `e` is a lightest
-crossing edge, `w(e) ≤ w(f)`. Swap: `T' = T − f + e` is still a spanning tree and
-`w(T') = w(T) − w(f) + w(e) ≤ w(T)`. So `T'` is also an MST, and it contains `e`. ∎
+**Proof sketch (exchange argument).** Let `cheapest` be a lightest edge crossing
+the cut, and suppose an MST `tree` does not contain it. Adding `cheapest` to
+`tree` creates exactly one cycle. That cycle must cross the cut an **even** number
+of times (it leaves and returns), so it contains **another** crossing edge
+`other ≠ cheapest`. Since `cheapest` is a lightest crossing edge,
+`weight(cheapest) ≤ weight(other)`. Swap: `swapped = tree − other + cheapest` is
+still a spanning tree and
+`weight(swapped) = weight(tree) − weight(other) + weight(cheapest) ≤ weight(tree)`.
+So `swapped` is also an MST, and it contains `cheapest`. ∎
 
 ### The cycle property (why we can safely *reject* an edge)
 
 > **For any cycle, a strictly-heaviest edge on that cycle is in *no* MST.**
 
-**Proof sketch.** If an MST contained that heaviest cycle edge `e`, deleting `e`
-splits the tree into two components. The rest of the cycle must reconnect them via
-some other edge `f` with `w(f) < w(e)`. Then `T − e + f` is a spanning tree of
-smaller weight — contradicting minimality. ∎
+**Proof sketch.** If an MST contained that heaviest cycle edge `heaviest`,
+deleting `heaviest` splits the tree into two components. The rest of the cycle
+must reconnect them via some other edge `other` with
+`weight(other) < weight(heaviest)`. Then `tree − heaviest + other` is a spanning
+tree of smaller weight — contradicting minimality. ∎
 
 ```mermaid
 flowchart LR
@@ -1089,8 +1159,8 @@ structure that answers it comes first.
 
 **In one line** — Union-Find (also called **disjoint-set union**, abbreviated
 **DSU**) maintains a partition of elements into non-overlapping sets under two
-near-O(1) operations: `find(x)` ("which set is `x` in?") and `union(a, b)`
-("merge these two sets").
+near-O(1) operations: `find(node)` ("which set is `node` in?") and
+`union(nodeA, nodeB)` ("merge these two sets").
 
 **🌍 Real-world analogy.** Company mergers. Every company has exactly one CEO;
 `find` walks an employee up the management chain until it reaches that CEO, and
@@ -1108,30 +1178,31 @@ work for the same company precisely when they reach the same CEO.
    `rank` is an upper bound on a root's height; it only grows when two equal-rank
    trees merge, which keeps trees flat.
 
-**The `DSU` class used throughout this chapter:**
+**The `UnionFind` class used throughout this chapter:**
 
 ```kotlin
-// DSU = disjoint-set union, the data structure behind Union-Find.
-class DSU(n: Int) {
-    val parent = IntArray(n) { it }   // parent[x] == x means x is its own set's root
-    val rank = IntArray(n)            // an upper bound on a root's tree height
+// Union-Find, also known as DSU (disjoint-set union).
+class UnionFind(elementCount: Int) {
+    // parent[node] == node means node is its set's root
+    val parent = IntArray(elementCount) { it }
+    val rank = IntArray(elementCount)   // an upper bound on a root's tree height
 
-    /** Returns the root of x's set, flattening every node on the way. */
-    fun find(x: Int): Int {
-        var root = x
+    /** Returns the root of node's set, flattening every node on the way. */
+    fun find(node: Int): Int {
+        var root = node
         while (parent[root] != root) root = parent[root]   // 1. walk up to the root
-        var cur = x
-        while (parent[cur] != cur) {                       // 2. path compression
-            val next = parent[cur]
-            parent[cur] = root
-            cur = next
+        var current = node
+        while (parent[current] != current) {               // 2. path compression
+            val next = parent[current]
+            parent[current] = root
+            current = next
         }
         return root
     }
 
-    /** Merges the two sets; returns false if a and b were already together. */
-    fun union(a: Int, b: Int): Boolean {
-        val rootA = find(a); val rootB = find(b)
+    /** Merges the two sets; returns false if nodeA and nodeB were already together. */
+    fun union(nodeA: Int, nodeB: Int): Boolean {
+        val rootA = find(nodeA); val rootB = find(nodeB)
         if (rootA == rootB) return false
         when {                                   // union by rank: shallower hangs under deeper
             rank[rootA] < rank[rootB] -> parent[rootA] = rootB
@@ -1181,10 +1252,10 @@ rollback/persistent DSU — lives in
 | [Satisfiability of Equality Equations](https://leetcode.com/problems/satisfiability-of-equality-equations/) | 990 | Union all `a==b`; then check no `a!=b` pair shares a root. |
 | **Most Stones Removed** | 947 | Union stones sharing a row or column; answer = `n − #components`. |
 
-**Cycle detection with DSU** — while adding undirected edges, if `union(u, v)`
-finds `u` and `v` *already* in the same set, this edge **creates a cycle**. That
-single fact solves *Redundant Connection*, *Graph Valid Tree*, and the cycle check
-inside Kruskal — which is the next section.
+**Cycle detection with DSU** — while adding undirected edges, if
+`union(nodeA, nodeB)` finds `nodeA` and `nodeB` *already* in the same set, this
+edge **creates a cycle**. That single fact solves *Redundant Connection*, *Graph
+Valid Tree*, and the cycle check inside Kruskal — which is the next section.
 
 > ⚠️ Plain DSU only ever **merges**. It cannot split a set again, and it cannot
 > represent one-way reachability, so it is the wrong tool for directed graphs and
@@ -1216,47 +1287,49 @@ money closing a loop.
 
 > **The selected forest `F` can be extended to at least one MST.**
 
-When edge `e=(u,v)` joins two different DSU components, consider the cut formed by
-one of those components. No lighter edge can cross that cut—such an edge would
+When edge `(from, to)` joins two different DSU components, consider the cut formed
+by one of those components. No lighter edge can cross that cut—such an edge would
 have been processed earlier and would already have joined the components.
-Therefore `e` is a minimum-weight crossing edge (possibly tied), and the cut
-property lets us choose an MST that contains `F + e`.
+Therefore it is a minimum-weight crossing edge (possibly tied), and the cut
+property lets us choose an MST that contains `F` plus that edge.
 
-When `e` is rejected, `u` and `v` are already connected by edges in `F`, so adding
-`e` would create a cycle and `F` stays unchanged. With equal weights, do **not**
-claim the rejected edge belongs to no MST: it may appear in a different MST, but
-the invariant guarantees some MST extends the choices already made without it.
+When an edge is rejected, `from` and `to` are already connected by edges in `F`,
+so adding it would create a cycle and `F` stays unchanged. With equal weights, do
+**not** claim the rejected edge belongs to no MST: it may appear in a different
+MST, but the invariant guarantees some MST extends the choices already made
+without it.
 
 ```mermaid
 flowchart TD
-    A["Sort edges by weight ascending"] --> B["For each edge (u,v,w):"]
-    B --> C{"find(u) == find(v)?"}
+    A["Sort edges by weight ascending"] --> B["For each edge (from, to, weight):"]
+    B --> C{"find(from) == find(to)?"}
     C -->|"Yes (same tree)"| D["Skip - would make a cycle"]
-    C -->|"No"| E["union(u,v); add to MST"]
+    C -->|"No"| E["union(from, to); add to MST"]
     D --> B
     E --> F{"V-1 edges chosen?"}
     F -->|No| B
     F -->|Yes| G["Done"]
 ```
 
-**Kotlin template** (uses the `DSU` class from the
+**Kotlin template** (uses the `UnionFind` class from the
 [Union-Find section](#union-find-operationally)):
 
 ```kotlin
-// Uses the `DSU` class from the Union-Find section above — paste it alongside to run this.
-// edges: array of [u, v, w]. Returns null if no spanning tree exists.
-fun kruskal(n: Int, edges: Array<IntArray>): Long? {
-    if (n == 0) return 0L
+// Uses the `UnionFind` class from the Union-Find section above — paste it alongside to run this.
+// edges: array of [from, to, weight]. Returns null if no spanning tree exists.
+fun kruskal(vertexCount: Int, edges: Array<IntArray>): Long? {
+    if (vertexCount == 0) return 0L
     edges.sortBy { it[2] }                         // 1. cheapest edge first, O(E log E)
-    val unionFind = DSU(n)                         // 2. one component per vertex
+    val unionFind = UnionFind(vertexCount)         // 2. one component per vertex
     var total = 0L; var used = 0
-    for (e in edges) {                             // 3. accept or reject each edge in turn
-        if (unionFind.union(e[0], e[1])) {         // true = it joined two components
-            total += e[2].toLong(); used++
-            if (used == n - 1) break               // a spanning tree has exactly V-1 edges
+    for (edge in edges) {                          // 3. accept or reject each edge in turn
+        val from = edge[0]; val to = edge[1]; val weight = edge[2]
+        if (unionFind.union(from, to)) {           // true = it joined two components
+            total += weight.toLong(); used++
+            if (used == vertexCount - 1) break     // a spanning tree has exactly V-1 edges
         }
     }
-    return if (used == n - 1) total else null
+    return if (used == vertexCount - 1) total else null
 }
 ```
 
@@ -1301,10 +1374,11 @@ removed*, network-building problems.
 
 ### Minimax via Kruskal (bonus)
 
-To get the **minimum possible maximum edge** between `s` and `t` (bottleneck
-shortest path), add edges in increasing weight with Union-Find and stop the moment
-`find(s) == find(t)` — the last edge added is the answer. This is the union-find
-alternative for *Path with Minimum Effort* and *Swim in Rising Water*.
+To get the **minimum possible maximum edge** between a `source` and a `target`
+(bottleneck shortest path), add edges in increasing weight with Union-Find and
+stop the moment `find(source) == find(target)` — the last edge added is the
+answer. This is the union-find alternative for *Path with Minimum Effort* and
+*Swim in Rising Water*.
 
 **🏭 Where this is actually used.** The textbook application is laying cable or
 pipeline between towns for the least total cost. The same sorted-edge sweep drives
@@ -1336,10 +1410,10 @@ tree spans everything.
 ```mermaid
 flowchart TD
     A["Start: tree S = {any vertex}"] --> B["Min-heap of edges leaving S"]
-    B --> C["Pop the lightest edge (u in S, v not in S)"]
-    C --> D{"v already in S?"}
+    B --> C["Pop the lightest edge (node in S, neighbour not in S)"]
+    C --> D{"neighbour already in S?"}
     D -->|Yes| B
-    D -->|No| E["Add v to S; add edge to MST;<br/>push v's outgoing edges"]
+    D -->|No| E["Add neighbour to S; add edge to MST;<br/>push neighbour's outgoing edges"]
     E --> F{"All vertices in S?"}
     F -->|No| B
     F -->|Yes| G["Done"]
@@ -1350,19 +1424,22 @@ flowchart TD
 ```kotlin
 import java.util.PriorityQueue
 
-fun prim(n: Int, adj: Array<MutableList<IntArray>>): Long? {
-    if (n == 0) return 0L
-    val inTree = BooleanArray(n)
-    val pq = PriorityQueue<IntArray>(compareBy { it[0] })   // [weight, vertex]
-    pq.add(intArrayOf(0, 0))                                // start at vertex 0, cost 0
+fun prim(vertexCount: Int, adjacency: Array<MutableList<IntArray>>): Long? {
+    if (vertexCount == 0) return 0L
+    val inTree = BooleanArray(vertexCount)
+    val heap = PriorityQueue<IntArray>(compareBy { it[0] })   // [weight, vertex]
+    heap.add(intArrayOf(0, 0))                                // start at vertex 0, cost 0
     var total = 0L; var count = 0
-    while (pq.isNotEmpty() && count < n) {
-        val (w, u) = pq.poll()
-        if (inTree[u]) continue                             // lazy deletion
-        inTree[u] = true; total += w.toLong(); count++
-        for (e in adj[u]) if (!inTree[e[0]]) pq.add(intArrayOf(e[1], e[0]))
+    while (heap.isNotEmpty() && count < vertexCount) {
+        val (weight, node) = heap.poll()
+        if (inTree[node]) continue                            // lazy deletion
+        inTree[node] = true; total += weight.toLong(); count++
+        for (edge in adjacency[node]) {
+            val neighbour = edge[0]; val edgeWeight = edge[1]
+            if (!inTree[neighbour]) heap.add(intArrayOf(edgeWeight, neighbour))
+        }
     }
-    return if (count == n) total else null
+    return if (count == vertexCount) total else null
 }
 ```
 
@@ -1372,7 +1449,7 @@ Again, `null` means the graph is disconnected; every numeric `Long`, including
 **Dry run** on the **same graph Kruskal just used** — `A=0, B=1, C=2, D=3, E=4`
 with undirected edges `AB=1, CD=2, BC=3, AC=4, DE=5, BE=6` — starting at `A`:
 
-| pop `(w, u)` | `inTree[u]` already? | edges pushed (to vertices outside the tree) | tree after | `total` |
+| pop `(weight, node)` | `inTree[node]` already? | edges pushed (to vertices outside the tree) | tree after | `total` |
 |---|---|---|---|---:|
 | `(0, A)` | no | `(1,B)`, `(4,C)` | `{A}` | 0 |
 | `(1, B)` | no | `(3,C)`, `(6,E)` | `{A,B}` | 1 |
@@ -1381,12 +1458,13 @@ with undirected edges `AB=1, CD=2, BC=3, AC=4, DE=5, BE=6` — starting at `A`:
 | `(4, C)` | **yes** → `continue` (lazy deletion) | none | unchanged | 6 |
 | `(5, E)` | no | none left | `{A,B,C,D,E}` | **11** |
 
-`count == n == 5`, so the loop ends and Prim returns **`11`** — the *same* total
-as Kruskal, reached by a different edge order (`AB, BC, CD, DE`). ✓ That is the
-point: an MST's **weight** is unique even when the chosen edge set is not.
+`count == vertexCount == 5`, so the loop ends and Prim returns **`11`** — the
+*same* total as Kruskal, reached by a different edge order (`AB, BC, CD, DE`). ✓
+That is the point: an MST's **weight** is unique even when the chosen edge set is
+not.
 
 > ⚠️ Prim pushes an entry per *edge*, so a vertex can sit in the heap several
-> times at different weights. The `if (inTree[u]) continue` line is what makes
+> times at different weights. The `if (inTree[node]) continue` line is what makes
 > those duplicates harmless — drop it and you will add a vertex twice.
 
 **⏱️ Complexity** — **Heap Prim: O(E log V)**. **Space O(V+E)**. With an
@@ -1474,81 +1552,88 @@ flowchart LR
 **Kotlin — Kosaraju:**
 
 ```kotlin
-fun kosaraju(n: Int, adj: Array<MutableList<Int>>): List<List<Int>> {
-    val visited = BooleanArray(n)
-    val order = ArrayList<Int>(n)                 // vertices by finish time (ascending)
+fun kosaraju(vertexCount: Int, adjacency: Array<MutableList<Int>>): List<List<Int>> {
+    val visited = BooleanArray(vertexCount)
+    val order = ArrayList<Int>(vertexCount)       // vertices by finish time (ascending)
     // Pass 1 — record finish order (iterative to avoid deep recursion).
     // Each stack frame is [vertex, indexOfNextNeighbourToTry].
-    fun dfs1(s: Int) {
+    fun recordFinishOrder(start: Int) {
         val stack = ArrayDeque<IntArray>()
-        stack.addLast(intArrayOf(s, 0)); visited[s] = true
+        stack.addLast(intArrayOf(start, 0)); visited[start] = true
         while (stack.isNotEmpty()) {
-            val top = stack.last(); val u = top[0]
-            if (top[1] < adj[u].size) {
-                val v = adj[u][top[1]++]
-                if (!visited[v]) { visited[v] = true; stack.addLast(intArrayOf(v, 0)) }
-            } else { order.add(u); stack.removeLast() }   // finished u
+            val frame = stack.last(); val node = frame[0]
+            if (frame[1] < adjacency[node].size) {
+                val neighbour = adjacency[node][frame[1]++]
+                if (!visited[neighbour]) {
+                    visited[neighbour] = true
+                    stack.addLast(intArrayOf(neighbour, 0))
+                }
+            } else { order.add(node); stack.removeLast() }   // finished node
         }
     }
-    for (i in 0 until n) if (!visited[i]) dfs1(i)
+    for (node in 0 until vertexCount) if (!visited[node]) recordFinishOrder(node)
 
     // Pass 2 — build the transpose G^T, then DFS it in reverse finish order.
-    val reverseAdj = Array(n) { mutableListOf<Int>() }
-    for (u in 0 until n) for (v in adj[u]) reverseAdj[v].add(u)
+    val reverseAdjacency = Array(vertexCount) { mutableListOf<Int>() }
+    for (node in 0 until vertexCount) {
+        for (neighbour in adjacency[node]) reverseAdjacency[neighbour].add(node)
+    }
 
-    val comp = IntArray(n) { -1 }                 // comp[v] = which SCC v landed in
-    val sccs = ArrayList<MutableList<Int>>()
-    for (i in order.indices.reversed()) {
-        val s = order[i]
-        if (comp[s] != -1) continue
+    val componentId = IntArray(vertexCount) { -1 }   // componentId[node] = which SCC it landed in
+    val components = ArrayList<MutableList<Int>>()
+    for (position in order.indices.reversed()) {
+        val start = order[position]
+        if (componentId[start] != -1) continue
         val group = mutableListOf<Int>()
-        val stack = ArrayDeque<Int>(); stack.addLast(s); comp[s] = sccs.size
+        val stack = ArrayDeque<Int>()
+        stack.addLast(start); componentId[start] = components.size
         while (stack.isNotEmpty()) {
-            val u = stack.removeLast(); group.add(u)
-            for (v in reverseAdj[u]) if (comp[v] == -1) {
-                comp[v] = sccs.size; stack.addLast(v)
+            val node = stack.removeLast(); group.add(node)
+            for (neighbour in reverseAdjacency[node]) if (componentId[neighbour] == -1) {
+                componentId[neighbour] = components.size; stack.addLast(neighbour)
             }
         }
-        sccs.add(group)
+        components.add(group)
     }
-    return sccs
+    return components
 }
 ```
 
 **Tarjan's algorithm (Robert Tarjan) — one pass, using low-link.** A single DFS
-maintains `disc[u]` (the time `u` was discovered), `low[u]`, and `onStack[u]`.
+maintains `discovery[node]` (the time `node` was discovered), `lowLink[node]`, and
+`onStack[node]`.
 
-**Low-link, in plain English:** `low[u]` is the *earliest* discovery time that
-`u` can still reach while staying inside the current, unfinished SCC candidate.
-If `u` can loop back to something older than itself, it is not the top of its
-component. The edge rules are:
+**Low-link, in plain English:** `lowLink[node]` is the *earliest* discovery time
+that `node` can still reach while staying inside the current, unfinished SCC
+candidate. If `node` can loop back to something older than itself, it is not the
+top of its component. The edge rules are:
 
 ```kotlin
 // The neighbour-loop body of Tarjan's DFS, written as a compilable function so
 // every piece of state it needs is visible. In the real algorithm this is inlined
-// inside dfs(u) and `recurse` is dfs itself.
+// inside dfs(node) and `recurse` is dfs itself.
 fun tarjanLowLinkRule(
-    u: Int,
-    v: Int,
-    disc: IntArray,          // disc[x] = discovery time, or -1 if not yet visited
-    low: IntArray,           // low[x]  = earliest disc reachable inside the SCC candidate
-    onStack: BooleanArray,   // onStack[x] = x is in the current, unfinished SCC candidate
+    node: Int,
+    neighbour: Int,
+    discovery: IntArray,     // discovery time, or -1 if not yet visited
+    lowLink: IntArray,       // earliest discovery reachable inside the SCC candidate
+    onStack: BooleanArray,   // is this vertex in the current, unfinished SCC candidate?
     recurse: (Int) -> Unit   // the recursive dfs
 ) {
-    if (disc[v] == -1) {                 // DFS-tree edge
-        recurse(v)
-        low[u] = minOf(low[u], low[v])
-    } else if (onStack[v]) {             // edge into the active SCC candidate
-        low[u] = minOf(low[u], disc[v])
-    }                                    // edge to a completed SCC: ignore for low-link
+    if (discovery[neighbour] == -1) {          // DFS-tree edge
+        recurse(neighbour)
+        lowLink[node] = minOf(lowLink[node], lowLink[neighbour])
+    } else if (onStack[neighbour]) {           // edge into the active SCC candidate
+        lowLink[node] = minOf(lowLink[node], discovery[neighbour])
+    }                                          // edge to a completed SCC: ignore for low-link
 }
 ```
 
-The `onStack[v]` guard is essential. An edge to a vertex already removed into a
-completed SCC must not pull `low[u]` down and merge separate components. When
-`low[u] == disc[u]`, `u` is an SCC root; pop through `u` and clear `onStack` for
-those vertices. Tarjan does in one DFS what Kosaraju does in two—same **O(V+E)**—
-but has more state to maintain.
+The `onStack[neighbour]` guard is essential. An edge to a vertex already removed
+into a completed SCC must not pull `lowLink[node]` down and merge separate
+components. When `lowLink[node] == discovery[node]`, `node` is an SCC root; pop
+through `node` and clear `onStack` for those vertices. Tarjan does in one DFS what
+Kosaraju does in two—same **O(V+E)**—but has more state to maintain.
 
 **Condensation → DAG.** Contract each SCC to one node; keep an edge between
 super-nodes if any edge ran between their members. The result is acyclic and lets
@@ -1590,32 +1675,35 @@ two kinds. A **tree edge** is one the DFS actually descended through; a **back
 edge** is an edge from a vertex to an ancestor it has already visited, i.e. a
 shortcut back up the tree. Back edges are exactly what create cycles.
 
-DFS assigns each vertex a discovery time `disc[u]`. Define `low[u]` = the
-*earliest* discovery time reachable from `u`'s DFS subtree using tree edges and
-**at most one back edge**. For a tree edge `u → v`:
+DFS assigns each vertex a discovery time `discovery[node]`. Define
+`lowLink[node]` = the *earliest* discovery time reachable from `node`'s DFS
+subtree using tree edges and **at most one back edge**. For a tree edge
+`node → neighbour`:
 
-> **`low[v] > disc[u]` ⇒ edge `(u, v)` is a bridge.**
+> **`lowLink[neighbour] > discovery[node]` ⇒ edge `(node, neighbour)` is a bridge.**
 
-**In words:** `low[v] > disc[u]` says *the entire subtree rooted at `v` has no back
-edge that climbs to `u` or any ancestor of `u`.*
+**In words:** `lowLink[neighbour] > discovery[node]` says *the entire subtree
+rooted at `neighbour` has no back edge that climbs to `node` or any ancestor of
+`node`.*
 
-So the **only** way out of `v`'s subtree to the rest of the graph is the edge
-`(u, v)` itself. Cut it and the subtree falls off — it is a bridge. If instead
-some descendant of `v` had a back edge reaching `u` or higher
-(`low[v] ≤ disc[u]`), that back edge is an alternative route and the edge is
-redundant.
+So the **only** way out of `neighbour`'s subtree to the rest of the graph is the
+edge `(node, neighbour)` itself. Cut it and the subtree falls off — it is a bridge.
+If instead some descendant of `neighbour` had a back edge reaching `node` or higher
+(`lowLink[neighbour] ≤ discovery[node]`), that back edge is an alternative route
+and the edge is redundant.
 
 **Articulation points** use the sibling condition:
 
 - The DFS **root** is an articulation point iff it has **≥ 2 DFS children**.
-- A **non-root** `u` is an articulation point iff it has a child `v` with
-  **`low[v] ≥ disc[u]`** (`v`'s subtree can't bypass `u` to reach an ancestor).
+- A **non-root** `node` is an articulation point iff it has a child `child` with
+  **`lowLink[child] ≥ discovery[node]`** (`child`'s subtree can't bypass `node` to
+  reach an ancestor).
 
 ```mermaid
 flowchart TD
-    U(("u  disc=3")) -->|tree edge| V(("v  disc=4"))
-    V --> W(("subtree of v"))
-    W -. "back edge climbs above u?" .-> ROOT(("ancestor"))
+    U(("node  discovery=3")) -->|tree edge| V(("neighbour  discovery=4"))
+    V --> W(("subtree of neighbour"))
+    W -. "back edge climbs above node?" .-> ROOT(("ancestor"))
     style U fill:#eef
     style V fill:#efe
 ```
@@ -1626,33 +1714,36 @@ the exact edge it arrived on, so a second parallel edge to the parent is correct
 treated as a back edge:
 
 ```kotlin
-fun criticalConnections(n: Int, connections: List<List<Int>>): List<List<Int>> {
-    // adj[u] stores [neighbour, edgeId].
-    val adj = Array(n) { mutableListOf<IntArray>() }
-    for ((edgeId, c) in connections.withIndex()) {
-        val u = c[0]; val v = c[1]
-        adj[u].add(intArrayOf(v, edgeId))
-        adj[v].add(intArrayOf(u, edgeId))
+fun criticalConnections(vertexCount: Int, connections: List<List<Int>>): List<List<Int>> {
+    // adjacency[node] stores [neighbour, edgeId].
+    val adjacency = Array(vertexCount) { mutableListOf<IntArray>() }
+    for ((edgeId, connection) in connections.withIndex()) {
+        val nodeA = connection[0]; val nodeB = connection[1]
+        adjacency[nodeA].add(intArrayOf(nodeB, edgeId))
+        adjacency[nodeB].add(intArrayOf(nodeA, edgeId))
     }
-    val disc = IntArray(n) { -1 }
-    val low = IntArray(n)
+    val discovery = IntArray(vertexCount) { -1 }
+    val lowLink = IntArray(vertexCount)
     var timer = 0
     val bridges = mutableListOf<List<Int>>()
-    fun dfs(u: Int, parentEdge: Int) {
-        disc[u] = timer; low[u] = timer; timer++
-        for (edge in adj[u]) {
-            val v = edge[0]; val edgeId = edge[1]
-            if (edgeId == parentEdge) continue        // skip only the edge used to enter u
-            if (disc[v] == -1) {                      // tree edge
-                dfs(v, edgeId)
-                low[u] = minOf(low[u], low[v])        // child can pull u's low down
-                if (low[v] > disc[u]) bridges.add(listOf(u, v))   // ← the bridge test
+    fun dfs(node: Int, parentEdge: Int) {
+        discovery[node] = timer; lowLink[node] = timer; timer++
+        for (edge in adjacency[node]) {
+            val neighbour = edge[0]; val edgeId = edge[1]
+            if (edgeId == parentEdge) continue        // skip only the edge used to enter node
+            if (discovery[neighbour] == -1) {         // tree edge
+                dfs(neighbour, edgeId)
+                // the child can pull this node's low-link down
+                lowLink[node] = minOf(lowLink[node], lowLink[neighbour])
+                if (lowLink[neighbour] > discovery[node]) {    // ← the bridge test
+                    bridges.add(listOf(node, neighbour))
+                }
             } else {                                  // back edge
-                low[u] = minOf(low[u], disc[v])
+                lowLink[node] = minOf(lowLink[node], discovery[neighbour])
             }
         }
     }
-    for (i in 0 until n) if (disc[i] == -1) dfs(i, -1)
+    for (start in 0 until vertexCount) if (discovery[start] == -1) dfs(start, -1)
     return bridges
 }
 ```
@@ -1669,9 +1760,9 @@ of failure", "edges whose removal disconnects", "servers that would partition th
 network".
 
 **🐛 Bugs & edge cases** — skip the **parent edge ID**, not the parent vertex.
-With two parallel edges `u-v`, DFS enters on one and must see the other as a back
-edge, giving `low[v] ≤ disc[u]`; neither copy is a bridge. Also do not mix up `>`
-(bridge) with `≥` (articulation).
+With two parallel edges between the same pair, DFS enters on one and must see the
+other as a back edge, giving `lowLink[neighbour] ≤ discovery[node]`; neither copy
+is a bridge. Also do not mix up `>` (bridge) with `≥` (articulation).
 
 **🏭 Where this is actually used.** Network, power-grid and transport operators run
 this as a reliability audit: which single cable, substation or road link, if lost,
@@ -1752,8 +1843,8 @@ fun findItinerary(tickets: List<List<String>>): List<String> {
     val stack = ArrayDeque<String>().apply { addLast("JFK") }
     var consumedEdges = 0
     while (stack.isNotEmpty()) {
-        val u = stack.last()
-        val neighbours = graph[u]
+        val airport = stack.last()
+        val neighbours = graph[airport]
         if (neighbours != null && neighbours.isNotEmpty()) {
             stack.addLast(neighbours.poll())    // dive into smallest unused edge
             consumedEdges++
@@ -1831,9 +1922,9 @@ it. Shuffle the pages and you will be holding a door with nothing to hang it on.
 
 ### One complete DAG-DP example
 
-**Question.** Tasks are vertices and an edge `u→v` with weight `w` means finishing
-`u` unlocks `v` and adds `w` points. Starting at `A`, what is the maximum score
-on a path ending at `E`?
+**Question.** Tasks are vertices and an edge `from → to` with weight `weight`
+means finishing `from` unlocks `to` and adds `weight` points. Starting at `A`,
+what is the maximum score on a path ending at `E`?
 
 Edges: `A→B(3)`, `A→C(2)`, `B→D(4)`, `C→D(1)`, `C→E(5)`,
 `D→E(1)`. One valid topological order is **`A,B,C,D,E`**.
@@ -1848,12 +1939,12 @@ flowchart LR
     D -->|1| E
 ```
 
-**State.** `best[v]` = maximum score of any path from `A` to `v`;
+**State.** `best[node]` = maximum score of any path from `A` to `node`;
 unreachable states start at `-∞`, and `best[A]=0`.
 
-**Recurrence.** For every edge `u→v(w)` in topological order:
-`best[v] = max(best[v], best[u] + w)`. Store `parent[v]=u` when the value
-improves if the path itself is required.
+**Recurrence.** For every edge `from → to` of weight `weight`, in topological
+order: `best[to] = max(best[to], best[from] + weight)`. Store
+`parent[to] = from` when the value improves if the path itself is required.
 
 | Process vertex | relaxations | `best[A,B,C,D,E]` after processing |
 |---|---|---|
@@ -1873,8 +1964,9 @@ unknown and its contribution to `E` could be missed. Topological order guarantee
 all predecessors have already offered their final values.
 
 **Memoised DFS comparison.** Define
-`solve(v) = max(w(v,x) + solve(x))` over outgoing edges, with `solve(E)=0`.
-Memoised DFS visits the same states and edges once, so it is also O(V+E).
+`solve(node) = max(weight(node, next) + solve(next))` over outgoing edges, with
+`solve(E) = 0`. Memoised DFS visits the same states and edges once, so it is also
+O(V+E).
 
 - Use the **topological sweep** when you already have indegrees or an order, want
   an iterative stack-safe solution, or need answers from many starts.
@@ -1918,9 +2010,9 @@ It shows up occasionally at **Google**, at **quant/HFT shops**, and it's bread-a
 butter in **competitive programming**. Know the vocabulary and recognise the
 reductions; you almost never need a from-scratch Dinic's in a 45-minute loop.
 
-**Max-flow / min-cut.** Model a network with a **source** `s`, a **sink** `t`, and
-edge **capacities**. The **maximum flow** from `s` to `t` equals the **minimum cut**
-(the least-capacity set of edges whose removal disconnects `s` from `t`) — the
+**Max-flow / min-cut.** Model a network with a **source** `S`, a **sink** `T`, and
+edge **capacities**. The **maximum flow** from `S` to `T` equals the **minimum cut**
+(the least-capacity set of edges whose removal disconnects `S` from `T`) — the
 **max-flow min-cut theorem**.
 
 **🌍 Real-world analogy.** A city's water mains between a reservoir and a factory.
@@ -1930,7 +2022,7 @@ matter how you open the valves, the total reaching the factory is capped by the
 the bottleneck is a **cross-section**, not any single pipe. That equality between
 "most you can push" and "cheapest set of pipes to cut" is the whole theorem.
 
-An **augmenting path** is any route from `s` to `t` along edges that still have
+An **augmenting path** is any route from `S` to `T` along edges that still have
 spare capacity in the **residual graph** — the bookkeeping copy of the network
 that records how much more can be pushed along each edge and how much already-sent
 flow could be taken back.
@@ -1945,17 +2037,17 @@ flow could be taken back.
   faster in practice); the go-to for competitive programming.
 
 **Residual graph mechanics — the part beginners must not skip.** For an original
-edge `u→v` of capacity `c`, store:
+edge `from → to` of capacity `capacity`, store:
 
-- a forward residual edge with capacity `c` (how much more can still be sent);
-- a reverse residual edge `v→u` with capacity `0` (how much sent flow can later
-  be cancelled or rerouted).
+- a forward residual edge with that `capacity` (how much more can still be sent);
+- a reverse residual edge `to → from` with capacity `0` (how much sent flow can
+  later be cancelled or rerouted).
 
 Pushing `Δ` units changes both sides:
 
 ```text
-residual(u→v) -= Δ
-residual(v→u) += Δ
+residual(from→to) -= Δ
+residual(to→from) += Δ
 ```
 
 The reverse edge is not a new real pipe. It is permission for a later augmenting
@@ -1963,27 +2055,27 @@ path to undo up to `Δ` units of an earlier choice. Without reverse edges,
 Ford–Fulkerson can get trapped by a legal but poor first path.
 
 **A reroute that actually uses a reverse edge.** In the unit-capacity network
-`s→a`, `s→b`, `a→b`, `a→t`, `b→t`, suppose the first chosen path is
-`s→a→b→t`. That creates reverse residual edge `b→a`. The next residual path is
-`s→b→a→t`: traversing `b→a` cancels the earlier `a→b` unit and reroutes it.
-The final real flow is `s→a→t` plus `s→b→t`, value **2**. Without `b→a`, the
+`S→A`, `S→B`, `A→B`, `A→T`, `B→T`, suppose the first chosen path is
+`S→A→B→T`. That creates reverse residual edge `B→A`. The next residual path is
+`S→B→A→T`: traversing `B→A` cancels the earlier `A→B` unit and reroutes it.
+The final real flow is `S→A→T` plus `S→B→T`, value **2**. Without `B→A`, the
 implementation would incorrectly stop at 1.
 
 ```kotlin
-data class FlowEdge(val to: Int, var cap: Int, val reverseIndex: Int)
+data class FlowEdge(val to: Int, var capacity: Int, val reverseIndex: Int)
 
-fun addEdge(graph: Array<MutableList<FlowEdge>>, u: Int, v: Int, capacity: Int) {
-    require(capacity >= 0 && u != v) { "Use non-negative capacities; omit self-loops" }
-    val forward = FlowEdge(v, capacity, graph[v].size)
-    val reverse = FlowEdge(u, 0, graph[u].size)
-    graph[u].add(forward)
-    graph[v].add(reverse)
+fun addEdge(graph: Array<MutableList<FlowEdge>>, from: Int, to: Int, capacity: Int) {
+    require(capacity >= 0 && from != to) { "Use non-negative capacities; omit self-loops" }
+    val forward = FlowEdge(to, capacity, graph[to].size)
+    val reverse = FlowEdge(from, 0, graph[from].size)
+    graph[from].add(forward)
+    graph[to].add(reverse)
 }
 
-fun applyFlow(graph: Array<MutableList<FlowEdge>>, u: Int, edgeIndex: Int, pushed: Int) {
-    val edge = graph[u][edgeIndex]
-    edge.cap -= pushed
-    graph[edge.to][edge.reverseIndex].cap += pushed
+fun applyFlow(graph: Array<MutableList<FlowEdge>>, from: Int, edgeIndex: Int, pushed: Int) {
+    val edge = graph[from][edgeIndex]
+    edge.capacity -= pushed
+    graph[edge.to][edge.reverseIndex].capacity += pushed
 }
 ```
 
@@ -1991,11 +2083,11 @@ Use `Long` capacities and totals when the sum of capacities may exceed `Int`.
 
 ```mermaid
 flowchart LR
-    S["source s"] -->|3| A["a"] -->|2| T["sink t"]
-    S -->|2| B["b"] -->|3| T
+    S["source S"] -->|3| A["A"] -->|2| T["sink T"]
+    S -->|2| B["B"] -->|3| T
     A -->|1| B
     subgraph note[" "]
-    N["Expected max flow = 5<br/>cut leaving s has capacity 3+2"]
+    N["Expected max flow = 5<br/>cut leaving the source has capacity 3+2"]
     end
 ```
 
@@ -2003,12 +2095,12 @@ flowchart LR
 
 | Augmentation | bottleneck `Δ` | forward residuals changed | reverse residuals created | total flow |
 |---|---:|---|---|---:|
-| `s→a→t` | 2 | `s→a: 3→1`, `a→t: 2→0` | `a→s: 0→2`, `t→a: 0→2` | 2 |
-| `s→b→t` | 2 | `s→b: 2→0`, `b→t: 3→1` | `b→s: 0→2`, `t→b: 0→2` | 4 |
-| `s→a→b→t` | 1 | `s→a: 1→0`, `a→b: 1→0`, `b→t: 1→0` | corresponding reverse edges gain 1 | **5** |
+| `S→A→T` | 2 | `S→A: 3→1`, `A→T: 2→0` | `A→S: 0→2`, `T→A: 0→2` | 2 |
+| `S→B→T` | 2 | `S→B: 2→0`, `B→T: 3→1` | `B→S: 0→2`, `T→B: 0→2` | 4 |
+| `S→A→B→T` | 1 | `S→A: 1→0`, `A→B: 1→0`, `B→T: 1→0` | corresponding reverse edges gain 1 | **5** |
 
-No residual edge leaves `s`, so no augmenting path remains. The cut
-`{s} | {a,b,t}` has capacity `3+2=5`, matching the flow; therefore the flow is
+No residual edge leaves `S`, so no augmenting path remains. The cut
+`{S} | {A,B,T}` has capacity `3+2=5`, matching the flow; therefore the flow is
 provably maximum, and the expected maximum flow is **5**.
 
 **Algorithm choice:**
@@ -2023,8 +2115,8 @@ provably maximum, and the expected maximum flow is **5**.
 **Bipartite matching.** A **matching** pairs up vertices across the two sides with
 no shared endpoint; **maximum matching** maximises the pairs.
 
-- Reduce to max-flow: add a super-source → left side (cap 1), right side → super-
-  sink (cap 1), unit-capacity edges across → max flow = max matching.
+- Reduce to max-flow: add a super-source → left side (capacity 1), right side →
+  super-sink (capacity 1), unit-capacity edges across → max flow = max matching.
 - **Hopcroft–Karp** (John Hopcroft and Richard Karp) does it directly in
   **O(E·√V)** — the fast specialised algorithm (worth *naming*).
 - **König's theorem:** in a **bipartite** graph, **maximum matching = minimum
@@ -2058,13 +2150,13 @@ algorithms without repeating their full sections.
 | Tool | Compact sample → output | State / safe decision | Tempting wrong alternative |
 |---|---|---|---|
 | **0-1 BFS** | `0→1(1), 0→2(0), 2→1(0)` from 0 → `dist[1]=0` | deque starts `[0]`; relax `1` to back and `2` to front, so `2` is processed next and improves `1` | ordinary BFS treats both edges as one step; Dijkstra works but pays a heap log factor |
-| **Bellman–Ford** | `s→a(2), s→b(5), b→a(-4)` → `dist[a]=1` | after pass `i`, every path with at most `i` edges has been considered; in-place relaxation may discover longer paths early | Dijkstra may finalise `a=2` before processing `b`, missing the later negative improvement |
-| **Floyd–Warshall** | `0→1=3, 1→2=4, 0→2=10` → all-pairs result `dist[0][2]=7` | after outer loop `k`, `dist[i][j]` allows only vertices `0..k` as intermediates | putting `k` in an inner loop destroys that staged invariant |
+| **Bellman–Ford** | `S→A(2), S→B(5), B→A(-4)` → `dist[A]=1` | after `round` sweeps, every path with at most `round` edges has been considered; in-place relaxation may discover longer paths early | Dijkstra may finalise `A=2` before processing `B`, missing the later negative improvement |
+| **Floyd–Warshall** | `0→1=3, 1→2=4, 0→2=10` → all-pairs result `dist[0][2]=7` | after outer iteration `via`, `dist[from][to]` allows only the intermediates seen so far | putting `via` in an inner loop destroys that staged invariant |
 | **Kruskal** | triangle edges `AB=1, BC=2, AC=5` → MST cost `3` | scan sorted edges; DSU accepts `AB`, `BC`, rejects `AC` as cyclic | taking edges for a cheap route from one source solves shortest path, not total connection cost |
 | **Prim** | same triangle → MST cost `3` | tree `{A}`; cheapest crossing edge is `AB`, then cheapest edge leaving `{A,B}` is `BC` | choosing the globally cheapest unused edge without a cycle check is not a complete algorithm |
 | **Union-Find** | union `(0,1)`, `(1,2)` among four items → two components | `find` names the current set; successful union reduces component count by one | DSU cannot represent directed reachability or answer deletions without extra machinery |
 | **SCC** | `0↔1, 1→2, 2↔3` → SCCs `{0,1}` and `{2,3}` | finish order identifies which component to peel next on the transpose | an undirected/weak component would merge all four and lose direction |
-| **Articulation point** | chain `0-1-2` → vertex `1` | child `2` has `low[2] ≥ disc[1]`, so its subtree cannot bypass `1`; DFS root needs two children | using the bridge test `low[child] > disc[u]` without the root rule misses vertex cases |
+| **Articulation point** | chain `0-1-2` → vertex `1` | child `2` has `lowLink[2] ≥ discovery[1]`, so its subtree cannot bypass `1`; DFS root needs two children | using the bridge test `lowLink[child] > discovery[node]` without the root rule misses vertex cases |
 
 ---
 
@@ -2082,9 +2174,9 @@ real LeetCode IDs; where I'm not certain of a number I give the title only.
 **🌍 Real-world framing.** Counting how many separate road networks exist on a map
 where some towns are directly linked.
 
-**Restate.** Given an `n×n` boolean matrix where `isConnected[i][j] == 1` means
-cities `i` and `j` are directly linked, count the groups of mutually reachable
-cities.
+**Restate.** Given an `n×n` boolean matrix where `isConnected[cityA][cityB] == 1`
+means cities `cityA` and `cityB` are directly linked, count the groups of mutually
+reachable cities.
 
 **Expected result / sample I/O.** Input
 `[[1,1,0],[1,1,0],[0,0,1]]` → output **`2`**.
@@ -2110,14 +2202,15 @@ often simpler. Floyd–Warshall also computes reachability but wastes O(V³);
 shortest-path algorithms answer the wrong question because edge cost is irrelevant.
 
 ```kotlin
-// Uses the `DSU` class from the Union-Find section — paste it alongside to run this.
+// Uses the `UnionFind` class from the Union-Find section — paste it alongside to run this.
 fun findCircleNum(isConnected: Array<IntArray>): Int {
-    val n = isConnected.size
-    val unionFind = DSU(n)                    // DSU = disjoint-set union
-    for (i in 0 until n)
-        for (j in i + 1 until n)
-            if (isConnected[i][j] == 1) unionFind.union(i, j)
-    return (0 until n).count { unionFind.find(it) == it }   // roots = components
+    val cityCount = isConnected.size
+    val unionFind = UnionFind(cityCount)      // Union-Find, also called disjoint-set union
+    for (cityA in 0 until cityCount)
+        for (cityB in cityA + 1 until cityCount)
+            if (isConnected[cityA][cityB] == 1) unionFind.union(cityA, cityB)
+    // a city that is its own root starts a distinct province
+    return (0 until cityCount).count { city -> unionFind.find(city) == city }
 }
 ```
 
@@ -2153,8 +2246,8 @@ answer = `components − 1` if you have enough spare cables).
 **🌍 Real-world framing.** How long before a broadcast alert reaches every station
 on a relay network — and whether any station is unreachable at all.
 
-**Restate.** Directed weighted graph; a signal starts at node `k`. Return the time
-until **every** node has the signal, or `−1` if some node is unreachable.
+**Restate.** Directed weighted graph; a signal starts at node `start`. Return the
+time until **every** node has the signal, or `−1` if some node is unreachable.
 
 **Expected result / sample I/O.** `times=[[2,1,1],[2,3,1],[3,4,1]]`,
 `n=4`, `k=2` → **`2`**.
@@ -2170,30 +2263,35 @@ times, single source → Dijkstra; the answer is the **max** finalised distance.
 **Brute force** — Bellman–Ford (O(V·E)) works and is simpler to reason about, but
 Dijkstra is the intended O((V+E) log V).
 
-**Key insight** — Run Dijkstra from `k`; if any distance is still `∞`, return `−1`;
-otherwise return the maximum.
+**Key insight** — Run Dijkstra from `start`; if any distance is still `∞`, return
+`−1`; otherwise return the maximum.
 
 **Alternatives.** Bellman–Ford succeeds but is O(VE); Floyd–Warshall succeeds but
 is O(V³); BFS fails when travel times differ. A shortest-path tree is required,
-not an MST: low total wiring cost says nothing about earliest arrival from `k`.
+not an MST: low total wiring cost says nothing about earliest arrival from
+`start`.
 
 ```kotlin
 import java.util.PriorityQueue
 
-fun networkDelayTime(times: Array<IntArray>, n: Int, k: Int): Int {
-    val adj = Array(n + 1) { mutableListOf<IntArray>() }
-    for (edge in times) adj[edge[0]].add(intArrayOf(edge[1], edge[2]))
-    val dist = IntArray(n + 1) { Int.MAX_VALUE }; dist[k] = 0
-    val pq = PriorityQueue<IntArray>(compareBy { it[0] }); pq.add(intArrayOf(0, k))
-    while (pq.isNotEmpty()) {
-        val (d, u) = pq.poll()
-        if (d > dist[u]) continue
-        for (e in adj[u]) if (d + e[1] < dist[e[0]]) {
-            dist[e[0]] = d + e[1]; pq.add(intArrayOf(dist[e[0]], e[0]))
+fun networkDelayTime(times: Array<IntArray>, nodeCount: Int, start: Int): Int {
+    val adjacency = Array(nodeCount + 1) { mutableListOf<IntArray>() }
+    for (edge in times) adjacency[edge[0]].add(intArrayOf(edge[1], edge[2]))
+    val dist = IntArray(nodeCount + 1) { Int.MAX_VALUE }; dist[start] = 0
+    val heap = PriorityQueue<IntArray>(compareBy { it[0] }); heap.add(intArrayOf(0, start))
+    while (heap.isNotEmpty()) {
+        val (distance, from) = heap.poll()
+        if (distance > dist[from]) continue
+        for (edge in adjacency[from]) {
+            val to = edge[0]; val weight = edge[1]
+            if (distance + weight < dist[to]) {
+                dist[to] = distance + weight
+                heap.add(intArrayOf(dist[to], to))
+            }
         }
     }
-    val ans = (1..n).maxOf { dist[it] }
-    return if (ans == Int.MAX_VALUE) -1 else ans
+    val answer = (1..nodeCount).maxOf { dist[it] }
+    return if (answer == Int.MAX_VALUE) -1 else answer
 }
 ```
 
@@ -2229,29 +2327,29 @@ route exists.
 **Medium.** *The* teaching problem for state augmentation / Bellman–Ford by layers.
 
 **🌍 Real-world framing.** Booking the cheapest ticket when you refuse to sit
-through more than `k` layovers — the literal problem, not a metaphor.
+through more than `maxStops` layovers — the literal problem, not a metaphor.
 
-**Restate.** Cheapest price from `src` to `dst` using **at most `k` stops**
-(≤ `k+1` flights), or `−1`.
+**Restate.** Cheapest price from `source` to `destination` using **at most
+`maxStops` stops** (`maxStops + 1` flights at most), or `−1`.
 
 **Expected result / sample I/O.** With flights
-`[[0,1,100],[1,2,100],[0,2,500]]`, `src=0`, `dst=2`, `k=1` → **`200`**;
-with `k=0` → **`500`**.
+`[[0,1,100],[1,2,100],[0,2,500]]`, `source=0`, `destination=2`, `maxStops=1` →
+**`200`**; with `maxStops=0` → **`500`**.
 
-**Constraint clues & legality.** "At most `k` stops" adds an edge-count dimension:
-`node` alone is not a complete state. Layered Bellman–Ford is legal even with
-arbitrary prices, provided no useful path exceeds `k+1` edges. Target:
-**O((k+1)E)** time and O(V) space.
+**Constraint clues & legality.** "At most `maxStops` stops" adds an edge-count
+dimension: `node` alone is not a complete state. Layered Bellman–Ford is legal
+even with arbitrary prices, provided no useful path exceeds `maxStops + 1` edges.
+Target: **O((k+1)E)** time and O(V) space.
 
 **The trigger** — shortest path **with a bound on the number of edges**. The bound
 is the tell that plain Dijkstra is unsafe.
 
-**Brute force** — DFS all paths of length ≤ `k+1` → exponential. Prune with best-
-cost memo keyed on `(node, stopsLeft)` — which *is* the DP below.
+**Brute force** — DFS all paths of length `maxStops + 1` or shorter → exponential.
+Prune with a best-cost memo keyed on `(node, stopsLeft)` — which *is* the DP below.
 
-**Key insight** — Relax **all** edges exactly `k+1` times, snapshotting the array
-each round so one round can't chain two flights. After round `i`, `dist[v]` is the
-cheapest cost using ≤ `i` flights.
+**Key insight** — Relax **all** edges exactly `maxStops + 1` times, snapshotting
+the array each round so one round can't chain two flights. After `round` sweeps,
+`dist[to]` is the cheapest cost using at most `round` flights.
 
 **Alternatives.** DP/memo on `(node, flightsUsed)` and state-augmented Dijkstra both
 succeed. Plain Dijkstra keyed only by node can wrongly discard a costlier arrival
@@ -2259,40 +2357,50 @@ that used fewer flights and still has budget; in-place Bellman–Ford is also wr
 because one round could chain multiple edges and violate the layer meaning.
 
 ```kotlin
-fun findCheapestPrice(n: Int, flights: Array<IntArray>, src: Int, dst: Int, k: Int): Int {
-    var dist = IntArray(n) { Int.MAX_VALUE }; dist[src] = 0
-    repeat(k + 1) {
-        val next = dist.copyOf()                       // ← snapshot prevents multi-hop in one round
-        for (f in flights) {
-            val (u, v, w) = f
-            if (dist[u] != Int.MAX_VALUE && dist[u] + w < next[v]) next[v] = dist[u] + w
+fun findCheapestPrice(
+    cityCount: Int,
+    flights: Array<IntArray>,
+    source: Int,
+    destination: Int,
+    maxStops: Int
+): Int {
+    var dist = IntArray(cityCount) { Int.MAX_VALUE }; dist[source] = 0
+    repeat(maxStops + 1) {
+        val nextRound = dist.copyOf()                  // ← snapshot prevents multi-hop in one round
+        for (flight in flights) {
+            val (from, to, price) = flight
+            if (dist[from] != Int.MAX_VALUE && dist[from] + price < nextRound[to]) {
+                nextRound[to] = dist[from] + price
+            }
         }
-        dist = next
+        dist = nextRound
     }
-    return if (dist[dst] == Int.MAX_VALUE) -1 else dist[dst]
+    return if (dist[destination] == Int.MAX_VALUE) -1 else dist[destination]
 }
 ```
 
-**Dry run** — `n=3`, `flights=[[0,1,100],[1,2,100],[0,2,500]]`, `src=0`, `dst=2`,
-`k=1`:
+**Dry run** — `cityCount=3`, `flights=[[0,1,100],[1,2,100],[0,2,500]]`,
+`source=0`, `destination=2`, `maxStops=1`:
 
-| Round | next[0] | next[1] | next[2] | note |
-|-------|---------|---------|---------|------|
+| Round | nextRound[0] | nextRound[1] | nextRound[2] | note |
+|-------|--------------|--------------|--------------|------|
 | start | 0 | ∞ | ∞ | |
-| 1 (≤1 flight) | 0 | 100 | 500 | 0→1, 0→2 |
-| 2 (≤2 flights) | 0 | 100 | **200** | 1→2 using snapshot dist[1]=100 |
+| 1 (one flight) | 0 | 100 | 500 | 0→1, 0→2 |
+| 2 (two flights) | 0 | 100 | **200** | 1→2 using snapshot dist[1]=100 |
 
 `dist[2] = 200` → **200** (the 0→1→2 route, 1 stop). ✔ Without the stop cap the
-direct 0→2=500 would lose to 0→1→2=200 anyway; with `k=0` the answer would be 500.
+direct 0→2=500 would lose to 0→1→2=200 anyway; with `maxStops=0` the answer would
+be 500.
 
 **Complexity** — **O((k+1)·E)** time, **O(V)** space. **Why:** the layered invariant
-ties each round to "≤ i edges", so capping rounds caps edges — exactly the stop
-budget.
+ties each round to a fixed edge budget, so capping rounds caps edges — exactly the
+stop budget.
 
-**Correctness proof idea.** Induct on rounds. Before round `i`, `dist[u]` is the
-best price using at most `i-1` flights. Relaxing one edge from that snapshot
-enumerates every route using at most `i` flights, while copying preserves shorter
-routes. After `k+1` rounds, exactly the legal routes have been considered.
+**Correctness proof idea.** Induct on rounds. Before a given round, `dist[from]`
+is the best price using one fewer flight than that round allows. Relaxing one edge
+from that snapshot enumerates every route using one more flight, while copying
+preserves shorter routes. After `maxStops + 1` rounds, exactly the legal routes
+have been considered.
 
 **Variants** — state-augmented Dijkstra on `(cost, node, stopsLeft)`; *Minimum Cost
 to Reach Destination in Time* (1928, budget on total time instead of stops).
@@ -2334,22 +2442,25 @@ changes optimises a different objective.
 import java.util.PriorityQueue
 
 fun minimumEffortPath(heights: Array<IntArray>): Int {
-    val R = heights.size; val C = heights[0].size
-    val effort = Array(R) { IntArray(C) { Int.MAX_VALUE } }; effort[0][0] = 0
-    val pq = PriorityQueue<IntArray>(compareBy { it[0] })   // min-heap on [effort, r, c]
-    pq.add(intArrayOf(0, 0, 0))
-    val dirs = arrayOf(intArrayOf(0,1), intArrayOf(1,0), intArrayOf(0,-1), intArrayOf(-1,0))
-    while (pq.isNotEmpty()) {
-        val (currentEffort, r, c) = pq.poll()
-        if (currentEffort > effort[r][c]) continue
-        if (r == R - 1 && c == C - 1) return currentEffort
-        for (d in dirs) {
-            val nr = r + d[0]; val nc = c + d[1]
-            if (nr in 0 until R && nc in 0 until C) {
-                val newEffort = maxOf(currentEffort, Math.abs(heights[nr][nc] - heights[r][c]))
-                if (newEffort < effort[nr][nc]) {
-                    effort[nr][nc] = newEffort
-                    pq.add(intArrayOf(newEffort, nr, nc))
+    val rowCount = heights.size; val colCount = heights[0].size
+    val effort = Array(rowCount) { IntArray(colCount) { Int.MAX_VALUE } }; effort[0][0] = 0
+    val heap = PriorityQueue<IntArray>(compareBy { it[0] })   // min-heap on [effort, row, col]
+    heap.add(intArrayOf(0, 0, 0))
+    val directions = arrayOf(
+        intArrayOf(0, 1), intArrayOf(1, 0), intArrayOf(0, -1), intArrayOf(-1, 0)
+    )
+    while (heap.isNotEmpty()) {
+        val (currentEffort, row, col) = heap.poll()
+        if (currentEffort > effort[row][col]) continue
+        if (row == rowCount - 1 && col == colCount - 1) return currentEffort
+        for (direction in directions) {
+            val nextRow = row + direction[0]; val nextCol = col + direction[1]
+            if (nextRow in 0 until rowCount && nextCol in 0 until colCount) {
+                val step = Math.abs(heights[nextRow][nextCol] - heights[row][col])
+                val newEffort = maxOf(currentEffort, step)
+                if (newEffort < effort[nextRow][nextCol]) {
+                    effort[nextRow][nextCol] = newEffort
+                    heap.add(intArrayOf(newEffort, nextRow, nextCol))
                 }
             }
         }
@@ -2360,7 +2471,7 @@ fun minimumEffortPath(heights: Array<IntArray>): Int {
 
 **Priority-queue dry run** — showing only useful pops/updates:
 
-| Pop `(currentEffort, r, c)` | useful neighbour updates | best effort to goal | decision |
+| Pop `(currentEffort, row, col)` | useful neighbour updates | best effort to goal | decision |
 |---|---|---|---|
 | `(0,0,0)` | `(1,0,1)`, `(2,1,0)` | ∞ | expand smallest bottleneck |
 | `(1,0,1)` | `(1,0,2)`, `(6,1,1)` | ∞ | top row remains cheap |
@@ -2414,9 +2525,9 @@ Kruskal's edge-sort.
 **Brute force** — build all `V²/2` edges and run Kruskal: **O(V² log V)**. Fine for
 `V ≤ 1000`, but Prim-array is `O(V²)` with no log and no explicit edge list.
 
-**Key insight** — Prim without a heap: keep `minDist[v]` = cheapest edge from the
-growing tree to `v`; each step pick the closest outside vertex, add it, and update
-its neighbours.
+**Key insight** — Prim without a heap: keep `minDistance[point]` = cheapest edge
+from the growing tree to `point`; each step pick the closest outside vertex, add
+it, and update its neighbours.
 
 **Alternatives.** Explicit-edge Kruskal succeeds in O(V² log V) but uses Θ(V²)
 memory. Dijkstra fails conceptually: it minimises distance from one source, not the
@@ -2424,17 +2535,23 @@ sum of selected connection edges.
 
 ```kotlin
 fun minCostConnectPoints(points: Array<IntArray>): Int {
-    val n = points.size
-    val inTree = BooleanArray(n)
-    val minDist = IntArray(n) { Int.MAX_VALUE }; minDist[0] = 0
+    val pointCount = points.size
+    val inTree = BooleanArray(pointCount)
+    val minDistance = IntArray(pointCount) { Int.MAX_VALUE }; minDistance[0] = 0
     var total = 0L
-    repeat(n) {
-        var u = -1
-        for (v in 0 until n) if (!inTree[v] && (u == -1 || minDist[v] < minDist[u])) u = v
-        inTree[u] = true; total += minDist[u].toLong()        // add closest outside vertex
-        for (v in 0 until n) if (!inTree[v]) {
-            val d = Math.abs(points[u][0]-points[v][0]) + Math.abs(points[u][1]-points[v][1])
-            if (d < minDist[v]) minDist[v] = d                // relax across the new cut
+    repeat(pointCount) {
+        var nearest = -1
+        for (point in 0 until pointCount) {
+            if (!inTree[point] && (nearest == -1 || minDistance[point] < minDistance[nearest])) {
+                nearest = point
+            }
+        }
+        inTree[nearest] = true
+        total += minDistance[nearest].toLong()               // add closest outside vertex
+        for (point in 0 until pointCount) if (!inTree[point]) {
+            val distance = Math.abs(points[nearest][0] - points[point][0]) +
+                Math.abs(points[nearest][1] - points[point][1])
+            if (distance < minDistance[point]) minDistance[point] = distance  // relax the new cut
         }
     }
     return Math.toIntExact(total)                            // problem constraints guarantee Int
@@ -2443,7 +2560,7 @@ fun minCostConnectPoints(points: Array<IntArray>): Int {
 
 **State dry run**:
 
-| Iteration | chosen `u` / edge cost | tree after choice | `minDist` after updates | total |
+| Iteration | chosen vertex / edge cost | tree after choice | `minDistance` after updates | total |
 |---|---|---|---|---|
 | 1 | point 0 / 0 | `{0}` | `[0,4,13]` | 0 |
 | 2 | point 1 / 4 | `{0,1}` | `[0,4,9]` | 4 |
@@ -2452,10 +2569,10 @@ fun minCostConnectPoints(points: Array<IntArray>): Int {
 **Complexity** — **O(V²)** time, **O(V)** space. **Why:** each accepted edge is the
 lightest crossing the cut `(tree, rest)` → cut property → globally minimal tree.
 
-**Correctness proof idea.** At each iteration `minDist[u]` is the lightest edge
-crossing from the current tree to `u`. Choosing the minimum of these is the
-lightest edge crossing the whole cut, so the cut property says some MST contains
-it. Repeating produces an MST.
+**Correctness proof idea.** At each iteration `minDistance[nearest]` is the
+lightest edge crossing from the current tree to `nearest`. Choosing the minimum of
+these is the lightest edge crossing the whole cut, so the cut property says some
+MST contains it. Repeating produces an MST.
 
 **Variants** — *Connecting Cities With Minimum Cost* (1135, a sparse edge list
 instead of an implicit complete graph, so Kruskal wins); *Optimize Water
@@ -2482,9 +2599,9 @@ may vary).
 
 **Constraint clues & legality.** "Remove one edge and disconnect" defines a
 bridge. Linear constraints rule out retesting connectivity per edge. The
-`low[v] > disc[u]` test is legal for an undirected DFS tree edge; for a multigraph,
-identify and skip only the exact parent edge so a parallel edge counts as a back
-edge. Target: **O(V+E)**.
+`lowLink[neighbour] > discovery[node]` test is legal for an undirected DFS tree
+edge; for a multigraph, identify and skip only the exact parent edge so a parallel
+edge counts as a back edge. Target: **O(V+E)**.
 
 **The trigger** — "connection whose removal disconnects" is the literal definition
 of a **bridge** → Tarjan low-link in one DFS.
@@ -2492,9 +2609,9 @@ of a **bridge** → Tarjan low-link in one DFS.
 **Brute force** — remove each edge and test connectivity with BFS/DFS:
 **O(E·(V+E))** — too slow for large inputs but a valid fallback to mention.
 
-**Key insight** — Edge `(u,v)` (tree edge) is a bridge iff `low[v] > disc[u]`:
-`v`'s subtree has **no** back edge reaching `u` or above, so this edge is its only
-lifeline.
+**Key insight** — A tree edge `(node, neighbour)` is a bridge iff
+`lowLink[neighbour] > discovery[node]`: `neighbour`'s subtree has **no** back edge
+reaching `node` or above, so this edge is its only lifeline.
 
 **Alternatives.** Remove-each-edge + DFS is correct but O(E(V+E)). DSU can detect
 whether adding an edge closes a cycle, but ordinary DSU cannot answer all bridge
@@ -2502,48 +2619,54 @@ deletions because it has no rollback/history. SCC algorithms are for directed
 mutual reachability, not undirected edge criticality.
 
 ```kotlin
-fun criticalConnections(n: Int, connections: List<List<Int>>): List<List<Int>> {
-    val adj = Array(n) { mutableListOf<IntArray>() }       // [neighbour, edgeId]
-    for ((edgeId, c) in connections.withIndex()) {
-        adj[c[0]].add(intArrayOf(c[1], edgeId))
-        adj[c[1]].add(intArrayOf(c[0], edgeId))
+fun criticalConnections(vertexCount: Int, connections: List<List<Int>>): List<List<Int>> {
+    val adjacency = Array(vertexCount) { mutableListOf<IntArray>() }  // [neighbour, edgeId]
+    for ((edgeId, connection) in connections.withIndex()) {
+        adjacency[connection[0]].add(intArrayOf(connection[1], edgeId))
+        adjacency[connection[1]].add(intArrayOf(connection[0], edgeId))
     }
-    val disc = IntArray(n) { -1 }; val low = IntArray(n); var timer = 0
-    val res = mutableListOf<List<Int>>()
-    fun dfs(u: Int, parentEdge: Int) {
-        disc[u] = timer; low[u] = timer; timer++
-        for (edge in adj[u]) {
-            val v = edge[0]; val edgeId = edge[1]
+    val discovery = IntArray(vertexCount) { -1 }
+    val lowLink = IntArray(vertexCount)
+    var timer = 0
+    val result = mutableListOf<List<Int>>()
+    fun dfs(node: Int, parentEdge: Int) {
+        discovery[node] = timer; lowLink[node] = timer; timer++
+        for (edge in adjacency[node]) {
+            val neighbour = edge[0]; val edgeId = edge[1]
             if (edgeId == parentEdge) continue
-            if (disc[v] == -1) {
-                dfs(v, edgeId); low[u] = minOf(low[u], low[v])
-                if (low[v] > disc[u]) res.add(listOf(u, v))
-            } else low[u] = minOf(low[u], disc[v])
+            if (discovery[neighbour] == -1) {
+                dfs(neighbour, edgeId)
+                lowLink[node] = minOf(lowLink[node], lowLink[neighbour])
+                if (lowLink[neighbour] > discovery[node]) result.add(listOf(node, neighbour))
+            } else lowLink[node] = minOf(lowLink[node], discovery[neighbour])
         }
     }
-    for (i in 0 until n) if (disc[i] == -1) dfs(i, -1)
-    return res
+    for (start in 0 until vertexCount) if (discovery[start] == -1) dfs(start, -1)
+    return result
 }
 ```
 
 **Low-link dry run** — one valid DFS order is `0→1→2`, then `1→3`:
 
-| Return from child | `disc[parent]` | child's `low` after back edges | bridge test | decision |
+| Return from child | `discovery[parent]` | child's `lowLink` after back edges | bridge test | decision |
 |---|---:|---:|---|---|
 | `2 → 1` | 1 | 0 (via `2→0`) | `0 > 1` false | `1-2` lies on a cycle |
 | `3 → 1` | 1 | 3 | `3 > 1` true | record `1-3` |
 | `1 → 0` | 0 | 0 | `0 > 0` false | `0-1` lies on a cycle |
 
-**Complexity** — **O(V+E)** time, **O(V+E)** space. **Why:** `low[v] > disc[u]`
-precisely captures "no alternative route around this edge".
+**Complexity** — **O(V+E)** time, **O(V+E)** space. **Why:**
+`lowLink[neighbour] > discovery[node]` precisely captures "no alternative route
+around this edge".
 
-**Correctness proof idea.** `low[v]` is the earliest ancestor reachable from
-`v`'s DFS subtree without using parent edge `(u,v)`. If it is greater than
-`disc[u]`, no such alternate route reaches `u` or above, so deleting `(u,v)`
-separates the subtree. Otherwise a back edge supplies a cycle around it.
+**Correctness proof idea.** `lowLink[neighbour]` is the earliest ancestor reachable
+from `neighbour`'s DFS subtree without using the parent edge
+`(node, neighbour)`. If it is greater than `discovery[node]`, no such alternate
+route reaches `node` or above, so deleting `(node, neighbour)` separates the
+subtree. Otherwise a back edge supplies a cycle around it.
 
 **Variants** — **articulation points** (the same DFS, but asking about *vertices*:
-`low[v] ≥ disc[u]` instead of `>`, plus the separate rule for the DFS root);
+`lowLink[child] ≥ discovery[node]` instead of `>`, plus the separate rule for the
+DFS root);
 **biconnected components** (group the edges *between* articulation points, so each
 group survives any single vertex failure); *Find Bridges* in a road network (the
 identical algorithm under a different cover story).
@@ -2569,7 +2692,7 @@ problem before looking at the chapter template it points to.
   [Dijkstra's algorithm](#dijkstras-algorithm).
 - **Complexity.** `O((V+E) log V)` time, `O(V+E)` space.
 - **Watch out.** The stale-entry guard flips direction too: skip when
-  `p < best[u]`, not `p > best[u]`.
+  `probability < best[node]`, not `probability > best[node]`.
 
 #### [778 · Swim in Rising Water](https://leetcode.com/problems/swim-in-rising-water/) ⭐ — Hard
 
@@ -2579,7 +2702,7 @@ problem before looking at the chapter template it points to.
 - **Approach.** Because the cost of a path is a `max` rather than a sum,
   extending a path can only keep or **raise** it. `max` is therefore monotone, the
   popped-is-final invariant survives, and Dijkstra works unchanged once you swap
-  the relaxation to `dist[v] = min(dist[v], max(dist[u], value(v)))`. Two
+  the relaxation to `dist[to] = min(dist[to], max(dist[from], value(to)))`. Two
   equivalents: binary-search a threshold `X` and BFS *"can I reach the end using
   only cells ≤ X?"*, or add cells in increasing value with **Union-Find** until
   the two corners share a root.
@@ -2592,11 +2715,12 @@ problem before looking at the chapter template it points to.
 - **What it asks.** Given an undirected graph built from a tree plus one extra
   edge, return the edge whose removal leaves a tree.
 - **Signal.** "One extra edge makes a cycle."
-- **Approach.** Feed the edges to **Union-Find** in the order given. `union(u, v)`
-  returns `true` while it genuinely merges two components. The first time it
-  returns `false`, `u` and `v` already shared a root — meaning a path between them
-  already existed — so this edge closes the cycle and is the redundant one. No
-  cycle-finding DFS is needed; the `false` return *is* the cycle detector.
+- **Approach.** Feed the edges to **Union-Find** in the order given.
+  `union(nodeA, nodeB)` returns `true` while it genuinely merges two components.
+  The first time it returns `false`, `nodeA` and `nodeB` already shared a root —
+  meaning a path between them already existed — so this edge closes the cycle and
+  is the redundant one. No cycle-finding DFS is needed; the `false` return *is*
+  the cycle detector.
 - **Complexity.** `O(E·α(V))` time, `O(V)` space.
 
 #### [721 · Accounts Merge](https://leetcode.com/problems/accounts-merge/) ⭐ — Medium
@@ -2676,11 +2800,12 @@ problem before looking at the chapter template it points to.
   not all), or neither.
 - **Signal.** A question about MST **membership**, not MST weight.
 - **Approach.** Turn both definitions into experiments against a baseline. Compute
-  the MST weight `W` once. For an edge `e`: re-run Kruskal with `e` **forbidden** —
-  if the total rises above `W`, or the graph no longer spans, then every MST needed
-  `e`, so it is critical. Otherwise re-run with `e` **forced in** (union its
-  endpoints and pre-add its weight) — if the total still equals `W`, some MST
-  contains `e`, so it is pseudo-critical. Anything else is in no MST.
+  the MST weight `baseline` once. For an `edge`: re-run Kruskal with `edge`
+  **forbidden** — if the total rises above `baseline`, or the graph no longer
+  spans, then every MST needed `edge`, so it is critical. Otherwise re-run with
+  `edge` **forced in** (union its endpoints and pre-add its weight) — if the total
+  still equals `baseline`, some MST contains `edge`, so it is pseudo-critical.
+  Anything else is in no MST.
 - **Complexity.** `O(E²·α)` — two Kruskal runs per edge.
 
 #### [207 · Course Schedule](https://leetcode.com/problems/course-schedule/) ⭐ — Medium
@@ -2779,7 +2904,7 @@ problem before looking at the chapter template it points to.
   weight is the number of cells it covered. Those weights differ, so BFS (which
   assumes equal costs) is wrong. They are all non-negative, so **Dijkstra** is
   right, relaxing normally with
-  `dist[stop] = min(dist[stop], dist[u] + rollLength)`.
+  `dist[stop] = min(dist[stop], dist[node] + rollLength)`.
 - **Complexity.** `O((V+E) log V)`.
 
 #### 1334 · City With the Smallest Number of Neighbors at a Threshold Distance — Medium
@@ -2790,12 +2915,12 @@ problem before looking at the chapter template it points to.
 - **Approach.** The question is about all pairs, not one source, so running a
   Dijkstra per city is more machinery than the small `V` justifies.
   **Floyd–Warshall** (Robert Floyd and Stephen Warshall) fills the whole distance
-  matrix with three loops and `k` outermost, where stage `k` means "vertices
-  `0..k` are allowed as stopovers". Then one `O(V²)` sweep counts, per city, how
-  many entries in its row are `≤` the threshold. Template in
-  [Floyd–Warshall](#floydwarshall).
+  matrix with three loops and the intermediate (`via`) loop outermost, where each
+  stage means "the vertices seen so far are allowed as stopovers". Then one
+  `O(V²)` sweep counts, per city, how many entries in its row are `≤` the
+  threshold. Template in [Floyd–Warshall](#floydwarshall).
 - **Complexity.** `O(V³)` time, `O(V²)` space.
-- **Watch out.** Keep `k` outermost, guard against adding two "no route"
+- **Watch out.** Keep the `via` loop outermost, guard against adding two "no route"
   sentinels, and apply whatever tie-break the statement specifies.
 
 #### [1319 · Number of Operations to Make Network Connected](https://leetcode.com/problems/number-of-operations-to-make-network-connected/) — Medium
@@ -2804,12 +2929,13 @@ problem before looking at the chapter template it points to.
   cable and replug it elsewhere. Return the fewest moves that connect every
   computer, or report that it cannot be done.
 - **Signal.** "Rearrange existing connections", not "buy new ones".
-- **Approach.** Two independent facts settle it. First, merging `c` components
-  into one always takes exactly `c − 1` cables, because a single cable can join at
-  most two components. Second, a spare cable exists whenever some cable is
-  **redundant** — which is exactly a `union` call that returned `false`. So run
-  **Union-Find** over the cables, count the components `c`, and answer `c − 1`;
-  the job is possible only when you hold at least `n − 1` cables in total.
+- **Approach.** Two independent facts settle it. First, merging `components`
+  separate pieces into one always takes exactly `components − 1` cables, because a
+  single cable can join at most two of them. Second, a spare cable exists whenever
+  some cable is **redundant** — which is exactly a `union` call that returned
+  `false`. So run **Union-Find** over the cables, count the `components`, and
+  answer `components − 1`; the job is possible only when you hold at least `n − 1`
+  cables in total.
 - **Complexity.** `O(E·α)` time, `O(V)` space.
 
 #### 947 · Most Stones Removed with Same Row or Column — Medium
