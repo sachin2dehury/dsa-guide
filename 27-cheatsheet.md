@@ -512,6 +512,18 @@ flowchart TD
 - [ ] **19. Floating-point equality.** Never `==` two `Double`s; compare `abs(a - b) < eps`.
 - [ ] **20. Untested edge cases.** Empty input, single element, all-equal, negatives, overflow-sized `n`, and stale state left over between multiple test cases.
 
+### Seven more that only bite in DP
+
+> 📖 Each is derived in [17 · Dynamic Programming](17-dynamic-programming.md).
+
+- [ ] **21. Reading the wrong cell at the end.** A state meaning "ending exactly at `i`" must be aggregated with `max(dp)`; only a "first `i` items" state can be read off as `dp[n]`.
+- [ ] **22. A forward capacity loop reusing a 0/1 item.** Iterate capacity **downward** for 0/1 knapsack, **upward** only when items are genuinely unbounded.
+- [ ] **23. Obstacle cells left stale in a rolling grid row.** A blocked cell must be **reset to `0`** before the row is reused, not simply skipped.
+- [ ] **24. Palindromic substring vs subsequence.** Substring is contiguous and resets on a mismatch; subsequence may skip characters. They are different recurrences.
+- [ ] **25. Interval DP filled by raw index.** `dp[i][j]` depends on shorter ranges, so iterate by **increasing range length**, never by plain `i` then `j`.
+- [ ] **26. Digit DP ignoring leading zeros or the range contract.** Carry a `started` flag, and write down whether the range is `[0, n]` or `[1, n]` next to the base case.
+- [ ] **27. A state machine updated in place.** Updating today's states in order makes a later state read today's value as if it were yesterday's. Snapshot the previous row, or iterate that dimension descending.
+
 ---
 
 ## 10. Ten-minute pre-interview review
