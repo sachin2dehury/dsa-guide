@@ -47,28 +47,28 @@ is the step people forget, so it gets to be the odd one out.)*
 
 ```mermaid
 flowchart TD
-    C["C · Clarify<br/>what exactly is being asked?"] --> L["L · Lay out a brute force<br/>what is the dumbest correct way?"]
-    L --> E["E · Expose the bottleneck<br/>what work is being repeated?"]
-    E --> A["A · Argue correctness<br/>why is the fast way still right?"]
-    A --> R["R · Realise the code<br/>write it cleanly"]
-    R --> V["V · Verify<br/>dry run, edge cases, complexity"]
-    E -.->|"no idea?"| S["Stuck protocol"]
-    S -.-> E
-    V -.->|"bug found"| R
+    Clarify["C · Clarify<br/>what exactly is being asked?"] --> BruteForce["L · Lay out a brute force<br/>what is the dumbest correct way?"]
+    BruteForce --> Bottleneck["E · Expose the bottleneck<br/>what work is being repeated?"]
+    Bottleneck --> Correctness["A · Argue correctness<br/>why is the fast way still right?"]
+    Correctness --> Implement["R · Realise the code<br/>write it cleanly"]
+    Implement --> Verify["V · Verify<br/>dry run, edge cases, complexity"]
+    Bottleneck -.->|"no idea?"| Stuck["Stuck protocol"]
+    Stuck -.-> Bottleneck
+    Verify -.->|"bug found"| Implement
 ```
 
 The output of each step should be a **visible artefact**, not just a thought:
 
 ```mermaid
 flowchart LR
-    W["wording + constraints"] --> Q["decoded contract<br/>inputs · answer · guarantees"]
-    Q --> B["brute-force trace<br/>where is work repeated?"]
-    B --> I["improved invariant<br/>what state is sufficient?"]
-    I --> K["Kotlin variables<br/>that represent the state"]
-    K --> T["trace table<br/>state before/after each step"]
-    T --> X{"matches expected<br/>result + edge cases?"}
-    X -->|no| K
-    X -->|yes| D["final time + space<br/>with justification"]
+    Wording["wording + constraints"] --> Contract["decoded contract<br/>inputs · answer · guarantees"]
+    Contract --> BruteForce["brute-force trace<br/>where is work repeated?"]
+    BruteForce --> Invariant["improved invariant<br/>what state is sufficient?"]
+    Invariant --> Variables["Kotlin variables<br/>that represent the state"]
+    Variables --> Trace["trace table<br/>state before/after each step"]
+    Trace --> Check{"matches expected<br/>result + edge cases?"}
+    Check -->|no| Variables
+    Check -->|yes| Complexity["final time + space<br/>with justification"]
 ```
 
 > 💡 **Why brute force first, always.** Three reasons, and all three are scored:
@@ -226,28 +226,28 @@ reusable artefact in the guide.
 
 ```mermaid
 flowchart TD
-    A["Brute force written"] --> B{"What is it wasting?"}
-    B -->|"repeated lookups"| C["hash map/set"]
-    B -->|"repeated range work"| D["prefix sums / sliding window"]
-    B -->|"repeated subproblems"| E["memoisation → DP"]
-    B -->|"repeated min/max"| F["heap / monotonic structure"]
-    B -->|"scanning a monotone space"| G["binary search on answer"]
-    B -->|"unordered comparisons"| H["sort first"]
-    B -->|"hopeless branches"| I["pruning"]
-    C --> Z["State new complexity,<br/>check against n"]
-    D --> Z
-    E --> Z
-    F --> Z
-    G --> Z
-    H --> Z
-    I --> Z
+    BruteForce["Brute force written"] --> Waste{"What is it wasting?"}
+    Waste -->|"repeated lookups"| Hashing["hash map/set"]
+    Waste -->|"repeated range work"| Ranges["prefix sums / sliding window"]
+    Waste -->|"repeated subproblems"| Memoisation["memoisation → DP"]
+    Waste -->|"repeated min/max"| Heap["heap / monotonic structure"]
+    Waste -->|"scanning a monotone space"| BinarySearch["binary search on answer"]
+    Waste -->|"unordered comparisons"| Sort["sort first"]
+    Waste -->|"hopeless branches"| Prune["pruning"]
+    Hashing --> Complexity["State new complexity,<br/>check against size"]
+    Ranges --> Complexity
+    Memoisation --> Complexity
+    Heap --> Complexity
+    BinarySearch --> Complexity
+    Sort --> Complexity
+    Prune --> Complexity
 ```
 
 ### A beginner-safe optimisation procedure
 
 Do not jump from “too slow” to a pattern name. Use the same five steps every time:
 
-1. **Name the repeated operation.** Example: “For every window, I scan `k`
+1. **Name the repeated operation.** Example: “For every window, I scan `windowSize`
    elements to find the maximum.”
 2. **Count how often it repeats.** There are `n-k+1` windows, so the scan costs
    O(n·k).
@@ -259,7 +259,7 @@ Do not jump from “too slow” to a pattern name. Use the same five steps every
 5. **State the proof and new bound before coding.** If you cannot explain why
    discarded information is permanently useless, the optimisation is not ready.
 
-Small example: for `[1,3,-1,-3,5]`, `k = 3`, the expected maxima are `[3,3,5]`.
+Small example: for `[1,3,-1,-3,5]`, `windowSize = 3`, the expected maxima are `[3,3,5]`.
 When `5` arrives, index `1` (`3`) has already expired; `-3` and `-1` are still in
 range but are dominated by the newer `5`. This separates the two jobs a deque
 performs: **expire from the front, dominate from the back**.
@@ -312,7 +312,7 @@ safe.
 |---|---|
 | **Two pointers** | "On sorted input, if the sum is too small, moving the left pointer right is the only move that can increase it; if the sum is too large, moving the right pointer left is the only move that can decrease it." |
 | **Sliding window** | "For this monotone validity rule, once the window is invalid, growing it cannot repair it, so shrinking is safe." |
-| **Binary search on answer** | "Feasibility is monotone: if capacity `c` works, every `c' > c` also works. So the feasible set is a suffix and I can binary search its boundary." |
+| **Binary search on answer** | "Feasibility is monotone: if capacity `capacity` works, every `largerCapacity > capacity` also works. So the feasible set is a suffix and I can binary search its boundary." |
 | **Greedy** | "An **exchange argument** is a swap-proof: given any optimal solution, I can swap in my greedy choice without making it worse — so a greedy-optimal solution exists." |
 | **DP** | "The optimal solution for `i` uses an optimal solution for a smaller index — optimal substructure — and the same subproblems recur, so memoising is both correct and efficient." |
 | **BFS shortest path** | "In an unweighted graph, or when every edge has equal cost, BFS visits nodes in non-decreasing distance order, so the first time I reach a node is via a shortest path." |
@@ -334,7 +334,7 @@ safe.
 Example: in two-sum with a `seen` map, the invariant is “`seen` contains exactly
 the earlier values.” It starts empty, inserting after the lookup preserves it, and
 a found complement uses two different indices. Inserting before looking up would
-break the proof for `target = 2*x` because the current element could match itself.
+break the proof for `target = 2*value` because the current element could match itself.
 
 > 🎤 **The follow-up you should expect at Google:** *"How do you know that's
 > correct?"* If you have already answered it unprompted, you have converted a
@@ -355,7 +355,7 @@ committing, spend 30 seconds actively *hunting a counterexample*. See
 ### Rules for interview-quality code
 
 1. **Declare your variables with meaning.** `left`, `right`, `windowSum`,
-   `charCount` — never `i2`, `tmp3`, `flag`.
+   `characterCount` — never `i2`, `tmp3`, `flag`.
 2. **Handle the guard clauses first.** Empty input, single element, null. Get them
    out of the way at the top so the main logic is clean.
 3. **Extract helpers rather than nesting deeply.** *"I'll assume a helper
@@ -391,29 +391,29 @@ fun f(s: String, k: Int): Int {
 
 ```kotlin
 // 👍 Same algorithm, same complexity — but self-documenting
-fun longestSubstringWithAtMostKDistinct(s: String, k: Int): Int {
-    if (k == 0 || s.isEmpty()) return 0
+fun longestSubstringWithDistinctLimit(text: String, distinctLimit: Int): Int {
+    if (distinctLimit == 0 || text.isEmpty()) return 0
 
     val countInWindow = HashMap<Char, Int>()
     var left = 0
-    var best = 0
+    var bestLength = 0
 
-    for (right in s.indices) {
-        // 1. Expand: bring s[right] into the window.
-        countInWindow[s[right]] = countInWindow.getOrDefault(s[right], 0) + 1
+    for (right in text.indices) {
+        // 1. Expand: bring text[right] into the window.
+        countInWindow[text[right]] = countInWindow.getOrDefault(text[right], 0) + 1
 
-        // 2. Shrink while the window violates the "at most k distinct" rule.
-        while (countInWindow.size > k) {
-            val leaving = s[left]
+        // 2. Shrink while the window violates the "at most distinctLimit distinct" rule.
+        while (countInWindow.size > distinctLimit) {
+            val leaving = text[left]
             countInWindow[leaving] = countInWindow[leaving]!! - 1
             if (countInWindow[leaving] == 0) countInWindow.remove(leaving)
             left++
         }
 
         // 3. The window is now valid — record it.
-        best = maxOf(best, right - left + 1)
+        bestLength = maxOf(bestLength, right - left + 1)
     }
-    return best
+    return bestLength
 }
 ```
 
@@ -423,7 +423,7 @@ can actually read your own code while dry-running it.
 
 `?:` is Kotlin for "if this is null, use the default"; `!!` means "this key is
 present — crash if I am wrong." `getOrDefault` is the same idea with a named
-default. `s.indices` is `0 until s.length` (it excludes the end).
+default. `text.indices` is `0 until text.length` (it excludes the end).
 
 > 📖 **Go deeper:** [23 · Writing interview-quality code](23-mock-interview-playbook.md#4-writing-interview-quality-code) ·
 > [Kotlin collections](https://kotlinlang.org/docs/collections-overview.html)
@@ -440,10 +440,10 @@ bug is a strong positive signal; having the interviewer find it is a negative on
 A **dry run** is a trace: walk the code on a tiny input, updating every variable
 each step. Write it down — in a shared editor, as a comment block.
 
-**Dry run** on `s = "eceba"`, `k = 2`, using the 👍 names (`right`, `left`,
-`countInWindow`, `best`). Each row is the state *after* the inner `while`:
+**Dry run** on `text = "eceba"`, `distinctLimit = 2`, using the 👍 names (`right`, `left`,
+`countInWindow`, `bestLength`). Each row is the state *after* the inner `while`:
 
-| right | window | countInWindow | left | best |
+| right | window | countInWindow | left | bestLength |
 |-------|--------|---------------|------|------|
 | 0 | `e` | {e:1} | 0 | 1 |
 | 1 | `ec` | {e:1, c:1} | 0 | 2 |
@@ -489,13 +489,13 @@ like *panic* or like *method*. Run this ladder, out loud.
 
 ```mermaid
 flowchart TD
-    A["Stuck"] --> B["1. Re-read the constraints<br/>What complexity is implied by n?"]
-    B --> C["2. Do a tiny example by hand<br/>n=3. What did I actually DO?"]
-    C --> D["3. Solve an easier version<br/>sorted? no duplicates? k=1? n small?"]
-    D --> E["4. Name the category<br/>optimise? count? search? construct? decide?"]
-    E --> F["5. Walk the toolbox<br/>hash · sort · 2-ptr · BS · heap · stack ·<br/>DFS/BFS · DP · greedy · bits"]
-    F --> G["6. Brute force it and<br/>attack the waste"]
-    G --> H["7. Ask for a hint<br/>— specifically"]
+    Stuck["Stuck"] --> Constraints["1. Re-read the constraints<br/>What complexity is implied by size?"]
+    Constraints --> Example["2. Do a tiny example by hand<br/>size=3. What did I actually DO?"]
+    Example --> Simplify["3. Solve an easier version<br/>sorted? no duplicates? limit=1? size small?"]
+    Simplify --> Category["4. Name the category<br/>optimise? count? search? construct? decide?"]
+    Category --> Toolbox["5. Walk the toolbox<br/>hash · sort · 2-ptr · BS · heap · stack ·<br/>DFS/BFS · DP · greedy · bits"]
+    Toolbox --> BruteForce["6. Brute force it and<br/>attack the waste"]
+    BruteForce --> Hint["7. Ask for a hint<br/>— specifically"]
 ```
 
 **1. Re-read the constraints.** `n ≤ 20` screams bitmask/backtracking. `n ≤ 10⁵`
@@ -503,12 +503,12 @@ screams O(n log n). `1 ≤ nums[i] ≤ n` screams cyclic sort or index-as-hash. 
 constraints are often a coded message about the intended solution — see the table in
 [21 · Pattern Recognition](21-pattern-recognition.md).
 
-**2. Do a tiny example by hand, then introspect.** Solve n = 3 or n = 4 manually,
+**2. Do a tiny example by hand, then introspect.** Solve size = 3 or size = 4 manually,
 then ask: *"what did my brain just do?"* Your intuition already ran an algorithm —
 your job is to name it. This is remarkably effective and badly underused.
 
 **3. Solve an easier version.** What if the array were sorted? What if there were no
-duplicates? What if k = 1? What if it were a tree instead of a graph? Solving the
+duplicates? What if limit = 1? What if it were a tree instead of a graph? Solving the
 easy version usually reveals the structure, and the general case is often the easy
 case plus one adjustment.
 
@@ -545,37 +545,37 @@ That question demonstrates progress, self-awareness and a hypothesis. It reads a
 
 ## The framework end-to-end on a real problem
 
-**Problem (paraphrased):** given an integer array `nums` and an integer `k`, return
-the maximum value in every contiguous window of size `k`, as an array.
+**Problem (paraphrased):** given an integer array `numbers` and an integer `windowSize`, return
+the maximum value in every contiguous window of size `windowSize`, as an array.
 
-**Expected result:** `[1,3,-1,-3,5,3,6,7]`, `k = 3` → `[3,3,5,5,6,7]`.
+**Expected result:** `[1,3,-1,-3,5,3,6,7]`, `windowSize = 3` → `[3,3,5,5,6,7]`.
 
 | Question decoding | Extracted information |
 |---|---|
-| **Given inputs** | `IntArray nums`, integer `k`; order matters |
-| **Expected answer** | One maximum per length-`k` contiguous window; output length `n-k+1` |
-| **Constraints / guarantees** | `1 ≤ k ≤ n`, negatives allowed, `n ≤ 10⁵` |
+| **Given inputs** | `IntArray numbers`, integer `windowSize`; order matters |
+| **Expected answer** | One maximum per length-`windowSize` contiguous window; output length `n-windowSize+1` |
+| **Constraints / guarantees** | `1 ≤ windowSize ≤ n`, negatives allowed, `n ≤ 10⁵` |
 | **Clues** | *contiguous windows*, adjacent windows overlap, repeatedly need a maximum |
 | **Target complexity** | O(n log n) is viable; O(n) is preferable; O(n·k) is not |
 | **First safe move** | Enumerate each window and scan it for a maximum |
 
 ### C — Clarify
 
-> *"Can `k` be larger than the array length? … Assume 1 ≤ k ≤ n. Can values be
+> *"Can `windowSize` be larger than the array length? … Assume 1 ≤ windowSize ≤ n. Can values be
 > negative? … Yes. What's the max n? … 10⁵ — so O(n²) is out, I need roughly
-> O(n log n) or O(n). Output is an array of length n − k + 1, correct?"*
+> O(n log n) or O(n). Output is an array of length n − windowSize + 1, correct?"*
 
-Example: `nums = [1,3,-1,-3,5,3,6,7]`, `k = 3` → `[3,3,5,5,6,7]`.
+Example: `numbers = [1,3,-1,-3,5,3,6,7]`, `windowSize = 3` → `[3,3,5,5,6,7]`.
 
 ### L — Lay out a brute force
 
-> *"For each of the n − k + 1 windows, scan its k elements for the max. That's
-> O(n·k) — with n = 10⁵ and k = 10⁵ that's 10¹⁰ operations, far too slow. But it's
+> *"For each of the n − windowSize + 1 windows, scan its windowSize elements for the max. That's
+> O(n·k) — with n = 10⁵ and windowSize = 10⁵ that's 10¹⁰ operations, far too slow. But it's
 > correct, so it's my baseline."*
 
 ### E — Expose the bottleneck
 
-> *"The waste is obvious: consecutive windows overlap in k − 1 elements, and I
+> *"The waste is obvious: consecutive windows overlap in windowSize − 1 elements, and I
 > rescan all of them. I need the max of a set that changes by one insertion and one
 > deletion per step."*
 >
@@ -583,10 +583,10 @@ Example: `nums = [1,3,-1,-3,5,3,6,7]`, `k = 3` → `[3,3,5,5,6,7]`.
 > O(n) in a binary heap — unless I use lazy deletion and only pop stale entries from
 > the top, which gives O(n log n). That would pass."*
 >
-> *"Option B: a monotonic deque. Here's the observation — **if `nums[i] ≤ nums[j]`
-> and `i < j`, then `nums[i]` can never be the maximum of any window that contains
-> `j`**, because `j` is in every future window that `i` is in, and it's at least as
-> big. So `nums[i]` is permanently useless and I can discard it. That leaves a deque
+> *"Option B: a monotonic deque. Here's the observation — **if `numbers[earlier] ≤ numbers[later]`
+> and `earlier < later`, then `numbers[earlier]` can never be the maximum of any window that contains
+> `later`**, because `later` is in every future window that `earlier` is in, and it's at least as
+> big. So `numbers[earlier]` is permanently useless and I can discard it. That leaves a deque
 > of indices whose values are strictly decreasing, and the front is always the
 > window max. O(n)."*
 
@@ -604,29 +604,29 @@ Example: `nums = [1,3,-1,-3,5,3,6,7]`, `k = 3` → `[3,3,5,5,6,7]`.
 ### R — Realise the code
 
 ```kotlin
-fun maxSlidingWindow(nums: IntArray, k: Int): IntArray {
-    if (nums.isEmpty() || k <= 0) return IntArray(0)
+fun maxSlidingWindow(numbers: IntArray, windowSize: Int): IntArray {
+    if (numbers.isEmpty() || windowSize <= 0) return IntArray(0)
 
-    val result = IntArray(nums.size - k + 1)
+    val result = IntArray(numbers.size - windowSize + 1)
     // Holds INDICES, values strictly decreasing front → back.
     val deque = ArrayDeque<Int>()
 
-    for (i in nums.indices) {
+    for (index in numbers.indices) {
         // 1. Drop indices that have slid out of the window.
-        if (deque.isNotEmpty() && deque.first() <= i - k) {
+        if (deque.isNotEmpty() && deque.first() <= index - windowSize) {
             deque.removeFirst()
         }
 
         // 2. Drop back elements that can never be a maximum again.
-        while (deque.isNotEmpty() && nums[deque.last()] <= nums[i]) {
+        while (deque.isNotEmpty() && numbers[deque.last()] <= numbers[index]) {
             deque.removeLast()
         }
 
-        deque.addLast(i)
+        deque.addLast(index)
 
         // 3. Once the first full window exists, the front is its maximum.
-        if (i >= k - 1) {
-            result[i - k + 1] = nums[deque.first()]
+        if (index >= windowSize - 1) {
+            result[index - windowSize + 1] = numbers[deque.first()]
         }
     }
     return result
@@ -641,9 +641,9 @@ fun maxSlidingWindow(nums: IntArray, k: Int): IntArray {
 - The back-removal loop discards dominated candidates. For example, when `5`
   arrives at index `4`, index `1` expires from the **front** first. Then indices
   `3` and `2` are dominated by `5` and are popped from the **back**.
-- After `deque.addLast(i)`, values are decreasing front → back. Therefore
-  `nums[deque.first()]` is the current maximum, and
-  `i - k + 1` is exactly its output slot.
+- After `deque.addLast(index)`, values are decreasing front → back. Therefore
+  `numbers[deque.first()]` is the current maximum, and
+  `index - windowSize + 1` is exactly its output slot.
 
 `// Java note:` use `java.util.ArrayDeque<Integer>` with
 `peekFirst/pollFirst/peekLast/pollLast/offerLast`. Kotlin's `kotlin.collections.ArrayDeque`
@@ -651,9 +651,9 @@ uses `first()/removeFirst()/last()/removeLast()/addLast()`.
 
 ### V — Verify
 
-`nums = [1,3,-1,-3,5,3,6,7]`, `k = 3`:
+`numbers = [1,3,-1,-3,5,3,6,7]`, `windowSize = 3`:
 
-| i | nums[i] | pops | deque idx (vals) | output |
+| index | numbers[index] | pops | deque indices (values) | output |
 |---|---------|------|------------------|--------|
 | 0 | 1 | — | [0] (1) | — |
 | 1 | 3 | back 0 | [1] (3) | — |
@@ -666,8 +666,8 @@ uses `first()/removeFirst()/last()/removeLast()/addLast()`.
 
 Output `[3,3,5,5,6,7]` ✅
 
-**Edge cases:** `k = 1` → deque never holds more than one useful index, output equals
-the input ✅. `k = n` → one window, the deque converges to the global max ✅. All
+**Edge cases:** `windowSize = 1` → deque never holds more than one useful index, output equals
+the input ✅. `windowSize = n` → one window, the deque converges to the global max ✅. All
 equal values → the `<=` in the back-pop keeps only the newest index, still correct ✅.
 Empty array → guarded ✅.
 
@@ -732,14 +732,14 @@ is a positive signal. Silently guessing and hoping is not.
 
 ### E — Expose the bottleneck
 
-> *"The brute force tries every capacity linearly. But notice: **if capacity `c`
-> works, then any capacity larger than `c` also works** — more room can never
-> require more days. So `canShip(c)` is a monotone boolean: false, false, …, false,
+> *"The brute force tries every capacity linearly. But notice: **if capacity `capacity`
+> works, then any capacity larger than `capacity` also works** — more room can never
+> require more days. So `canShip(capacity)` is a monotone boolean: false, false, …, false,
 > true, true, … I don't need to scan it; I can binary search for the first `true`."*
 
 ### A — Argue correctness
 
-> *"Two claims. First, monotonicity: with capacity `c' > c`, run the same greedy —
+> *"Two claims. First, monotonicity: with capacity `largerCapacity > capacity`, run the same greedy —
 > every day can carry at least what it carried before, so the number of days is
 > non-increasing. Hence the feasible set is an upward-closed interval and binary
 > search is valid. Second, `canShip` itself: loading greedily until the next package
@@ -752,27 +752,27 @@ is a positive signal. Silently guessing and hoping is not.
 ```kotlin
 fun shipWithinDays(weights: IntArray, days: Int): Long {
     require(weights.isNotEmpty() && weights.all { it > 0 } && days > 0)
-    var lo = weights.maxOrNull()!!.toLong()  // can't be smaller than the heaviest package
-    var hi = weights.sumOf { it.toLong() }   // one day: carry everything
+    var low = weights.maxOrNull()!!.toLong() // can't be smaller than the heaviest package
+    var high = weights.sumOf { it.toLong() } // one day: carry everything
 
-    while (lo < hi) {               // converge on the FIRST feasible capacity
-        val mid = lo + (hi - lo) / 2   // overflow-safe midpoint
-        if (canShip(weights, days, mid)) hi = mid   // mid works → answer ≤ mid
-        else lo = mid + 1                            // mid fails → answer > mid
+    while (low < high) {             // converge on the FIRST feasible capacity
+        val middle = low + (high - low) / 2 // overflow-safe midpoint
+        if (canShip(weights, days, middle)) high = middle // middle works → answer ≤ middle
+        else low = middle + 1                            // middle fails → answer > middle
     }
-    return lo                       // lo == hi == smallest feasible capacity
+    return low                      // low == high == smallest feasible capacity
 }
 
 private fun canShip(weights: IntArray, days: Int, capacity: Long): Boolean {
     var daysUsed = 1
     var load = 0L
-    for (w in weights) {
-        if (load + w.toLong() > capacity) {  // start a new day
+    for (weight in weights) {
+        if (load + weight.toLong() > capacity) {  // start a new day
             daysUsed++
             load = 0L
             if (daysUsed > days) return false   // early exit
         }
-        load += w.toLong()
+        load += weight.toLong()
     }
     return true
 }
@@ -780,34 +780,34 @@ private fun canShip(weights: IntArray, days: Int, capacity: Long): Boolean {
 
 **Code-to-state walkthrough.**
 
-- `lo` and `hi` are not array indices: they delimit the remaining **answer
+- `low` and `high` are not array indices: they delimit the remaining **answer
   values**. The invariant is that the minimum feasible capacity lies in
-  `[lo, hi]`.
+  `[low, high]`.
 - `canShip` keeps only the state needed for one simulation: `load` on the current
   day and `daysUsed`. Starting a new day before overflow packs every day as far as
   possible.
-- A feasible `mid` keeps `mid` in the search (`hi = mid`) because it may be the
-  first feasible value. An infeasible `mid` is discarded (`lo = mid + 1`).
+- A feasible `middle` keeps `middle` in the search (`high = middle`) because it may be the
+  first feasible value. An infeasible `middle` is discarded (`low = middle + 1`).
 - At termination the interval contains one value. The monotonicity proof turns
-  `lo == hi` from “search stopped” into “this is the minimum feasible capacity.”
+  `low == high` from “search stopped” into “this is the minimum feasible capacity.”
 
 ### V — Verify
 
 **Dry run** on the stated example `weights = [1,2,3,1,1]`, `days = 4`.
-`lo = 3` (heaviest package), `hi = 8` (sum). Midpoint is `lo + (hi - lo) / 2`.
+`low = 3` (heaviest package), `high = 8` (sum). Midpoint is `low + (high - low) / 2`.
 
-| lo | hi | mid | canShip(mid)? | new range |
+| low | high | middle | canShip(middle)? | new range |
 |----|----|-----|---------------|-----------|
 | 3 | 8 | 5 | ✅ (2 days) | [3, 5] |
 | 3 | 5 | 4 | ✅ (3 days) | [3, 4] |
 | 3 | 4 | 3 | ✅ (3 days) | [3, 3] |
 
-`lo == hi == 3` ✅ — matches the expected result.
+`low == high == 3` ✅ — matches the expected result.
 
 `canShip(3)` packs day 1 as `1+2`, day 2 as `3`, day 3 as `1+1`. Three days
 fit in four, and nothing smaller can carry the weight-3 package.
 
-**Edge cases:** `days = 1` → `lo` converges to `sum` ✅. `days ≥ n` → converges to
+**Edge cases:** `days = 1` → `low` converges to `sum` ✅. `days ≥ n` → converges to
 `max(weights)` ✅. Single package ✅. **Overflow:** `sum` of 5×10⁴ packages of weight
 500 is 2.5×10⁷, comfortably inside `Int` — but *"if weights could be up to 10⁹ I'd
 use `Long` for the sum"* is worth saying.
