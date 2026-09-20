@@ -57,7 +57,7 @@ the choice that looks best **right now** — and **never reconsidering** it. Tha
 **locally optimal** choice (best right now) belongs to *some* **globally optimal**
 solution (best complete answer).
 
-**🌍 Real-world analogy.** Fill a shopping bag by taking the best-looking item
+> 🌍 **Real-world analogy.** Fill a shopping bag by taking the best-looking item
 still on the stall, without putting anything back. That is a local choice;
 whether it makes the best whole bag depends on how it limits later purchases.
 
@@ -82,7 +82,7 @@ flowchart TD
     D --> F
 ```
 
-**🏭 Where this is actually used.** Selecting non-overlapping bookings and building
+> 🏭 **Where this is actually used.** Selecting non-overlapping bookings and building
 Huffman compression codes are real optimisation problems with provably safe greedy
 rules; not every scheduling or allocation problem has that property.
 
@@ -97,7 +97,7 @@ its choices for the greedy choice **without making it worse**; repeat until the
 optimal solution *is* the greedy one. Since each swap preserves optimality, the
 greedy solution is optimal.
 
-**🌍 Real-world analogy.** Compare your suitcase packing with an expert's.
+> 🌍 **Real-world analogy.** Compare your suitcase packing with an expert's.
 If each difference can be swapped to match your packing without losing space for
 anything else, your arrangement is at least as good as theirs.
 
@@ -154,7 +154,7 @@ flowchart LR
 Huffman coding (repeatedly merge the two lowest frequencies), scheduling): sort by
 a key, then argue "swapping in the greedy pick never hurts".
 
-**🏭 Where this is actually used.** Exchange arguments justify the choices in
+> 🏭 **Where this is actually used.** Exchange arguments justify the choices in
 interval schedulers and Huffman code construction; they are correctness proofs,
 not separate runtime components.
 
@@ -168,7 +168,7 @@ not separate runtime components.
 progress is **at least as good** as *any* other solution's progress at that step —
 so it can never fall behind, and ends at least as good.
 
-**🌍 Real-world analogy.** Watch two runners and compare their progress at every
+> 🌍 **Real-world analogy.** Watch two runners and compare their progress at every
 checkpoint. If one is never behind at any checkpoint, including the finish,
 that runner cannot lose; the proof must establish every comparison, not just one.
 
@@ -214,7 +214,7 @@ flowchart LR
 
 Both prove the *same* greedy correct — pick whichever is cleaner to *say* out loud.
 
-**🏭 Where this is actually used.** This argument certifies earliest-finish
+> 🏭 **Where this is actually used.** This argument certifies earliest-finish
 schedulers and BFS-style minimum-hop searches; it proves the progress rule rather
 than adding an extra step to the running system.
 
@@ -228,7 +228,7 @@ than adding an extra step to the running system.
 elements preserves feasibility and a smaller set can grow using an element from
 a larger one. This exchange structure explains why cheapest-first can be optimal.
 
-**🌍 Real-world analogy.** Lay lengths of string between pegs on a board without
+> 🌍 **Real-world analogy.** Lay lengths of string between pegs on a board without
 making a loop. A smaller loop-free arrangement can borrow a connection from a
 larger one and still avoid a loop: that safe addition is the exchange property.
 
@@ -253,7 +253,7 @@ feasibility?"** — if adding cheapest-first never forces a later regret, you're
 likely on a matroid and greedy is safe. Cross-reference:
 [MST cut & cycle properties](14-graphs-advanced.md#mst--the-cut-and-cycle-properties).
 
-**🏭 Where this is actually used.** Minimum spanning trees model least-cost cable
+> 🏭 **Where this is actually used.** Minimum spanning trees model least-cost cable
 and pipe networks and support graph-based clustering. The cut property is what
 makes the cheapest safe connection a defensible choice.
 
@@ -274,7 +274,7 @@ Two definitions that pin down *when* greedy is legal:
 The single difference: **greedy commits immediately; DP keeps its options open and
 compares.**
 
-**🌍 Real-world analogy.** At a market with a fixed budget, grabbing a tempting
+> 🌍 **Real-world analogy.** At a market with a fixed budget, grabbing a tempting
 item commits money immediately. Comparing several possible baskets keeps choices
 open until you know which whole basket gives the most value.
 
@@ -326,7 +326,7 @@ flowchart TD
 incorrect 0/1-knapsack-by-density begin with a sort. The difference is not the
 presence of sorting; it is whether the subsequent irreversible choice has a proof.
 
-**🏭 Where this is actually used.** Resource-allocation models can use greedy
+> 🏭 **Where this is actually used.** Resource-allocation models can use greedy
 choices when an exchange proof applies; competing indivisible choices often need
 DP to compare their consequences.
 
@@ -345,7 +345,7 @@ yourself from a wrong solution.
 
 Minimum-coin change asks for the fewest coins making an exact amount.
 
-**🌍 Real-world analogy.** At a market stall, give exact change using the available
+> 🌍 **Real-world analogy.** At a market stall, give exact change using the available
 coin denominations. Taking the largest coin first feels natural, but it can leave
 an awkward remainder needing more coins.
 
@@ -380,7 +380,7 @@ fun coinChange(coins: IntArray, amount: Int): Int {
 always uses the fewest coins — like `{1,5,10,25}`. But you must **prove** that
 property; don't assume it.)
 
-**🏭 Where this is actually used.** Exact-change and denomination-allocation
+> 🏭 **Where this is actually used.** Exact-change and denomination-allocation
 problems use minimum-coin DP; limited coin inventory requires a bounded variant.
 
 > 📖 **Go deeper:** [Coin-change and knapsack models](17-dynamic-programming.md#family-2--the-knapsack-family)
@@ -390,7 +390,7 @@ problems use minimum-coin DP; limited coin inventory requires a bounded variant.
 **Greedy rule:** sort items by value/weight ratio, take greedily. **Fails** for 0/1
 knapsack.
 
-**🌍 Real-world analogy.** Fill a bag from sacks of goods sold by weight: you may
+> 🌍 **Real-world analogy.** Fill a bag from sacks of goods sold by weight: you may
 take part of the last sack, so value per kilogram is the useful comparison.
 Sealed boxes change the problem because a valuable box may not fit the remaining
 space and cannot be split.
@@ -435,7 +435,7 @@ idea is **right** for fractional and **wrong** for 0/1, and a 30-second
 counterexample tells you which world you're in. **Always hunt the counterexample
 first.**
 
-**🏭 Where this is actually used.** Fractional allocation models apply to divisible
+> 🏭 **Where this is actually used.** Fractional allocation models apply to divisible
 material budgets when value scales linearly with quantity. Indivisible packages
 or jobs need a different model, not the same density rule.
 
@@ -448,7 +448,7 @@ or jobs need a different model, not the same density rule.
 For many greedy problems, **"which key do I sort by?" is the entire problem**:
 the right order exposes the next candidate for a simple sweep.
 
-**🌍 Real-world analogy.** Arrange parcels by pickup time before putting them on a
+> 🌍 **Real-world analogy.** Arrange parcels by pickup time before putting them on a
 shelf. That order exposes the parcel needed next; sorting by weight would answer
 a different question.
 
@@ -497,7 +497,7 @@ fun sortPeopleForQueue(people: Array<IntArray>): Array<IntArray> {
 }
 ```
 
-**🏭 Where this is actually used.** Database query engines sort to group equal
+> 🏭 **Where this is actually used.** Database query engines sort to group equal
 keys for deduplication and to merge ordered inputs. Scheduling tools likewise
 sort jobs before applying a selection rule.
 
@@ -511,7 +511,7 @@ sort jobs before applying a selection rule.
 each interval that doesn't overlap the last kept one. Maximises the count kept
 (equivalently, minimises removals).
 
-**🌍 Real-world analogy.** Book as many appointments as possible into one room.
+> 🌍 **Real-world analogy.** Book as many appointments as possible into one room.
 Choose the compatible appointment that **frees the room earliest**, leaving the
 most time for later visitors. A late-finishing appointment may block several
 shorter ones.
@@ -642,7 +642,7 @@ fun minPlatforms(arrival: IntArray, departure: IntArray): Int {
 }
 ```
 
-**🏭 Where this is actually used.** Booking tools use earliest finish when the
+> 🏭 **Where this is actually used.** Booking tools use earliest finish when the
 goal is to accept the most non-overlapping appointments. Room and railway-platform
 capacity planning instead counts simultaneous occupancy using its own tie rules.
 
@@ -657,7 +657,7 @@ II: fewest jumps? Treat each "jump range" as a
 **[breadth-first search (BFS)](13-graphs-fundamentals.md#breadth-first-search-bfs) layer**:
 indices first reached using the same number of jumps.
 
-**🌍 Real-world analogy.** Cross a river on stepping stones where each stone lets
+> 🌍 **Real-world analogy.** Cross a river on stepping stones where each stone lets
 you leap up to `nums[i]` stones ahead. For *"can I cross?"* you only care about the
 **farthest** stone still in reach. For *"fewest leaps?"* you leap to wherever gets
 you the widest next range — like ripples expanding one splash at a time.
@@ -760,7 +760,7 @@ the last index", array of reach-lengths.
 by one — stop at `n-2`); single-element array (0 jumps); a `0` that traps you in
 Jump I.
 
-**🏭 Where this is actually used.** Minimum-hop routing and puzzle/state-space
+> 🏭 **Where this is actually used.** Minimum-hop routing and puzzle/state-space
 solvers use BFS layers. Jump Game is the compact special case where each layer
 is a contiguous range, so a few boundaries replace an explicit queue.
 
@@ -775,7 +775,7 @@ to reach the next; find the start from which you can complete the loop. Track th
 **total** balance (feasibility) and a **running tank** that **restarts** after any
 deficit.
 
-**🌍 Real-world analogy.** Take a road trip around a ring of fuel stops. If the *total*
+> 🌍 **Real-world analogy.** Take a road trip around a ring of fuel stops. If the *total*
 fuel available is less than the *total* needed, no start works — period. Otherwise,
 wherever you first run dry, none of the stations you passed could have been the
 start either, so you jump the start to the next station and try again.
@@ -866,7 +866,7 @@ resource that must stay non-negative, "find the starting index".
 isn't enough); off-by-one on `start = i + 1`; wrapping — you *don't* actually
 simulate the wrap because Invariant 1 already certifies feasibility.
 
-**🏭 Where this is actually used.** Choosing a feasible start on a circular
+> 🏭 **Where this is actually used.** Choosing a feasible start on a circular
 delivery route is this engineering model when fuel is collected along the way
 and tank capacity does not bind.
 
@@ -880,7 +880,7 @@ and tank capacity does not bind.
 fewest slots. A **closed-form formula** built around the **most frequent** task
 gives the answer; a **max-heap** simulation is the general fallback.
 
-**🌍 Real-world analogy.** Alternate gym exercises so a muscle group gets `n`
+> 🌍 **Real-world analogy.** Alternate gym exercises so a muscle group gets `n`
 rest slots before working again. The exercise repeated **most often** creates the
 spacing pressure; put other exercises in those gaps instead of standing idle.
 
@@ -999,7 +999,7 @@ formula); `n = 0` (answer is `tasks.size`); the `tiedMax` tie-count is essential
 (forgetting it undercounts the tail); the `max` with `tasks.size` handles the
 "plenty of distinct tasks" case.
 
-**🏭 Where this is actually used.** Cooldown-constrained work queues arise when
+> 🏭 **Where this is actually used.** Cooldown-constrained work queues arise when
 repeated operations must be spaced out. Priority queues also serve OS scheduling,
 but the formula here assumes unit jobs and a uniform cooldown.
 
@@ -1016,7 +1016,7 @@ Each of these is a first-class interview problem; here's the greedy core.
 Children in a row with ratings; each gets ≥ 1 candy and **more than a strictly
 lower-rated neighbour**.
 
-**🌍 Real-world analogy.** At a sports day, give every child at least one prize
+> 🌍 **Real-world analogy.** At a sports day, give every child at least one prize
 token. A child who scored higher than the child next to them needs a larger pile;
 checking only from the left misses comparisons on the right.
 
@@ -1048,7 +1048,7 @@ merges them. A single pass can't see both sides. **O(n)** / **O(n)**.
 Sum in `Long` before the checked `Int` conversion: a long increasing run can need
 more candies than `Int` can represent, even though each child's count fits.
 
-**🏭 Where this is actually used.** Minimum resource allocation along an ordered
+> 🏭 **Where this is actually used.** Minimum resource allocation along an ordered
 chain uses this pattern when neighbouring ranks impose strict lower bounds on
 allocations.
 
@@ -1059,7 +1059,7 @@ allocations.
 Partition a string so each letter appears in **one** part, maximising the number of
 parts.
 
-**🌍 Real-world analogy.** Pack a row of labelled gifts into as many boxes as
+> 🌍 **Real-world analogy.** Pack a row of labelled gifts into as many boxes as
 possible, without splitting a label across boxes. Before closing a box, look
 ahead to the last gift matching any label already inside; that gift determines
 how far the box must extend.
@@ -1086,7 +1086,7 @@ these boundaries, returning `[3,2,1]`.
 **Why it works:** a part can close only when every letter it contains has no later
 occurrence — exactly `i == partitionEnd`. **O(n)** / **O(1)**.
 
-**🏭 Where this is actually used.** Batching an ordered dataset so every key belongs
+> 🏭 **Where this is actually used.** Batching an ordered dataset so every key belongs
 to one batch uses this last-occurrence closure. It needs a finite input or known
 last occurrences, not an unrestricted live stream.
 
@@ -1096,7 +1096,7 @@ last occurrences, not an unrestricted live stream.
 
 Each person `[h, k]` should have exactly `k` taller-or-equal people ahead.
 
-**🌍 Real-world analogy.** Rebuild a queue for a class photograph from each
+> 🌍 **Real-world analogy.** Rebuild a queue for a class photograph from each
 person's count of equally tall or taller people ahead. Place tall people first;
 inserting a shorter person later does not change the taller people's counts.
 
@@ -1130,7 +1130,7 @@ later shorter insertions are invisible to their taller-or-equal counts. Time is
 **O(n²)** from list insertion; sorting and the output list use **O(n)** auxiliary
 storage on Kotlin/JVM.
 
-**🏭 Where this is actually used.** Reconstructing an ordered roster from
+> 🏭 **Where this is actually used.** Reconstructing an ordered roster from
 relative-rank records is this class of problem. The insertion rule applies when
 lower-ranked entries do not affect earlier counts.
 
@@ -1140,7 +1140,7 @@ lower-ranked entries do not affect earlier counts.
 
 Remove `k` digits to make the smallest number.
 
-**🌍 Real-world analogy.** Lay numbered tiles in a row and remove a fixed number
+> 🌍 **Real-world analogy.** Lay numbered tiles in a row and remove a fixed number
 without moving the others. Removing a large tile just before a smaller one
 brings the smaller tile forward, improving the first place where the row changes.
 
@@ -1177,7 +1177,7 @@ Each digit is pushed and popped at most once: pops cost **amortised O(1)**
 (constant per digit when spread over the whole scan), hence **O(n)** time and
 **O(n)** space.
 
-**🏭 Where this is actually used.** The monotonic-stack mechanism also computes
+> 🏭 **Where this is actually used.** The monotonic-stack mechanism also computes
 stock spans and maximal histogram rectangles. Removing digits teaches the same
 rule of discarding an earlier item once a later one proves it unnecessary.
 
@@ -1188,7 +1188,7 @@ rule of discarding an earlier item once a later one proves it unnecessary.
 Build an optimal prefix code: repeatedly **merge the two lowest-frequency nodes** (a
 min-heap), assigning them the longest codewords.
 
-**🌍 Real-world analogy.** Build a hanging mobile from labelled cards.
+> 🌍 **Real-world analogy.** Build a hanging mobile from labelled cards.
 Each fork adds one left/right turn to a card's route from the top, so frequently
 chosen cards should hang nearer the top. Joining the two least-used cards at a
 fork makes the extra turn cheapest.
@@ -1226,7 +1226,7 @@ fun huffmanCost(freqs: IntArray): Long {           // total weighted code length
 **O(n log n)** (heap operations). The greedy merge is optimal by the exchange
 argument above.
 
-**🏭 Where this is actually used.** Huffman coding is part of DEFLATE compression
+> 🏭 **Where this is actually used.** Huffman coding is part of DEFLATE compression
 used by ZIP and of common JPEG encoding; shorter codes for frequent symbols
 reduce the total bit count.
 
@@ -1236,7 +1236,7 @@ reduce the total bit count.
 
 Minimise boats when each carries ≤ 2 people within a weight `limit`.
 
-**🌍 Real-world analogy.** On a two-seat boat, the heaviest passenger must leave
+> 🌍 **Real-world analogy.** On a two-seat boat, the heaviest passenger must leave
 on some trip. Try the lightest waiting passenger beside them; if even that pair
 is too heavy, nobody else can share this trip.
 
@@ -1264,7 +1264,7 @@ fun numRescueBoats(people: IntArray, limit: Int): Int {
 lightest compatible person is never worse than pairing with anyone heavier.
 **O(n log n)**.
 
-**🏭 Where this is actually used.** Two-item capacity packing appears in two-seat
+> 🏭 **Where this is actually used.** Two-item capacity packing appears in two-seat
 transport and paired-load planning. The proof depends on the two-item limit;
 larger vehicle capacities are a different packing problem.
 
@@ -1274,7 +1274,7 @@ larger vehicle capacities are a different packing problem.
 
 Rearrange cards into groups of `groupSize` consecutive values.
 
-**🌍 Real-world analogy.** Bundle numbered tickets into fixed-size consecutive
+> 🌍 **Real-world analogy.** Bundle numbered tickets into fixed-size consecutive
 runs. The lowest unused ticket cannot be in the middle of a bundle: the smaller
 tickets it would need are already gone.
 
@@ -1313,7 +1313,7 @@ fun isNStraightHand(hand: IntArray, groupSize: Int): Boolean {
 **Why it works:** the smallest card can only ever be the **lowest** element of its
 group, so its group is forced. **O(n log n)**.
 
-**🏭 Where this is actually used.** Bundling sequentially numbered stock or tickets
+> 🏭 **Where this is actually used.** Bundling sequentially numbered stock or tickets
 into fixed-size runs is the same grouping problem; lowest-first prevents stranded
 lower-numbered items.
 
@@ -1324,7 +1324,7 @@ lower-numbered items.
 Given a string of `a`/`b`, delete the fewest chars so no `b` precedes an `a` (all
 `a`s before all `b`s).
 
-**🌍 Real-world analogy.** A tray holds unwashed (`a`) and washed (`b`) cups in
+> 🌍 **Real-world analogy.** A tray holds unwashed (`a`) and washed (`b`) cups in
 a fixed order. Remove cups, without moving the others, to leave all unwashed
 cups before the washed ones. A late unwashed cup forces you to remove it or the
 washed cups before it.
@@ -1355,7 +1355,7 @@ prefix. A new `a` creates exactly two complete choices: delete this `a`
 (`deletions+1`) or keep it and delete every preceding `b` (`bCount`). Taking the
 minimum is a one-state DP, **O(n)** time and **O(1)** space.
 
-**🏭 Where this is actually used.** Cleaning a two-phase event log by deleting the
+> 🏭 **Where this is actually used.** Cleaning a two-phase event log by deleting the
 fewest out-of-order events is this model when events cannot be reordered.
 More than two phases require a richer state.
 
@@ -1368,7 +1368,7 @@ More than two phases require a richer state.
 A heap exposes the best currently available choice; binary search chooses an
 answer to test with a greedy feasibility check.
 
-**🌍 Real-world analogy.** At a market, choose the best fruit from the baskets
+> 🌍 **Real-world analogy.** At a market, choose the best fruit from the baskets
 currently on display; a newly arriving basket may change that choice.
 For a different task, try a middle-sized crate for a fixed row of parcels:
 if it fits, test a smaller crate; otherwise test a larger one.
@@ -1401,7 +1401,7 @@ in a structure (heap or binary search) that feeds it candidates in the right ord
 | **Greedy + heap (IPO 502)** | `k=2`, capital `0`, profits `[1,2,3]`, required capital `[0,1,1]` → final capital **4** | sort by required capital; push every newly affordable profit; max-heap chooses `1`, then `3` | choosing merely the lowest-capital project after several are affordable can take profit `2` instead of `3` |
 | **Greedy verifier + binary search (Ship Packages 1011)** | weights `[1,2,3,1,1]`, `days=4` → minimum capacity **3** | for capacity `C`, greedily fill each day in order; “ships within 4 days” is false below 3 and true from 3 upward | reordering packages changes the problem; binary search is legal only because feasibility is monotone in `C` |
 
-**🏭 Where this is actually used.** Priority queues drive discrete-event simulation
+> 🏭 **Where this is actually used.** Priority queues drive discrete-event simulation
 and scheduling. Binary search around a monotone capacity check supports sizing
 ordered workloads without trying every possible capacity.
 
@@ -1939,7 +1939,10 @@ Task Scheduler (621) is [worked above](#-worked-5-task-scheduler-621-).
   one-time sort. Take the most frequent character other than the one just used;
   hold that previous character out of the heap for one turn. Serving the largest
   eligible count preserves the separators it still needs instead of spending
-  them while that count grows harder to place.
+  them while that count grows harder to place. No other eligible character is
+  safer: a smaller remaining count can wait a turn, while delaying the current
+  max is the only move that can leave it above `(n+1)/2` of what remains — the
+  infeasibility bound.
 
   The related pair-at-a-time version places two distinct most-frequent characters.
 - **Complexity.** O(n log 26) time for the chapter's alphabet.
@@ -2098,3 +2101,4 @@ can't prove the greedy, the DP framing in
 | ← Prev | Home | Next → |
 |--------|------|--------|
 | [15 · Recursion & Backtracking](15-recursion-and-backtracking.md) | [README](README.md) | [17 · Dynamic Programming](17-dynamic-programming.md) |
+

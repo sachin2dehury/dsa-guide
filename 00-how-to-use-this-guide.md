@@ -133,7 +133,7 @@ can retrieve later. Use it for every new problem and every failed re-solve. It i
 slower than reading many editorials, but it forces you to practise selection,
 proof, implementation, and recall—not recognition alone.
 
-**🌍 Real-world analogy.** Learning to drive. Watching an instructor take a
+> 🌍 **Real-world analogy.** Learning to drive. Watching an instructor take a
 junction is comfortable, and every move looks obvious *while someone else is
 making it*. Alone at that junction for the first time, with nobody narrating, you
 discover how little of it transferred. Reading editorials is watching; the loop
@@ -350,8 +350,10 @@ A chapter's problem set has two halves, and the difference matters:
   complexity with its justification.
 - **Drill cards** (`### The rest — drill these`) are shorter and deliberately
   *code-free*. Each card gives the question in one plain sentence, the recognition
-  signal, and an **Approach** paragraph explaining *why* the trick is correct —
-  never just the name of the trick. That is enough to attempt the problem unaided.
+  signal, an **Approach** paragraph explaining *why* the trick is correct —
+  never just the name of the trick — and **Complexity**. **Watch out** is optional
+  and appears only where there is a real trap. That is enough to attempt the
+  problem unaided.
 
 [18 · Bit Manipulation](18-bit-manipulation.md) and
 [20 · Advanced Data Structures](20-advanced-data-structures.md) are good chapters
@@ -515,3 +517,4 @@ loop above only compounds if something schedules it.
 | ← Prev | Home | Next → |
 |--------|------|--------|
 | — | [README](README.md) | [01 · The Interview Landscape](01-interview-landscape.md) |
+

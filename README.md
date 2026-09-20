@@ -249,7 +249,7 @@ to look:
 | 🎯 **How to recognise it** | The literal phrases and constraints that trigger this tool |
 | 🐛 **Bugs & edge cases** | The specific mistakes people make here |
 | 🎤 **How interviewers probe it** | The realistic follow-ups, with answers |
-| 📋 **Problem set** | 12 or more problems; broad chapters have larger sets. Several are fully worked (brute force → insight → code → dry run → variants), and the rest are drill cards giving what the problem asks, the signal that identifies it, and why the approach works |
+| 📋 **Problem set** | 12 or more problems; broad chapters have larger sets. Several are fully worked (brute force → insight → code → dry run → variants), and the rest are drill cards giving what the problem asks, the signal that identifies it, why the approach works, and Complexity. **Watch out** is optional and appears only where there is a real trap |
 
 ---
 
@@ -315,3 +315,4 @@ adapt, with attribution.
 ---
 
 ➡️ **Begin: [00 · How to Use This Guide](00-how-to-use-this-guide.md)**
+

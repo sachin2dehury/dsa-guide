@@ -323,7 +323,7 @@ right side.
 | `map[key]` | value or **`null`** if absent | Read. `null` means absent *or* a stored null — not a contains-test | `map.get(key)` |
 | `map.getOrDefault(key, defaultValue)` | value or `defaultValue` (map unchanged) | Read a default without inserting | `map.getOrDefault(key, defaultValue)` |
 | `map.getOrPut(key) { defaultValue }` | value, or insert `defaultValue` and return it | Building adjacency lists / groups. **Mutates** | `map.computeIfAbsent(key, ...)` |
-| `map.getValue(key)` | value or **throws** | Only with `withDefault`; otherwise it throws | — |
+| `map.getValue(key)` | value, or **throws** if absent | Present keys are fine; `NoSuchElementException` only when missing, unless `withDefault` supplies a fallback | — |
 | `map.merge(key, value) { old, added -> ... }` | combine on collision | Counting: `merge(key, 1) { old, added -> old + added }` | `map.merge(key, value, ...)` |
 | `map.compute(key) { key, value -> ... }` | recompute from current | Replace or **remove** (returning `null` deletes) | `map.compute(key, ...)` |
 | `map.withDefault { key -> ... }` | default for `getValue` only | Does **not** change `map[key]` — that still returns `null` | — |
@@ -484,7 +484,7 @@ Choose one API and use its verb set consistently.
 **In one line.** One growable buffer, two ends: stack, queue, or deque without
 paying O(n) to touch the front of an `ArrayList`.
 
-**🌍 Real-world analogy.** A shop queue is FIFO: the person who arrived first
+> 🌍 **Real-world analogy.** A shop queue is FIFO: the person who arrived first
 leaves first. A stack of plates is LIFO: you take from the top. A deque is a
 ticket hall with a door at each end — you choose which door is “in” and which
 is “out”.
@@ -571,7 +571,7 @@ Queues](09-stacks-and-queues.md) and [26 · Templates](26-templates.md).
 > [Java · ArrayDeque](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) ·
 > [09 · Stacks and Queues](09-stacks-and-queues.md)
 
-**🏭 Where this is actually used.** BFS frontiers in crawlers and pathfinding,
+> 🏭 **Where this is actually used.** BFS frontiers in crawlers and pathfinding,
 editor undo stacks, and sliding-window algorithms all use a deque. Operating
 systems keep process wait queues the same way.
 
@@ -585,7 +585,7 @@ There is no heap in the Kotlin stdlib — use **`java.util.PriorityQueue`**. It 
 **In one line.** Repeatedly ask “what is the current smallest (or largest)?”
 without sorting the whole collection.
 
-**🌍 Real-world analogy.** A hospital triage desk: arrivals go into a waiting
+> 🌍 **Real-world analogy.** A hospital triage desk: arrivals go into a waiting
 pool, but the next patient treated is always the current most urgent, not the
 first to arrive. Inserting a new patient or finishing one reshuffles only a
 few comparison slots, not the whole waiting room.
@@ -617,7 +617,7 @@ fun main() {
 - **`remove(value)` (a specific element) is O(n)** — it linear-scans. Fine occasionally,
   catastrophic in a loop. There is **no decrease-key**; the standard workaround is
   *lazy deletion*: push the updated entry and skip stale ones on pop
-  (`if (distance > distances[node]) continue` in [Dijkstra](26-templates.md#dijkstra)).
+  (`if (distance > distances[from]) continue` in [Dijkstra](26-templates.md#dijkstra)).
 - **Iteration order is arbitrary.** `for (value in heap)` does **not** yield sorted order —
   only `poll()` does. Printing a `PriorityQueue` shows heap array order, not sorted.
 - **Constructor overload trap:** `PriorityQueue<Int>(11)` is *initial capacity*, not a
@@ -730,7 +730,7 @@ values, the readable boxed map is the appropriate API despite its overhead.
 > 📖 **Go deeper:** [Java · PriorityQueue](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html) ·
 > [12 · Heaps and Priority Queues](12-heaps-and-priority-queues.md)
 
-**🏭 Where this is actually used.** Operating-system process schedulers,
+> 🏭 **Where this is actually used.** Operating-system process schedulers,
 discrete-event simulators, Dijkstra's frontier, and top-K recommendation feeds.
 
 ---
@@ -745,7 +745,7 @@ There is no Kotlin stdlib equivalent.
 **In one line.** Keys stay sorted so you can ask “nearest key” in O(log n), not
 O(n).
 
-**🌍 Real-world analogy.** A paper dictionary: words sit in sorted order, so you
+> 🌍 **Real-world analogy.** A paper dictionary: words sit in sorted order, so you
 can open at the page nearest a word without scanning every entry. Adding or
 removing a word keeps the remaining pages ordered.
 
@@ -814,7 +814,7 @@ flowchart TD
 > 📖 **Go deeper:** [Java · TreeMap](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeMap.html) ·
 > [Java SE API docs](https://docs.oracle.com/en/java/javase/21/docs/api/index.html)
 
-**🏭 Where this is actually used.** In-memory ordered indexes and range scans;
+> 🏭 **Where this is actually used.** In-memory ordered indexes and range scans;
 calendar/interval booking; any “nearest key” lookup that a hash map cannot
 answer.
 
