@@ -52,8 +52,8 @@ aggregate.
 | Choice / state model | Guarantees to extract | Constraint signals | Legality preconditions |
 |---|---|---|---|
 | Include/skip each item | duplicates? order relevant? each item once? | `n` around the low 20s when enumerating; output may be 2ⁿ | listing all subsets has an Ω(2ⁿ) output bound; sort before same-level duplicate skipping |
-| Fill positions using unused items | values distinct or repeated; all positions required | very small `n`; output may be n! | `used[i]` must represent indices; duplicate skip needs sorted input and `!used[i-1]` |
-| Choose a forward sequence from index `start` | reuse allowed? fixed length? positives? sorted? | target small enough for bounded depth; exponential output | `i` permits reuse, `i+1` forbids it; overshoot pruning needs non-negative candidates |
+| Fill positions using unused items | values distinct or repeated; all positions required | very small `n`; output may be n! | `used[valueIndex]` must represent indices; duplicate skip needs sorted input and `!used[valueIndex - 1]` |
+| Choose a forward sequence from index `start` | reuse allowed? fixed length? positives? sorted? | target small enough for bounded depth; exponential output | staying on `candidateIndex` permits reuse; `candidateIndex + 1` forbids it; overshoot pruning needs non-negative candidates |
 | Assign values under local constraints | what conflicts? can cells/items be reused? | small board but huge raw search | every mutation must be undone for sibling branches; prune only on a sound impossibility test |
 | Same state reached by different histories | future depends only on a compact state signature | large enough that repeated recursion times out | memoisation is legal only when the future answer is path-independent |
 | Split into independent smaller inputs and combine | subproblems do not share mutable choices | balanced splits; recursion depth log n | combine step must reconstruct the parent answer from child answers |
@@ -75,16 +75,16 @@ are two different ways to use it.
 
 ```mermaid
 flowchart TD
-    A["At state S<br/>What must the answer contain?"] --> B{"List distinct solution paths?"}
-    B -->|Yes| BT["Backtracking<br/>state = partial solution + legality sets"]
-    BT --> C["choose x<br/>mutate S"]
-    C --> D{"feasible / promising?"}
-    D -->|No| U["undo x<br/>prune subtree"]
-    D -->|Yes| E["recurse to S'"]
-    E --> U
-    B -->|No| R{"Can different histories reach<br/>the same future state key?"}
-    R -->|Yes| DP["Top-down DP<br/>cache answer[key(S)]"]
-    R -->|No| DC["Plain recursion / divide-and-conquer<br/>solve smaller independent inputs"]
+    stateQuestion["At a state<br/>What must the answer contain?"] --> pathDecision{"List distinct solution paths?"}
+    pathDecision -->|Yes| backtrackingStep["Backtracking<br/>state = partial solution + legality sets"]
+    backtrackingStep --> chooseStep["choose option<br/>mutate state"]
+    chooseStep --> feasibleDecision{"feasible / promising?"}
+    feasibleDecision -->|No| undoStep["undo option<br/>prune subtree"]
+    feasibleDecision -->|Yes| recurseStep["recurse to next state"]
+    recurseStep --> undoStep
+    pathDecision -->|No| repeatDecision{"Can different histories reach<br/>the same future state key?"}
+    repeatDecision -->|Yes| memoisationStep["Top-down dynamic programming<br/>cache answer[state key]"]
+    repeatDecision -->|No| divideConquerStep["Plain recursion / divide-and-conquer<br/>solve smaller independent inputs"]
 ```
 
 **Fast decision rule.** If the prompt says "return **all** arrangements," expect
@@ -121,16 +121,16 @@ precisely what a manual iterative solution has to re-implement with an
 
 ```mermaid
 sequenceDiagram
-    participant M as main
-    participant F3 as fact(3)
-    participant F2 as fact(2)
-    participant F1 as fact(1)
-    M->>F3: call fact(3)
-    F3->>F2: call fact(2)
-    F2->>F1: call fact(1)
-    F1-->>F2: return 1
-    F2-->>F3: return 2*1 = 2
-    F3-->>M: return 3*2 = 6
+    participant mainCall as main
+    participant factorialThree as factorial(3)
+    participant factorialTwo as factorial(2)
+    participant factorialOne as factorial(1)
+    mainCall->>factorialThree: call factorial(3)
+    factorialThree->>factorialTwo: call factorial(2)
+    factorialTwo->>factorialOne: call factorial(1)
+    factorialOne-->>factorialTwo: return 1
+    factorialTwo-->>factorialThree: return 2*1 = 2
+    factorialThree-->>mainCall: return 3*2 = 6
 ```
 
 **🤔 In plain English**
@@ -200,14 +200,14 @@ subproblem answers are right, do I combine them right?"*
 
 ```kotlin
 // "Trust" that reverse(rest) reverses the shorter list; just prepend head at the end.
-fun reverse(s: String): String {
-    if (s.length <= 1) return s               // base case: correct by inspection
-    return reverse(s.substring(1)) + s[0]     // trust reverse of the tail, then append head
+fun reverse(text: String): String {
+    if (text.length <= 1) return text               // base case: correct by inspection
+    return reverse(text.substring(1)) + text[0]     // trust reverse of the tail, then append head
 }
 ```
 
 Reading it: *base case* — a 0/1-char string is its own reverse. *Recursive case* —
-if `reverse(s[1:])` correctly reverses the tail, appending the old first char to
+if `reverse(text.substring(1))` correctly reverses the tail, appending the old first char to
 the end yields the full reverse. One level of reasoning; induction does the rest.
 
 **The three ingredients every correct recursion needs:**
@@ -219,8 +219,8 @@ the end yields the full reverse. One level of reasoning; induction does the rest
 | **Progress toward base** | Does each call get *strictly closer* to a base case? | infinite recursion |
 
 ⚠️ The most common recursion bug is a **missing or unreachable base case** — or a
-recursive call that **doesn't shrink the input** (e.g. `reverse(s)` instead of
-`reverse(s.substring(1))`), so it never makes progress.
+recursive call that **doesn't shrink the input** (e.g. `reverse(text)` instead of
+`reverse(text.substring(1))`), so it never makes progress.
 
 **🏭 Where this is actually used.** Recursive directory walks, compiler AST
 folds, and merge sort in external/LSM trees are written as one-level combine
@@ -251,7 +251,7 @@ states where no further decrease is possible.
 | Recursion | Decreasing measure `μ` | Why it hits base |
 |-----------|------------------------|------------------|
 | `factorial(n)` | `n` | `n → n−1`, stops at 0 |
-| `reverse(s)` | `s.length` | drops by 1 each call |
+| `reverse(text)` | `text.length` | drops by 1 each call |
 | binary search | `hi − lo` | halves each call |
 | merge sort | array length | halves each call |
 | Fibonacci `fib(n)` | `n` | both calls use `< n` |
@@ -342,7 +342,7 @@ bounds.
 **🌍 Real-world analogy** — Passing a baton in a relay vs. holding it and waiting.
 In **tail** recursion you hand off the baton (all state) and walk away — no frame
 needs to linger. In **head** recursion you must *wait* for the runner to come back
-because you still have work (`+ s[0]`, `n * …`) to do with their result, so your
+because you still have work (`+ text[0]`, `inputNumber * …`) to do with their result, so your
 frame stays on the stack.
 
 **🧠 Why it works** ⭐ — If the recursive call is in tail position, the current
@@ -355,23 +355,23 @@ jump back to the top. That's literally a `while` loop. This transformation
 import java.math.BigInteger
 
 // Long is exact only through 20!; reject negative or overflowing inputs.
-fun factHead(n: Int): Long {
-    require(n in 0..20)
-    return if (n <= 1) 1L else n.toLong() * factHead(n - 1)  // multiply waits after return
+fun factorialHeadRecursive(inputNumber: Int): Long {
+    require(inputNumber in 0..20)
+    return if (inputNumber <= 1) 1L else inputNumber.toLong() * factorialHeadRecursive(inputNumber - 1)  // multiply waits after return
 }
 
-fun factTail(n: Int): Long {
-    require(n in 0..20)
-    tailrec fun loop(x: Int, acc: Long): Long =
-        if (x <= 1) acc else loop(x - 1, acc * x)    // final operation → compiler loops it
-    return loop(n, 1L)
+fun factorialTailRecursive(inputNumber: Int): Long {
+    require(inputNumber in 0..20)
+    tailrec fun loop(currentNumber: Int, accumulator: Long): Long =
+        if (currentNumber <= 1) accumulator else loop(currentNumber - 1, accumulator * currentNumber)    // final operation → compiler loops it
+    return loop(inputNumber, 1L)
 }
 
-// Use arbitrary precision when n may exceed 20.
-fun factorialBig(n: Int): BigInteger {
-    require(n >= 0)
+// Use arbitrary precision when the input may exceed 20.
+fun factorialBigInteger(inputNumber: Int): BigInteger {
+    require(inputNumber >= 0)
     var result = BigInteger.ONE
-    for (x in 2..n) result *= BigInteger.valueOf(x.toLong())
+    for (factor in 2..inputNumber) result *= BigInteger.valueOf(factor.toLong())
     return result
 }
 ```
@@ -379,8 +379,8 @@ fun factorialBig(n: Int): BigInteger {
 **⚠️ `tailrec`'s limits** — the modifier only works when the recursive call is
 *genuinely* the last operation in the **same** function:
 
-- ❌ Not the last op (`n * factHead(n-1)`) — the multiply is pending.
-- ❌ **Mutual** recursion (`a` calls `b` calls `a`) — `tailrec` handles only
+- ❌ Not the last op (`inputNumber * factorialHeadRecursive(inputNumber - 1)`) — the multiply is pending.
+- ❌ **Mutual** recursion (`firstFunction` calls `secondFunction` calls `firstFunction`) — `tailrec` handles only
   self-calls.
 - ❌ Inside a `try`/`catch` (the handler could run after).
 - If `tailrec` can't optimise, Kotlin emits a **warning** and leaves normal
@@ -391,17 +391,17 @@ hatch when depth might overflow. Simulate the call stack yourself:
 
 ```kotlin
 // Iterative DFS — replaces recursion with an ArrayDeque acting as the call stack.
-fun dfsIterative(start: Int, adj: Array<MutableList<Int>>): List<Int> {
-    require(start in adj.indices)
-    val visited = BooleanArray(adj.size)
+fun depthFirstSearchIterative(startNode: Int, adjacency: Array<MutableList<Int>>): List<Int> {
+    require(startNode in adjacency.indices)
+    val visited = BooleanArray(adjacency.size)
     val order = mutableListOf<Int>()
     val stack = ArrayDeque<Int>()
-    stack.addLast(start)
+    stack.addLast(startNode)
     while (stack.isNotEmpty()) {
-        val u = stack.removeLast()                  // pop = "return into" this frame
-        if (visited[u]) continue
-        visited[u] = true; order.add(u)
-        for (v in adj[u].asReversed()) stack.addLast(v)   // push children (reversed for order)
+        val node = stack.removeLast()               // pop = "return into" this frame
+        if (visited[node]) continue
+        visited[node] = true; order.add(node)
+        for (neighbour in adjacency[node].asReversed()) stack.addLast(neighbour)  // push children
     }
     return order
 }
@@ -449,13 +449,13 @@ copying state at every node.
 
 ```mermaid
 flowchart TD
-    Root["[] (nothing chosen)"] --> A["choose 1"]
-    Root --> B["choose 2"]
-    Root --> C["choose 3"]
-    A --> A2["1,2"]
-    A --> A3["1,3"]
-    A2 --> A23["1,2,3"]
-    B --> B3["2,3"]
+    Root["[] (nothing chosen)"] --> chooseOne["choose 1"]
+    Root --> chooseTwo["choose 2"]
+    Root --> chooseThree["choose 3"]
+    chooseOne --> oneTwo["1,2"]
+    chooseOne --> oneThree["1,3"]
+    oneTwo --> oneTwoThree["1,2,3"]
+    chooseTwo --> twoThree["2,3"]
     style Root fill:#eef
 ```
 
@@ -463,7 +463,7 @@ flowchart TD
 
 | Template step | What it does | Concretely |
 |---------------|--------------|------------|
-| **choose** | apply one option to the state | `current.add(x)` / place a queen |
+| **choose** | apply one option to the state | `current.add(choice)` / place a queen |
 | **explore** | recurse to decide the *next* position | `backtrack(next)` |
 | **un-choose** | undo the option (restore invariant) | `current.removeAt(last)` / lift the queen |
 | **base case** | a complete solution (or dead end) | record a copy, or prune and return |
@@ -521,7 +521,7 @@ engines, and test-case / configuration generators all search this way.
 
 **🌍 Real-world analogy** — Packing a suitcase. For each item on the bed you either
 put it in the case or leave it. After n items you have one packing; trying every
-in/out choice is every possible packing. The suitcase is `cur`; writing the list
+in/out choice is every possible packing. The suitcase is `current`; writing the list
 down before you try the next item is recording a subset.
 
 **🧠 Why it works** ⭐ — Each of the `n` elements is decided independently (in or
@@ -531,93 +531,95 @@ subset is generated twice.
 
 ```mermaid
 flowchart TD
-    R["{}"] --> A1["exclude 1"]
-    R --> B1["include 1 -> {1}"]
-    A1 --> A2["{}"]
-    A1 --> B2["{2}"]
-    B1 --> A3["{1}"]
-    B1 --> B3["{1,2}"]
+    emptyRoot["{}"] --> excludeOne["exclude 1"]
+    emptyRoot --> includeOne["include 1 -> {1}"]
+    excludeOne --> excludeOneExcludeTwo["{}"]
+    excludeOne --> excludeOneIncludeTwo["{2}"]
+    includeOne --> includeOneExcludeTwo["{1}"]
+    includeOne --> includeOneIncludeTwo["{1,2}"]
 ```
 
 **Two idioms — the recursive include/exclude, and the bitmask enumeration:**
 
 ```kotlin
 // (a) Backtracking: every node on the path IS a valid subset, so record at entry.
-fun subsets(nums: IntArray): List<List<Int>> {
-    val res = mutableListOf<List<Int>>()
-    val cur = mutableListOf<Int>()                  // partial subset (shared buffer)
+fun subsets(numbers: IntArray): List<List<Int>> {
+    val result = mutableListOf<List<Int>>()
+    val current = mutableListOf<Int>()                  // partial subset (shared buffer)
     fun backtrack(start: Int) {
-        res.add(cur.toList())                       // record the current subset (a copy)
-        for (i in start until nums.size) {          // choose the next element to include
-            cur.add(nums[i])                        // choose
-            backtrack(i + 1)                        // explore (i+1: never reuse earlier indices)
-            cur.removeAt(cur.size - 1)              // un-choose
+        result.add(current.toList())                    // record the current subset (a copy)
+        for (index in start until numbers.size) {       // choose the next element to include
+            current.add(numbers[index])                 // choose
+            backtrack(index + 1)                        // explore (index + 1: never reuse earlier indices)
+            current.removeAt(current.size - 1)          // un-choose
         }
     }
     backtrack(0)
-    return res
+    return result
 }
 
-// (b) Bitmask: subset i's j-th bit = "is nums[j] in this subset?"  No recursion.
-fun subsetsBitmask(nums: IntArray): List<List<Int>> {
-    val n = nums.size
-    return (0 until (1 shl n)).map { mask ->
-        (0 until n).filter { (mask shr it) and 1 == 1 }.map { nums[it] }
+// (b) Bitmask: subsetMask's bitIndex-th bit = "is numbers[bitIndex] in this subset?"  No recursion.
+fun subsetsBitmask(numbers: IntArray): List<List<Int>> {
+    val itemCount = numbers.size
+    return (0 until (1 shl itemCount)).map { subsetMask ->
+        (0 until itemCount)
+            .filter { bitIndex -> (subsetMask shr bitIndex) and 1 == 1 }
+            .map { bitIndex -> numbers[bitIndex] }
     }
 }
 ```
 
-**Dry run** on `nums = [1, 2]` (backtracking version — every node records `cur`):
+**Dry run** on `numbers = [1, 2]` (backtracking version — every node records `current`):
 
 ```text
-backtrack(start=0)  cur=[]
-  record []                            → res = [[]]
-  i=0: choose nums[0]=1  cur=[1]
-    backtrack(start=1)  cur=[1]
-      record [1]                       → res = [[], [1]]
-      i=1: choose nums[1]=2  cur=[1,2]
-        backtrack(start=2)  cur=[1,2]
-          record [1,2]                 → res = [[], [1], [1,2]]
-          loop empty (start == n)
-        un-choose 2  cur=[1]
-    un-choose 1  cur=[]
-  i=1: choose nums[1]=2  cur=[2]
-    backtrack(start=2)  cur=[2]
-      record [2]                       → res = [[], [1], [1,2], [2]]
+backtrack(start=0)  current=[]
+  record []                            → result = [[]]
+  index=0: choose numbers[0]=1  current=[1]
+    backtrack(start=1)  current=[1]
+      record [1]                       → result = [[], [1]]
+      index=1: choose numbers[1]=2  current=[1,2]
+        backtrack(start=2)  current=[1,2]
+          record [1,2]                 → result = [[], [1], [1,2]]
+          loop empty (start == numbers.size)
+        un-choose 2  current=[1]
+    un-choose 1  current=[]
+  index=1: choose numbers[1]=2  current=[2]
+    backtrack(start=2)  current=[2]
+      record [2]                       → result = [[], [1], [1,2], [2]]
       loop empty
-    un-choose 2  cur=[]
+    un-choose 2  current=[]
 
 return [[], [1], [1,2], [2]]  ✓
 ```
 
 **⏱️ Complexity** — **O(n · 2ⁿ)** time: `2ⁿ` subsets, each costing up to O(n) to
-build/copy. **Space O(n)** for the recursion + `cur` (excluding the output).
+build/copy. **Space O(n)** for the recursion + `current` (excluding the output).
 
 **🎯 How to recognise it** — "all subsets / the power set", "all combinations of
 choices", `2ⁿ` result count, "each element in or out".
 
 ### Subsets with duplicates
 
-If `nums` may repeat, **sort** and skip a duplicate at the same tree level:
+If `numbers` may repeat, **sort** and skip a duplicate at the same tree level:
 
 ```kotlin
-fun subsetsWithDup(nums: IntArray): List<List<Int>> {
-    nums.sort()                                     // ← group equal values together
-    val res = mutableListOf<List<Int>>(); val cur = mutableListOf<Int>()
+fun subsetsWithDup(numbers: IntArray): List<List<Int>> {
+    numbers.sort()                                     // ← group equal values together
+    val result = mutableListOf<List<Int>>(); val current = mutableListOf<Int>()
     fun backtrack(start: Int) {
-        res.add(cur.toList())
-        for (i in start until nums.size) {
-            if (i > start && nums[i] == nums[i - 1]) continue   // ← skip dup at THIS level
-            cur.add(nums[i])                    // choose
-            backtrack(i + 1)                    // explore
-            cur.removeAt(cur.size - 1)          // un-choose
+        result.add(current.toList())
+        for (index in start until numbers.size) {
+            if (index > start && numbers[index] == numbers[index - 1]) continue   // ← skip duplicate at THIS level
+            current.add(numbers[index])                    // choose
+            backtrack(index + 1)                           // explore
+            current.removeAt(current.size - 1)             // un-choose
         }
     }
-    backtrack(0); return res
+    backtrack(0); return result
 }
 ```
 
-The condition `i > start && nums[i] == nums[i-1]` is the same duplicate rule
+The condition `index > start && numbers[index] == numbers[index - 1]` is the same duplicate rule
 explained in full [below](#the-duplicate-rule-and-why-it-works).
 
 **🏭 Where this is actually used.** Test-case generators enumerate optional
@@ -645,65 +647,65 @@ exactly once per permutation"; unmarking on un-choose restores the invariant.
 
 ```mermaid
 flowchart TD
-    R["[]"] --> A["1..."] --> A2["1,2"] --> A23["1,2,3"]
-    A --> A3["1,3"] --> A32["1,3,2"]
-    R --> B["2..."]
-    R --> C["3..."]
+    emptyRoot["[]"] --> startsWithOne["1..."] --> oneTwo["1,2"] --> oneTwoThree["1,2,3"]
+    startsWithOne --> oneThree["1,3"] --> oneThreeTwo["1,3,2"]
+    emptyRoot --> startsWithTwo["2..."]
+    emptyRoot --> startsWithThree["3..."]
 ```
 
 **Two idioms — `used[]` array vs swap-in-place:**
 
 ```kotlin
 // (a) used[] array — sort a copy so emitted distinct-value permutations are lexicographic.
-fun permute(nums: IntArray): List<List<Int>> {
-    val values = nums.sortedArray()
-    val res = mutableListOf<List<Int>>(); val cur = mutableListOf<Int>()
+fun permute(numbers: IntArray): List<List<Int>> {
+    val values = numbers.sortedArray()
+    val result = mutableListOf<List<Int>>(); val current = mutableListOf<Int>()
     val used = BooleanArray(values.size)
     fun backtrack() {
-        if (cur.size == values.size) { res.add(cur.toList()); return }  // base: full length
-        for (i in values.indices) {
-            if (used[i]) continue                    // skip already-placed elements
-            used[i] = true; cur.add(values[i])       // choose
-            backtrack()                              // explore
-            cur.removeAt(cur.size - 1); used[i] = false  // un-choose
+        if (current.size == values.size) { result.add(current.toList()); return }  // base: full length
+        for (valueIndex in values.indices) {
+            if (used[valueIndex]) continue                         // skip already-placed elements
+            used[valueIndex] = true; current.add(values[valueIndex])  // choose
+            backtrack()                                            // explore
+            current.removeAt(current.size - 1); used[valueIndex] = false  // un-choose
         }
     }
-    backtrack(); return res
+    backtrack(); return result
 }
 
-// (b) Swap-in-place — no used[] or cur; partition nums into [fixed prefix | rest].
-fun permuteSwap(nums: IntArray): List<List<Int>> {
-    val res = mutableListOf<List<Int>>()
-    fun backtrack(k: Int) {                          // positions 0..k-1 are fixed
-        if (k == nums.size) { res.add(nums.toList()); return }
-        for (i in k until nums.size) {
-            nums[k] = nums[i].also { nums[i] = nums[k] }   // choose: swap i into position k
-            backtrack(k + 1)                               // explore
-            nums[k] = nums[i].also { nums[i] = nums[k] }   // un-choose: swap back
+// (b) Swap-in-place — no used[] or current; partition numbers into [fixed prefix | rest].
+fun permuteSwap(numbers: IntArray): List<List<Int>> {
+    val result = mutableListOf<List<Int>>()
+    fun backtrack(fixedCount: Int) {                          // positions 0..fixedCount-1 are fixed
+        if (fixedCount == numbers.size) { result.add(numbers.toList()); return }
+        for (swapIndex in fixedCount until numbers.size) {
+            numbers[fixedCount] = numbers[swapIndex].also { numbers[swapIndex] = numbers[fixedCount] }   // choose: swap swapIndex into position fixedCount
+            backtrack(fixedCount + 1)                               // explore
+            numbers[fixedCount] = numbers[swapIndex].also { numbers[swapIndex] = numbers[fixedCount] }   // un-choose: swap back
         }
     }
-    backtrack(0); return res
+    backtrack(0); return result
 }
 ```
 
-**Dry run** on `nums = [1, 2]` (`values = [1, 2]`, `used[]` version):
+**Dry run** on `numbers = [1, 2]` (`values = [1, 2]`, `used[]` version):
 
 ```text
-backtrack()  cur=[]  used=[false, false]
-  i=0: choose  used[0]=true  cur=[1]
-    backtrack()  cur=[1]  used=[true, false]
-      i=0 used → skip
-      i=1: choose  used[1]=true  cur=[1,2]
-        backtrack()  cur.size == 2 → record [1,2]
-        un-choose  cur=[1]  used[1]=false
-    un-choose  cur=[]  used[0]=false
-  i=1: choose  used[1]=true  cur=[2]
-    backtrack()  cur=[2]  used=[false, true]
-      i=0: choose  used[0]=true  cur=[2,1]
+backtrack()  current=[]  used=[false, false]
+  valueIndex=0: choose  used[0]=true  current=[1]
+    backtrack()  current=[1]  used=[true, false]
+      valueIndex=0 used → skip
+      valueIndex=1: choose  used[1]=true  current=[1,2]
+        backtrack()  current.size == 2 → record [1,2]
+        un-choose  current=[1]  used[1]=false
+    un-choose  current=[]  used[0]=false
+  valueIndex=1: choose  used[1]=true  current=[2]
+    backtrack()  current=[2]  used=[false, true]
+      valueIndex=0: choose  used[0]=true  current=[2,1]
         backtrack()  record [2,1]
-        un-choose  cur=[2]  used[0]=false
-      i=1 used → skip
-    un-choose  cur=[]  used[1]=false
+        un-choose  current=[2]  used[0]=false
+      valueIndex=1 used → skip
+    un-choose  current=[]  used[1]=false
 
 return [[1, 2], [2, 1]]  ✓
 ```
@@ -728,25 +730,25 @@ Sort, and only let the **first unused copy** of a value start a branch at each
 level:
 
 ```kotlin
-fun permuteUnique(nums: IntArray): List<List<Int>> {
-    nums.sort()
-    val res = mutableListOf<List<Int>>(); val cur = mutableListOf<Int>()
-    val used = BooleanArray(nums.size)
+fun permuteUnique(numbers: IntArray): List<List<Int>> {
+    numbers.sort()
+    val result = mutableListOf<List<Int>>(); val current = mutableListOf<Int>()
+    val used = BooleanArray(numbers.size)
     fun backtrack() {
-        if (cur.size == nums.size) { res.add(cur.toList()); return }
-        for (i in nums.indices) {
-            if (used[i]) continue
-            if (i > 0 && nums[i] == nums[i - 1] && !used[i - 1]) continue  // ← key dedup line
-            used[i] = true; cur.add(nums[i])     // choose
-            backtrack()                          // explore
-            cur.removeAt(cur.size - 1); used[i] = false  // un-choose
+        if (current.size == numbers.size) { result.add(current.toList()); return }
+        for (valueIndex in numbers.indices) {
+            if (used[valueIndex]) continue
+            if (valueIndex > 0 && numbers[valueIndex] == numbers[valueIndex - 1] && !used[valueIndex - 1]) continue  // ← key dedup line
+            used[valueIndex] = true; current.add(numbers[valueIndex])     // choose
+            backtrack()                                                   // explore
+            current.removeAt(current.size - 1); used[valueIndex] = false  // un-choose
         }
     }
-    backtrack(); return res
+    backtrack(); return result
 }
 ```
 
-The extra `!used[i-1]` says: *only use `nums[i]` if its identical predecessor is
+The extra `!used[valueIndex - 1]` says: *only use `numbers[valueIndex]` if its identical predecessor is
 already placed in this branch* — which forces equal values to be consumed
 left-to-right and kills the mirror-image duplicates.
 
@@ -770,7 +772,7 @@ olives you only look further down the list, so "olives then mushrooms" is one
 combination and "mushrooms then olives" is never a second ticket. The moving
 finger on the menu is `startIndex`.
 
-**🧠 Why it works** ⭐ — By always recursing with `i + 1` (or `i` when reuse is
+**🧠 Why it works** ⭐ — By always recursing with `nextNumber + 1` (or the same candidate index when reuse is
 allowed) and never looking back, each combination is built in **one canonical
 increasing order** (a single representative, not every rearrangement), so `{1,3}`
 is generated but `{3,1}` never is.
@@ -779,46 +781,46 @@ That single "start index moves forward" rule is what separates *combinations*
 (`startIndex`) from *permutations* (`used[]`, can look anywhere).
 
 ```kotlin
-// Combinations of k from 1..n (LeetCode 77).
-fun combine(n: Int, k: Int): List<List<Int>> {
-    require(n >= 0 && k in 0..n)
-    val res = mutableListOf<List<Int>>(); val cur = mutableListOf<Int>()
-    fun backtrack(start: Int) {
-        if (cur.size == k) { res.add(cur.toList()); return }
-        // Pruning: stop if not enough numbers remain to reach size k.
-        for (i in start..n - (k - cur.size) + 1) {
-            cur.add(i)                          // choose
-            backtrack(i + 1)                    // explore
-            cur.removeAt(cur.size - 1)          // un-choose
+// Combinations of combinationSize from 1..maxNumber (LeetCode 77).
+fun combine(maxNumber: Int, combinationSize: Int): List<List<Int>> {
+    require(maxNumber >= 0 && combinationSize in 0..maxNumber)
+    val result = mutableListOf<List<Int>>(); val current = mutableListOf<Int>()
+    fun backtrack(startNumber: Int) {
+        if (current.size == combinationSize) { result.add(current.toList()); return }
+        // Pruning: stop if not enough numbers remain to reach combinationSize.
+        for (nextNumber in startNumber..maxNumber - (combinationSize - current.size) + 1) {
+            current.add(nextNumber)                          // choose
+            backtrack(nextNumber + 1)                        // explore
+            current.removeAt(current.size - 1)               // un-choose
         }
     }
-    backtrack(1); return res
+    backtrack(1); return result
 }
 ```
 
-**Dry run** on `n = 3`, `k = 2`:
+**Dry run** on `maxNumber = 3`, `combinationSize = 2`:
 
 ```text
-backtrack(start=1)  cur=[]
-  cur.size != 2; i in 1..3-(2-0)+1 = 1..2
-  i=1: choose 1  cur=[1]
-    backtrack(start=2)  cur=[1]
-      i in 2..3-(2-1)+1 = 2..3
-      i=2: choose 2  cur=[1,2]
-        backtrack(start=3)  cur.size==k → record [1,2]
-        un-choose 2  cur=[1]
-      i=3: choose 3  cur=[1,3]
-        backtrack(start=4)  record [1,3]
-        un-choose 3  cur=[1]
-    un-choose 1  cur=[]
-  i=2: choose 2  cur=[2]
-    backtrack(start=3)  cur=[2]
-      i in 3..3-(2-1)+1 = 3..3
-      i=3: choose 3  cur=[2,3]
-        backtrack(start=4)  record [2,3]
-        un-choose 3  cur=[2]
-    un-choose 2  cur=[]
-  i=3 is outside 1..2 — not enough numbers remain to reach k=2, so pruned
+backtrack(startNumber=1)  current=[]
+  current.size != 2; nextNumber in 1..3-(2-0)+1 = 1..2
+  nextNumber=1: choose 1  current=[1]
+    backtrack(startNumber=2)  current=[1]
+      nextNumber in 2..3-(2-1)+1 = 2..3
+      nextNumber=2: choose 2  current=[1,2]
+        backtrack(startNumber=3)  current.size==combinationSize → record [1,2]
+        un-choose 2  current=[1]
+      nextNumber=3: choose 3  current=[1,3]
+        backtrack(startNumber=4)  record [1,3]
+        un-choose 3  current=[1]
+    un-choose 1  current=[]
+  nextNumber=2: choose 2  current=[2]
+    backtrack(startNumber=3)  current=[2]
+      nextNumber in 3..3-(2-1)+1 = 3..3
+      nextNumber=3: choose 3  current=[2,3]
+        backtrack(startNumber=4)  record [2,3]
+        un-choose 3  current=[2]
+    un-choose 2  current=[]
+  nextNumber=3 is outside 1..2 — not enough numbers remain to reach combinationSize=2, so pruned
 
 return [[1,2], [1,3], [2,3]]  ✓
 ```
@@ -827,45 +829,45 @@ return [[1,2], [1,3], [2,3]]  ✓
 
 This is a **top-5 interview stumble**. The rule, for a **sorted** array:
 
-> **`if (i > start && a[i] == a[i - 1]) continue`** — at a given recursion level,
+> **`if (index > start && numbers[index] == numbers[index - 1]) continue`** — at a given recursion level,
 > skip a value equal to the one you *just tried at this same level*.
 
 **Why it works — the argument in full.** Consider the choices available at one
-recursion node (one "level"), scanning `i` from `start`. Suppose `a = [1, 2, 2]`
-and we're at `start = 1`, so the candidates for this position are `a[1]=2` and
-`a[2]=2`:
+recursion node (one "level"), scanning `index` from `start`. Suppose `numbers = [1, 2, 2]`
+and we're at `start = 1`, so the candidates for this position are `numbers[1]=2` and
+`numbers[2]=2`:
 
 ```mermaid
 flowchart TD
-    L["level, start=1, candidates: a(1)=2, a(2)=2"]
-    L -->|"i=1: pick a(1)=2"| S1["subtree explores (..,2) then recurses into a(2)"]
-    L -->|"i=2: pick a(2)=2 (i>start, a(i)==a(i-1))"| S2["outputs already covered by first subtree -> SKIP"]
-    style S2 fill:#fdd
+    levelNode["level, start=1, candidates: numbers[1]=2, numbers[2]=2"]
+    levelNode -->|"index=1: pick numbers[1]=2"| firstCopyBranch["subtree explores (..,2) then recurses into numbers[2]"]
+    levelNode -->|"index=2: pick numbers[2]=2 (index>start, numbers[index]==numbers[index-1])"| secondCopyBranch["outputs already covered by first subtree -> SKIP"]
+    style secondCopyBranch fill:#fdd
 ```
 
-- Picking `a[1]=2` opens a subtree that will, deeper down, still consider `a[2]`.
-- Picking `a[2]=2` at the same level has a **smaller remaining suffix**
-  (`a[3..]`). Every value sequence it can produce is therefore already produced
-  by the `a[1]` branch, which chose the same value and still had access to
-  `a[2..]`. The later-equal subtree is **contained in** the first subtree; it is
+- Picking `numbers[1]=2` opens a subtree that will, deeper down, still consider `numbers[2]`.
+- Picking `numbers[2]=2` at the same level has a **smaller remaining suffix**
+  (`numbers[3..]`). Every value sequence it can produce is therefore already produced
+  by the `numbers[1]` branch, which chose the same value and still had access to
+  `numbers[2..]`. The later-equal subtree is **contained in** the first subtree; it is
   not structurally identical because the first branch can additionally form
   results such as `[2,2]`.
 
 Skipping second-and-later equal sibling choices removes only already-covered
-outputs. The `i > start` guard skips them at this level while still allowing equal
+outputs. The `index > start` guard skips them at this level while still allowing equal
 values at deeper levels.
 
 **Two subtleties that trip people up:**
 
-- ✅ The check is `i > **start**`, **not** `i > 0`. Using `i > 0` would wrongly skip
+- ✅ The check is `index > **start**`, **not** `index > 0`. Using `index > 0` would wrongly skip
   a legitimate `2` that appears deeper in the tree after a `2` was chosen at a
   *shallower* level (e.g. the combination `{2, 2}` itself). `start` scopes the skip
   to "this level only".
-- ✅ It requires a **sorted** array so equal values are adjacent — otherwise `a[i]
-  == a[i-1]` won't catch them.
+- ✅ It requires a **sorted** array so equal values are adjacent — otherwise `numbers[index]
+  == numbers[index - 1]` won't catch them.
 
 This exact pattern deduplicates **Subsets II (90)**, **Combination Sum II (40)**,
-and **Permutations II (47)** (with the `!used[i-1]` twist). Master it once.
+and **Permutations II (47)** (with the `!used[valueIndex - 1]` twist). Master it once.
 
 **🏭 Where this is actually used.** Committee selection, lottery-style draws, and
 "pick k of n" experiment design — order does not matter, so the start-index form
@@ -897,7 +899,7 @@ as **all** other levels combined — so leaf work usually dominates the asymptot
 
 ⚠️ **Why "O(n · 2ⁿ)" for subsets includes a factor of `n`.** There are `2ⁿ`
 subsets, but *emitting* each one costs O(n) to **copy** the buffer into the result
-list (`cur.toList()`). If you only *counted* subsets you'd say O(2ⁿ); because you
+list (`current.toList()`). If you only *counted* subsets you'd say O(2ⁿ); because you
 **materialise** them, it's O(n · 2ⁿ). Same reasoning gives permutations O(n · n!):
 `n!` outputs, O(n) to copy each. **Always fold the copy cost into the bound.**
 
@@ -933,7 +935,7 @@ it must be a *sound* rejection.
 |-----------|------|---------|
 | **Feasibility** | reject a partial that already violates a constraint | N-Queens: this column/diagonal is attacked → skip |
 | **Bound** | reject if even the best-case completion can't beat the current best | branch-and-bound; combination sum: running sum already `> target` |
-| **Duplicate / symmetry** | don't explore mirror-image branches | the `i > start && a[i]==a[i-1]` rule; N-Queens first-row halving |
+| **Duplicate / symmetry** | don't explore mirror-image branches | the `index > start && numbers[index] == numbers[index - 1]` rule; N-Queens first-row halving |
 | **Ordering heuristic** | try the **most-constrained** choice first to fail fast | Sudoku: fill the cell with the fewest candidates next (MRV) |
 | **Precomputation** | precheck feasibility cheaply before recursing | palindrome partition: DP table of `isPalindrome[i][j]` |
 
@@ -942,21 +944,21 @@ it must be a *sound* rejection.
 ```kotlin
 fun combinationSum(candidates: IntArray, target: Int): List<List<Int>> {
     candidates.sort()                               // enables the early break below
-    val res = mutableListOf<List<Int>>(); val cur = mutableListOf<Int>()
-    fun backtrack(start: Int, remain: Int) {
-        if (remain == 0) { res.add(cur.toList()); return }
-        for (i in start until candidates.size) {
-            if (candidates[i] > remain) break       // ← sorted: all later are bigger too → prune whole tail
-            cur.add(candidates[i])                   // choose
-            backtrack(i, remain - candidates[i])     // explore (i, not i+1: unlimited reuse)
-            cur.removeAt(cur.size - 1)               // un-choose
+    val result = mutableListOf<List<Int>>(); val current = mutableListOf<Int>()
+    fun backtrack(startIndex: Int, remainingSum: Int) {
+        if (remainingSum == 0) { result.add(current.toList()); return }
+        for (candidateIndex in startIndex until candidates.size) {
+            if (candidates[candidateIndex] > remainingSum) break       // ← sorted: all later are bigger too → prune whole tail
+            current.add(candidates[candidateIndex])                    // choose
+            backtrack(candidateIndex, remainingSum - candidates[candidateIndex])  // explore (candidateIndex, not candidateIndex + 1: unlimited reuse)
+            current.removeAt(current.size - 1)                         // un-choose
         }
     }
-    backtrack(0, target); return res
+    backtrack(0, target); return result
 }
 ```
 
-The single line `if (candidates[i] > remain) break` — valid only because the array
+The single line `if (candidates[candidateIndex] > remainingSum) break` — valid only because the array
 is **sorted** — discards every remaining (larger) candidate at once. That's the
 difference between "times out" and "accepted".
 
@@ -1001,36 +1003,36 @@ polynomial **states**.
 
 ```mermaid
 flowchart LR
-    A["Backtracking<br/>(explore every path)"] -->|"states repeat?"| B{"Answer depends<br/>only on state?"}
-    B -->|Yes| C["Add a cache keyed on state<br/>= TOP-DOWN DP"]
-    B -->|No| D["Stay backtracking<br/>(need every path, e.g. list all solutions)"]
+    backtrackingNode["Backtracking<br/>(explore every path)"] -->|"states repeat?"| stateDecision{"Answer depends<br/>only on state?"}
+    stateDecision -->|Yes| cacheNode["Add a cache keyed on state<br/>= TOP-DOWN DYNAMIC PROGRAMMING"]
+    stateDecision -->|No| noCacheNode["Stay backtracking<br/>(need every path, e.g. list all solutions)"]
 ```
 
 **Example — Word Break: exponential recursion → memoised DP.**
 
 ```kotlin
 // Naive backtracking: try every split point → exponential, re-solves suffixes.
-// Memoised: the answer for "can suffix starting at i be segmented?" depends ONLY on i.
-fun wordBreak(s: String, wordDict: List<String>): Boolean {
-    val words = wordDict.toHashSet()
-    val memo = HashMap<Int, Boolean>()              // state = start index i
-    fun canBreak(i: Int): Boolean {
-        if (i == s.length) return true              // consumed everything
-        memo[i]?.let { return it }                  // ← notebook lookup
-        for (end in i + 1..s.length) {
-            if (s.substring(i, end) in words && canBreak(end)) {
-                memo[i] = true; return true
+// Memoised: the answer for "can suffix starting at startIndex be segmented?" depends ONLY on startIndex.
+fun wordBreak(text: String, wordDictionary: List<String>): Boolean {
+    val words = wordDictionary.toHashSet()
+    val segmentationCache = HashMap<Int, Boolean>()              // state = startIndex
+    fun canBreak(startIndex: Int): Boolean {
+        if (startIndex == text.length) return true              // consumed everything
+        segmentationCache[startIndex]?.let { cachedResult -> return cachedResult }  // ← notebook lookup
+        for (endIndex in startIndex + 1..text.length) {
+            if (text.substring(startIndex, endIndex) in words && canBreak(endIndex)) {
+                segmentationCache[startIndex] = true; return true
             }
         }
-        memo[i] = false; return false
+        segmentationCache[startIndex] = false; return false
     }
     return canBreak(0)
 }
 ```
 
 Without `memo`, suffixes are re-segmented exponentially; with it, each of the
-`n+1` start indices is solved once and O(n²) cut positions are tested. On modern
-Kotlin/JVM, `substring(i, end)` copies characters, so this exact code is
+`text.length + 1` start indices is solved once and O(n²) cut positions are tested. On modern
+Kotlin/JVM, `substring(startIndex, endIndex)` copies characters, so this exact code is
 **O(n³)** worst case; a Trie, range hashing, or precomputed word matches can make
 the transition work O(n²).
 
@@ -1073,37 +1075,37 @@ analysis of `T(n) = a·T(n/b) + combine`.
 
 ```kotlin
 // Merge sort — split in half, sort each half (trust), merge. T(n)=2T(n/2)+O(n)=O(n log n).
-fun mergeSort(a: IntArray): IntArray {
-    if (a.size <= 1) return a
-    val mid = a.size / 2
-    val left = mergeSort(a.copyOfRange(0, mid))
-    val right = mergeSort(a.copyOfRange(mid, a.size))
-    val out = IntArray(a.size); var i = 0; var j = 0; var k = 0
-    while (i < left.size && j < right.size)
-        out[k++] = if (left[i] <= right[j]) left[i++] else right[j++]   // stable: <=
-    while (i < left.size) out[k++] = left[i++]
-    while (j < right.size) out[k++] = right[j++]
-    return out
+fun mergeSort(array: IntArray): IntArray {
+    if (array.size <= 1) return array
+    val middle = array.size / 2
+    val left = mergeSort(array.copyOfRange(0, middle))
+    val right = mergeSort(array.copyOfRange(middle, array.size))
+    val output = IntArray(array.size); var leftIndex = 0; var rightIndex = 0; var outputIndex = 0
+    while (leftIndex < left.size && rightIndex < right.size)
+        output[outputIndex++] = if (left[leftIndex] <= right[rightIndex]) left[leftIndex++] else right[rightIndex++]   // stable: <=
+    while (leftIndex < left.size) output[outputIndex++] = left[leftIndex++]
+    while (rightIndex < right.size) output[outputIndex++] = right[rightIndex++]
+    return output
 }
 
-// Quickselect — find the k-th smallest in average O(n); recurse into ONE side only.
-fun quickselect(a: IntArray, k: Int): Int {          // k is 0-based
-    require(k in a.indices)
-    var lo = 0; var hi = a.size - 1
-    while (lo < hi) {
-        val p = partition(a, lo, hi)              // p = pivot's final index
+// Quickselect — find the targetIndex-th smallest in average O(n); recurse into ONE side only.
+fun quickselect(array: IntArray, targetIndex: Int): Int {          // targetIndex is 0-based
+    require(targetIndex in array.indices)
+    var low = 0; var high = array.size - 1
+    while (low < high) {
+        val pivotIndex = partition(array, low, high)              // pivotIndex = pivot's final index
         when {
-            p == k -> return a[k]
-            p < k  -> lo = p + 1                      // ← recurse (iteratively) into one half only
-            else   -> hi = p - 1
+            pivotIndex == targetIndex -> return array[targetIndex]
+            pivotIndex < targetIndex  -> low = pivotIndex + 1     // ← recurse (iteratively) into one half only
+            else                      -> high = pivotIndex - 1
         }
     }
-    return a[lo]
+    return array[low]
 }
-private fun partition(a: IntArray, lo: Int, hi: Int): Int {
-    val pivot = a[hi]; var i = lo
-    for (j in lo until hi) if (a[j] < pivot) { a[i] = a[j].also { a[j] = a[i] }; i++ }
-    a[i] = a[hi].also { a[hi] = a[i] }; return i
+private fun partition(array: IntArray, low: Int, high: Int): Int {
+    val pivot = array[high]; var storeIndex = low
+    for (scanIndex in low until high) if (array[scanIndex] < pivot) { array[storeIndex] = array[scanIndex].also { array[scanIndex] = array[storeIndex] }; storeIndex++ }
+    array[storeIndex] = array[high].also { array[high] = array[storeIndex] }; return storeIndex
 }
 ```
 
@@ -1128,12 +1130,12 @@ conquer splits into **independent** subproblems over **separate** data and just
 |---|---|---|---|
 | **Trust the recursive call** | `reverse("abc")` → `"cba"` | current frame handles `'a'`; trust `reverse("bc") == "cb"`, then append `'a'` | tracing the entire call tree at once hides the one-level induction argument |
 | **Termination measure** | `factorial(3)` → `6` | measure `n` changes `3→2→1`; base handles `n≤1` | calling with the same `n`, or moving away from the base, causes infinite recursion |
-| **Tail recursion** | `factTail(5)` visits `(5,1)→(4,5)→(3,20)→…` → `120` | accumulator contains the completed work; recursive call is the final operation | `n * fact(n-1)` is not tail-recursive because multiplication waits after return |
-| **Bitmask subsets** | `[a,b]` with masks `00,01,10,11` → `[],[a],[b],[a,b]` | bit `j` says whether item `j` is included | using `1 shl n` when `n` exceeds the integer bit width overflows; enumeration is legal only when exponential output is feasible |
-| **Swap permutations** | `[1,2]` → `[1,2]`, `[2,1]` | positions before `k` are fixed; suffix remains available | forgetting the swap-back corrupts sibling branches |
-| **Same-level duplicate skip** | `[1,2,2]` → six distinct subsets | skip equal `a[i]` only when `i > start`; deeper reuse stays legal | `i > 0` globally skips the second `2` and can lose `[2,2]`; unsorted input hides duplicates |
-| **Feasibility pruning** | candidates `[2,3,7]`, target `7` → `[2,2,3]`, `[7]` | `remain` never increases; sorted candidates allow `candidate > remain` to prune the entire tail | `break` is unsound on unsorted data, and positivity is required for overshoot logic |
-| **Memoised recursion** | `"leetcode"` with `{leet,code}` → `true` | state `i` means “can suffix starting at `i` be segmented?”; cache each `i` once | caching only part of the true state—for example omitting remaining budget—merges different subproblems and gives wrong answers |
+| **Tail recursion** | `factorialTailRecursive(5)` visits `(5,1)→(4,5)→(3,20)→…` → `120` | accumulator contains the completed work; recursive call is the final operation | `inputNumber * factorialHeadRecursive(inputNumber - 1)` is not tail-recursive because multiplication waits after return |
+| **Bitmask subsets** | `[first,second]` with masks `00,01,10,11` → `[],[first],[second],[first,second]` | bit `bitIndex` says whether item `bitIndex` is included | using `1 shl itemCount` when `itemCount` exceeds the integer bit width overflows; enumeration is legal only when exponential output is feasible |
+| **Swap permutations** | `[1,2]` → `[1,2]`, `[2,1]` | positions before `fixedCount` are fixed; suffix remains available | forgetting the swap-back corrupts sibling branches |
+| **Same-level duplicate skip** | `[1,2,2]` → six distinct subsets | skip equal `numbers[index]` only when `index > start`; deeper reuse stays legal | `index > 0` globally skips the second `2` and can lose `[2,2]`; unsorted input hides duplicates |
+| **Feasibility pruning** | candidates `[2,3,7]`, target `7` → `[2,2,3]`, `[7]` | `remainingSum` never increases; sorted candidates allow `candidate > remainingSum` to prune the entire tail | `break` is unsound on unsorted data, and positivity is required for overshoot logic |
+| **Memoised recursion** | `"leetcode"` with `{leet,code}` → `true` | state `startIndex` means “can suffix starting at `startIndex` be segmented?”; cache each `startIndex` once | caching only part of the true state—for example omitting remaining budget—merges different subproblems and gives wrong answers |
 | **Divide and conquer** | merge-sort `[3,1,2]` → `[1,2,3]` | recursively sorted halves are independent; merge combines them | shared mutable choices that need undo are backtracking, not divide and conquer |
 
 **🏭 Where this is actually used.** External merge sort of data larger than RAM
@@ -1168,7 +1170,7 @@ unsure.
 **Constraint clues & legality.** "All subsets" implies exponential output;
 "distinct" plus duplicate values requires canonical generation. Sorting is the
 precondition for comparing adjacent equal values, and skipping is legal only
-among siblings (`i > start`), not across recursion depths. Target:
+among siblings (`index > start`), not across recursion depths. Target:
 **O(n·2ⁿ)** including result copies.
 
 **The trigger** — "all subsets" → subsets template; "may contain duplicates" +
@@ -1179,7 +1181,7 @@ lists. Works, but the hashing/sorting of every subset is wasteful — **O(n·2�
 set overhead.
 
 **Key insight** — Sort, then at each recursion level skip a value equal to the one
-just tried (`i > start && nums[i] == nums[i-1]`), which never emits a duplicate
+just tried (`index > start && numbers[index] == numbers[index - 1]`), which never emits a duplicate
 subtree.
 
 **Alternatives.** Include/exclude recursion plus a `HashSet` succeeds but pays
@@ -1188,34 +1190,34 @@ needs canonicalisation or deduplication here. Global "skip every equal value" is
 wrong because `[2,2]` must remain legal at different depths.
 
 ```kotlin
-fun subsetsWithDup(nums: IntArray): List<List<Int>> {
-    nums.sort()
-    val res = mutableListOf<List<Int>>(); val cur = mutableListOf<Int>()
+fun subsetsWithDup(numbers: IntArray): List<List<Int>> {
+    numbers.sort()
+    val result = mutableListOf<List<Int>>(); val current = mutableListOf<Int>()
     fun backtrack(start: Int) {
-        res.add(cur.toList())
-        for (i in start until nums.size) {
-            if (i > start && nums[i] == nums[i - 1]) continue   // skip dup at this level
-            cur.add(nums[i])                    // choose
-            backtrack(i + 1)                    // explore
-            cur.removeAt(cur.size - 1)          // un-choose
+        result.add(current.toList())
+        for (index in start until numbers.size) {
+            if (index > start && numbers[index] == numbers[index - 1]) continue   // skip duplicate at this level
+            current.add(numbers[index])                    // choose
+            backtrack(index + 1)                           // explore
+            current.removeAt(current.size - 1)             // un-choose
         }
     }
-    backtrack(0); return res
+    backtrack(0); return result
 }
 ```
 
-**Dry run** — `nums=[1,2,2]` (already sorted):
+**Dry run** — `numbers=[1,2,2]` (already sorted):
 
-| Call (start) | cur recorded | loop i | action |
+| Call (start) | current recorded | loop index | action |
 |--------------|--------------|--------|--------|
-| bt(0) | `[]` | 0 → add 1 | bt(1) |
-| bt(1) | `[1]` | 1 → add 2 | bt(2) |
-| bt(2) | `[1,2]` | 2 → add 2 | bt(3) |
-| bt(3) | `[1,2,2]` | — | return |
-| back in bt(1) | | 2 → `i>start && nums[2]==nums[1]` → **skip** | |
-| bt(0) | | 1 → add 2 | bt(2') |
-| bt(2') | `[2]` | 2 → add 2 | → `[2,2]` |
-| bt(0) | | 2 → `i>start && dup` → **skip** | |
+| backtrack(0) | `[]` | 0 → add 1 | backtrack(1) |
+| backtrack(1) | `[1]` | 1 → add 2 | backtrack(2) |
+| backtrack(2) | `[1,2]` | 2 → add 2 | backtrack(3) |
+| backtrack(3) | `[1,2,2]` | — | return |
+| back in backtrack(1) | | 2 → `index > start && numbers[2] == numbers[1]` → **skip** | |
+| backtrack(0) | | 1 → add 2 | backtrack(2') |
+| backtrack(2') | `[2]` | 2 → add 2 | → `[2,2]` |
+| backtrack(0) | | 2 → `index > start && duplicate` → **skip** | |
 
 Result: `[], [1], [1,2], [1,2,2], [2], [2,2]` — 6 distinct subsets, no repeats. ✔
 
@@ -1230,7 +1232,7 @@ duplicate it. Keeping equal values at deeper levels preserves subsets with
 multiple copies.
 
 **Variants** — *Subsets* (78, no dups); *Combination Sum II* (40, same rule + a
-target); *Permutations II* (47, dup rule with `!used[i-1]`).
+target); *Permutations II* (47, dup rule with `!used[valueIndex - 1]`).
 
 ### 🧩 Worked: 2. Permutations (46) ⭐
 
@@ -1264,25 +1266,25 @@ algorithm iteratively generates permutations. `nextPermutation` is preferable
 only when the question asks for the next or k-th ordering, not the complete set.
 
 ```kotlin
-fun permute(nums: IntArray): List<List<Int>> {
-    val res = mutableListOf<List<Int>>(); val cur = mutableListOf<Int>()
-    val used = BooleanArray(nums.size)
+fun permute(numbers: IntArray): List<List<Int>> {
+    val result = mutableListOf<List<Int>>(); val current = mutableListOf<Int>()
+    val used = BooleanArray(numbers.size)
     fun backtrack() {
-        if (cur.size == nums.size) { res.add(cur.toList()); return }
-        for (i in nums.indices) {
-            if (used[i]) continue
-            used[i] = true; cur.add(nums[i])     // choose
-            backtrack()                          // explore
-            cur.removeAt(cur.size - 1); used[i] = false  // un-choose
+        if (current.size == numbers.size) { result.add(current.toList()); return }
+        for (valueIndex in numbers.indices) {
+            if (used[valueIndex]) continue
+            used[valueIndex] = true; current.add(numbers[valueIndex])     // choose
+            backtrack()                                                   // explore
+            current.removeAt(current.size - 1); used[valueIndex] = false  // un-choose
         }
     }
-    backtrack(); return res
+    backtrack(); return result
 }
 ```
 
 **Dry run** — first two leaves:
 
-| Depth | choice | `cur` after choose | `used` | return / undo |
+| Depth | choice | `current` after choose | `used` | return / undo |
 |---:|---|---|---|---|
 | 0 | index 0 (`1`) | `[1]` | `100` | later clear index 0 |
 | 1 | index 1 (`2`) | `[1,2]` | `110` | later clear index 1 |
@@ -1291,7 +1293,7 @@ fun permute(nums: IntArray): List<List<Int>> {
 | 2 | index 1 (`2`) | `[1,3,2]` | `111` | record copy; unwind to root |
 
 The root then chooses `2` and `3`, producing the other four leaves. Sibling
-branches see clean state because every `used[i]=true` and `cur.add` is undone. ✔
+branches see clean state because every `used[valueIndex]=true` and `current.add` is undone. ✔
 
 **Complexity** — **O(n · n!)** time, **O(n)** space. **Why:** `n · (n−1) ⋯ 1 = n!`
 leaves, O(n) to copy each.
@@ -1309,7 +1311,7 @@ directly via factorial number system, no enumeration).
 
 🔗 **[LeetCode 39 · Combination Sum](https://leetcode.com/problems/combination-sum/)** — *Medium*
 
-**Medium.** Teaches **unlimited reuse** (`i`, not `i+1`) and feasibility pruning.
+**Medium.** Teaches **unlimited reuse** (same `candidateIndex`, not `candidateIndex + 1`) and feasibility pruning.
 
 **Restate.** From an array of **distinct** positive integers, list all
 combinations that sum to `target`; each number may be used **unlimited** times.
@@ -1320,45 +1322,45 @@ combinations that sum to `target`; each number may be used **unlimited** times.
 `[[2,2,3],[7]]`.
 
 **Constraint clues & legality.** Positivity guarantees recursion decreases
-`remain` and terminates; sorted positive candidates make `candidate > remain`
-sound for pruning. Unlimited reuse means recurse with `i`, while increasing
+`remainingSum` and terminates; sorted positive candidates make `candidate > remainingSum`
+sound for pruning. Unlimited reuse means recurse with the same `candidateIndex`, while increasing
 indices prevent order-duplicate outputs such as both `[2,2,3]` and `[3,2,2]`.
 
 **The trigger** — "combinations that sum to target", "reuse allowed" → combinations
-template with `backtrack(i, …)` (stay on `i`) + prune when the running sum exceeds
+template with `backtrack(candidateIndex, …)` (stay on `candidateIndex`) + prune when the running sum exceeds
 target.
 
 **Brute force** — try every multiset up to `target/min` copies of each → wildly
 exponential without pruning.
 
-**Key insight** — Sort; recurse with the **same index `i`** to allow reuse; `break`
-the loop when `candidates[i] > remain` (all later candidates are larger).
+**Key insight** — Sort; recurse with the **same `candidateIndex`** to allow reuse; `break`
+the loop when `candidates[candidateIndex] > remainingSum` (all later candidates are larger).
 
 **Alternatives.** A count-only version should use coin-change DP. DFS that restarts
-the loop at zero generates order duplicates; using `i+1` fails because it forbids
+the loop at zero generates order duplicates; using `candidateIndex + 1` fails because it forbids
 reuse. With zero or negative candidates, this recursion is not legal without an
-additional usage bound because `remain` need not decrease.
+additional usage bound because `remainingSum` need not decrease.
 
 ```kotlin
 fun combinationSum(candidates: IntArray, target: Int): List<List<Int>> {
     candidates.sort()
-    val res = mutableListOf<List<Int>>(); val cur = mutableListOf<Int>()
-    fun backtrack(start: Int, remain: Int) {
-        if (remain == 0) { res.add(cur.toList()); return }
-        for (i in start until candidates.size) {
-            if (candidates[i] > remain) break        // prune the whole tail (sorted)
-            cur.add(candidates[i])                   // choose
-            backtrack(i, remain - candidates[i])      // explore (i: reuse candidates[i] again)
-            cur.removeAt(cur.size - 1)               // un-choose
+    val result = mutableListOf<List<Int>>(); val current = mutableListOf<Int>()
+    fun backtrack(startIndex: Int, remainingSum: Int) {
+        if (remainingSum == 0) { result.add(current.toList()); return }
+        for (candidateIndex in startIndex until candidates.size) {
+            if (candidates[candidateIndex] > remainingSum) break        // prune the whole tail (sorted)
+            current.add(candidates[candidateIndex])                     // choose
+            backtrack(candidateIndex, remainingSum - candidates[candidateIndex])      // explore (candidateIndex: reuse candidates[candidateIndex] again)
+            current.removeAt(current.size - 1)                          // un-choose
         }
     }
-    backtrack(0, target); return res
+    backtrack(0, target); return result
 }
 ```
 
 **Dry run** — `candidates=[2,3,6,7]`, `target=7`:
 
-| Path | remain | outcome |
+| Path | remainingSum | outcome |
 |------|--------|---------|
 | 2 → 2 → 2 → (2>1 break) | 1 | dead |
 | 2 → 2 → 3 | 0 | ✔ `[2,2,3]` |
@@ -1375,9 +1377,9 @@ Every recorded leaf is a distinct multiset summing to `target`; the sorted
 `break` removes hopeless tails.
 
 **Correctness proof idea.** Every recursive path is nondecreasing by candidate
-index and therefore represents one multiset exactly once. Staying at `i`
+index and therefore represents one multiset exactly once. Staying at the same `candidateIndex`
 enumerates every allowed multiplicity; advancing the loop eventually tries every
-larger next value. `remain == 0` is exactly validity, and positivity makes the
+larger next value. `remainingSum == 0` is exactly validity, and positivity makes the
 overshoot prune sound.
 
 **Variants** — *Combination Sum II* (40, each used once + dup rule); *Combination
@@ -1396,11 +1398,11 @@ never generate an invalid candidate.
 *Real task:* every well-formed way to nest n pairs of brackets — the same shape
 as matching parentheses in an editor.
 
-**Expected result / sample I/O.** `n=2` → `["(())","()()"]`.
+**Expected result / sample I/O.** `pairCount=2` → `["(())","()()"]`.
 
 **Constraint clues & legality.** "All valid strings" means output size is the
 Catalan number, so exponential generation is expected. A prefix can be completed
-iff it never has more closes than opens and never uses more than `n` opens; these
+iff it never has more closes than opens and never uses more than `pairCount` opens; these
 are legality conditions, not post-processing checks.
 
 **The trigger** — "all valid combinations of brackets", Catalan-number output.
@@ -1411,7 +1413,7 @@ are legality conditions, not post-processing checks.
 **Key insight — the counting invariant.** Track how many `(` and `)` you've placed.
 A prefix is extendable to a valid string iff:
 
-> **`open ≤ n`** (don't exceed `n` opens) **and** **`close ≤ open`** (never close
+> **`open ≤ pairCount`** (don't exceed `pairCount` opens) **and** **`close ≤ open`** (never close
 > more than you've opened).
 
 Only ever make choices that keep the invariant true, so **every** leaf is valid — no
@@ -1422,33 +1424,33 @@ DP can count the strings without listing them, and a Catalan formula can compute
 the count, but neither produces the requested strings.
 
 ```kotlin
-fun generateParenthesis(n: Int): List<String> {
-    val res = mutableListOf<String>()
-    val sb = StringBuilder()                         // current parenthesis prefix
+fun generateParenthesis(pairCount: Int): List<String> {
+    val result = mutableListOf<String>()
+    val builder = StringBuilder()                         // current parenthesis prefix
     fun backtrack(open: Int, close: Int) {
-        if (sb.length == 2 * n) { res.add(sb.toString()); return }
-        if (open < n) {                              // can we open another?
-            sb.append('(')                           // choose
+        if (builder.length == 2 * pairCount) { result.add(builder.toString()); return }
+        if (open < pairCount) {                      // can we open another?
+            builder.append('(')                      // choose
             backtrack(open + 1, close)               // explore
-            sb.deleteAt(sb.length - 1)               // un-choose
+            builder.deleteAt(builder.length - 1)     // un-choose
         }
         if (close < open) {                          // can we close one? (invariant)
-            sb.append(')')                           // choose
+            builder.append(')')                      // choose
             backtrack(open, close + 1)               // explore
-            sb.deleteAt(sb.length - 1)               // un-choose
+            builder.deleteAt(builder.length - 1)     // un-choose
         }
     }
-    backtrack(0, 0); return res
+    backtrack(0, 0); return result
 }
 ```
 
-**Dry run** — `n=2`:
+**Dry run** — `pairCount=2`:
 
 | Prefix | `(open,close)` | legal next choices | pruned choice / reason |
 |---|---|---|---|
 | `""` | `(0,0)` | `(` | `)` would make `close > open` |
 | `"("` | `(1,0)` | `(` or `)` | — |
-| `"(("` | `(2,0)` | `)` | `(` would exceed `n` |
+| `"(("` | `(2,0)` | `)` | `(` would exceed `pairCount` |
 | `"(()"` | `(2,1)` | `)` | no opens remain |
 | `"(())"` | `(2,2)` | record | complete |
 | `"()"` | `(1,1)` | `(` | `)` would make `close > open` |
@@ -1505,19 +1507,20 @@ For many words, repeated searches fail to share prefix work; a Trie + DFS succee
 
 ```kotlin
 fun exist(board: Array<CharArray>, word: String): Boolean {
-    val R = board.size
-    if (R == 0) return false
-    val C = board[0].size
-    fun dfs(r: Int, c: Int, k: Int): Boolean {
-        if (k == word.length) return true                       // matched all chars
-        if (r !in 0 until R || c !in 0 until C || board[r][c] != word[k]) return false
-        val tmp = board[r][c]; board[r][c] = '#'                // choose: mark visited
-        val found = dfs(r+1,c,k+1) || dfs(r-1,c,k+1) ||
-                    dfs(r,c+1,k+1) || dfs(r,c-1,k+1)            // explore 4 directions
-        board[r][c] = tmp                                       // un-choose: restore
+    val rowCount = board.size
+    if (rowCount == 0) return false
+    val colCount = board[0].size
+    fun searchFromCell(row: Int, col: Int, wordIndex: Int): Boolean {
+        if (wordIndex == word.length) return true                       // matched all chars
+        if (row !in 0 until rowCount || col !in 0 until colCount ||
+            board[row][col] != word[wordIndex]) return false
+        val savedChar = board[row][col]; board[row][col] = '#'        // choose: mark visited
+        val found = searchFromCell(row + 1, col, wordIndex + 1) || searchFromCell(row - 1, col, wordIndex + 1) ||
+                    searchFromCell(row, col + 1, wordIndex + 1) || searchFromCell(row, col - 1, wordIndex + 1)  // 4 directions
+        board[row][col] = savedChar                                  // un-choose: restore
         return found
     }
-    for (r in 0 until R) for (c in 0 until C) if (dfs(r, c, 0)) return true
+    for (row in 0 until rowCount) for (col in 0 until colCount) if (searchFromCell(row, col, 0)) return true
     return false
 }
 ```
@@ -1526,18 +1529,18 @@ fun exist(board: Array<CharArray>, word: String): Boolean {
 
 | Call | expected char | board mutation | next decision | unwind |
 |---|---|---|---|---|
-| `dfs(0,0,0)` | `A` | `A→#` | right to `(0,1)` | restore `A` |
-| `dfs(0,1,1)` | `B` | `B→#` | down to `(1,1)` | restore `B` |
-| `dfs(1,1,2)` | `D` | `D→#` | recurse with `k=3` | restore `D` |
-| `k == word.length` | — | — | return `true` | each caller restores before returning |
+| `searchFromCell(row=0,col=0,wordIndex=0)` | `A` | `A→#` | right to `(0,1)` | restore `A` |
+| `searchFromCell(row=0,col=1,wordIndex=1)` | `B` | `B→#` | down to `(1,1)` | restore `B` |
+| `searchFromCell(row=1,col=1,wordIndex=2)` | `D` | `D→#` | recurse with `wordIndex=3` | restore `D` |
+| `wordIndex == word.length` | — | — | return `true` | each caller restores before returning |
 
 **Complexity** — **O(R·C·4^L)** time (`L = word.length`; four directions per step),
 **O(L)** recursion space. **Why:** in-place marking makes the visited-set free and
 the restore preserves the invariant for sibling starts.
 
-**Correctness proof idea.** A DFS state `(r,c,k)` represents exactly paths whose
-chosen cells spell `word[0 until k]` without reuse. It tries every legal next
-neighbour and rejects all illegal ones. Reaching `k=L` proves a valid path;
+**Correctness proof idea.** A DFS state `(row,col,wordIndex)` represents exactly paths whose
+chosen cells spell `word[0 until wordIndex]` without reuse. It tries every legal next
+neighbour and rejects all illegal ones. Reaching `wordIndex = word.length` proves a valid path;
 exhausting all starts proves none exists.
 
 **Variants** — *Word Search II* (212): many words at once, so **Trie**-prune shared
@@ -1580,12 +1583,12 @@ slow. Placing one queen per row cuts it to `≤ n!`; pruning cuts far below that
 (guarantees no row conflict). Track attacked **columns**, and both diagonals via
 arithmetic identities:
 
-- **Anti-diagonal (`/`):** all cells on it share **`r + c`** (range `0 … 2n−2`).
-- **Main diagonal (`\`):** all cells share **`r − c`**, shifted to **`r − c + n − 1`**
+- **Anti-diagonal (`/`):** all cells on it share **`row + col`** (range `0 … 2n−2`).
+- **Main diagonal (`\`):** all cells share **`row − col`**, shifted to **`row − col + n − 1`**
   to make it a non-negative index (range `0 … 2n−2`).
 
-So a placement `(r, c)` is legal iff `col[c]`, `diag1[r+c]`, `diag2[r-c+n-1]` are
-all free — O(1) per check.
+So a placement `(row, col)` is legal iff `occupiedColumns[col]`, `occupiedAntiDiagonals[row + col]`,
+`occupiedMainDiagonals[row - col + boardSize - 1]` are all free — O(1) per check.
 
 **Alternatives.** Checking the whole board after each placement succeeds but adds
 O(n) per candidate. Permuting columns and filtering diagonals enumerates all `n!`
@@ -1593,28 +1596,28 @@ placements with little early pruning. Bitmasks preserve the same search and proo
 while reducing constants.
 
 ```kotlin
-fun solveNQueens(n: Int): List<List<String>> {
-    val res = mutableListOf<List<String>>()
-    val cols = BooleanArray(n)
-    val diag1 = BooleanArray(2 * n - 1)              // r + c
-    val diag2 = BooleanArray(2 * n - 1)              // r - c + n - 1
-    val pos = IntArray(n)                            // pos[r] = column chosen for row r
-    fun backtrack(r: Int) {
-        if (r == n) {                                // all rows placed → build the board
-            res.add((0 until n).map { row ->
-                CharArray(n) { if (it == pos[row]) 'Q' else '.' }.concatToString()
+fun solveNQueens(boardSize: Int): List<List<String>> {
+    val result = mutableListOf<List<String>>()
+    val occupiedColumns = BooleanArray(boardSize)
+    val occupiedAntiDiagonals = BooleanArray(2 * boardSize - 1)  // row + col
+    val occupiedMainDiagonals = BooleanArray(2 * boardSize - 1)  // row - col + boardSize - 1
+    val queenColumnByRow = IntArray(boardSize)                   // queenColumnByRow[row] = column chosen for that row
+    fun backtrack(row: Int) {
+        if (row == boardSize) {                                  // all rows placed → build the board
+            result.add((0 until boardSize).map { boardRow ->
+                CharArray(boardSize) { boardColumn -> if (boardColumn == queenColumnByRow[boardRow]) 'Q' else '.' }.concatToString()
             })
             return
         }
-        for (c in 0 until n) {
-            val d1 = r + c; val d2 = r - c + n - 1
-            if (cols[c] || diag1[d1] || diag2[d2]) continue   // feasibility prune
-            cols[c] = true; diag1[d1] = true; diag2[d2] = true; pos[r] = c   // choose
-            backtrack(r + 1)                                                 // explore
-            cols[c] = false; diag1[d1] = false; diag2[d2] = false            // un-choose
+        for (col in 0 until boardSize) {
+            val antiDiagonalIndex = row + col; val mainDiagonalIndex = row - col + boardSize - 1
+            if (occupiedColumns[col] || occupiedAntiDiagonals[antiDiagonalIndex] || occupiedMainDiagonals[mainDiagonalIndex]) continue  // feasibility prune
+            occupiedColumns[col] = true; occupiedAntiDiagonals[antiDiagonalIndex] = true; occupiedMainDiagonals[mainDiagonalIndex] = true; queenColumnByRow[row] = col  // choose
+            backtrack(row + 1)                                                    // explore
+            occupiedColumns[col] = false; occupiedAntiDiagonals[antiDiagonalIndex] = false; occupiedMainDiagonals[mainDiagonalIndex] = false               // un-choose
         }
     }
-    backtrack(0); return res
+    backtrack(0); return result
 }
 ```
 
@@ -1643,11 +1646,11 @@ row; the loop eventually follows that unique column vector, so no solution is
 missed or duplicated.
 
 **The bitmask version** (constant-factor faster, common follow-up): represent
-`cols`, `diag1`, `diag2` as **integers**. The free columns in a row are
-`free = (cols or diag1 or diag2).inv() and fullMask`.
+`occupiedColumns`, `occupiedAntiDiagonals`, `occupiedMainDiagonals` as **integers**. The free columns in a row are
+`freeColumns = (occupiedColumns or occupiedAntiDiagonals or occupiedMainDiagonals).inv() and fullMask`.
 
-Iterate set bits with `p = free and (-free)` (lowest set bit), then recurse with
-`(cols or p, (diag1 or p) shl 1, (diag2 or p) shr 1)`. See
+Iterate set bits with `lowestFreeColumn = freeColumns and (-freeColumns)` (lowest set bit), then recurse with
+`(occupiedColumns or lowestFreeColumn, (occupiedAntiDiagonals or lowestFreeColumn) shl 1, (occupiedMainDiagonals or lowestFreeColumn) shr 1)`. See
 [18 · Bit Manipulation](18-bit-manipulation.md#the-essential-idioms).
 
 **Variants** — *N-Queens II* (52, just **count** solutions → drop board
@@ -1665,9 +1668,9 @@ constraint-propagation idea with 27 conflict sets).
 - **Signal.** "all subsets / the power set", `2ⁿ` results, each element in or out.
 - **Approach.** For each index, include the value or skip it. The `start` index
   only ever moves forward, so each subset is built in index order and never
-  generated twice. Recording `cur` at every node emits the subset that corresponds
+  generated twice. Recording `current` at every node emits the subset that corresponds
   to "include nothing more from here". A bitmask `0 .. 2ⁿ−1` enumerates the same
-  set without recursion: bit `j` means `nums[j]` is in.
+  set without recursion: bit `bitIndex` means `numbers[bitIndex]` is in.
 - **Complexity.** O(n·2ⁿ) time, O(n) extra space.
 
 #### [77 · Combinations](https://leetcode.com/problems/combinations/) ⭐ — Medium
@@ -1675,10 +1678,10 @@ constraint-propagation idea with 27 conflict sets).
 - **What it asks.** Given `n` and `k`, return every combination of `k` numbers
   chosen from `1..n`.
 - **Signal.** "choose k of n", order does not matter.
-- **Approach.** Recurse with `i+1` so each combination is strictly increasing —
+- **Approach.** Recurse with `nextNumber + 1` so each combination is strictly increasing —
   `{1,3}` is generated, `{3,1}` is not. The loop bound
-  `n - (k - cur.size) + 1` is a feasibility prune: if too few numbers remain to
-  reach size `k`, the tail is hopeless. That prune is sound because later values
+  `maxNumber - (combinationSize - current.size) + 1` is a feasibility prune: if too few numbers remain to
+  reach size `combinationSize`, the tail is hopeless. That prune is sound because later values
   are larger and the remaining count only shrinks. See
   [Shape 3](#shape-3-combinations-and-the-duplicate-rule).
 - **Complexity.** O(k·C(n,k)) time.
@@ -1700,8 +1703,8 @@ constraint-propagation idea with 27 conflict sets).
 - **What it asks.** From candidates that may contain duplicates, return distinct
   combinations that sum to `target`; each index is used at most once.
 - **Signal.** Target sum, no reuse of the same index, duplicate values.
-- **Approach.** Sort, then recurse with `i+1` (no index reuse). At one level skip
-  `a[i] == a[i-1]` when `i > start`: the first copy of a value already explores
+- **Approach.** Sort, then recurse with `index + 1` (no index reuse). At one level skip
+  `numbers[index] == numbers[index - 1]` when `index > start`: the first copy of a value already explores
   every continuation a later equal sibling could produce, so that sibling would
   only duplicate outputs. Equal values at *deeper* levels stay legal, which is
   why two copies can still form `[2,2]`. Same duplicate rule as
@@ -1725,7 +1728,7 @@ constraint-propagation idea with 27 conflict sets).
   duplicates.
 - **Signal.** "all orderings" with repeated values.
 - **Approach.** Sort, then at each position take an unused index. The extra
-  `!used[i-1]` skip means: only start a branch with `nums[i]` if the previous
+  `!used[valueIndex - 1]` skip means: only start a branch with `numbers[valueIndex]` if the previous
   identical copy is already placed in this permutation. That forces equal values
   to be consumed left-to-right, so the mirror-image branch that would swap two
   equal values never starts. Unsorted input hides duplicates because they are
