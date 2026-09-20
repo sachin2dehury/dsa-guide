@@ -45,21 +45,21 @@ arithmetic**:
 ```mermaid
 graph TD
     subgraph "tree view"
-        A["1 (idx 0)"] --> B["3 (idx 1)"]
-        A --> C["6 (idx 2)"]
-        B --> D["5 (idx 3)"]
-        B --> E["9 (idx 4)"]
-        C --> F["8 (idx 5)"]
+        rootNode["1 (index 0)"] --> leftChild["3 (index 1)"]
+        rootNode --> rightChild["6 (index 2)"]
+        leftChild --> leftChildLeft["5 (index 3)"]
+        leftChild --> leftChildRight["9 (index 4)"]
+        rightChild --> rightChildLeft["8 (index 5)"]
     end
 ```
 
 *Stored as:* `[1, 3, 6, 5, 9, 8]` — index 0 is the root, and:
 
-| From node at index `i` | Formula |
+| From node at `index` | Formula |
 |------------------------|---------|
-| **Parent** | `(i - 1) / 2` (integer division) |
-| **Left child** | `2 * i + 1` |
-| **Right child** | `2 * i + 2` |
+| **Parent** | `(index - 1) / 2` (integer division) |
+| **Left child** | `2 * index + 1` |
+| **Right child** | `2 * index + 2` |
 
 The tree is called **implicit** because nothing in memory actually stores it. There
 are no node objects and no links — only a flat array plus those three formulas. The
@@ -71,8 +71,9 @@ A general **binary search tree (BST)** — a tree keeping smaller keys left and 
 keys right (see [chapter 11](11-trees-and-bst.md)) — needs `left`/`right` pointers
 because it has *holes*: a node might
 have a left child but no right. A heap is **complete by construction**, so the
-children of index `i` are *guaranteed* to be at `2i+1` and `2i+2` with nothing
-missing in between. That buys you three things a pointer tree can't:
+children of any `index` are *guaranteed* to be at `2 * index + 1` and
+`2 * index + 2` with nothing missing in between. That buys you three things a
+pointer tree can't:
 
 - **Zero pointer overhead** — no per-node object header, no `left`/`right` fields.
   An `IntArray` of `n` heap entries is just `n` ints.
@@ -140,10 +141,10 @@ insert, extract, heapify — is built from them.
 ```mermaid
 flowchart LR
     subgraph "insert 2 -> sift-up"
-        I1["append 2 at the end"] --> I2["2 < parent? swap up"] --> I3["repeat until parent <= 2 or root"]
+        insertStep1["append 2 at the end"] --> insertStep2["2 < parent? swap up"] --> insertStep3["repeat until parent <= 2 or root"]
     end
     subgraph "extract-min -> sift-down"
-        E1["swap root with last, drop last"] --> E2["new root > a child? swap with SMALLER child"] --> E3["repeat until <= both children or leaf"]
+        extractStep1["swap root with last, drop last"] --> extractStep2["new root > a child? swap with SMALLER child"] --> extractStep3["repeat until <= both children or leaf"]
     end
 ```
 
@@ -152,7 +153,7 @@ flowchart LR
 | Operation | What happens | Cost |
 |-----------|--------------|------|
 | **peek** | Read `items[0]`. | `O(1)` |
-| **insert(x)** | Append `x` at the end (keeps completeness), then **sift-up**. | `O(log n)` |
+| **insert(value)** | Append `value` at the end (keeps completeness), then **sift-up**. | `O(log n)` |
 | **extract-min** | Save `items[0]`; move the last element to the root; shrink; **sift-down**. | `O(log n)` |
 
 A complete heap of `n` nodes has height `⌊log₂ n⌋`, and sift moves cross **at most
@@ -167,14 +168,14 @@ by side so you can see one move happen in both at once.
 **Dry run — sift-up** after `push(1)` on the valid min-heap `[2,5,4,9,7,8]`. Append
 at the end first, so the complete-tree shape stays valid, then walk the parent chain.
 
-| Step | `i` / parent | Comparison | `items` after the step |
+| Step | `index` / parent | Comparison | `items` after the step |
 |---|---|---|---|
-| append | `i=6`, parent `2` | `items[2]=4 > 1` → swap | `[2,5,4,9,7,8,1]` |
-| swap | `i=2`, parent `0` | `items[0]=2 > 1` → swap | `[2,5,1,9,7,8,4]` |
-| stop | `i=0` | reached the root, loop ends | `[1,5,2,9,7,8,4]` ✓ |
+| append | `index=6`, parent `2` | `items[2]=4 > 1` → swap | `[2,5,4,9,7,8,1]` |
+| swap | `index=2`, parent `0` | `items[0]=2 > 1` → swap | `[2,5,1,9,7,8,4]` |
+| stop | `index=0` | reached the root, loop ends | `[1,5,2,9,7,8,4]` ✓ |
 
 ```text
-   append 1              swap at i=6           swap at i=2
+   append 1              swap at index=6       swap at index=2
       2(0)                  2(0)                  1(0)  ← new minimum
      /    \                /    \                /    \
    5(1)   4(2)           5(1)   1(2)           5(1)   2(2)
@@ -189,14 +190,14 @@ remains a heap. That is why following **one parent path** — here the spine
 **Dry run — sift-down** after `pop()` on `[1,3,4,8,6,7,5]`. Removing the minimum
 leaves a hole at the root, so the *last* element (`5`) is promoted there and sunk.
 
-| Step | `i` / children | Choice | `items` after the step |
+| Step | `index` / children | Choice | `items` after the step |
 |---|---|---|---|
-| promote last | `i=0`, children `3,4` | `smallest = 1` (value 3) | `[5,3,4,8,6,7]` |
-| swap | `i=0` → `i=1` | swap 5 with its smaller child 3 | `[3,5,4,8,6,7]` |
-| stop | `i=1`, children `8,6` | `5 <= 8` and `5 <= 6` → `smallest == i` | `[3,5,4,8,6,7]` ✓ |
+| promote last | `index=0`, children `3,4` | `smallest = 1` (value 3) | `[5,3,4,8,6,7]` |
+| swap | `index=0` → `index=1` | swap 5 with its smaller child 3 | `[3,5,4,8,6,7]` |
+| stop | `index=1`, children `8,6` | `5 <= 8` and `5 <= 6` → `smallest == index` | `[3,5,4,8,6,7]` ✓ |
 
 ```text
-  after promoting 5      swap at i=0
+  after promoting 5      swap at index=0
       5(0)                  3(0)  ← new minimum
      /    \                /    \
    3(1)   4(2)           5(1)   4(2)
@@ -217,8 +218,8 @@ class IntMinHeap {
     fun isEmpty() = items.isEmpty()
     fun peek(): Int = items[0]                              // O(1)
 
-    fun push(x: Int) {                                      // O(log n)
-        items.add(x)                                        // append keeps completeness
+    fun push(value: Int) {                                  // O(log n)
+        items.add(value)                                    // append keeps completeness
         siftUp(items.size - 1)
     }
 
@@ -233,30 +234,32 @@ class IntMinHeap {
     }
 
     private fun siftUp(start: Int) {
-        var i = start
-        while (i > 0) {
-            val parent = (i - 1) / 2
-            if (items[parent] <= items[i]) break            // parent already smaller → done
-            swap(parent, i); i = parent
+        var index = start
+        while (index > 0) {
+            val parent = (index - 1) / 2
+            if (items[parent] <= items[index]) break        // parent already smaller → done
+            swap(parent, index); index = parent
         }
     }
 
     private fun siftDown(start: Int) {
-        var i = start
-        val n = items.size
+        var index = start
+        val itemCount = items.size
         while (true) {
-            val left = 2 * i + 1                            // the child-index formulas
-            val right = 2 * i + 2
-            var smallest = i
-            if (left < n && items[left] < items[smallest]) smallest = left
-            if (right < n && items[right] < items[smallest]) smallest = right
-            if (smallest == i) break                        // fits → done
-            swap(i, smallest); i = smallest                 // sink toward the smaller child
+            val left = 2 * index + 1                        // the child-index formulas
+            val right = 2 * index + 2
+            var smallest = index
+            if (left < itemCount && items[left] < items[smallest]) smallest = left
+            if (right < itemCount && items[right] < items[smallest]) smallest = right
+            if (smallest == index) break                    // fits → done
+            swap(index, smallest); index = smallest         // sink toward the smaller child
         }
     }
 
-    private fun swap(i: Int, j: Int) {
-        val temp = items[i]; items[i] = items[j]; items[j] = temp
+    private fun swap(firstIndex: Int, secondIndex: Int) {
+        val temp = items[firstIndex]
+        items[firstIndex] = items[secondIndex]
+        items[secondIndex] = temp
     }
 }
 ```
@@ -291,20 +294,22 @@ array) are already valid one-node heaps, so you start at index `n/2 − 1`.
 ```kotlin
 fun buildHeap(items: IntArray) {
     // Indices n/2 .. n-1 are leaves — already valid one-node heaps — so start just below.
-    for (i in items.size / 2 - 1 downTo 0) siftDown(items, i, items.size)
+    for (index in items.size / 2 - 1 downTo 0) siftDown(items, index, items.size)
 }
 
-private fun siftDown(items: IntArray, start: Int, n: Int) {
-    var i = start
+private fun siftDown(items: IntArray, start: Int, itemCount: Int) {
+    var index = start
     while (true) {
-        val left = 2 * i + 1
-        val right = 2 * i + 2
-        var smallest = i
-        if (left < n && items[left] < items[smallest]) smallest = left
-        if (right < n && items[right] < items[smallest]) smallest = right
-        if (smallest == i) break                            // subtree at i is a heap → done
-        val temp = items[i]; items[i] = items[smallest]; items[smallest] = temp
-        i = smallest
+        val left = 2 * index + 1
+        val right = 2 * index + 2
+        var smallest = index
+        if (left < itemCount && items[left] < items[smallest]) smallest = left
+        if (right < itemCount && items[right] < items[smallest]) smallest = right
+        if (smallest == index) break                        // subtree here is a heap → done
+        val temp = items[index]
+        items[index] = items[smallest]
+        items[smallest] = temp
+        index = smallest
     }
 }
 ```
@@ -315,14 +320,14 @@ private fun siftDown(items: IntArray, start: Int, n: Int) {
 `n/2 - 1 = 2`; indices `3..6` are leaves and already valid one-node heaps, so the
 loop never visits them.
 
-| `i` | Node / children | Swaps performed | `items` after that subtree is repaired |
+| `index` | Node / children | Swaps performed | `items` after that subtree is repaired |
 |---|---|---|---|
-| `i=2` | value 7; children 3, 2 | 1 — swap 7 with 2 | `[9,4,2,1,0,3,7]` |
-| `i=1` | value 4; children 1, 0 | 1 — swap 4 with 0 | `[9,0,2,1,4,3,7]` |
-| `i=0` | value 9; children 0, 2 | 2 — swap 9 with 0, then with 1 | `[0,1,2,9,4,3,7]` ✓ |
+| `index=2` | value 7; children 3, 2 | 1 — swap 7 with 2 | `[9,4,2,1,0,3,7]` |
+| `index=1` | value 4; children 1, 0 | 1 — swap 4 with 0 | `[9,0,2,1,4,3,7]` |
+| `index=0` | value 9; children 0, 2 | 2 — swap 9 with 0, then with 1 | `[0,1,2,9,4,3,7]` ✓ |
 
 ```text
-      start                after i=2            after i=1             after i=0
+      start              after index=2        after index=1         after index=0
       9(0)                  9(0)                  9(0)                  0(0)
      /    \                /    \                /    \                /    \
    4(1)   7(2)           4(1)   2(2)           0(1)   2(2)           1(1)   2(2)
@@ -330,10 +335,10 @@ loop never visits them.
  1(3) 0(4) 3(5) 2(6)   1(3) 0(4) 3(5) 7(6)   1(3) 4(4) 3(5) 7(6)   9(3) 4(4) 3(5) 7(6)
 ```
 
-The invariant moves **upward**: before processing index `i`, both of its child
-subtrees are already heaps, so `siftDown(i)` only has to push one value down and the
-subtree rooted at `i` becomes a heap too. When `i=0` finishes, the whole array is a
-heap. **Do not sift-up every element and call that heapify** — it works, but costs
+The invariant moves **upward**: before processing `index`, both of its child
+subtrees are already heaps, so `siftDown(index)` only has to push one value down and
+the subtree rooted there becomes a heap too. When `index=0` finishes, the whole array
+is a heap. **Do not sift-up every element and call that heapify** — it works, but costs
 `O(n log n)` instead of `O(n)`.
 
 ### Counting the work per level — where the `O(n)` comes from
@@ -435,7 +440,7 @@ import java.util.PriorityQueue
 
 data class Task(val id: Int, val cost: Int)
 
-fun priorityQueueTour(freq: Map<Int, Int>) {
+fun priorityQueueTour(frequency: Map<Int, Int>) {
     val minHeap = PriorityQueue<Int>()                         // min-heap (natural order)
     val maxHeap = PriorityQueue<Int>(reverseOrder<Int>())      // max-heap
     val maxHeapAlt = PriorityQueue<Int>(compareByDescending<Int> { it })   // same thing
@@ -445,7 +450,7 @@ fun priorityQueueTour(freq: Map<Int, Int>) {
     minHeap.poll()                                             // 1, and removes it: O(log n)
 
     // Comparator heaps — the interview workhorse:
-    val byFreq  = PriorityQueue<Int>(compareBy<Int> { freq.getValue(it) })  // derived key
+    val byFrequency = PriorityQueue<Int>(compareBy<Int> { frequency.getValue(it) })  // derived key
     val byFirst = PriorityQueue<IntArray>(compareBy<IntArray> { it[0] })    // by first field
     val byTwo   = PriorityQueue<IntArray>(compareBy<IntArray>({ it[0] }, { it[1] })) // tie-break
     val byCost  = PriorityQueue<Task>(compareByDescending<Task> { it.cost }) // custom object
@@ -492,24 +497,24 @@ import java.util.PriorityQueue
 // Lazy-deletion skeleton (used for decrease-key-free Dijkstra):
 data class State(val node: Int, val distance: Long)
 
-/** `adj[u]` lists `(neighbour, edgeWeight)` pairs. Returns the best distance to each node. */
-fun dijkstra(adj: List<List<Pair<Int, Int>>>, src: Int): LongArray {
-    val dist = LongArray(adj.size) { Long.MAX_VALUE }
-    val pq = PriorityQueue<State>(compareBy<State> { it.distance })
-    dist[src] = 0L
-    pq.offer(State(src, 0L))
-    while (pq.isNotEmpty()) {
-        val (u, d) = pq.poll()
-        if (d != dist[u]) continue                           // stale entry, skip it
-        for ((v, w) in adj[u]) {
-            val nextDistance = d + w.toLong()                // keep the addition in Long
-            if (nextDistance < dist[v]) {
-                dist[v] = nextDistance
-                pq.offer(State(v, nextDistance))             // fresh, better entry
+/** `adjacency[node]` lists `(neighbour, edgeWeight)` pairs. Returns the best distance to each node. */
+fun dijkstra(adjacency: List<List<Pair<Int, Int>>>, source: Int): LongArray {
+    val distances = LongArray(adjacency.size) { Long.MAX_VALUE }
+    val heap = PriorityQueue<State>(compareBy<State> { it.distance })
+    distances[source] = 0L
+    heap.offer(State(source, 0L))
+    while (heap.isNotEmpty()) {
+        val (node, distance) = heap.poll()
+        if (distance != distances[node]) continue            // stale entry, skip it
+        for ((neighbour, weight) in adjacency[node]) {
+            val nextDistance = distance + weight.toLong()    // keep the addition in Long
+            if (nextDistance < distances[neighbour]) {
+                distances[neighbour] = nextDistance
+                heap.offer(State(neighbour, nextDistance))   // fresh, better entry
             }
         }
     }
-    return dist
+    return distances
 }
 ```
 
@@ -552,13 +557,13 @@ root **is** the kth largest.
 ```kotlin
 import java.util.PriorityQueue
 
-fun findKthLargest(nums: IntArray, k: Int): Int {
-    val heap = PriorityQueue<Int>()                       // min-heap of size ≤ k
-    for (x in nums) {
-        heap.offer(x)
-        if (heap.size > k) heap.poll()                    // evict the smallest
+fun findKthLargest(numbers: IntArray, rank: Int): Int {
+    val heap = PriorityQueue<Int>()                       // min-heap of size ≤ rank
+    for (number in numbers) {
+        heap.offer(number)
+        if (heap.size > rank) heap.poll()                 // evict the smallest
     }
-    return heap.peek()                                    // smallest of the k largest
+    return heap.peek()                                    // smallest of the rank largest
 }
 ```
 
@@ -588,12 +593,12 @@ Here is the size-2 heap's state on the sample `[3,2,1,5,6,4]`; each arrow applie
 
 ```mermaid
 flowchart LR
-    H0["{}"] -->|"3"| H1["{3}"]
-    H1 -->|"2"| H2["{2,3}"]
-    H2 -->|"1; evict 1"| H3["{2,3}"]
-    H3 -->|"5; evict 2"| H4["{3,5}"]
-    H4 -->|"6; evict 3"| H5["{5,6}"]
-    H5 -->|"4; evict 4"| H6["{5,6}; root 5"]
+    heapState0["{}"] -->|"3"| heapState1["{3}"]
+    heapState1 -->|"2"| heapState2["{2,3}"]
+    heapState2 -->|"1; evict 1"| heapState3["{2,3}"]
+    heapState3 -->|"5; evict 2"| heapState4["{3,5}"]
+    heapState4 -->|"6; evict 3"| heapState5["{5,6}"]
+    heapState5 -->|"4; evict 4"| heapState6["{5,6}; root 5"]
 ```
 
 **Top K Frequent Elements** (LC 347 — "LC" is LeetCode's problem number throughout
@@ -602,16 +607,16 @@ this guide) combines a hashmap with the size-k heap:
 ```kotlin
 import java.util.PriorityQueue
 
-fun topKFrequent(nums: IntArray, k: Int): IntArray {
-    val freq = HashMap<Int, Int>()
-    for (x in nums) freq[x] = (freq[x] ?: 0) + 1
+fun topKFrequent(numbers: IntArray, topCount: Int): IntArray {
+    val frequency = HashMap<Int, Int>()
+    for (number in numbers) frequency[number] = (frequency[number] ?: 0) + 1
     // min-heap by frequency; <Int> is required because PriorityQueue is overloaded
-    val heap = PriorityQueue<Int>(compareBy<Int> { freq.getValue(it) })
-    for (key in freq.keys) {
+    val heap = PriorityQueue<Int>(compareBy<Int> { frequency.getValue(it) })
+    for (key in frequency.keys) {
         heap.offer(key)
-        if (heap.size > k) heap.poll()                    // evict the least frequent
+        if (heap.size > topCount) heap.poll()             // evict the least frequent
     }
-    return IntArray(k) { heap.poll() }
+    return IntArray(topCount) { heap.poll() }
 }
 ```
 
@@ -649,23 +654,24 @@ Split the numbers into a **lower half** and an **upper half**. Store the lower h
 a **max-heap** (so its top is the *largest of the small numbers*) and the upper half
 in a **min-heap** (its top is the *smallest of the big numbers*). Keep the invariant:
 
-> `lo` and `hi` differ in size by **at most one**, and **every element of `lo` ≤ every
-> element of `hi`**.
+> `lowerHalf` and `upperHalf` differ in size by **at most one**, and **every element
+> of `lowerHalf` ≤ every element of `upperHalf`**.
 
 Then the two heap tops straddle the median: if the halves are equal size the median
-is their **average**; if `lo` has one extra, the median is **`lo.peek()`**. Insertion
-is `O(log n)` (one push + at most one rebalancing move); the median read is `O(1)`.
+is their **average**; if `lowerHalf` has one extra, the median is
+**`lowerHalf.peek()`**. Insertion is `O(log n)` (one push + at most one rebalancing
+move); the median read is `O(1)`.
 
 ```mermaid
 flowchart LR
     subgraph "lower half: MAX-heap"
-        L["... 3, 5, 7  (top = 7)"]
+        lowerHalf["... 3, 5, 7  (top = 7)"]
     end
     subgraph "upper half: MIN-heap"
-        H["8, 10, 12 ...  (top = 8)"]
+        upperHalf["8, 10, 12 ...  (top = 8)"]
     end
-    L -->|"top 7"| M["median between 7 and 8"]
-    H -->|"top 8"| M
+    lowerHalf -->|"top 7"| median["median between 7 and 8"]
+    upperHalf -->|"top 8"| median
 ```
 
 The **"funnel then rebalance"** idiom keeps both invariants with no manual comparison
@@ -675,25 +681,27 @@ against the two tops:
 import java.util.PriorityQueue
 
 class MedianFinder {
-    private val lo = PriorityQueue<Int>(reverseOrder<Int>())   // max-heap, lower half
-    private val hi = PriorityQueue<Int>()                      // min-heap, upper half
+    private val lowerHalf = PriorityQueue<Int>(reverseOrder<Int>())  // max-heap, lower half
+    private val upperHalf = PriorityQueue<Int>()                     // min-heap, upper half
 
-    fun addNum(num: Int) {
-        lo.offer(num)
-        hi.offer(lo.poll())                               // funnel largest-of-low into high
-        if (hi.size > lo.size) lo.offer(hi.poll())        // rebalance: lo holds the extra
+    fun addNum(number: Int) {
+        lowerHalf.offer(number)
+        upperHalf.offer(lowerHalf.poll())                 // funnel largest-of-low into high
+        if (upperHalf.size > lowerHalf.size) {            // rebalance: lower holds the extra
+            lowerHalf.offer(upperHalf.poll())
+        }
     }
 
     fun findMedian(): Double =
-        if (lo.size > hi.size) lo.peek().toDouble()       // odd count → lo's top
-        else (lo.peek().toDouble() + hi.peek().toDouble()) / 2.0 // avoid Int overflow
+        if (lowerHalf.size > upperHalf.size) lowerHalf.peek().toDouble()   // odd → lower top
+        else (lowerHalf.peek().toDouble() + upperHalf.peek().toDouble()) / 2.0  // no overflow
 }
 ```
 
 - **⏱️ Complexity:** `addNum` `O(log n)`, `findMedian` `O(1)`, space `O(n)`.
 - **The "funnel then rebalance" trick** guarantees the *ordering* invariant for free:
-  by always routing the new number through `lo` and then moving `lo`'s max into `hi`,
-  you never have to compare `num` against both tops manually.
+  by always routing the new number through `lowerHalf` and then moving its max into
+  `upperHalf`, you never have to compare `number` against both tops manually.
 
 ### The sliding-window-median complication (LC 480)
 
@@ -739,10 +747,10 @@ is the total element count.
 
 ```mermaid
 flowchart LR
-    A["list A: 1 -> 4 -> 7"] --> H
-    B["list B: 2 -> 5 -> 8"] --> H
-    C["list C: 3 -> 6 -> 9"] --> H
-    H["min-heap of the k fronts"] --> O["poll smallest, push its successor"]
+    listA["list A: 1 -> 4 -> 7"] --> heap
+    listB["list B: 2 -> 5 -> 8"] --> heap
+    listC["list C: 3 -> 6 -> 9"] --> heap
+    heap["min-heap of the k fronts"] --> output["poll smallest, push its successor"]
 ```
 
 **Merge k Sorted Lists** (LC 23):
@@ -775,16 +783,18 @@ right-neighbour each time:
 ```kotlin
 import java.util.PriorityQueue
 
-fun kthSmallest(matrix: Array<IntArray>, k: Int): Int {
-    val n = matrix.size
+fun kthSmallest(matrix: Array<IntArray>, rank: Int): Int {
+    val size = matrix.size
     val heap = PriorityQueue<IntArray>(compareBy<IntArray> { it[0] })  // (value, row, col)
-    for (r in 0 until minOf(n, k)) heap.offer(intArrayOf(matrix[r][0], r, 0))
+    for (row in 0 until minOf(size, rank)) heap.offer(intArrayOf(matrix[row][0], row, 0))
     var result = 0
-    repeat(k) {
+    repeat(rank) {
         val cell = heap.poll()
         result = cell[0]
-        val r = cell[1]; val c = cell[2]
-        if (c + 1 < n) heap.offer(intArrayOf(matrix[r][c + 1], r, c + 1))  // step right
+        val row = cell[1]; val col = cell[2]
+        if (col + 1 < size) {
+            heap.offer(intArrayOf(matrix[row][col + 1], row, col + 1))  // step right
+        }
     }
     return result
 }
@@ -906,15 +916,15 @@ point.
 
 ```mermaid
 flowchart TD
-    S["sort events by x, tie-break by height field"] --> P["for each event"]
-    P --> A{"start? height < 0"}
-    A -->|yes| B["heap.offer(-height)"]
-    A -->|no| C["toRemove[height]++"]
-    B --> D["purge stale tops while top is marked"]
-    C --> D
-    D --> E{"heap max != prev max?"}
-    E -->|yes| F["emit [x, curMax]; prev = curMax"]
-    E -->|no| P
+    sortEvents["sort events by x-coordinate, tie-break by height field"] --> eachEvent["for each event"]
+    eachEvent --> isStart{"start? height < 0"}
+    isStart -->|yes| pushHeight["heap.offer(-height)"]
+    isStart -->|no| markEnd["toRemove[height]++"]
+    pushHeight --> purge["purge stale tops while top is marked"]
+    markEnd --> purge
+    purge --> changed{"heap max != previousMax?"}
+    changed -->|yes| emit["emit [positionX, currentMax]; previousMax = currentMax"]
+    changed -->|no| eachEvent
 ```
 
 ```kotlin
@@ -923,42 +933,42 @@ import java.util.PriorityQueue
 fun getSkyline(buildings: Array<IntArray>): List<List<Int>> {
     // 1. turn each building into two edge events
     val events = ArrayList<IntArray>()
-    for (b in buildings) {
-        events.add(intArrayOf(b[0], -b[2]))               // start: negative height
-        events.add(intArrayOf(b[1], b[2]))                // end:   positive height
+    for (building in buildings) {
+        events.add(intArrayOf(building[0], -building[2]))  // start: negative height
+        events.add(intArrayOf(building[1], building[2]))   // end:   positive height
     }
     events.sortWith(compareBy({ it[0] }, { it[1] }))      // x asc, then height field asc
 
     // 2. sweep left to right, tracking the tallest active building
-    val res = ArrayList<List<Int>>()
+    val keyPoints = ArrayList<List<Int>>()
     val heap = PriorityQueue<Int>(reverseOrder<Int>())    // max-heap of active heights
     heap.offer(0)                                         // ground level
     val toRemove = HashMap<Int, Int>()                    // lazy-deletion counts
-    var prevMax = 0
+    var previousMax = 0
 
-    for (e in events) {
-        val x = e[0]; val h = e[1]
-        if (h < 0) heap.offer(-h)                         // a building starts
-        else toRemove[h] = (toRemove[h] ?: 0) + 1         // mark a building's end
+    for (event in events) {
+        val positionX = event[0]; val height = event[1]
+        if (height < 0) heap.offer(-height)               // a building starts
+        else toRemove[height] = (toRemove[height] ?: 0) + 1  // mark a building's end
         while (heap.isNotEmpty() && (toRemove[heap.peek()] ?: 0) > 0) {
             toRemove[heap.peek()] = toRemove[heap.peek()]!! - 1
             heap.poll()                                   // discard an ended building
         }
         // 3. emit a key point only when the visible height actually changes
-        val curMax = heap.peek()
-        if (curMax != prevMax) {
-            res.add(listOf(x, curMax))
-            prevMax = curMax
+        val currentMax = heap.peek()
+        if (currentMax != previousMax) {
+            keyPoints.add(listOf(positionX, currentMax))
+            previousMax = currentMax
         }
     }
-    return res
+    return keyPoints
 }
 ```
 
 - **⏱️ Complexity:** `O(n log n)` — sorting dominates; each building is offered and
   lazily removed once. Space `O(n)`.
 - **Why lazy deletion is safe:** a marked height only matters when it reaches the
-  **top** of the heap; we purge it exactly then, so it never pollutes a `curMax`
+  **top** of the heap; we purge it exactly then, so it never pollutes a `currentMax`
   reading. Buried marked heights sit harmlessly until they surface.
 
 **🏭 Where this is actually used.** The same sweep renders histogram and chart
@@ -1037,11 +1047,11 @@ debate.
 ```kotlin
 import java.util.PriorityQueue
 
-fun findKthLargest(nums: IntArray, k: Int): Int {
-    val heap = PriorityQueue<Int>()                       // min-heap, capped at k
-    for (x in nums) {
-        heap.offer(x)
-        if (heap.size > k) heap.poll()
+fun findKthLargest(numbers: IntArray, rank: Int): Int {
+    val heap = PriorityQueue<Int>()                       // min-heap, capped at rank
+    for (number in numbers) {
+        heap.offer(number)
+        if (heap.size > rank) heap.poll()
     }
     return heap.peek()
 }
@@ -1096,23 +1106,24 @@ fun findKthLargest(nums: IntArray, k: Int): Int {
 ```kotlin
 import java.util.PriorityQueue
 
-fun topKFrequent(nums: IntArray, k: Int): IntArray {
-    val freq = HashMap<Int, Int>()
-    for (x in nums) freq[x] = (freq[x] ?: 0) + 1
-    val heap = PriorityQueue<Int>(compareBy<Int> { freq.getValue(it) })   // min-heap by freq
-    for (key in freq.keys) {
+fun topKFrequent(numbers: IntArray, topCount: Int): IntArray {
+    val frequency = HashMap<Int, Int>()
+    for (number in numbers) frequency[number] = (frequency[number] ?: 0) + 1
+    val heap = PriorityQueue<Int>(compareBy<Int> { frequency.getValue(it) })  // min by freq
+    for (key in frequency.keys) {
         heap.offer(key)
-        if (heap.size > k) heap.poll()                    // drop the least frequent
+        if (heap.size > topCount) heap.poll()             // drop the least frequent
     }
-    return IntArray(k) { heap.poll() }
+    return IntArray(topCount) { heap.poll() }
 }
 ```
 
 - **Code walkthrough:** first build `value → count`; then offer each distinct value
-  using count as priority, evicting the least frequent whenever size becomes `k+1`;
-  finally drain the retained keys. Heap drain order is irrelevant because any result
-  order is accepted.
-- **Dry run** on `nums = [1,1,1,2,2,3]`, `k = 2`. `freq = {1:3, 2:2, 3:1}`. Offer 1,
+  using count as priority, evicting the least frequent whenever size becomes
+  `topCount+1`; finally drain the retained keys. Heap drain order is irrelevant
+  because any result order is accepted.
+- **Dry run** on `numbers = [1,1,1,2,2,3]`, `topCount = 2`. `frequency = {1:3, 2:2,
+  3:1}`. Offer 1,
   offer 2 → heap `[2,1]` (min by freq, so 2 on top). Offer 3 → heap `[3,1,2]`, size 3 >
   2 → poll least frequent (3). Heap holds `{1, 2}`. Result `[2, 1]` (any order accepted).
 - **Complexity:** `O(n log k)` time, `O(n)` space.
@@ -1142,38 +1153,40 @@ fun topKFrequent(nums: IntArray, k: Int): IntArray {
 - **Alternatives / trade-offs:** an order-statistic tree supports rank plus deletion
   but is not in the JVM standard library; a `TreeMap` multiset helps sliding windows;
   re-sorting on every query is simple but too slow.
-- **Correctness invariant:** `lo.size == hi.size` or `lo.size == hi.size+1`, and every
-  value in `lo` is `<=` every value in `hi`; therefore their tops are the middle one
-  or two values.
+- **Correctness invariant:** `lowerHalf.size == upperHalf.size` or
+  `lowerHalf.size == upperHalf.size+1`, and every value in `lowerHalf` is `<=` every
+  value in `upperHalf`; therefore their tops are the middle one or two values.
 
 ```kotlin
 import java.util.PriorityQueue
 
 class MedianFinder {
-    private val lo = PriorityQueue<Int>(reverseOrder<Int>())   // max-heap: lower half
-    private val hi = PriorityQueue<Int>()                      // min-heap: upper half
+    private val lowerHalf = PriorityQueue<Int>(reverseOrder<Int>())  // max-heap: lower half
+    private val upperHalf = PriorityQueue<Int>()                     // min-heap: upper half
 
-    fun addNum(num: Int) {
-        lo.offer(num)
-        hi.offer(lo.poll())                               // route the max of lo into hi
-        if (hi.size > lo.size) lo.offer(hi.poll())        // keep lo the (possibly) bigger half
+    fun addNum(number: Int) {
+        lowerHalf.offer(number)
+        upperHalf.offer(lowerHalf.poll())             // route the max of lower into upper
+        if (upperHalf.size > lowerHalf.size) {        // keep lower the (possibly) bigger half
+            lowerHalf.offer(upperHalf.poll())
+        }
     }
     fun findMedian(): Double =
-        if (lo.size > hi.size) lo.peek().toDouble()
-        else (lo.peek().toDouble() + hi.peek().toDouble()) / 2.0
+        if (lowerHalf.size > upperHalf.size) lowerHalf.peek().toDouble()
+        else (lowerHalf.peek().toDouble() + upperHalf.peek().toDouble()) / 2.0
 }
 ```
 
-- **Code walkthrough:** (1) insert into `lo`; (2) move `lo`'s maximum to `hi`, which
-  restores cross-half ordering; (3) if `hi` became larger, move its minimum back;
-  (4) read one or both boundary tops.
+- **Code walkthrough:** (1) insert into `lowerHalf`; (2) move `lowerHalf`'s maximum to
+  `upperHalf`, which restores cross-half ordering; (3) if `upperHalf` became larger,
+  move its minimum back; (4) read one or both boundary tops.
 - **Dry run** — add `1, 2, 3`:
 
-| add | after step 1 (lo.offer) | after step 2 (hi gets lo.max) | after rebalance | median |
+| add | after step 1 (lowerHalf.offer) | after step 2 (upperHalf gets max) | after rebalance | median |
 |-----|-------------------------|-------------------------------|-----------------|--------|
-| 1 | lo=[1] | lo=[], hi=[1] | hi>lo → lo=[1], hi=[] | 1.0 |
-| 2 | lo=[2,1] | lo=[1], hi=[2] | equal | (1+2)/2 = 1.5 |
-| 3 | lo=[3,1] | lo=[1], hi=[2,3] | hi>lo → lo=[2,1], hi=[3] | 2.0 |
+| 1 | lowerHalf=[1] | lowerHalf=[], upperHalf=[1] | upper>lower → lowerHalf=[1], upperHalf=[] | 1.0 |
+| 2 | lowerHalf=[2,1] | lowerHalf=[1], upperHalf=[2] | equal | (1+2)/2 = 1.5 |
+| 3 | lowerHalf=[3,1] | lowerHalf=[1], upperHalf=[2,3] | upper>lower → lowerHalf=[2,1], upperHalf=[3] | 2.0 |
 
 - **Complexity:** `addNum` `O(log n)`, `findMedian` `O(1)`, space `O(n)`. **Why it
   works:** the [balance invariant](#two-heaps-for-a-running-median).
