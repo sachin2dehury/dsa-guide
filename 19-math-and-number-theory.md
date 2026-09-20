@@ -41,16 +41,16 @@ collinearity rules out floating point.
 
 ```mermaid
 flowchart TD
-    A["Extract bounds and exactness requirements"] --> B{"Repeated queries or one value?"}
-    B -->|"one value"| C["local algorithm: trial divide / Euclid / digit loop"]
-    B -->|"many values"| D["precompute: sieve / prefix sums / factorials"]
-    C --> E{"Can an intermediate overflow or lose precision?"}
-    D --> E
-    E -->|"yes"| F["widen operands or compare before operating"]
-    E -->|"no"| G["apply recurrence or identity"]
-    F --> H["maintain an exact invariant"]
-    G --> H
-    H --> I["test boundaries: 0, 1, negatives, MAX/MIN"]
+    boundsCheck["Extract bounds and exactness requirements"] --> queryChoice{"Repeated queries or one value?"}
+    queryChoice -->|"one value"| singleValue["local algorithm: trial divide / Euclid / digit loop"]
+    queryChoice -->|"many values"| manyValues["precompute: sieve / prefix sums / factorials"]
+    singleValue --> overflowQuestion{"Can an intermediate overflow or lose precision?"}
+    manyValues --> overflowQuestion
+    overflowQuestion -->|"yes"| safeArithmetic["widen operands or compare before operating"]
+    overflowQuestion -->|"no"| recurrenceIdentity["apply recurrence or identity"]
+    safeArithmetic --> invariantCheck["maintain an exact invariant"]
+    recurrenceIdentity --> invariantCheck
+    invariantCheck --> boundaryTests["test boundaries: 0, 1, negatives, MAX/MIN"]
 ```
 
 **Decision rule.** Prefer an integer invariant over a memorised formula: remainders
@@ -103,10 +103,10 @@ result leaves `Int` (or `Long`) range. Use them when a wrap must never pass sile
 
 ```kotlin
 fun overflowDemo() {
-    val a = Int.MAX_VALUE
-    val wrapped = a + 1                    // -2147483648, silent
+    val maximumInt = Int.MAX_VALUE
+    val wrapped = maximumInt + 1            // -2147483648, silent
     println(wrapped)
-    println(Math.addExact(a, 1))           // throws ArithmeticException
+    println(Math.addExact(maximumInt, 1))   // throws ArithmeticException
 
     Math.multiplyExact(100_000, 100_000)   // throws: 10^10 > Int range
     Math.multiplyExact(100_000L, 100_000L) // fine: 10^10 fits in Long
@@ -119,24 +119,24 @@ fun overflowDemo() {
 throws — because `−Int.MIN_VALUE` is not representable (see Pow below).
 
 **2 — Prevent it: widen to `Long`, or restructure the arithmetic.** The classic is
-the **binary-search midpoint**. `(lo + hi) / 2` overflows when `lo + hi > Int.MAX`.
+the **binary-search midpoint**. `(low + high) / 2` overflows when `low + high > Int.MAX`.
 Two overflow-proof forms:
 
 ```kotlin
-// (hi - lo) never overflows when 0 <= lo <= hi
-fun safeMid(lo: Int, hi: Int): Int = lo + (hi - lo) / 2
+// (high - low) never overflows when 0 <= low <= high
+fun safeMid(low: Int, high: Int): Int = low + (high - low) / 2
 
 // unsigned shift: treats the (possibly wrapped) sum as 32 unsigned bits
-fun safeMidShift(lo: Int, hi: Int): Int = (lo + hi) ushr 1
+fun safeMidShift(low: Int, high: Int): Int = (low + high) ushr 1
 ```
 
 `ushr` (Kotlin's **unsigned** right shift, Java `>>>`) is the trick: even if
-`lo + hi` overflows into a negative `Int`, its bit pattern is the correct value in
+`low + high` overflows into a negative `Int`, its bit pattern is the correct value in
 32 *unsigned* bits, and `ushr 1` divides that unsigned value by two. It is correct
-whenever `lo, hi ≥ 0` and `lo + hi < 2³²` — always true for array indices.
+whenever `low, high ≥ 0` and `low + high < 2³²` — always true for array indices.
 
 > ⚠️ Kotlin bit ops are **named**: `and or xor shl shr ushr inv()`, **not**
-> `& | ^ << >> >>> ~`. `(lo + hi) ushr 1`, not `(lo + hi) >>> 1`.
+> `& | ^ << >> >>> ~`. `(low + high) ushr 1`, not `(low + high) >>> 1`.
 
 ### Where overflow decides the problem
 
@@ -144,22 +144,22 @@ Two staple problems are *entirely about* catching overflow before it happens.
 
 **Reverse Integer (LC 7).** Reverse the digits of a signed 32-bit int; return `0`
 if the reversed value overflows. You cannot reverse first and check after — the
-overflow already happened. Check **before** each `rev = rev * 10 + digit`.
+overflow already happened. Check **before** each `reversedValue = reversedValue * 10 + digit`.
 
 ```kotlin
-fun reverse(x: Int): Int {
-    var n = x
-    var rev = 0
-    while (n != 0) {
-        val digit = n % 10          // Kotlin keeps the sign: -123 % 10 == -3
-        n /= 10
+fun reverse(value: Int): Int {
+    var remaining = value
+    var reversedValue = 0
+    while (remaining != 0) {
+        val digit = remaining % 10  // Kotlin keeps the sign: -123 % 10 == -3
+        remaining /= 10
         // Would the next step exceed Int.MAX_VALUE (2147483647, last digit 7)?
-        if (rev > Int.MAX_VALUE / 10 || (rev == Int.MAX_VALUE / 10 && digit > 7)) return 0
+        if (reversedValue > Int.MAX_VALUE / 10 || (reversedValue == Int.MAX_VALUE / 10 && digit > 7)) return 0
         // ...or fall below Int.MIN_VALUE (-2147483648, last digit -8)?
-        if (rev < Int.MIN_VALUE / 10 || (rev == Int.MIN_VALUE / 10 && digit < -8)) return 0
-        rev = rev * 10 + digit
+        if (reversedValue < Int.MIN_VALUE / 10 || (reversedValue == Int.MIN_VALUE / 10 && digit < -8)) return 0
+        reversedValue = reversedValue * 10 + digit
     }
-    return rev
+    return reversedValue
 }
 ```
 
@@ -171,20 +171,20 @@ naturally without a special case — `-123 → -321`.
 guard, different action:
 
 ```kotlin
-fun myAtoi(s: String): Int {
-    var i = 0; val n = s.length
-    while (i < n && s[i] == ' ') i++                 // 1. skip leading spaces
-    if (i == n) return 0
+fun myAtoi(input: String): Int {
+    var index = 0; val length = input.length
+    while (index < length && input[index] == ' ') index++                 // 1. skip leading spaces
+    if (index == length) return 0
     var sign = 1
-    if (s[i] == '+' || s[i] == '-') { if (s[i] == '-') sign = -1; i++ }   // 2. optional sign
+    if (input[index] == '+' || input[index] == '-') { if (input[index] == '-') sign = -1; index++ }   // 2. optional sign
     var result = 0
-    while (i < n && s[i].isDigit()) {                // 3. digits, clamp on overflow
-        val d = s[i] - '0'                           // Char - Char = Int in Kotlin
-        if (result > Int.MAX_VALUE / 10 || (result == Int.MAX_VALUE / 10 && d > 7)) {
+    while (index < length && input[index].isDigit()) {                    // 3. digits, clamp on overflow
+        val digit = input[index] - '0'                                    // Char - Char = Int in Kotlin
+        if (result > Int.MAX_VALUE / 10 || (result == Int.MAX_VALUE / 10 && digit > 7)) {
             return if (sign == 1) Int.MAX_VALUE else Int.MIN_VALUE
         }
-        result = result * 10 + d
-        i++
+        result = result * 10 + digit
+        index++
     }
     return sign * result
 }
@@ -208,12 +208,12 @@ multiply*.
 
 **🐛 Bugs & edge cases.** `Int.MIN_VALUE` has **no positive counterpart** — `-x`
 overflows; widen to `Long` or handle separately. Trailing/leading spaces and lone
-`+`/`-` in atoi. Forgetting that `mid` overflow only bites when indices are large
-(so it passes small tests and fails big ones).
+`+`/`-` in atoi. Forgetting that midpoint overflow only bites when indices are large.
+
 
 **🎤 How interviewers probe it.**
-- *"Why does `(lo+hi)/2` fail but `lo+(hi-lo)/2` not?"* — the sum can exceed `Int`;
-  the difference can't when `lo ≤ hi`.
+- *"Why does `(low+high)/2` fail but `low+(high-low)/2` not?"* — the sum can exceed `Int`;
+  the difference can't when `low ≤ high`.
 - *"Detect overflow without a wider type."* — compare against `MAX/10` before the
   multiply, as above.
 - *"What is `Math.abs(Int.MIN_VALUE)`?"* — still `Int.MIN_VALUE` (negative!); a
@@ -254,43 +254,43 @@ argument (`0 ≤ r < b`), hitting `0` after **O(log min(a, b))** steps.
 
 ```mermaid
 flowchart TD
-    A["gcd(a, b)"] --> B{"b == 0 ?"}
-    B -->|yes| C["answer is a"]
-    B -->|no| D["r = a mod b"]
-    D --> E["a becomes b, b becomes r"]
-    E --> B
+    start["gcd(a, b)"] --> secondZero{"b == 0 ?"}
+    secondZero -->|yes| answer["answer is a"]
+    secondZero -->|no| remainderStep["remainder = a mod b"]
+    remainderStep --> rotatePair["a becomes b, b becomes remainder"]
+    rotatePair --> secondZero
 ```
 
 **Kotlin — non-negative `Long` result when the magnitude fits.**
 
 ```kotlin
-fun gcd(a: Long, b: Long): Long {
-    require(a != Long.MIN_VALUE && b != Long.MIN_VALUE) {
+fun gcd(first: Long, second: Long): Long {
+    require(first != Long.MIN_VALUE && second != Long.MIN_VALUE) {
         "|Long.MIN_VALUE| does not fit in Long; use gcdExact"
     }
-    var x = Math.abs(a)
-    var y = Math.abs(b)
-    while (y != 0L) {
-        val r = x % y
-        x = y
-        y = r
+    var left = Math.abs(first)
+    var right = Math.abs(second)
+    while (right != 0L) {
+        val remainder = left % right
+        left = right
+        right = remainder
     }
-    return x
+    return left
 }
 
-fun gcdExact(a: Long, b: Long): java.math.BigInteger =
-    java.math.BigInteger.valueOf(a).abs()
-        .gcd(java.math.BigInteger.valueOf(b).abs())
+fun gcdExact(first: Long, second: Long): java.math.BigInteger =
+    java.math.BigInteger.valueOf(first).abs()
+        .gcd(java.math.BigInteger.valueOf(second).abs())
 ```
 
-**Dry run** on `a = 1071L, b = 462L`:
+**Dry run** on `first = 1071L, second = 462L`:
 
-| step | `x` (start) | `y` (start) | remainder `r = x % y` | next `(x, y)` |
+| step | `left` (start) | `right` (start) | `remainder = left % right` | next `(left, right)` |
 |---|---|---|---|---|
 | 1 | 1071 | 462 | 147 | `(462, 147)` |
 | 2 | 462 | 147 | 21 | `(147, 21)` |
 | 3 | 147 | 21 | 0 | `(21, 0)` |
-| 4 | 21 | 0 | — | loop ends; return `x = 21` ✓ |
+| 4 | 21 | 0 | — | loop ends; return `left = 21` ✓ |
 
 The domain contract is explicit: signs do not affect the GCD;
 `gcd(a,0)=|a|`; and `gcd(0,0)=0` by convention. `Long.MIN_VALUE` is the one
@@ -305,18 +305,18 @@ first can overflow; dividing first keeps the intermediate small:
 
 ```kotlin
 // gcd(...) is the checked Long version from "Euclid's algorithm" above.
-fun lcmChecked(a: Long, b: Long): Long {
-    if (a == 0L || b == 0L) return 0L
-    val product = Math.multiplyExact(a / gcd(a, b), b) // divide before multiply
+fun lcmChecked(first: Long, second: Long): Long {
+    if (first == 0L || second == 0L) return 0L
+    val product = Math.multiplyExact(first / gcd(first, second), second) // divide before multiply
     if (product == Long.MIN_VALUE) throw ArithmeticException("LCM does not fit Long")
     return Math.abs(product)
 }
 
-fun lcmExact(a: Long, b: Long): java.math.BigInteger {
-    if (a == 0L || b == 0L) return java.math.BigInteger.ZERO
-    val x = java.math.BigInteger.valueOf(a).abs()
-    val y = java.math.BigInteger.valueOf(b).abs()
-    return x.divide(x.gcd(y)).multiply(y)
+fun lcmExact(first: Long, second: Long): java.math.BigInteger {
+    if (first == 0L || second == 0L) return java.math.BigInteger.ZERO
+    val leftMagnitude = java.math.BigInteger.valueOf(first).abs()
+    val rightMagnitude = java.math.BigInteger.valueOf(second).abs()
+    return leftMagnitude.divide(leftMagnitude.gcd(rightMagnitude)).multiply(rightMagnitude)
 }
 ```
 
@@ -336,14 +336,14 @@ making `x` the modular multiplicative inverse of `a` modulo `b`. This is the
 workhorse behind modular inverses (below) and integer puzzles.
 
 ```kotlin
-// returns Triple(g, x, y) with a*x + b*y == g == gcd(a, b)
-fun extGcd(a: Long, b: Long): Triple<Long, Long, Long> {
-    require(a >= 0L && b >= 0L) {
+// returns Triple(greatestCommonDivisor, firstCoefficient, secondCoefficient)
+fun extGcd(first: Long, second: Long): Triple<Long, Long, Long> {
+    require(first >= 0L && second >= 0L) {
         "this compact version accepts non-negative inputs; normalize signs first"
     }
-    if (b == 0L) return Triple(a, 1L, 0L)             // a*1 + 0*0 == a
-    val (g, x1, y1) = extGcd(b, a % b)
-    return Triple(g, y1, x1 - (a / b) * y1)
+    if (second == 0L) return Triple(first, 1L, 0L) // first*1 + 0*0 == first
+    val (greatestCommonDivisor, coefficientForSecond, coefficientForRemainder) = extGcd(second, first % second)
+    return Triple(greatestCommonDivisor, coefficientForRemainder, coefficientForSecond - (first / second) * coefficientForRemainder)
 }
 ```
 
@@ -371,11 +371,11 @@ is reachable iff `z = 0`, or `z ≤ x + y` **and** `z` is divisible by `gcd(x, y
 
 ```kotlin
 // gcd(...) is the checked Long version from "Euclid's algorithm" above.
-fun canMeasureWater(x: Int, y: Int, target: Int): Boolean {
+fun canMeasureWater(jugCapacityOne: Int, jugCapacityTwo: Int, target: Int): Boolean {
     if (target == 0) return true
-    if (x.toLong() + y < target) return false          // can't hold more than both jugs
-    val g = gcd(x.toLong(), y.toLong())
-    return g != 0L && target % g == 0L
+    if (jugCapacityOne.toLong() + jugCapacityTwo < target) return false // can't hold more than both jugs
+    val greatestCommonDivisor = gcd(jugCapacityOne.toLong(), jugCapacityTwo.toLong())
+    return greatestCommonDivisor != 0L && target % greatestCommonDivisor == 0L
 }
 ```
 
@@ -422,21 +422,21 @@ prime. Checking beyond `√n` is wasted work; each large factor is paired with a
 small one you already tested.
 
 ```kotlin
-fun isPrime(n: Int): Boolean {
-    if (n < 2) return false
-    if (n < 4) return true                 // 2 and 3
-    if (n % 2 == 0) return false           // even > 2
-    var i = 3
-    while (i.toLong() * i <= n) {          // i*i overflows Int near i = 46341 → widen
-        if (n % i == 0) return false
-        i += 2                             // only odd divisors remain
+fun isPrime(candidate: Int): Boolean {
+    if (candidate < 2) return false
+    if (candidate < 4) return true        // 2 and 3
+    if (candidate % 2 == 0) return false  // even > 2
+    var divisor = 3
+    while (divisor.toLong() * divisor <= candidate) { // divisor*divisor can overflow Int, so widen
+        if (candidate % divisor == 0) return false
+        divisor += 2                      // only odd divisors remain
     }
     return true
 }
 ```
 
-> ⚠️ `i * i` overflows `Int` once `i ≈ 46341` (`46341² > Int.MAX`). For `n` up to
-> `Int.MAX` use `i.toLong() * i` in the loop test — a bug that only triggers on
+> ⚠️ `divisor * divisor` overflows `Int` once `divisor ≈ 46341` (`46341² > Int.MAX`). For `candidate` up to
+> `Int.MAX` use `divisor.toLong() * divisor` in the loop test — a bug that only triggers on
 > large primes.
 
 **⏱️** O(√n) time, O(1) space.
@@ -465,33 +465,33 @@ The naïve "test each number to its root" is `Σ √k ≈ n√n` — vastly wors
 
 ```mermaid
 flowchart TD
-    A["mark all 2..n as prime"] --> B["p = 2"]
-    B --> C{"p*p <= n ?"}
-    C -->|no| D["survivors are the primes"]
-    C -->|yes| E{"is p still marked prime ?"}
-    E -->|no| G["p = p + 1"]
-    E -->|yes| F["cross out p*p, p*p+p, p*p+2p, ..."]
-    F --> G
-    G --> C
+    markCandidates["mark all 2..limit as prime"] --> startCandidate["candidate = 2"]
+    startCandidate --> withinRoot{"candidate*candidate <= limit ?"}
+    withinRoot -->|no| primesRemain["survivors are the primes"]
+    withinRoot -->|yes| stillPrime{"is candidate still marked prime ?"}
+    stillPrime -->|no| nextCandidate["candidate = candidate + 1"]
+    stillPrime -->|yes| crossMultiples["cross out candidate*candidate, then add candidate repeatedly"]
+    crossMultiples --> nextCandidate
+    nextCandidate --> withinRoot
 ```
 
 ```kotlin
-fun sieve(n: Int): BooleanArray {
-    val composite = BooleanArray(n + 1)          // composite[i] == false && i >= 2 ⇒ prime
-    var p = 2
-    while (p.toLong() * p <= n) {                // stop at √n (unmarked survivors are prime)
-        if (!composite[p]) {
-            var m = p * p                        // start at p*p: smaller multiples already crossed
-            while (m <= n) { composite[m] = true; m += p }
+fun sieve(limit: Int): BooleanArray {
+    val composite = BooleanArray(limit + 1) // composite[index] == false && index >= 2 ⇒ prime
+    var candidate = 2
+    while (candidate.toLong() * candidate <= limit) { // stop at √limit (unmarked survivors are prime)
+        if (!composite[candidate]) {
+            var multiple = candidate * candidate       // smaller multiples were already crossed out
+            while (multiple <= limit) { composite[multiple] = true; multiple += candidate }
         }
-        p++
+        candidate++
     }
     return composite
 }
 ```
 
 Two optimisations worth stating: start crossing at `p·p` (every smaller multiple of
-`p` already has a smaller prime factor), and stop the outer loop at `√n`.
+`candidate` already has a smaller prime factor), and stop the outer loop at `√limit`.
 
 **Count Primes (LC 204).** Count primes strictly below `n`: run the sieve and count
 the unmarked entries in `[2, n)` — worked in full in the problem set below.
@@ -508,30 +508,30 @@ A one-line upgrade stores, for each number, its **smallest prime factor (SPF)**.
 Then any `m ≤ n` factorises in **O(log m)** by repeatedly dividing out its SPF.
 
 ```kotlin
-fun smallestPrimeFactors(n: Int): IntArray {
-    val spf = IntArray(n + 1)                    // spf[i] = smallest prime dividing i
-    for (i in 2..n) {
-        if (spf[i] == 0) {                       // i is prime
-            var j = i
-            while (j <= n) { if (spf[j] == 0) spf[j] = i; j += i }
+fun smallestPrimeFactors(limit: Int): IntArray {
+    val smallestPrimeFactor = IntArray(limit + 1) // smallestPrimeFactor[index] = smallest prime dividing index
+    for (candidate in 2..limit) {
+        if (smallestPrimeFactor[candidate] == 0) { // candidate is prime
+            var multiple = candidate
+            while (multiple <= limit) { if (smallestPrimeFactor[multiple] == 0) smallestPrimeFactor[multiple] = candidate; multiple += candidate }
         }
     }
-    return spf
+    return smallestPrimeFactor
 }
 
-fun factorise(m: Int, spf: IntArray): Map<Int, Int> {
-    var x = m
-    val f = HashMap<Int, Int>()                  // prime -> exponent
-    while (x > 1) {
-        val p = spf[x]
-        while (x % p == 0) { f.merge(p, 1, Int::plus); x /= p }
+fun factorise(value: Int, smallestPrimeFactor: IntArray): Map<Int, Int> {
+    var remaining = value
+    val factorCounts = HashMap<Int, Int>()        // prime -> exponent
+    while (remaining > 1) {
+        val primeFactor = smallestPrimeFactor[remaining]
+        while (remaining % primeFactor == 0) { factorCounts.merge(primeFactor, 1, Int::plus); remaining /= primeFactor }
     }
-    return f
+    return factorCounts
 }
 ```
 
-Each inner division removes at least a factor of `2` from `x`, so the number of
-divisions is O(log m). Precompute `spf` once, factorise many queries cheaply.
+Each inner division removes at least a factor of `2` from `remaining`, so the number of
+divisions is O(log m). Precompute smallest-prime factors once, factorise many queries cheaply.
 
 ### Divisor count and sum straight from the factorisation
 
@@ -543,13 +543,14 @@ If `n = p₁^e₁ · p₂^e₂ · … · p_k^e_k`, then:
   geometric series `1 + pᵢ + pᵢ² + … + pᵢ^{eᵢ}` for each prime.
 
 ```kotlin
-fun divisorCountAndSum(f: Map<Int, Int>): Pair<Long, Long> {
+fun divisorCountAndSum(factorisation: Map<Int, Int>): Pair<Long, Long> {
     var count = 1L
     var sum = 1L
-    for ((p, e) in f) {
-        count *= (e + 1)
-        var term = 1L; var pk = 1L                // pk = p^k, accumulate 1 + p + ... + p^e
-        for (k in 1..e) { pk *= p; term += pk }
+    for ((prime, exponent) in factorisation) {
+        count *= (exponent + 1)
+        var term = 1L                             // accumulate 1 + p + ... + p^exponent
+        var primePower = 1L
+        for (exponentStep in 1..exponent) { primePower *= prime; term += primePower }
         sum *= term
     }
     return count to sum
@@ -617,9 +618,9 @@ Kotlin/Java `%` is a signed remainder, so `(-7) % 3 == -1`, not `2`. Require a
 positive modulus and use `Math.floorMod` for the canonical residue:
 
 ```kotlin
-fun mod(a: Long, m: Long): Long {
-    require(m > 0) { "modulus must be positive" }
-    return Math.floorMod(a, m)                         // always in [0, m)
+fun mod(value: Long, modulus: Long): Long {
+    require(modulus > 0) { "modulus must be positive" }
+    return Math.floorMod(value, modulus)                // always in [0, modulus)
 }
 ```
 
@@ -632,19 +633,19 @@ fun mod(a: Long, m: Long): Long {
 private const val MAX_SAFE_LONG_MOD = 3_037_000_500L
 
 // mod(...) is the floorMod wrapper defined just above.
-fun mulMod(a: Long, b: Long, m: Long): Long {
-    require(m >= 1L && m <= MAX_SAFE_LONG_MOD) {
-        "(m-1)^2 must fit Long; use BigInteger for a larger modulus"
+fun mulMod(left: Long, right: Long, modulus: Long): Long {
+    require(modulus >= 1L && modulus <= MAX_SAFE_LONG_MOD) {
+        "(modulus-1)^2 must fit Long; use BigInteger for a larger modulus"
     }
-    return mod(a, m) * mod(b, m) % m
+    return mod(left, modulus) * mod(right, modulus) % modulus
 }
 
-fun mulModExact(a: Long, b: Long, m: Long): Long {
-    require(m > 0)
-    val bigM = java.math.BigInteger.valueOf(m)
-    return java.math.BigInteger.valueOf(a).mod(bigM)
-        .multiply(java.math.BigInteger.valueOf(b).mod(bigM))
-        .mod(bigM)
+fun mulModExact(left: Long, right: Long, modulus: Long): Long {
+    require(modulus > 0)
+    val bigModulus = java.math.BigInteger.valueOf(modulus)
+    return java.math.BigInteger.valueOf(left).mod(bigModulus)
+        .multiply(java.math.BigInteger.valueOf(right).mod(bigModulus))
+        .mod(bigModulus)
         .longValueExact()
 }
 ```
@@ -676,29 +677,29 @@ set, fold `base` into the result. `n` has `⌊log₂ n⌋ + 1` bits → O(log n)
 
 ```mermaid
 flowchart TD
-    A["result = 1, b = a, exponent = n"] --> B{"exponent > 0 ?"}
-    B -->|no| C["answer is result"]
-    B -->|yes| D{"lowest bit of exponent set ?"}
-    D -->|yes| E["result = mulMod(result, b, mod)"]
-    D -->|no| F["leave result"]
-    E --> G["b = mulMod(b, b, mod)"]
-    F --> G
-    G --> H["exponent = exponent shr 1"]
-    H --> B
+    initialise["result = 1, currentPower = base, exponent = exponentValue"] --> stillBits{"exponent > 0 ?"}
+    stillBits -->|no| done["answer is result"]
+    stillBits -->|yes| bitSet{"lowest bit of exponent set ?"}
+    bitSet -->|yes| multiplyResult["result = mulMod(result, currentPower, modulus)"]
+    bitSet -->|no| keepResult["leave result"]
+    multiplyResult --> squarePower["currentPower = mulMod(currentPower, currentPower, modulus)"]
+    keepResult --> squarePower
+    squarePower --> shiftExponent["exponent = exponent shr 1"]
+    shiftExponent --> stillBits
 ```
 
 ```kotlin
 // MAX_SAFE_LONG_MOD and mulMod(...) come from "The distributive rules" above.
-fun power(base: Long, exp: Long, mod: Long): Long {
-    require(exp >= 0) { "negative exponents need a modular inverse" }
-    require(mod >= 1L && mod <= MAX_SAFE_LONG_MOD)
-    var result = 1L % mod                         // mod == 1 correctly starts at 0
-    var b = Math.floorMod(base, mod)
-    var exponent = exp
+fun power(base: Long, exponentValue: Long, modulus: Long): Long {
+    require(exponentValue >= 0) { "negative exponents need a modular inverse" }
+    require(modulus >= 1L && modulus <= MAX_SAFE_LONG_MOD)
+    var result = 1L % modulus                  // modulus == 1 correctly starts at 0
+    var currentPower = Math.floorMod(base, modulus)
+    var exponent = exponentValue
     while (exponent > 0) {
-        if ((exponent and 1L) == 1L) result = mulMod(result, b, mod)
-        b = mulMod(b, b, mod)
-        exponent = exponent shr 1                 // next bit
+        if ((exponent and 1L) == 1L) result = mulMod(result, currentPower, modulus)
+        currentPower = mulMod(currentPower, currentPower, modulus)
+        exponent = exponent shr 1             // next bit
     }
     return result
 }
@@ -709,8 +710,8 @@ fun power(base: Long, exp: Long, mod: Long): Long {
 | Line | Meaning |
 |------|---------|
 | `(exponent and 1L) == 1L` | "is the current lowest bit of the exponent a 1?" |
-| `result = mulMod(result, b, mod)` | fold this power-of-two chunk into the answer without unsafe multiplication |
-| `b = mulMod(b, b, mod)` | advance `b` from `a^(2^k)` to `a^(2^(k+1))` |
+| `result = mulMod(result, currentPower, modulus)` | fold this power-of-two chunk into the answer safely |
+| `currentPower = mulMod(currentPower, currentPower, modulus)` | advance `currentPower` from `a^(2^k)` to `a^(2^(k+1))` |
 | `exponent = exponent shr 1` | drop the bit we just processed |
 
 **🏭 Where this is actually used.** Every RSA and Diffie–Hellman key exchange — and so
@@ -738,11 +739,11 @@ single fast power:
 
 ```kotlin
 // MAX_SAFE_LONG_MOD from "The distributive rules"; power(...) from "Binary exponentiation".
-fun modInverse(a: Long, mod: Long): Long {
-    require(mod > 1 && mod <= MAX_SAFE_LONG_MOD)
-    require(Math.floorMod(a, mod) != 0L) { "zero has no inverse" }
-    // Caller contract: mod is prime.
-    return power(a, mod - 2, mod)
+fun modInverse(value: Long, modulus: Long): Long {
+    require(modulus > 1 && modulus <= MAX_SAFE_LONG_MOD)
+    require(Math.floorMod(value, modulus) != 0L) { "zero has no inverse" }
+    // Caller contract: modulus is prime.
+    return power(value, modulus - 2, modulus)
 }
 ```
 
@@ -751,11 +752,11 @@ necessarily prime), provided `a` and `m` are coprime. Solve `a·x + m·y = 1`; t
 `x` is `a⁻¹`:
 
 ```kotlin
-fun modInverseGeneral(a: Long, m: Long): Long {
-    require(m > 1) { "modulus must be greater than 1" }
-    val bigM = java.math.BigInteger.valueOf(m)
-    return java.math.BigInteger.valueOf(a).mod(bigM)
-        .modInverse(bigM)                         // throws if gcd(a,m) != 1
+fun modInverseGeneral(value: Long, modulus: Long): Long {
+    require(modulus > 1) { "modulus must be greater than 1" }
+    val bigModulus = java.math.BigInteger.valueOf(modulus)
+    return java.math.BigInteger.valueOf(value).mod(bigModulus)
+        .modInverse(bigModulus)                    // throws if gcd(value, modulus) != 1
         .longValueExact()
 }
 ```
@@ -821,16 +822,16 @@ techniques, pick by context:
 `Long` version is exact only while the answer fits:
 
 ```kotlin
-fun binomial(n: Int, r: Int): Long {
-    require(n >= 0)
-    if (r < 0 || r > n) return 0
-    val rr = minOf(r, n - r)
-    val row = LongArray(rr + 1)
+fun binomial(itemCount: Int, chosenCount: Int): Long {
+    require(itemCount >= 0)
+    if (chosenCount < 0 || chosenCount > itemCount) return 0
+    val smallerChosenCount = minOf(chosenCount, itemCount - chosenCount)
+    val row = LongArray(smallerChosenCount + 1)
     row[0] = 1
-    for (i in 1..n)
-        for (j in minOf(i, rr) downTo 1)  // descend so each row[j] uses the OLD row[j-1]
-            row[j] = Math.addExact(row[j], row[j - 1])
-    return row[rr]
+    for (currentItemCount in 1..itemCount)
+        for (selected in minOf(currentItemCount, smallerChosenCount) downTo 1) // use the OLD row[selected-1]
+            row[selected] = Math.addExact(row[selected], row[selected - 1])
+    return row[smallerChosenCount]
 }
 ```
 
@@ -839,24 +840,24 @@ mathematically exact, but `result * numerator` can overflow `Long` **before** th
 division. `BigInteger` removes the unsafe intermediate:
 
 ```kotlin
-fun nCr(n: Int, rIn: Int): java.math.BigInteger {
-    require(n >= 0)
-    if (rIn < 0 || rIn > n) return java.math.BigInteger.ZERO
-    val r = minOf(rIn, n - rIn)           // symmetry: fewer multiplies
+fun nCr(itemCount: Int, chosenInput: Int): java.math.BigInteger {
+    require(itemCount >= 0)
+    if (chosenInput < 0 || chosenInput > itemCount) return java.math.BigInteger.ZERO
+    val chosenCount = minOf(chosenInput, itemCount - chosenInput) // symmetry: fewer multiplies
     var result = java.math.BigInteger.ONE
-    for (i in 0 until r) {
+    for (step in 0 until chosenCount) {
         result = result
-            .multiply(java.math.BigInteger.valueOf((n - i).toLong()))
-            .divide(java.math.BigInteger.valueOf((i + 1).toLong()))
+            .multiply(java.math.BigInteger.valueOf((itemCount - step).toLong()))
+            .divide(java.math.BigInteger.valueOf((step + 1).toLong()))
     }
     return result
 }
 ```
 
-**Why the division is always exact.** After step `i`, the invariant is
-`result == C(n, i + 1)`, an integer. Concretely `result·(n − i)` equals
-`C(n, i)·(n − i)`, and dividing by `(i + 1)` yields `C(n, i + 1)` — the product of
-`i + 1` consecutive integers is always divisible by `(i + 1)!`, so no remainder is
+**Why the division is always exact.** After loop step `step`, the invariant is
+`result == C(n, step + 1)`, an integer. Concretely `result·(n − step)` equals
+`C(n, step)·(n − step)`, and dividing by `(step + 1)` yields `C(n, step + 1)` — the product of
+`step + 1` consecutive integers is always divisible by `(step + 1)!`, so no remainder is
 ever lost.
 
 **3 — Factorials + modular inverse (for mod-p answers).** When the problem wants
@@ -866,25 +867,25 @@ query in O(1):
 ```kotlin
 // MAX_SAFE_LONG_MOD and mulMod(...) from "The distributive rules"; power(...) from
 // "Binary exponentiation (fast power)" — both in the modular-arithmetic section.
-fun precomputeFactorials(n: Int, mod: Long): Pair<LongArray, LongArray> {
-    require(n >= 0)
-    require(mod >= 2L && mod <= MAX_SAFE_LONG_MOD && n.toLong() < mod) {
-        "caller must supply a prime mod with 0 <= n < mod"
+fun precomputeFactorials(maxCount: Int, modulus: Long): Pair<LongArray, LongArray> {
+    require(maxCount >= 0)
+    require(modulus >= 2L && modulus <= MAX_SAFE_LONG_MOD && maxCount.toLong() < modulus) {
+        "caller must supply a prime modulus with 0 <= maxCount < modulus"
     }
-    val fact = LongArray(n + 1); val inv = LongArray(n + 1)
-    fact[0] = 1
-    for (i in 1..n) fact[i] = mulMod(fact[i - 1], i.toLong(), mod)
-    inv[n] = power(fact[n], mod - 2, mod)                 // Fermat inverse of n!
-    for (i in n downTo 1)
-        inv[i - 1] = mulMod(inv[i], i.toLong(), mod)
-    return fact to inv
+    val factorials = LongArray(maxCount + 1); val inverseFactorials = LongArray(maxCount + 1)
+    factorials[0] = 1
+    for (value in 1..maxCount) factorials[value] = mulMod(factorials[value - 1], value.toLong(), modulus)
+    inverseFactorials[maxCount] = power(factorials[maxCount], modulus - 2, modulus) // Fermat inverse of maxCount!
+    for (value in maxCount downTo 1)
+        inverseFactorials[value - 1] = mulMod(inverseFactorials[value], value.toLong(), modulus)
+    return factorials to inverseFactorials
 }
-fun nCrMod(n: Int, r: Int, fact: LongArray, inv: LongArray, mod: Long): Long {
-    require(n >= 0 && n.toLong() < mod)
-    require(mod >= 2L && mod <= MAX_SAFE_LONG_MOD)
-    if (r < 0 || r > n) return 0
-    require(fact.size > n && inv.size > n)
-    return mulMod(mulMod(fact[n], inv[r], mod), inv[n - r], mod)
+fun nCrMod(itemCount: Int, chosenCount: Int, factorials: LongArray, inverseFactorials: LongArray, modulus: Long): Long {
+    require(itemCount >= 0 && itemCount.toLong() < modulus)
+    require(modulus >= 2L && modulus <= MAX_SAFE_LONG_MOD)
+    if (chosenCount < 0 || chosenCount > itemCount) return 0
+    require(factorials.size > itemCount && inverseFactorials.size > itemCount)
+    return mulMod(mulMod(factorials[itemCount], inverseFactorials[chosenCount], modulus), inverseFactorials[itemCount - chosenCount], modulus)
 }
 ```
 
@@ -918,14 +919,14 @@ They count a startling number of structures — all isomorphic to "balanced thin
 - **Monotonic lattice paths** below the diagonal (Dyck paths).
 
 ```kotlin
-fun catalan(n: Int): java.math.BigInteger {
-    require(n >= 0)
-    val catalan = Array(n + 1) { java.math.BigInteger.ZERO }
-    catalan[0] = java.math.BigInteger.ONE
-    for (i in 1..n)
-        for (j in 0 until i)
-            catalan[i] = catalan[i].add(catalan[j].multiply(catalan[i - 1 - j]))
-    return catalan[n]
+fun catalan(count: Int): java.math.BigInteger {
+    require(count >= 0)
+    val catalanNumbers = Array(count + 1) { java.math.BigInteger.ZERO }
+    catalanNumbers[0] = java.math.BigInteger.ONE
+    for (totalNodes in 1..count)
+        for (leftSize in 0 until totalNodes)
+            catalanNumbers[totalNodes] = catalanNumbers[totalNodes].add(catalanNumbers[leftSize].multiply(catalanNumbers[totalNodes - 1 - leftSize]))
+    return catalanNumbers[count]
 }
 ```
 
@@ -1021,23 +1022,23 @@ probability `k/i` and, if admitted, evicts a uniformly random current member; th
 same telescoping gives every item a final probability of **`k/n`**.
 
 ```kotlin
-fun reservoirSample(stream: Iterator<Int>, k: Int): IntArray {
-    require(k >= 0)
-    if (k == 0) return IntArray(0)
+fun reservoirSample(stream: Iterator<Int>, sampleSize: Int): IntArray {
+    require(sampleSize >= 0)
+    if (sampleSize == 0) return IntArray(0)
 
-    val reservoir = IntArray(k)
+    val reservoir = IntArray(sampleSize)
     val random = java.util.concurrent.ThreadLocalRandom.current()
     var seen = 0L
     var filled = 0
     while (stream.hasNext()) {
-        val x = stream.next()
+        val item = stream.next()
         check(seen < Long.MAX_VALUE) { "stream count exceeds Long" }
-        if (seen < k.toLong()) {
-            reservoir[seen.toInt()] = x
+        if (seen < sampleSize.toLong()) {
+            reservoir[seen.toInt()] = item
             filled++
         } else {
-            val j = random.nextLong(seen + 1)           // uniform in [0, seen]
-            if (j < k.toLong()) reservoir[j.toInt()] = x
+            val replacementIndex = random.nextLong(seen + 1) // uniform in [0, seen]
+            if (replacementIndex < sampleSize.toLong()) reservoir[replacementIndex.toInt()] = item
         }
         seen++
     }
@@ -1045,42 +1046,42 @@ fun reservoirSample(stream: Iterator<Int>, k: Int): IntArray {
 }
 ```
 
-Contract details: `k` must be non-negative. If the stream contains fewer than
-`k` items, the result contains every item and has that shorter length; it does not
+Contract details: `sampleSize` must be non-negative. If the stream contains fewer than
+`sampleSize` items, the result contains every item and has that shorter length; it does not
 return zero-filled fake samples. A `Long` count avoids the `i + 1` overflow that an
 `Int` counter can hit on a very long stream. Time is `O(n)`, memory is
 `O(min(k,n))`, and for `n >= k` every item is included with probability `k/n`.
 
 ### Random Pick with Weight (LC 528) — prefix sums + binary search
 
-Pick index `i` with probability `w[i] / Σw`. Build the **prefix sums**; draw a
+Pick index `i` with probability `weights[i] / Σweights`. Build the **prefix sums**; draw a
 uniform target in `[1, total]`; the winning index is the **first prefix ≥ target** —
 a textbook [binary search on the answer](07-binary-search.md).
 
 ```kotlin
-class WeightedPicker(w: IntArray) {
-    private val prefix = IntArray(w.size)
+class WeightedPicker(weights: IntArray) {
+    private val prefix = IntArray(weights.size)
     private val total: Int
     private val random = java.util.Random()
     init {
-        var s = 0
-        for (i in w.indices) { s += w[i]; prefix[i] = s }
-        total = s
+        var sum = 0
+        for (index in weights.indices) { sum += weights[index]; prefix[index] = sum }
+        total = sum
     }
     fun pickIndex(): Int {
         val target = random.nextInt(total) + 1         // uniform in 1..total
-        var lo = 0; var hi = prefix.size - 1
-        while (lo < hi) {                              // lower-bound search
-            val mid = (lo + hi) ushr 1
-            if (prefix[mid] < target) lo = mid + 1 else hi = mid
+        var low = 0; var high = prefix.size - 1
+        while (low < high) {                           // lower-bound search
+            val middle = (low + high) ushr 1
+            if (prefix[middle] < target) low = middle + 1 else high = middle
         }
-        return lo
+        return low
     }
 }
 ```
 
-Index `i` owns the target range `(prefix[i-1], prefix[i]]` of width exactly `w[i]`,
-so it is chosen with probability `w[i]/total`. See
+Index `i` owns the target range `(prefix[i-1], prefix[i]]` of width exactly `weights[i]`,
+so it is chosen with probability `weights[i]/total`. See
 [binary search](07-binary-search.md) for the lower-bound template.
 
 ### Shuffle an Array / Fisher–Yates (LC 384) — and the bias trap
@@ -1088,20 +1089,20 @@ so it is chosen with probability `w[i]/total`. See
 The algorithm was designed by English statistician **Ronald Fisher** and British
 mathematician **Frank Yates** in 1938.
 
-**Correct shuffle.** Walk from the end; swap each `i` with a random index in
-`[0, i]` (inclusive):
+**Correct shuffle.** Walk from the end; swap each position with a random earlier-or-same index
+(inclusive):
 
 ```kotlin
 class Shuffler(private val original: IntArray) {
-    private val arr = original.copyOf()
+    private val currentOrder = original.copyOf()
     private val random = java.util.Random()
-    fun reset(): IntArray { original.copyInto(arr); return arr }
+    fun reset(): IntArray { original.copyInto(currentOrder); return currentOrder }
     fun shuffle(): IntArray {
-        for (i in arr.size - 1 downTo 1) {
-            val j = random.nextInt(i + 1)              // 0..i INCLUSIVE — the crucial bound
-            val temp = arr[i]; arr[i] = arr[j]; arr[j] = temp
+        for (lastUnshuffledIndex in currentOrder.size - 1 downTo 1) {
+            val swapIndex = random.nextInt(lastUnshuffledIndex + 1) // inclusive upper bound
+            val savedValue = currentOrder[lastUnshuffledIndex]; currentOrder[lastUnshuffledIndex] = currentOrder[swapIndex]; currentOrder[swapIndex] = savedValue
         }
-        return arr
+        return currentOrder
     }
 }
 ```
@@ -1132,8 +1133,8 @@ fun rand7(): Int = java.util.concurrent.ThreadLocalRandom.current().nextInt(1, 8
 
 fun rand10(): Int {
     while (true) {
-        val idx = (rand7() - 1) * 7 + (rand7() - 1)   // uniform 0..48
-        if (idx < 40) return idx % 10 + 1             // keep 0..39 → 1..10 uniformly
+        val ticket = (rand7() - 1) * 7 + (rand7() - 1) // uniform 0..48
+        if (ticket < 40) return ticket % 10 + 1        // keep 0..39 → 1..10 uniformly
     }
 }
 ```
@@ -1150,8 +1151,8 @@ O(log n) per query; Fisher–Yates O(n) / O(1); Rand10 O(1) expected (geometric)
 "pick proportional to weight", "shuffle uniformly", "build a uniform generator from
 another" → this toolbox.
 
-**🐛 Bugs & edge cases.** Off-by-one in `nextInt(i + 1)` (must be **inclusive** of
-`i`); swapping with `[0, n−1]` (biased); not rejecting the leftover band in Rand10
+**🐛 Bugs & edge cases.** Off-by-one in `nextInt(lastUnshuffledIndex + 1)` (must be **inclusive** of
+`lastUnshuffledIndex`); swapping with `[0, n−1]` (biased); not rejecting the leftover band in Rand10
 (non-uniform); reusing one RNG object vs re-seeding each call (re-seeding destroys
 randomness).
 
@@ -1184,23 +1185,23 @@ half until it meets the front half — this also sidesteps overflow (the half ne
 exceeds the original):
 
 ```kotlin
-fun isPalindrome(x: Int): Boolean {
-    if (x < 0 || (x % 10 == 0 && x != 0)) return false
-    var n = x
-    var rev = 0
-    while (n > rev) { rev = rev * 10 + n % 10; n /= 10 }
-    return n == rev || n == rev / 10        // odd length: drop the middle digit
+fun isPalindrome(value: Int): Boolean {
+    if (value < 0 || (value % 10 == 0 && value != 0)) return false
+    var remaining = value
+    var reversedHalf = 0
+    while (remaining > reversedHalf) { reversedHalf = reversedHalf * 10 + remaining % 10; remaining /= 10 }
+    return remaining == reversedHalf || remaining == reversedHalf / 10 // odd length: drop the middle digit
 }
 ```
 
 **Count digits** — loop dividing by 10 (exact, unlike `log10` rounding):
 
 ```kotlin
-fun countDigits(n: Long): Int {
-    var x = if (n > 0) -n else n      // stay non-positive; Long.MIN_VALUE is safe
+fun countDigits(value: Long): Int {
+    var remainingNegative = if (value > 0) -value else value // stay non-positive; Long.MIN_VALUE is safe
     var count = 1
-    while (x <= -10) {
-        x /= 10
+    while (remainingNegative <= -10) {
+        remainingNegative /= 10
         count++
     }
     return count
@@ -1225,7 +1226,7 @@ The formula `1 + (n − 1) % 9` encodes exactly this: it maps `9 → 9`, `18 →
 `10 → 1`, `0 → 0`.
 
 ```kotlin
-fun digitalRoot(n: Int): Int = if (n == 0) 0 else 1 + (n - 1) % 9   // LC 258 "Add Digits"
+fun digitalRoot(value: Int): Int = if (value == 0) 0 else 1 + (value - 1) % 9 // LC 258 "Add Digits"
 ```
 
 ### Base conversion (bijective and ordinary)
@@ -1233,18 +1234,18 @@ fun digitalRoot(n: Int): Int = if (n == 0) 0 else 1 + (n - 1) % 9   // LC 258 "A
 Ordinary base-`b`: repeatedly take `n % b` (a digit) and `n /= b`, then reverse.
 
 ```kotlin
-fun toBase(value: Int, b: Int): String {
-    require(b in 2..36)
+fun toBase(value: Int, base: Int): String {
+    require(base in 2..36)
     if (value == 0) return "0"
     val digits = "0123456789abcdefghijklmnopqrstuvwxyz"
     val builder = StringBuilder()
-    val neg = value < 0
-    var n = if (neg) -value.toLong() else value.toLong() // widen before magnitude
-    while (n > 0) {
-        builder.append(digits[(n % b).toInt()])
-        n /= b
+    val isNegative = value < 0
+    var remaining = if (isNegative) -value.toLong() else value.toLong() // widen before magnitude
+    while (remaining > 0) {
+        builder.append(digits[(remaining % base).toInt()])
+        remaining /= base
     }
-    if (neg) builder.append('-')
+    if (isNegative) builder.append('-')
     return builder.reverse().toString()
 }
 ```
@@ -1258,7 +1259,7 @@ overflow while still in `Int`.
 ```kotlin
 fun titleToNumber(columnTitle: String): Int {
     var result = 0
-    for (ch in columnTitle) result = result * 26 + (ch - 'A' + 1)
+    for (letter in columnTitle) result = result * 26 + (letter - 'A' + 1)
     return result
 }
 ```
@@ -1269,17 +1270,17 @@ is no "zero digit", so subtract `1` before each `% 26`:
 ```kotlin
 fun convertToTitle(columnNumber: Int): String {
     val builder = StringBuilder()
-    var n = columnNumber
-    while (n > 0) {
-        n--                          // shift 1..26 down to 0..25 (the "off-by-one" that defines it)
-        builder.append('A' + n % 26) // Char + Int = Char in Kotlin
-        n /= 26
+    var remainingColumnNumber = columnNumber
+    while (remainingColumnNumber > 0) {
+        remainingColumnNumber-- // shift 1..26 down to 0..25 (the "off-by-one" that defines it)
+        builder.append('A' + remainingColumnNumber % 26) // Char + Int = Char in Kotlin
+        remainingColumnNumber /= 26
     }
     return builder.reverse().toString()
 }
 ```
 
-The `n--` is the whole trick: ordinary base-26 has digits `0..25`, but columns run
+The `remainingColumnNumber--` is the whole trick: ordinary base-26 has digits `0..25`, but columns run
 `1..26` (`Z` is `26`, then `AA` is `27`), so each place is offset by one. Miss it and
 `Z` wrongly becomes `A0`.
 
@@ -1289,13 +1290,13 @@ The `n--` is the whole trick: ordinary base-26 has digits `0..25`, but columns r
 less than the one to its right (`IV = 4`), otherwise add:
 
 ```kotlin
-fun romanToInt(s: String): Int {
-    val v = mapOf('I' to 1, 'V' to 5, 'X' to 10, 'L' to 50,
-                  'C' to 100, 'D' to 500, 'M' to 1000)
+fun romanToInt(roman: String): Int {
+    val symbolValues = mapOf('I' to 1, 'V' to 5, 'X' to 10, 'L' to 50,
+                             'C' to 100, 'D' to 500, 'M' to 1000)
     var total = 0
-    for (i in s.indices) {
-        val cur = v.getValue(s[i])
-        if (i + 1 < s.length && cur < v.getValue(s[i + 1])) total -= cur else total += cur
+    for (index in roman.indices) {
+        val currentValue = symbolValues.getValue(roman[index])
+        if (index + 1 < roman.length && currentValue < symbolValues.getValue(roman[index + 1])) total -= currentValue else total += currentValue
     }
     return total
 }
@@ -1305,12 +1306,12 @@ fun romanToInt(s: String): Int {
 subtractive pairs, from a fixed descending table:
 
 ```kotlin
-fun intToRoman(num: Int): String {
-    val vals = intArrayOf(1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1)
-    val syms = arrayOf("M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I")
+fun intToRoman(number: Int): String {
+    val values = intArrayOf(1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1)
+    val symbols = arrayOf("M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I")
     val builder = StringBuilder()
-    var n = num
-    for (i in vals.indices) while (n >= vals[i]) { builder.append(syms[i]); n -= vals[i] }
+    var remainingNumber = number
+    for (index in values.indices) while (remainingNumber >= values[index]) { builder.append(symbols[index]); remainingNumber -= values[index] }
     return builder.toString()
 }
 ```
@@ -1320,12 +1321,12 @@ fun intToRoman(num: Int): String {
 "base-k representation".
 
 **🐛 Bugs & edge cases.** Negative numbers and trailing zeros in palindrome; the
-`n--` in bijective base-26; `Int.MIN_VALUE` abs; digital-root `0`; subtractive Roman
+`remainingColumnNumber--` in bijective base-26; `Int.MIN_VALUE` abs; digital-root `0`; subtractive Roman
 pairs.
 
 **🎤 How interviewers probe it.**
 - *"Palindrome number without converting to a string."* — reverse half.
-- *"Excel column title / number."* — 1-indexed base-26, `n--` on the way out.
+- *"Excel column title / number."* — 1-indexed base-26, decrement before modulo on the way out.
 - *"`O(1)` digital root."* — `1 + (n−1) % 9`, and prove the mod-9 congruence.
 
 > 📖 **Go deeper:** [Modular arithmetic (Wikipedia)](https://en.wikipedia.org/wiki/Modular_arithmetic) · [04 · Arrays & Strings](04-arrays-and-strings.md)
@@ -1340,9 +1341,9 @@ Binary exponentiation on `Double`, with the `Int.MIN_VALUE` trap. `−Int.MIN_VA
 overflows `Int`, so **widen the exponent to `Long` before negating**:
 
 ```kotlin
-fun myPow(x: Double, n: Int): Double {
-    var exponent = n.toLong()              // widen: -(Int.MIN_VALUE) is unrepresentable in Int
-    var base = x
+fun myPow(baseValue: Double, exponentInput: Int): Double {
+    var exponent = exponentInput.toLong()    // widen: -(Int.MIN_VALUE) is unrepresentable in Int
+    var base = baseValue
     if (exponent < 0) { base = 1.0 / base; exponent = -exponent }
     var result = 1.0
     while (exponent > 0) {
@@ -1370,49 +1371,49 @@ that matrix to the `n`-th power with binary exponentiation gives the `n`-th term
 "advances" the state by one step; its `n`-th power advances `n` steps.
 
 ```kotlin
-fun fib(n: Int): Long {
-    if (n == 0) return 0
-    var result = arrayOf(longArrayOf(1, 0), longArrayOf(0, 1))   // identity = M^0
-    var base = arrayOf(longArrayOf(1, 1), longArrayOf(1, 0))     // M
-    var exponent = n
+fun fib(position: Int): Long {
+    if (position == 0) return 0
+    var result = arrayOf(longArrayOf(1, 0), longArrayOf(0, 1)) // identity matrix
+    var base = arrayOf(longArrayOf(1, 1), longArrayOf(1, 0))   // transition matrix
+    var exponent = position
     while (exponent > 0) {
-        if ((exponent and 1) == 1) result = mul(result, base)
-        base = mul(base, base)
+        if ((exponent and 1) == 1) result = multiplyMatrices(result, base)
+        base = multiplyMatrices(base, base)
         exponent = exponent shr 1
     }
-    return result[0][1]                                          // = F(n)
+    return result[0][1]                                       // = F(position)
 }
-private fun mul(a: Array<LongArray>, b: Array<LongArray>): Array<LongArray> {
+private fun multiplyMatrices(leftMatrix: Array<LongArray>, rightMatrix: Array<LongArray>): Array<LongArray> {
     val product = Array(2) { LongArray(2) }
-    for (i in 0..1) for (j in 0..1) for (k in 0..1) product[i][j] += a[i][k] * b[k][j]
+    for (row in 0..1) for (col in 0..1) for (sharedIndex in 0..1) product[row][col] += leftMatrix[row][sharedIndex] * rightMatrix[sharedIndex][col]
     return product
 }
 ```
 
-> ⚠️ Fibonacci overflows `Long` at `F(93)`. For large `n` do every `mul` **mod `m`**
+> ⚠️ Fibonacci overflows `Long` at `F(93)`. For large `position` do every matrix multiply **mod `m`**
 > (reduce each `product[i][j]`). The O(log n) matrix trick shines when the recurrence index
 > is huge (e.g. `n = 10¹⁸`) and you want the answer mod a prime.
 
 ### Newton's method for integer sqrt — LC 69
 
 Named after **Sir Isaac Newton** and **Joseph Raphson**, the **Newton–Raphson method**
-approximates roots of `f(r) = 0` via tangent lines. For integer square root, return
-`⌊√x⌋` using integer-only Newton iteration on `f(r) = r² − x`. The update
-`r ← r − f(r)/f'(r) = r − (r² − x)/(2r) = (r + x/r)/2` converges *downward* to the
-floor from an overshoot start:
+approximates roots of `f(root) = 0` via tangent lines. For integer square root, return
+`⌊√x⌋` using integer-only Newton iteration on `f(root) = root² − x`. The update
+`root ← root − f(root)/f'(root) = root − (root² − x)/(2·root) = (root + x/root)/2`
+converges *downward* to the floor from an overshoot start:
 
 ```kotlin
-fun mySqrt(x: Int): Int {
-    if (x < 2) return x
-    var r = x.toLong()                     // Long so r*r cannot overflow
-    while (r * r > x) r = (r + x / r) / 2   // Newton step; monotonically decreases to ⌊√x⌋
-    return r.toInt()
+fun mySqrt(value: Int): Int {
+    if (value < 2) return value
+    var root = value.toLong() // Long so root*root cannot overflow
+    while (root * root > value) root = (root + value / root) / 2 // Newton step; decreases to ⌊√value⌋
+    return root.toInt()
 }
 ```
 
-**Dry run** on `x = 8`:
+**Dry run** on `value = 8`:
 
-| iteration | `r` (in) | `r² > x`? | `(r + x / r) / 2` | next `r` |
+| iteration | `root` (in) | `root² > value`? | `(root + value / root) / 2` | next `root` |
 |---|---|---|---|---|
 | 1 | 8 | 64 > 8 (yes) | (8 + 8/8) / 2 = 9 / 2 | 4 |
 | 2 | 4 | 16 > 8 (yes) | (4 + 8/4) / 2 = 6 / 2 | 3 |
@@ -1420,14 +1421,14 @@ fun mySqrt(x: Int): Int {
 | 4 | 2 | 4 > 8 (no) | — | loop ends; return `2` ✓ |
 
 Each iteration roughly **doubles the correct digits** (quadratic convergence), so it
-finishes in a handful of steps. The `Long` start guards `r * r` from overflowing.
+finishes in a handful of steps. The `Long` start guards `root * root` from overflowing.
 
 **🎯 How to recognise it.** "x^n", "compute quickly / large exponent", "n-th
 Fibonacci for huge n", "integer square root". Any recurrence with **enormous index**
 → matrix power.
 
 **🐛 Bugs & edge cases.** `Int.MIN_VALUE` exponent (widen); `x = 0, 1` in sqrt;
-`r*r` overflow (`Long`); Fibonacci `Long` overflow (`mod`); negative base with even
+`root*root` overflow (`Long`); Fibonacci `Long` overflow (`mod`); negative base with even
 exponent in `Pow`.
 
 > 📖 **Go deeper:** [Binary exponentiation (CP-Algorithms)](https://cp-algorithms.com/algebra/binary-exp.html) · [OEIS](https://oeis.org/) · [17 · Dynamic Programming](17-dynamic-programming.md)
@@ -1460,37 +1461,37 @@ arithmetic for a wider domain.
 ```kotlin
 private const val GEOMETRY_COORD_LIMIT = 1_000_000_000L
 
-data class Point(val x: Long, val y: Long) {
+data class Point(val pointX: Long, val pointY: Long) {
     init {
-        require(x in -GEOMETRY_COORD_LIMIT..GEOMETRY_COORD_LIMIT)
-        require(y in -GEOMETRY_COORD_LIMIT..GEOMETRY_COORD_LIMIT)
+        require(pointX in -GEOMETRY_COORD_LIMIT..GEOMETRY_COORD_LIMIT)
+        require(pointY in -GEOMETRY_COORD_LIMIT..GEOMETRY_COORD_LIMIT)
     }
 }
 
-// (B − A) × (C − A): twice the signed area of triangle ABC; sign = orientation.
-fun cross(a: Point, b: Point, c: Point): Long =
-    (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
+// (pointB − pointA) × (pointC − pointA): twice the signed area; sign = orientation.
+fun cross(pointA: Point, pointB: Point, pointC: Point): Long =
+    (pointB.pointX - pointA.pointX) * (pointC.pointY - pointA.pointY) - (pointB.pointY - pointA.pointY) * (pointC.pointX - pointA.pointX)
 ```
 
 **🧠 Why the sign is an orientation test.** The 2-D cross product
-`(B−A) × (C−A)` is the signed area of the parallelogram spanned by `AB` and `AC`.
-Its **sign** tells you which way `C` bends off the ray `A → B`:
+`(pointB−pointA) × (pointC−pointA)` is the signed area of the parallelogram spanned by `pointA→pointB` and `pointA→pointC`.
+Its **sign** tells you which way `pointC` bends off the ray `pointA → pointB`:
 
 ```mermaid
 flowchart TD
-    A["cross = (B-A) x (C-A)"] --> B{"sign of cross"}
-    B -->|positive| C["counter-clockwise: C is left of A to B"]
-    B -->|zero| D["collinear: A, B, C on one line"]
-    B -->|negative| E["clockwise: C is right of A to B"]
+    crossFormula["cross = (pointB-pointA) x (pointC-pointA)"] --> signCheck{"sign of cross"}
+    signCheck -->|positive| counterClockwise["counter-clockwise: pointC is left of pointA to pointB"]
+    signCheck -->|zero| collinearPoints["collinear: pointA, pointB, pointC on one line"]
+    signCheck -->|negative| clockwise["clockwise: pointC is right of pointA to pointB"]
 ```
 
 **🤔 In plain English.**
 
-| Sign of `cross(A,B,C)` | Turn `A → B → C` | Geometric meaning |
-|------------------------|-----------------|-------------------|
-| `> 0` | left turn | `C` is to the **left**, CCW |
-| `= 0` | straight | `A, B, C` are **collinear** |
-| `< 0` | right turn | `C` is to the **right**, CW |
+| Sign of `cross(pointA, pointB, pointC)` | Turn `pointA → pointB → pointC` | Geometric meaning |
+|---|---|---|
+| `> 0` | left turn | `pointC` is to the **left**, CCW |
+| `= 0` | straight | `pointA, pointB, pointC` are **collinear** |
+| `< 0` | right turn | `pointC` is to the **right**, CW |
 
 > ⚠️ With coordinates in `[-10⁹,10⁹]`, vector components reach `2·10⁹`, each
 > product can reach `4·10¹⁸`, and their difference can approach `8·10¹⁸`.
@@ -1499,13 +1500,13 @@ flowchart TD
 ### Collinearity, area and segment intersection
 
 **Collinearity — use the cross product, never slopes.** Three points are collinear
-iff `cross(A, B, C) == 0`. Comparing slopes `(By−Ay)/(Bx−Ax)` invites
+iff `cross(pointA, pointB, pointC) == 0`. Comparing slopes `(pointB.pointY−pointA.pointY)/(pointB.pointX−pointA.pointX)` invites
 division-by-zero on vertical lines and floating-point error; the cross product is a
 single exact integer expression:
 
 ```kotlin
 // Point and cross(...) come from "Points, vectors and the cross product" above.
-fun collinear(a: Point, b: Point, c: Point): Boolean = cross(a, b, c) == 0L
+fun collinear(pointA: Point, pointB: Point, pointC: Point): Boolean = cross(pointA, pointB, pointC) == 0L
 ```
 
 **Polygon area — the shoelace formula.** For vertices in order, twice the signed
@@ -1513,13 +1514,13 @@ area is `Σ (xᵢ·y_{i+1} − x_{i+1}·yᵢ)`. It literally "laces" consecutive
 
 ```kotlin
 // Point comes from "Points, vectors and the cross product" above.
-fun twiceSignedArea(pts: List<Point>): Long {
+fun twiceSignedArea(vertices: List<Point>): Long {
     var sum = 0L
-    val n = pts.size
-    for (i in 0 until n) {
-        val j = (i + 1) % n
-        val forward = Math.multiplyExact(pts[i].x, pts[j].y)
-        val backward = Math.multiplyExact(pts[j].x, pts[i].y)
+    val vertexCount = vertices.size
+    for (index in 0 until vertexCount) {
+        val nextIndex = (index + 1) % vertexCount
+        val forward = Math.multiplyExact(vertices[index].pointX, vertices[nextIndex].pointY)
+        val backward = Math.multiplyExact(vertices[nextIndex].pointX, vertices[index].pointY)
         sum = Math.addExact(sum, Math.subtractExact(forward, backward))
     }
     return sum                       // area = abs(sum) / 2.0 ; sign encodes CW/CCW winding
@@ -1534,8 +1535,8 @@ contract does not guarantee a `Long` result.
 **Segment intersection.** The complete inclusive contract returns `true` for a
 proper crossing, an endpoint touch, or any collinear overlap. Let:
 
-- `o1 = orientation(p1,p2,p3)` and `o2 = orientation(p1,p2,p4)`;
-- `o3 = orientation(p3,p4,p1)` and `o4 = orientation(p3,p4,p2)`.
+- `orientationOne = orientation(firstStart, firstEnd, secondStart)` and `orientationTwo = orientation(firstStart, firstEnd, secondEnd)`;
+- `orientationThree = orientation(secondStart, secondEnd, firstStart)` and `orientationFour = orientation(secondStart, secondEnd, firstEnd)`.
 
 A proper crossing requires strict opposite sides in both pairs. If an orientation
 is zero, the corresponding point is on the infinite line, so `onSegment` must
@@ -1543,33 +1544,33 @@ also check that it lies inside the segment's bounding box.
 
 ```kotlin
 // Point and cross(...) come from "Points, vectors and the cross product" above.
-private fun orientation(a: Point, b: Point, c: Point): Int =
-    cross(a, b, c).compareTo(0L)                 // -1 clockwise, 0 straight, +1 CCW
+private fun orientation(pointA: Point, pointB: Point, pointC: Point): Int =
+    cross(pointA, pointB, pointC).compareTo(0L) // -1 clockwise, 0 straight, +1 CCW
 
-private fun onSegment(a: Point, b: Point, p: Point): Boolean =
-    p.x in minOf(a.x, b.x)..maxOf(a.x, b.x) &&
-    p.y in minOf(a.y, b.y)..maxOf(a.y, b.y)
+private fun onSegment(segmentStart: Point, segmentEnd: Point, testPoint: Point): Boolean =
+    testPoint.pointX in minOf(segmentStart.pointX, segmentEnd.pointX)..maxOf(segmentStart.pointX, segmentEnd.pointX) &&
+    testPoint.pointY in minOf(segmentStart.pointY, segmentEnd.pointY)..maxOf(segmentStart.pointY, segmentEnd.pointY)
 
-fun segmentsIntersect(p1: Point, p2: Point, p3: Point, p4: Point): Boolean {
-    val o1 = orientation(p1, p2, p3)
-    val o2 = orientation(p1, p2, p4)
-    val o3 = orientation(p3, p4, p1)
-    val o4 = orientation(p3, p4, p2)
+fun segmentsIntersect(firstStart: Point, firstEnd: Point, secondStart: Point, secondEnd: Point): Boolean {
+    val orientationOne = orientation(firstStart, firstEnd, secondStart)
+    val orientationTwo = orientation(firstStart, firstEnd, secondEnd)
+    val orientationThree = orientation(secondStart, secondEnd, firstStart)
+    val orientationFour = orientation(secondStart, secondEnd, firstEnd)
 
-    if (o1 == 0 && onSegment(p1, p2, p3)) return true
-    if (o2 == 0 && onSegment(p1, p2, p4)) return true
-    if (o3 == 0 && onSegment(p3, p4, p1)) return true
-    if (o4 == 0 && onSegment(p3, p4, p2)) return true
+    if (orientationOne == 0 && onSegment(firstStart, firstEnd, secondStart)) return true
+    if (orientationTwo == 0 && onSegment(firstStart, firstEnd, secondEnd)) return true
+    if (orientationThree == 0 && onSegment(secondStart, secondEnd, firstStart)) return true
+    if (orientationFour == 0 && onSegment(secondStart, secondEnd, firstEnd)) return true
 
-    fun opposite(a: Int, b: Int) = (a < 0 && b > 0) || (a > 0 && b < 0)
-    return opposite(o1, o2) && opposite(o3, o4)
+    fun opposite(firstSign: Int, secondSign: Int) = (firstSign < 0 && secondSign > 0) || (firstSign > 0 && secondSign < 0)
+    return opposite(orientationOne, orientationTwo) && opposite(orientationThree, orientationFour)
 }
 ```
 
-Do not test opposite signs with `cross1 * cross2 < 0`: two valid `Long` cross
+Do not test opposite signs by multiplying two cross products: two valid `Long` cross
 products can overflow when multiplied. Comparing signs directly is safe.
 
-| Case | Segments | `(o1,o2,o3,o4)` | Deciding rule | Result |
+| Case | Segments | `(orientationOne,orientationTwo,orientationThree,orientationFour)` | Deciding rule | Result |
 |---|---|---|---|---|
 | proper crossing | `(0,0)-(4,4)` and `(0,4)-(4,0)` | `(+,-,-,+)` | both orientation pairs are strict opposites | true |
 | endpoint touching | `(0,0)-(4,0)` and `(4,0)-(4,3)` | `(0,+,+,0)` | `(4,0)` is collinear and inside both bounding boxes | true |
@@ -1583,38 +1584,38 @@ many segments, use a sweep-line algorithm instead of testing every pair.
 ### Convex hull — Andrew's monotone chain
 
 Of the many hull algorithms, **Andrew's monotone chain** is the one worth memorising:
-it is O(n log n), all-integer, and short. Sort points by `(x, y)`; sweep once
+it is O(n log n), all-integer, and short. Sort points by `(pointX, pointY)`; sweep once
 left→right building the **lower** hull, once right→left building the **upper** hull,
 popping any point that would create a non-left turn.
 
 ```mermaid
 flowchart LR
-    A["sort points by x then y"] --> B["scan left to right building lower hull"]
-    B --> C["scan right to left building upper hull"]
-    C --> D["pop points that make a clockwise turn"]
-    D --> E["concatenate the two chains"]
+    sortPoints["sort points by pointX then pointY"] --> lowerScan["scan left to right building lower hull"]
+    lowerScan --> upperScan["scan right to left building upper hull"]
+    upperScan --> popBadTurns["pop points that make a clockwise turn"]
+    popBadTurns --> joinChains["concatenate the two chains"]
 ```
 
 ```kotlin
 // Point and cross(...) come from "Points, vectors and the cross product" above.
 fun convexHull(points: List<Point>): List<Point> {
-    val pts = points.distinct().sortedWith(compareBy({ it.x }, { it.y }))
-    if (pts.size <= 1) return pts
+    val sortedPoints = points.distinct().sortedWith(compareBy({ point -> point.pointX }, { point -> point.pointY }))
+    if (sortedPoints.size <= 1) return sortedPoints
 
     val lower = ArrayList<Point>()
-    for (p in pts) {
+    for (candidatePoint in sortedPoints) {
         while (lower.size >= 2 &&
-               cross(lower[lower.size - 2], lower[lower.size - 1], p) <= 0)
+               cross(lower[lower.size - 2], lower[lower.size - 1], candidatePoint) <= 0)
             lower.removeAt(lower.size - 1)            // keep only strict left turns
-        lower.add(p)
+        lower.add(candidatePoint)
     }
 
     val upper = ArrayList<Point>()
-    for (p in pts.asReversed()) {
+    for (candidatePoint in sortedPoints.asReversed()) {
         while (upper.size >= 2 &&
-               cross(upper[upper.size - 2], upper[upper.size - 1], p) <= 0)
+               cross(upper[upper.size - 2], upper[upper.size - 1], candidatePoint) <= 0)
             upper.removeAt(upper.size - 1)
-        upper.add(p)
+        upper.add(candidatePoint)
     }
 
     // Each chain contains both endpoints; omit its last endpoint before joining.
@@ -1673,45 +1674,45 @@ is representing direction as a `Double` slope.
 and needs conventions for vertical lines and signed zero. With bounded integer
 coordinates, equivalent rational slopes often round the same, but relying on that
 is a weaker and less portable proof than canonical reduction. Store direction as
-a **reduced integer pair** `(dx, dy)` divided by `gcd`, with a canonical sign:
+a **reduced integer pair** `(deltaX, deltaY)` divided by `gcd`, with a canonical sign:
 
 ```kotlin
 // GEOMETRY_COORD_LIMIT comes from "Points, vectors and the cross product" above.
 fun maxPoints(points: Array<IntArray>): Int {
-    require(points.all { p ->
-        p.size >= 2 &&
-        p[0].toLong() in -GEOMETRY_COORD_LIMIT..GEOMETRY_COORD_LIMIT &&
-        p[1].toLong() in -GEOMETRY_COORD_LIMIT..GEOMETRY_COORD_LIMIT
+    require(points.all { coordinates ->
+        coordinates.size >= 2 &&
+        coordinates[0].toLong() in -GEOMETRY_COORD_LIMIT..GEOMETRY_COORD_LIMIT &&
+        coordinates[1].toLong() in -GEOMETRY_COORD_LIMIT..GEOMETRY_COORD_LIMIT
     })
-    val n = points.size
-    if (n <= 2) return n
+    val pointCount = points.size
+    if (pointCount <= 2) return pointCount
     var best = 1
-    for (i in 0 until n) {
-        val dir = HashMap<Pair<Int, Int>, Int>()          // reduced direction -> count on that line
+    for (anchorIndex in 0 until pointCount) {
+        val directionCounts = HashMap<Pair<Int, Int>, Int>() // reduced direction -> count on that line
         var duplicates = 0
         var bestDirection = 0
-        for (j in i + 1 until n) {
-            var dx = points[j][0] - points[i][0]
-            var dy = points[j][1] - points[i][1]
-            if (dx == 0 && dy == 0) {
+        for (compareIndex in anchorIndex + 1 until pointCount) {
+            var deltaX = points[compareIndex][0] - points[anchorIndex][0]
+            var deltaY = points[compareIndex][1] - points[anchorIndex][1]
+            if (deltaX == 0 && deltaY == 0) {
                 duplicates++
                 continue
             }
-            val g = gcdInt(Math.abs(dx), Math.abs(dy))
-            dx /= g; dy /= g
-            if (dx < 0 || (dx == 0 && dy < 0)) { dx = -dx; dy = -dy }   // canonical sign
-            val count = dir.getOrDefault(dx to dy, 0) + 1
-            dir[dx to dy] = count
+            val greatestCommonDivisor = gcdInt(Math.abs(deltaX), Math.abs(deltaY))
+            deltaX /= greatestCommonDivisor; deltaY /= greatestCommonDivisor
+            if (deltaX < 0 || (deltaX == 0 && deltaY < 0)) { deltaX = -deltaX; deltaY = -deltaY } // canonical sign
+            val count = directionCounts.getOrDefault(deltaX to deltaY, 0) + 1
+            directionCounts[deltaX to deltaY] = count
             bestDirection = maxOf(bestDirection, count)
         }
         best = maxOf(best, 1 + duplicates + bestDirection)
     }
     return best
 }
-private fun gcdInt(a: Int, b: Int): Int {
-    var x = a; var y = b
-    while (y != 0) { val remainder = x % y; x = y; y = remainder }
-    return x
+private fun gcdInt(first: Int, second: Int): Int {
+    var left = first; var right = second
+    while (right != 0) { val remainder = left % right; left = right; right = remainder }
+    return left
 }
 ```
 
@@ -1725,19 +1726,19 @@ take the `k` smallest. Two standard routes, both in the
 [heaps chapter](12-heaps-and-priority-queues.md):
 
 ```kotlin
-private fun distanceSquared(p: IntArray): Long =
+private fun distanceSquared(point: IntArray): Long =
     Math.addExact(
-        Math.multiplyExact(p[0].toLong(), p[0].toLong()),
-        Math.multiplyExact(p[1].toLong(), p[1].toLong())
+        Math.multiplyExact(point[0].toLong(), point[0].toLong()),
+        Math.multiplyExact(point[1].toLong(), point[1].toLong())
     )
 
-fun kClosest(points: Array<IntArray>, k: Int): Array<IntArray> {
-    // max-heap of size k on squared distance: O(n log k), O(k) space
-    val pq = java.util.PriorityQueue<IntArray>(
-        compareByDescending<IntArray> { distanceSquared(it) }
+fun kClosest(points: Array<IntArray>, resultCount: Int): Array<IntArray> {
+    // max-heap of size resultCount on squared distance: O(n log resultCount), O(resultCount) space
+    val heap = java.util.PriorityQueue<IntArray>(
+        compareByDescending<IntArray> { point -> distanceSquared(point) }
     )
-    for (p in points) { pq.offer(p); if (pq.size > k) pq.poll() }
-    return Array(k) { pq.poll() }
+    for (point in points) { heap.offer(point); if (heap.size > resultCount) heap.poll() }
+    return Array(resultCount) { heap.poll() }
 }
 ```
 
@@ -1788,15 +1789,15 @@ A short section that saves whole submissions.
 - **Epsilon comparison ($\epsilon$-comparison).** Do not use `==` for results of
   inexact floating arithmetic. Binary floating-point cannot represent most decimal
   fractions exactly, so `0.1 + 0.2 != 0.3`. Instead, use an **epsilon comparison**
-  with a tolerance threshold `eps`, scaled to value magnitude:
+  with a tolerance threshold `tolerance`, scaled to value magnitude:
 
   ```kotlin
-  fun almostEqual(a: Double, b: Double, eps: Double = 1e-9): Boolean {
-      require(eps >= 0.0 && eps.isFinite())
-      if (a == b) return true                         // includes equal infinities
-      if (!a.isFinite() || !b.isFinite()) return false // NaN or unequal infinities
-      val scale = maxOf(1.0, Math.abs(a), Math.abs(b))
-      return Math.abs(a - b) <= eps * scale
+  fun almostEqual(left: Double, right: Double, tolerance: Double = 1e-9): Boolean {
+      require(tolerance >= 0.0 && tolerance.isFinite())
+      if (left == right) return true                  // includes equal infinities
+      if (!left.isFinite() || !right.isFinite()) return false // NaN or unequal infinities
+      val scale = maxOf(1.0, Math.abs(left), Math.abs(right))
+      return Math.abs(left - right) <= tolerance * scale
   }
   ```
 
@@ -1819,7 +1820,7 @@ A short section that saves whole submissions.
 
 💡 **The meta-lesson of this chapter:** most "hard math" interview bugs are not
 mathematical — they are `Int` where you needed `Long`, `==` where you needed
-`< eps`, or a divide that should have come first. Fix the arithmetic hygiene and the
+`< tolerance`, or a divide that should have come first. Fix the arithmetic hygiene and the
 algorithms are short.
 
 ---
@@ -1850,33 +1851,33 @@ is really testing whether you can do it *within* `Int`. String conversion alloca
 extra memory and still requires explicit range and sign handling. The `Int`-only guard
 is the intended answer.
 
-**Key insight.** Before `rev = rev * 10 + digit`, compare `rev` against
+**Key insight.** Before `reversedValue = reversedValue * 10 + digit`, compare `reversedValue` against
 `Int.MAX_VALUE / 10` (= 214748364) and the final digit `7` (and the negative mirror
 `−214748364`, digit `−8`).
 
 ```kotlin
-fun reverse(x: Int): Int {
-    var n = x
-    var rev = 0
-    while (n != 0) {
-        val digit = n % 10                 // sign-preserving in Kotlin
-        n /= 10
-        if (rev > Int.MAX_VALUE / 10 || (rev == Int.MAX_VALUE / 10 && digit > 7)) return 0
-        if (rev < Int.MIN_VALUE / 10 || (rev == Int.MIN_VALUE / 10 && digit < -8)) return 0
-        rev = rev * 10 + digit
+fun reverse(value: Int): Int {
+    var remaining = value
+    var reversedValue = 0
+    while (remaining != 0) {
+        val digit = remaining % 10          // sign-preserving in Kotlin
+        remaining /= 10
+        if (reversedValue > Int.MAX_VALUE / 10 || (reversedValue == Int.MAX_VALUE / 10 && digit > 7)) return 0
+        if (reversedValue < Int.MIN_VALUE / 10 || (reversedValue == Int.MIN_VALUE / 10 && digit < -8)) return 0
+        reversedValue = reversedValue * 10 + digit
     }
-    return rev
+    return reversedValue
 }
 ```
 
-**Dry run** on `x = 2147483647` (`Int.MAX`):
+**Dry run** on `value = 2147483647` (`Int.MAX`):
 
-| step | n | digit | rev before | guard hit? |
+| step | remaining | digit | reversedValue before | guard hit? |
 |------|---|-------|-----------|------------|
-| 1 | 214748364 | 7 | 0 | no → rev = 7 |
-| 2 | 21474836 | 4 | 7 | no → rev = 74 |
+| 1 | 214748364 | 7 | 0 | no → reversedValue = 7 |
+| 2 | 21474836 | 4 | 7 | no → reversedValue = 74 |
 | … | … | … | … | … |
-| 10 | 0 | 2 | 746384741 | `rev > 214748364` → **return 0** ✓ |
+| 10 | 0 | 2 | 746384741 | `reversedValue > 214748364` → **return 0** ✓ |
 
 **Complexity.** O(#digits) = O(1) time, O(1) space. **Why it works:** the guard
 compares against the exact threshold `MAX/10` before multiplying, so the wrap is
@@ -1891,7 +1892,7 @@ returning `0`. Palindrome Number (LC 9) — reverse half to avoid overflow entir
 
 🔗 **[LeetCode 168 · Excel Sheet Column Title](https://leetcode.com/problems/excel-sheet-column-title/)** — *Easy*
 
-**Easy/Medium** — the cleanest example of a **bijective** number system; the `n--`
+**Easy/Medium** — the cleanest example of a **bijective** number system; the pre-modulo decrement
 is a favourite "explain the off-by-one" moment.
 
 **Restate.** Map a positive integer to its spreadsheet column label: `1 → A`,
@@ -1909,19 +1910,19 @@ encoding, not the speed.
 ```kotlin
 fun convertToTitle(columnNumber: Int): String {
     val builder = StringBuilder()
-    var n = columnNumber
-    while (n > 0) {
-        n--                          // the bijective shift: 1..26 → 0..25
-        builder.append('A' + n % 26)
-        n /= 26
+    var remainingColumnNumber = columnNumber
+    while (remainingColumnNumber > 0) {
+        remainingColumnNumber--             // the bijective shift: 1..26 → 0..25
+        builder.append('A' + remainingColumnNumber % 26)
+        remainingColumnNumber /= 26
     }
     return builder.reverse().toString()
 }
 ```
 
-**Dry run** on `n = 28`:
+**Dry run** on `remainingColumnNumber = 28`:
 
-| iteration | `n` (start) | after `n--` | appended (`'A' + n % 26`) | next `n` (`n / 26`) |
+| iteration | `remainingColumnNumber` (start) | after decrement | appended letter | next `remainingColumnNumber` |
 |---|---|---|---|---|
 | 1 | 28 | 27 | `B` (`'A' + 1`) | 1 |
 | 2 | 1 | 0 | `A` (`'A' + 0`) | 0 |
@@ -1929,11 +1930,11 @@ fun convertToTitle(columnNumber: Int): String {
 Collected `BA`, reversed → **`AB`** ✓.
 
 **Complexity.** O(log₂₆ n) time, O(log n) for the output, O(1) extra. **Why it
-works:** the `n--` makes `26` map to digit `25` (`Z`) with a carry of `1`, exactly
+works:** the decrement makes `26` map to digit `25` (`Z`) with a carry of `1`, exactly
 the bijective-base-26 rule; without it, `26` wrongly yields a `0` digit.
 
 **Variants.** Column Number (LC 171) is the inverse — plain positional evaluate
-`result = result * 26 + (ch - 'A' + 1)` without the bijective decrement because
+`result = result * 26 + (letter - 'A' + 1)` without the bijective decrement because
 the digits are already given.
 
 ---
@@ -1956,26 +1957,26 @@ primes cheaply, so sieve, don't test each number.
 `n·Σ(1/p) ≈ n ln ln n` — near-linear.
 
 ```kotlin
-fun countPrimes(n: Int): Int {
-    if (n < 3) return 0
-    val composite = BooleanArray(n)          // composite[i] == true ⇒ i is not prime
+fun countPrimes(limit: Int): Int {
+    if (limit < 3) return 0
+    val composite = BooleanArray(limit) // composite[index] == true ⇒ index is not prime
     var count = 0
-    var p = 2
-    while (p < n) {
-        if (!composite[p]) {
+    var candidate = 2
+    while (candidate < limit) {
+        if (!composite[candidate]) {
             count++
-            var m = p.toLong() * p           // start at p*p (widen to avoid Int overflow)
-            while (m < n) { composite[m.toInt()] = true; m += p }
+            var multiple = candidate.toLong() * candidate // start at candidate*candidate
+            while (multiple < limit) { composite[multiple.toInt()] = true; multiple += candidate }
         }
-        p++
+        candidate++
     }
     return count
 }
 ```
 
-**Dry run** on `n = 10` (count primes `< 10`):
+**Dry run** on `limit = 10` (count primes `< 10`):
 
-| p | composite[p]? | action | marks | count |
+| candidate | composite[candidate]? | action | marks | count |
 |---|---------------|--------|-------|-------|
 | 2 | false | prime | 4,6,8 | 1 |
 | 3 | false | prime | 9 | 2 |
@@ -1991,7 +1992,7 @@ Answer **4** (`2, 3, 5, 7`) ✓.
 `m` has a smallest prime factor `p ≤ √m`, so it gets crossed out when the outer loop
 reaches that `p`; primes are never crossed out and are counted once.
 
-**Variants.** Return the primes themselves: collect indices where `!composite[i]`
+**Variants.** Return the primes themselves: collect indices where `!composite[index]`
 into an ArrayList. Smallest prime factor (SPF) sieve: record the first prime that
 crosses out each integer so repeated factorisations run in O(log m). Segmented
 sieve: when the interval `[L, R]` has huge upper bound `R ≤ 10¹²`, pre-sieve
@@ -2019,9 +2020,9 @@ exponent each step → **O(log n)**. Negative `n` → invert the base; widen to 
 first so `−Int.MIN_VALUE` doesn't overflow.
 
 ```kotlin
-fun myPow(x: Double, n: Int): Double {
-    var exponent = n.toLong()                 // widen BEFORE negating
-    var base = x
+fun myPow(baseValue: Double, exponentInput: Int): Double {
+    var exponent = exponentInput.toLong()    // widen BEFORE negating
+    var base = baseValue
     if (exponent < 0) { base = 1.0 / base; exponent = -exponent }
     var result = 1.0
     while (exponent > 0) {
@@ -2063,41 +2064,41 @@ O(log n) time.
 **Medium** — the marriage of prefix sums and binary search; a very common
 "design a sampler" question.
 
-**Restate.** Given weights `w`, return index `i` with probability `w[i] / Σw`.
+**Restate.** Given weights `weights`, return index `i` with probability `weights[i] / Σweights`.
 
 **The trigger.** "pick index proportional to weight", "called many times" →
 precompute **prefix sums** once, then **binary-search** a random target per call.
 
-**Brute force.** Expand each index `w[i]` times into a big array and pick a random
-slot → O(Σw) memory; explodes for large weights.
+**Brute force.** Expand each index `weights[i]` times into a big array and pick a random
+slot → O(Σweights) memory; explodes for large weights.
 
 **Key insight.** Prefix sums carve `[1, total]` into consecutive bands; band `i` has
-width exactly `w[i]`. Draw a uniform `target ∈ [1, total]`; the winner is the **first
+width exactly `weights[i]`. Draw a uniform `target ∈ [1, total]`; the winner is the **first
 prefix ≥ target** (lower-bound binary search).
 
 ```kotlin
-class Solution(w: IntArray) {
-    private val prefix = IntArray(w.size)
+class Solution(weights: IntArray) {
+    private val prefix = IntArray(weights.size)
     private val total: Int
     private val random = java.util.Random()
     init {
-        var s = 0
-        for (i in w.indices) { s += w[i]; prefix[i] = s }
-        total = s
+        var sum = 0
+        for (index in weights.indices) { sum += weights[index]; prefix[index] = sum }
+        total = sum
     }
     fun pickIndex(): Int {
         val target = random.nextInt(total) + 1
-        var lo = 0; var hi = prefix.size - 1
-        while (lo < hi) {
-            val mid = (lo + hi) ushr 1        // overflow-safe midpoint
-            if (prefix[mid] < target) lo = mid + 1 else hi = mid
+        var low = 0; var high = prefix.size - 1
+        while (low < high) {
+            val middle = (low + high) ushr 1 // overflow-safe midpoint
+            if (prefix[middle] < target) low = middle + 1 else high = middle
         }
-        return lo
+        return low
     }
 }
 ```
 
-**Dry run** on `w = [1, 3, 2]` → `prefix = [1, 4, 6]`, `total = 6`:
+**Dry run** on `weights = [1, 3, 2]` → `prefix = [1, 4, 6]`, `total = 6`:
 
 | target | band it lands in | first prefix ≥ target | index |
 |--------|------------------|-----------------------|-------|
@@ -2105,11 +2106,11 @@ class Solution(w: IntArray) {
 | 2,3,4 | (1,4] | prefix[1]=4 | 1 |
 | 5,6 | (4,6] | prefix[2]=6 | 2 |
 
-Index 1 covers 3 of 6 targets → probability `3/6 = w[1]/total` ✓.
+Index 1 covers 3 of 6 targets → probability `3/6 = weights[1]/total` ✓.
 
 **Complexity.** O(n) build, **O(log n)** per pick, O(n) space. **Why it works:** each
-index owns a contiguous target range of width `w[i]`; a uniform target hits it with
-probability `w[i]/total`; lower-bound search returns that owner. See
+index owns a contiguous target range of width `weights[i]`; a uniform target hits it with
+probability `weights[i]/total`; lower-bound search returns that owner. See
 [binary search](07-binary-search.md).
 
 **Variants.** Shuffle an Array (LC 384): Fisher–Yates swaps in `[0, i]` produce all
@@ -2135,8 +2136,8 @@ straight line.
 **Brute force.** Test every triple for collinearity via cross products → O(n³).
 Correct but slow.
 
-**Key insight.** Fix an anchor `i`; two other points share a line through `i` iff
-they share the same **reduced direction** `(dx, dy) / gcd` with a canonical sign.
+**Key insight.** Fix an anchor `anchorIndex`; two other points share a line through that anchor iff
+they share the same **reduced direction** `(deltaX, deltaY) / gcd` with a canonical sign.
 Count directions in a hashmap → O(n²). Crucially, use **integer** reduced directions,
 **not** `Double` slopes.
 
@@ -2144,46 +2145,46 @@ Count directions in a hashmap → O(n²). Crucially, use **integer** reduced dir
 // GEOMETRY_COORD_LIMIT comes from the geometry section's "Points, vectors and the
 // cross product" snippet.
 fun maxPoints(points: Array<IntArray>): Int {
-    require(points.all { p ->
-        p.size >= 2 &&
-        p[0].toLong() in -GEOMETRY_COORD_LIMIT..GEOMETRY_COORD_LIMIT &&
-        p[1].toLong() in -GEOMETRY_COORD_LIMIT..GEOMETRY_COORD_LIMIT
+    require(points.all { coordinates ->
+        coordinates.size >= 2 &&
+        coordinates[0].toLong() in -GEOMETRY_COORD_LIMIT..GEOMETRY_COORD_LIMIT &&
+        coordinates[1].toLong() in -GEOMETRY_COORD_LIMIT..GEOMETRY_COORD_LIMIT
     })
-    val n = points.size
-    if (n <= 2) return n
+    val pointCount = points.size
+    if (pointCount <= 2) return pointCount
     var best = 1
-    for (i in 0 until n) {
-        val dir = HashMap<Pair<Int, Int>, Int>()
+    for (anchorIndex in 0 until pointCount) {
+        val directionCounts = HashMap<Pair<Int, Int>, Int>()
         var duplicates = 0
         var bestDirection = 0
-        for (j in i + 1 until n) {
-            var dx = points[j][0] - points[i][0]
-            var dy = points[j][1] - points[i][1]
-            if (dx == 0 && dy == 0) {
+        for (compareIndex in anchorIndex + 1 until pointCount) {
+            var deltaX = points[compareIndex][0] - points[anchorIndex][0]
+            var deltaY = points[compareIndex][1] - points[anchorIndex][1]
+            if (deltaX == 0 && deltaY == 0) {
                 duplicates++
                 continue
             }
-            val g = gcdInt(Math.abs(dx), Math.abs(dy))
-            dx /= g; dy /= g
-            if (dx < 0 || (dx == 0 && dy < 0)) { dx = -dx; dy = -dy }
-            val count = dir.getOrDefault(dx to dy, 0) + 1
-            dir[dx to dy] = count
+            val greatestCommonDivisor = gcdInt(Math.abs(deltaX), Math.abs(deltaY))
+            deltaX /= greatestCommonDivisor; deltaY /= greatestCommonDivisor
+            if (deltaX < 0 || (deltaX == 0 && deltaY < 0)) { deltaX = -deltaX; deltaY = -deltaY }
+            val count = directionCounts.getOrDefault(deltaX to deltaY, 0) + 1
+            directionCounts[deltaX to deltaY] = count
             bestDirection = maxOf(bestDirection, count)
         }
         best = maxOf(best, 1 + duplicates + bestDirection)
     }
     return best
 }
-private fun gcdInt(a: Int, b: Int): Int {
-    var x = a; var y = b
-    while (y != 0) { val remainder = x % y; x = y; y = remainder }
-    return x
+private fun gcdInt(first: Int, second: Int): Int {
+    var left = first; var right = second
+    while (right != 0) { val remainder = left % right; left = right; right = remainder }
+    return left
 }
 ```
 
-**Dry run** on `[[1,1],[2,2],[3,3],[1,4]]`, anchor `i = 0`:
+**Dry run** on `[[1,1],[2,2],[3,3],[1,4]]`, `anchorIndex = 0`:
 
-| `j` | point `points[j]` | raw `(dx, dy)` | reduced `(dx/g, dy/g)` | line total |
+| `compareIndex` | point `points[compareIndex]` | raw `(deltaX, deltaY)` | reduced direction | line total |
 |---|---|---|---|---|
 | 1 | (2, 2) | (1, 1) | (1, 1) | 2 |
 | 2 | (3, 3) | (2, 2) | (1, 1) | 3 |
@@ -2220,8 +2221,8 @@ divisions or floating-point rounding.
   (except `0` itself) cannot be palindromes because integers do not have leading
   zeros. Instead of reversing the whole number (which risks `Int` overflow), reverse
   only the back half: repeatedly peel the lowest digit with `x % 10` and accumulate
-  it into `rev = rev * 10 + x % 10` while `x /= 10`. Stop when `x <= rev`. For
-  even-length numbers `x == rev`; for odd-length numbers `x == rev / 10` (dropping
+  it into `reversedHalf = reversedHalf * 10 + remaining % 10` while `remaining /= 10`. Stop when `remaining <= reversedHalf`. For
+  even-length numbers `remaining == reversedHalf`; for odd-length numbers `remaining == reversedHalf / 10` (dropping
   the middle digit).
 - **Complexity.** `O(log₁₀ n)` time, `O(1)` space.
 - **Watch out.** Check `x < 0 || (x % 10 == 0 && x != 0)` up front, otherwise `10`
@@ -2235,9 +2236,9 @@ divisions or floating-point rounding.
 - **Approach.** Roman numerals are written from largest to smallest from left to
   right. When a smaller symbol precedes a larger one (such as `IV = 4` or `IX = 9`),
   it denotes subtraction; otherwise, values are additive. Scan the string from left
-  to right. For each symbol at index `i`, compare its value `cur` with the next
-  symbol's value `next`. If `cur < next`, subtract `cur` from the running total;
-  otherwise, add `cur`.
+  to right. For each symbol at `index`, compare `currentValue` with the next
+  symbol's value. If `currentValue` is smaller, subtract it from the running total;
+  otherwise, add `currentValue`.
 - **Complexity.** `O(n)` time where `n` is string length (at most 15 for valid Roman
   numerals < 4000, so effectively `O(1)`), `O(1)` space.
 
@@ -2379,10 +2380,10 @@ divisions or floating-point rounding.
   product space.
 - **Approach.** A single `rand7()` has only 7 outcomes, too few for 10 equiprobable
   outputs. Two calls produce `7 × 7 = 49` equiprobable outcomes via
-  `idx = (rand7() - 1) * 7 + (rand7() - 1)` in `[0, 48]`. To map to 10 outcomes
+  `ticket = (rand7() - 1) * 7 + (rand7() - 1)` in `[0, 48]`. To map to 10 outcomes
   without modulo bias, the sample size must be a multiple of 10. Reject values in
   `[40, 48]` (9 values) and accept values in `[0, 39]` (40 values). Map the accepted
-  value via `idx % 10 + 1`. Each outcome in `1..10` receives exactly 4 tickets,
+  value via `ticket % 10 + 1`. Each outcome in `1..10` receives exactly 4 tickets,
   guaranteeing exact uniformity.
 - **Complexity.** Expected `O(1)` time (success probability `40/49 ≈ 0.816`; expected
   calls `= 2 × 49/40 = 2.45`), `O(1)` space.
