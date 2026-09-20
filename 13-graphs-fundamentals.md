@@ -35,8 +35,8 @@ Precision here prevents whole classes of bugs.
 
 | Term | Meaning |
 |------|---------|
-| **Directed** | Edges have a direction: `u → v` ≠ `v → u`. Following an edge backwards is not allowed. (Twitter "follows".) |
-| **Undirected** | Edges are symmetric: `u — v` means both ways. (Facebook "friends".) |
+| **Directed** | Edges have a direction: `A → B` ≠ `B → A`. Following an edge backwards is not allowed. (Twitter "follows".) |
+| **Undirected** | Edges are symmetric: `A — B` means both ways. (Facebook "friends".) |
 | **Weighted** | Each edge carries a cost/length (distance, price, time). Unweighted = every edge costs 1. |
 | **Degree** | Number of edges at a vertex. Directed graphs split it into **in-degree** (edges arriving at the vertex) and **out-degree** (edges leaving it). |
 | **Path** | A sequence of vertices connected by edges. **Simple** = no repeated vertex. |
@@ -82,7 +82,7 @@ graph LR
 
 Three ways to store `E`. **Choosing right is a real interview signal** — it shows you
 reason about density and access patterns. Throughout, vertices are numbered `0` to
-`n − 1` and `edges` is an `Array<IntArray>` of `[u, v]` pairs.
+`vertexCount − 1` and `edges` is an `Array<IntArray>` of `[from, to]` pairs.
 
 > 🤔 **In plain English.** An **adjacency list** stores, per vertex, only the
 > neighbours it actually has — like each person keeping a personal contacts list. An
@@ -95,19 +95,19 @@ For each vertex, a list of its neighbours. Compact for **sparse** graphs (the co
 case), and iterating a vertex's neighbours is optimal.
 
 ```kotlin
-// n vertices numbered 0..n-1; edges is an array of [u, v] pairs.
-fun buildAdjacencyList(n: Int, edges: Array<IntArray>): Array<MutableList<Int>> {
-    val adj = Array(n) { mutableListOf<Int>() }   // one neighbour list per vertex
-    for ((u, v) in edges) {
-        adj[u].add(v)
-        adj[v].add(u)                             // ← omit this line for a DIRECTED graph
+// vertexCount vertices numbered 0..vertexCount-1; edges holds [from, to] pairs.
+fun buildAdjacencyList(vertexCount: Int, edges: Array<IntArray>): Array<MutableList<Int>> {
+    val adjacency = Array(vertexCount) { mutableListOf<Int>() }  // one list per vertex
+    for ((from, to) in edges) {
+        adjacency[from].add(to)
+        adjacency[to].add(from)                   // ← omit this line for a DIRECTED graph
     }
-    return adj
+    return adjacency
 }
 ```
 
 For weighted graphs, store pairs: `Array(n) { mutableListOf<IntArray>() }` where each
-neighbour is `intArrayOf(v, w)`.
+entry is `intArrayOf(neighbour, weight)`.
 
 ### Adjacency matrix — for dense graphs & O(1) edge tests
 
@@ -116,41 +116,43 @@ edge/no-edge. For weighted graphs, use `INF` (or nullable entries) for no edge s
 a legitimate zero-weight edge remains representable.
 
 ```kotlin
-fun buildAdjacencyMatrix(n: Int, edges: Array<IntArray>): Array<BooleanArray> {
-    val hasEdge = Array(n) { BooleanArray(n) }    // all false = no edges yet
-    for ((u, v) in edges) {
-        hasEdge[u][v] = true
-        hasEdge[v][u] = true                      // omit for directed
+fun buildAdjacencyMatrix(vertexCount: Int, edges: Array<IntArray>): Array<BooleanArray> {
+    val hasEdge = Array(vertexCount) { BooleanArray(vertexCount) }  // all false = no edges
+    for ((from, to) in edges) {
+        hasEdge[from][to] = true
+        hasEdge[to][from] = true                  // omit for directed
     }
     return hasEdge
 }
 
-// Weighted variant: weightedEdges holds [u, v, w] triples.
-fun buildWeightMatrix(n: Int, weightedEdges: Array<IntArray>): Array<LongArray> {
-    val inf = Long.MAX_VALUE / 4                  // /4 leaves head-room to add two of them
-    val weight = Array(n) { LongArray(n) { inf } }
-    for (u in 0 until n) weight[u][u] = 0L        // a vertex reaches itself for free
-    for ((u, v, w) in weightedEdges) {
-        weight[u][v] = minOf(weight[u][v], w.toLong())   // keep the cheapest parallel edge
+// Weighted variant: weightedEdges holds [from, to, weight] triples.
+fun buildWeightMatrix(vertexCount: Int, weightedEdges: Array<IntArray>): Array<LongArray> {
+    val infinity = Long.MAX_VALUE / 4             // /4 leaves head-room to add two of them
+    val weightMatrix = Array(vertexCount) { LongArray(vertexCount) { infinity } }
+    for (node in 0 until vertexCount) weightMatrix[node][node] = 0L   // reaches itself free
+    for ((from, to, weight) in weightedEdges) {
+        weightMatrix[from][to] =
+            minOf(weightMatrix[from][to], weight.toLong())  // keep the cheapest parallel edge
     }
-    return weight
+    return weightMatrix
 }
 ```
 
 ### Edge list — for Kruskal & pure edge iteration
 
-Just the raw edges, `Array<IntArray>` of `(u, v)` or `(u, v, w)`. Minimal; you scan it
-when the algorithm only cares about edges — for example **Kruskal's algorithm** for the
-**minimum spanning tree (MST)**, the cheapest set of edges that still connects every
-vertex, which works by sorting edges by weight (see [ch.14](14-graphs-advanced.md)).
+Just the raw edges, `Array<IntArray>` of `(from, to)` or `(from, to, weight)`. Minimal;
+you scan it when the algorithm only cares about edges — for example **Kruskal's
+algorithm** for the **minimum spanning tree (MST)**, the cheapest set of edges that still
+connects every vertex, which works by sorting edges by weight (see
+[ch.14](14-graphs-advanced.md)).
 
 ### The complexity comparison
 
 | Operation | Adjacency list | Adjacency matrix | Edge list |
 |-----------|----------------|------------------|-----------|
 | **Space** | `O(V + E)` | `O(V²)` | `O(E)` |
-| **Is there an edge (u,v)?** | `O(deg u)` | **`O(1)`** | `O(E)` |
-| **Iterate neighbours of u** | **`O(deg u)`** | `O(V)` | `O(E)` |
+| **Is there an edge `from → to`?** | `O(deg from)` | **`O(1)`** | `O(E)` |
+| **Iterate neighbours of `node`** | **`O(deg node)`** | `O(V)` | `O(E)` |
 | **Add an edge** | `O(1)` | `O(1)` | `O(1)` |
 | **Add a vertex** | `O(V)` with the shown fixed `Array`; **amortised** `O(1)` (cheap on average across many calls, even though an occasional resize is expensive) with a dynamic outer `MutableList` | `O(V²)` rebuild | `O(1)` |
 
@@ -164,7 +166,7 @@ vertex, which works by sorting edges by weight (see [ch.14](14-graphs-advanced.m
 
 > 💡 A grid is an *implicit* adjacency list: each cell's "neighbours" are computed on
 > the fly from the [direction arrays](#the-grid-traversal-template) — you never build
-> `adj` at all.
+> an `adjacency` array at all.
 
 > 📖 **Go deeper:** [Graph traversal (USACO Guide)](https://usaco.guide/silver/graph-traversal) ·
 > [Kotlin standard library API](https://kotlinlang.org/api/latest/jvm/stdlib/)
@@ -193,7 +195,7 @@ solution is *recognising the hidden graph*.
 
 **In one line.** An **implicit graph** is a graph you never build: its vertices and
 edges are *described by a rule*, and you compute a vertex's neighbours on demand
-instead of storing an `adj` array.
+instead of storing an `adjacency` array.
 
 **🌍 Real-world analogy.** A London Underground map is drawn as coloured lines, but
 what you actually use is a graph: each station is a node, each "one stop along this
@@ -210,7 +212,7 @@ same move applied to a grid, a word list or a combination lock.
    another?* One action = one edge. Actions that cost the same make the graph
    unweighted, which is exactly what BFS needs.
 3. **Write a neighbour function** that, given a node, generates every node reachable by
-   one action. This replaces `adj[u]`.
+   one action. This replaces `adjacency[node]`.
 4. **Key the visited set on the node**, not on anything else. Get this wrong and you
    either revisit forever or wrongly prune a distinct state.
 5. **Run BFS or DFS unchanged.** The engines never knew what a node was anyway.
@@ -231,15 +233,15 @@ moves. There is no graph in that sentence — so build one.
 | What is the answer? | the BFS layer number at which the target is dequeued | BFS layer = fewest moves |
 
 That table *is* the solution design. The state space is `10⁴ = 10000` nodes and
-`8 × 10000` edges, so BFS runs comfortably — and you never allocate an `adj` array.
+`8 × 10000` edges, so BFS runs comfortably — and you never allocate an `adjacency` array.
 
 | Problem surface | A **node** is… | An **edge** is… |
 |-----------------|----------------|-----------------|
-| Grid / maze (LC 200, 994) | a cell `(r, c)` | a step to a 4- (or 8-) neighbour |
+| Grid / maze (LC 200, 994) | a cell `(row, col)` | a step to a 4- (or 8-) neighbour |
 | Word ladder (LC 127) | a word | a **one-letter change** to another dictionary word |
 | Open the Lock (LC 752) | a 4-digit state `"0000"` | turning one wheel `±1` |
 | Sliding Puzzle (LC 773) | a board configuration | one legal tile slide |
-| Keys and doors (LC 864) | `(r, c, keyBitmask)` | a move that may pick up a key |
+| Keys and doors (LC 864) | `(row, col, keyBitmask)` | a move that may pick up a key |
 | Water jug (LC 365) | `(jug1, jug2)` amounts | a fill / empty / pour operation |
 | Gene mutation (LC 433) | an 8-char gene string | a single valid base change |
 | Any state machine | a state | a valid transition |
@@ -259,10 +261,10 @@ flowchart LR
 > on the state graph* → BFS. "Can this configuration reach that one?" → *connectivity*
 > → DFS/BFS. Say out loud: *"Nodes are X, edges are Y,"* and the algorithm chooses
 > itself. When the graph is huge or infinite, you **generate neighbours on demand**
-> instead of materialising `adj`.
+> instead of materialising `adjacency`.
 
 > ⚠️ **Put every fact that changes the future into the node.** In *Keys and Doors*
-> (864) the node is `(r, c, keysCollected)`, not `(r, c)` — the same cell with a
+> (864) the node is `(row, col, keysCollected)`, not `(row, col)` — the same cell with a
 > different key set is a genuinely different state, and collapsing them loses real
 > solutions.
 
@@ -286,7 +288,7 @@ Drop a stone in a pond. The ripple reaches every point 1 metre away before any p
 ### 🧠 Why BFS finds shortest paths on unweighted graphs
 
 **The invariant:** BFS dequeues vertices in **non-decreasing order of their true
-distance from the source**, and assigns each `dist[v]` its correct shortest distance.
+distance from the source**, and assigns every vertex its correct shortest distance.
 
 Run it on a graph small enough to check by hand — `A—B`, `A—C`, `B—D`, `C—E`, from `A`:
 
@@ -310,14 +312,15 @@ shortest path.
 
 Generalising that argument is a one-line induction on the distance layer `d`:
 
-- **Base (`d = 0`):** only the source, `dist[s] = 0`. Correct.
+- **Base (`d = 0`):** only the source, `dist[source] = 0`. Correct.
 - **Inductive step:** assume every vertex at distance `≤ d` was enqueued with the
-  correct `dist` and *before* any vertex at distance `d + 1`. Take any `w` with true
-  distance `d + 1`. It has a neighbour `u` at distance `d` lying on a shortest path.
-  All distance-`d` vertices are in the queue (hypothesis), and when `u` is dequeued it
-  labels `w` with `dist[u] + 1 = d + 1` (if not already labelled). `w` cannot have
-  been given anything smaller earlier, because a smaller label would require a
-  neighbour at distance `< d`, contradicting `d(s, w) = d + 1`. The **FIFO** order
+  correct `dist` and *before* any vertex at distance `d + 1`. Take any vertex `far`
+  with true distance `d + 1`. It has a neighbour `near` at distance `d` lying on a
+  shortest path. All distance-`d` vertices are in the queue (hypothesis), and when
+  `near` is dequeued it labels `far` with `dist[near] + 1 = d + 1` (if not already
+  labelled). `far` cannot have been given anything smaller earlier, because a smaller
+  label would require a neighbour at distance `< d`, contradicting
+  `d(source, far) = d + 1`. The **FIFO** order
   guarantees all distance-`d` vertices are dequeued before any distance-`(d+1)` one. ∎
 
 Weights break this: a 1-edge "shortcut" of weight 10 should lose to a 3-edge path of
@@ -335,18 +338,18 @@ flowchart LR
 ```
 
 ```kotlin
-fun bfs(adj: Array<MutableList<Int>>, start: Int): IntArray {
-    val n = adj.size
-    val dist = IntArray(n) { -1 }                 // -1 = unvisited; doubles as `visited`
+fun bfs(adjacency: Array<MutableList<Int>>, start: Int): IntArray {
+    val vertexCount = adjacency.size
+    val dist = IntArray(vertexCount) { -1 }       // -1 = unvisited; doubles as `visited`
     val queue = ArrayDeque<Int>()
     dist[start] = 0
     queue.addLast(start)
     while (queue.isNotEmpty()) {
-        val u = queue.removeFirst()               // FIFO: front of the queue
-        for (v in adj[u]) {
-            if (dist[v] == -1) {                  // first time we reach v = shortest
-                dist[v] = dist[u] + 1
-                queue.addLast(v)                  // ← mark visited HERE, on ENQUEUE
+        val node = queue.removeFirst()            // FIFO: front of the queue
+        for (neighbour in adjacency[node]) {
+            if (dist[neighbour] == -1) {          // first time we reach it = shortest
+                dist[neighbour] = dist[node] + 1
+                queue.addLast(neighbour)          // ← mark visited HERE, on ENQUEUE
             }
         }
     }
@@ -356,13 +359,14 @@ fun bfs(adj: Array<MutableList<Int>>, start: Int): IntArray {
 
 ### Step-by-step BFS walkthrough
 
-**Dry run** on the graph above with `A=0, B=1, C=2, D=3, E=4`, calling `bfs(adj, 0)`.
+**Dry run** on the graph above with `A=0, B=1, C=2, D=3, E=4`, calling
+`bfs(adjacency, 0)`.
 
 **Expected output:** `dist = [0, 1, 1, 2, 2]` — visited by layers `A`, then `B,C`,
 then `D,E`. There is no separate `visited` array: an entry is visited exactly when
-`dist[v] != -1`, which is why marking happens on enqueue.
+`dist[neighbour] != -1`, which is why marking happens on enqueue.
 
-| Step | `u` popped | Neighbours inspected | `dist[]` after the pop | `queue` after the pop |
+| Step | `node` popped | Neighbours inspected | `dist[]` after the pop | `queue` after the pop |
 |---|---|---|---|---|
 | seed | — | — | `[0,-1,-1,-1,-1]` | `[A]` |
 | 1 | `A` | `B` new → 1; `C` new → 1 | `[0,1,1,-1,-1]` | `[B,C]` |
@@ -379,7 +383,7 @@ is the entire shortest-path guarantee.
 
 **Code walkthrough:** `dist[start] = 0` both records the source distance and marks
 it visited. Each loop removes the oldest waiting node. An unvisited neighbour gets
-`dist[u] + 1` and is marked **before** it enters the queue. Because FIFO finishes
+`dist[node] + 1` and is marked **before** it enters the queue. Because FIFO finishes
 the whole current layer before the next one, the first assigned distance is the
 shortest possible distance.
 
@@ -412,19 +416,21 @@ fun orangesRotting(grid: Array<IntArray>): Int {
     val queue = ArrayDeque<IntArray>()
     var fresh = 0
     // 1. seed every rotten cell and count the fresh ones
-    for (r in 0 until rows) for (c in 0 until cols) {
-        if (grid[r][c] == 2) queue.addLast(intArrayOf(r, c))   // ALL sources seeded at t=0
-        else if (grid[r][c] == 1) fresh++
+    for (row in 0 until rows) for (col in 0 until cols) {
+        if (grid[row][col] == 2) queue.addLast(intArrayOf(row, col))  // all sources at minute 0
+        else if (grid[row][col] == 1) fresh++
     }
     if (fresh == 0) return 0
-    val dirs = arrayOf(intArrayOf(1,0), intArrayOf(-1,0), intArrayOf(0,1), intArrayOf(0,-1))
+    val directions = arrayOf(
+        intArrayOf(1,0), intArrayOf(-1,0), intArrayOf(0,1), intArrayOf(0,-1)
+    )
     var minutes = 0
     // 2. spread one whole layer per minute
     while (queue.isNotEmpty() && fresh > 0) {
         repeat(queue.size) {                       // size snapshot = exactly this layer
-            val (r, c) = queue.removeFirst()
-            for (d in dirs) {
-                val nextRow = r + d[0]; val nextCol = c + d[1]
+            val (row, col) = queue.removeFirst()
+            for (direction in directions) {
+                val nextRow = row + direction[0]; val nextCol = col + direction[1]
                 if (nextRow in 0 until rows && nextCol in 0 until cols &&
                     grid[nextRow][nextCol] == 1) {
                     grid[nextRow][nextCol] = 2     // rot it (mark visited in place)
@@ -451,20 +457,22 @@ If edges weigh only **0 or 1**, you don't need Dijkstra's heap. Use a **deque**
 distance order, giving `O(V + E)`:
 
 ```kotlin
-// adj[u] holds intArrayOf(neighbour, weight) with weight 0 or 1.
-fun zeroOneBfs(adj: Array<MutableList<IntArray>>, start: Int): IntArray {
-    val inf = Int.MAX_VALUE / 2                    // /2 so dist[u] + w cannot overflow
-    val dist = IntArray(adj.size) { inf }          // every distance initialised, not left blank
+// adjacency[node] holds intArrayOf(neighbour, weight) with weight 0 or 1.
+fun zeroOneBfs(adjacency: Array<MutableList<IntArray>>, start: Int): IntArray {
+    val infinity = Int.MAX_VALUE / 2               // /2 so dist + weight cannot overflow
+    val dist = IntArray(adjacency.size) { infinity }  // every distance initialised, not blank
     val deque = ArrayDeque<Int>()
     dist[start] = 0
     deque.addFirst(start)
     while (deque.isNotEmpty()) {
-        val u = deque.removeFirst()
-        for (edge in adj[u]) {
-            val v = edge[0]; val w = edge[1]       // w is 0 or 1
-            if (dist[u] + w < dist[v]) {           // relaxation, NOT a visited flag
-                dist[v] = dist[u] + w
-                if (w == 0) deque.addFirst(v) else deque.addLast(v)  // 0 → front, 1 → back
+        val node = deque.removeFirst()
+        for (edge in adjacency[node]) {
+            val neighbour = edge[0]; val weight = edge[1]    // weight is 0 or 1
+            val candidate = dist[node] + weight
+            if (candidate < dist[neighbour]) {     // relaxation, NOT a visited flag
+                dist[neighbour] = candidate
+                if (weight == 0) deque.addFirst(neighbour)   // 0 → front
+                else deque.addLast(neighbour)                // 1 → back
             }
         }
     }
@@ -482,7 +490,8 @@ fun zeroOneBfs(adj: Array<MutableList<IntArray>>, start: Int): IntArray {
 
 Final `dist = [0, 0, 0]`. ✓
 
-All distances start at `inf` and the **relaxation check** is `dist[u] + w < dist[v]`;
+All distances start at `infinity` and the **relaxation check** is
+`dist[node] + weight < dist[neighbour]`;
 a plain visited boolean is not enough, because a later 0-edge can still improve a node
 that was already reached. Duplicate deque entries are safe but may do extra work.
 
@@ -526,23 +535,25 @@ BFS, by contrast, is a whole search party fanning out together.
 
 ```kotlin
 // Recursive — clean, but risks stack overflow on deep graphs (see the warning).
-fun dfs(u: Int, adj: Array<MutableList<Int>>, visited: BooleanArray) {
-    visited[u] = true
-    for (v in adj[u]) if (!visited[v]) dfs(v, adj, visited)
+fun dfs(node: Int, adjacency: Array<MutableList<Int>>, visited: BooleanArray) {
+    visited[node] = true
+    for (neighbour in adjacency[node]) {
+        if (!visited[neighbour]) dfs(neighbour, adjacency, visited)
+    }
 }
 
 // Explicit stack — reverse-push neighbours to match recursive adjacency order.
-fun dfsIterative(start: Int, adj: Array<MutableList<Int>>) {
-    val visited = BooleanArray(adj.size)
+fun dfsIterative(start: Int, adjacency: Array<MutableList<Int>>) {
+    val visited = BooleanArray(adjacency.size)
     val stack = ArrayDeque<Int>()
     stack.addLast(start)
     while (stack.isNotEmpty()) {
-        val u = stack.removeLast()                 // LIFO
-        if (visited[u]) continue                   // may be pushed by several neighbours
-        visited[u] = true
-        for (i in adj[u].lastIndex downTo 0) {      // reverse because the last push pops first
-            val v = adj[u][i]
-            if (!visited[v]) stack.addLast(v)
+        val node = stack.removeLast()              // LIFO
+        if (visited[node]) continue                // may be pushed by several neighbours
+        visited[node] = true
+        for (index in adjacency[node].lastIndex downTo 0) {  // reverse: last push pops first
+            val neighbour = adjacency[node][index]
+            if (!visited[neighbour]) stack.addLast(neighbour)
         }
     }
 }
@@ -574,7 +585,7 @@ flowchart LR
 
 **How the recursive code maps to the trace:**
 
-1. Marking `visited[u]` happens on **entry**, so a node is never entered twice.
+1. Marking `visited[node]` happens on **entry**, so a node is never entered twice.
 2. The `for` loop picks one unvisited neighbour, and the recursive call pauses the
    current node until that neighbour's whole branch is complete.
 3. The iterative version stores those paused nodes in an explicit LIFO stack instead
@@ -618,9 +629,10 @@ stateDiagram-v2
 
 ### Entry / exit times
 
-Stamp each vertex with a **discovery time** `tin[u]` (when it turns grey) and a
-**finish time** `tout[u]` (when it turns black) using a global counter. These bracket
-the subtree: `u` is an ancestor of `v` iff `tin[u] < tin[v] ≤ tout[v] < tout[u]`.
+Stamp each vertex with a **discovery time** `tin[node]` (when it turns grey) and a
+**finish time** `tout[node]` (when it turns black) using a global counter. These bracket
+the subtree: `ancestor` is an ancestor of `descendant` iff
+`tin[ancestor] < tin[descendant] ≤ tout[descendant] < tout[ancestor]`.
 Entry/exit times power the [topological sort](#topological-sort) finish-order argument,
 bridge/articulation-point algorithms, and Euler tours (see
 [ch.20](20-advanced-data-structures.md)).
@@ -642,7 +654,7 @@ fun runWithBigStack(body: () -> Unit) {
     worker.join()                                       // block until the DFS has finished
 }
 
-// Call site: runWithBigStack { dfs(0, adj, visited) }
+// Call site: runWithBigStack { dfs(0, adjacency, visited) }
 ```
 
 Mention this trade-off proactively when the constraints show `n ≥ 10⁵` — interviewers
@@ -686,18 +698,18 @@ classic mistake.
 A directed graph has a cycle iff DFS ever reaches a **grey** (on-stack) vertex.
 
 ```kotlin
-fun hasCycleDirected(n: Int, adj: Array<MutableList<Int>>): Boolean {
-    val color = IntArray(n)                         // 0 white, 1 grey, 2 black
-    fun dfs(u: Int): Boolean {
-        color[u] = 1                                // grey: entering, on the path
-        for (v in adj[u]) {
-            if (color[v] == 1) return true          // back edge to an ancestor → cycle
-            if (color[v] == 0 && dfs(v)) return true
+fun hasCycleDirected(vertexCount: Int, adjacency: Array<MutableList<Int>>): Boolean {
+    val color = IntArray(vertexCount)               // 0 white, 1 grey, 2 black
+    fun dfs(node: Int): Boolean {
+        color[node] = 1                             // grey: entering, on the path
+        for (neighbour in adjacency[node]) {
+            if (color[neighbour] == 1) return true  // back edge to an ancestor → cycle
+            if (color[neighbour] == 0 && dfs(neighbour)) return true
         }
-        color[u] = 2                                // black: fully explored
+        color[node] = 2                             // black: fully explored
         return false
     }
-    for (u in 0 until n) if (color[u] == 0 && dfs(u)) return true
+    for (node in 0 until vertexCount) if (color[node] == 0 && dfs(node)) return true
     return false
 }
 ```
@@ -723,17 +735,17 @@ falsely look like a back edge. The fix: ignore the **parent** you came from; a v
 neighbour that is *not* the parent means a real cycle.
 
 ```kotlin
-fun hasCycleUndirected(n: Int, adj: Array<MutableList<Int>>): Boolean {
-    val visited = BooleanArray(n)
-    fun dfs(u: Int, parent: Int): Boolean {
-        visited[u] = true
-        for (v in adj[u]) {
-            if (!visited[v]) { if (dfs(v, u)) return true }
-            else if (v != parent) return true       // visited & not the parent → cycle
+fun hasCycleUndirected(vertexCount: Int, adjacency: Array<MutableList<Int>>): Boolean {
+    val visited = BooleanArray(vertexCount)
+    fun dfs(node: Int, parent: Int): Boolean {
+        visited[node] = true
+        for (neighbour in adjacency[node]) {
+            if (!visited[neighbour]) { if (dfs(neighbour, node)) return true }
+            else if (neighbour != parent) return true  // visited & not the parent → cycle
         }
         return false
     }
-    for (u in 0 until n) if (!visited[u] && dfs(u, -1)) return true
+    for (node in 0 until vertexCount) if (!visited[node] && dfs(node, -1)) return true
     return false
 }
 ```
@@ -747,8 +759,8 @@ Tiny trace for the undirected triangle `0—1—2—0`:
 | 1 | 0 | 2 unvisited | recurse to 2 |
 | 2 | 1 | 0 visited | `0 != parent` → undirected cycle |
 
-> ⚠️ With **multi-edges**, the `v != parent` shortcut mis-fires (two parallel edges to
-> the parent *are* a cycle) — track the edge id instead of the parent vertex.
+> ⚠️ With **multi-edges**, the `neighbour != parent` shortcut mis-fires (two parallel
+> edges to the parent *are* a cycle) — track the edge id instead of the parent vertex.
 > **Union-find** ([ch.20](20-advanced-data-structures.md)) is another clean undirected
 > cycle test: if an edge joins two vertices already in the same set, it closes a cycle.
 
@@ -774,8 +786,8 @@ references before recalculating.
 > do not apply to undirected graphs.
 
 A **topological order** of a directed graph is a linear ordering of vertices such that
-**every edge `u → v` has `u` before `v`**. Think "valid order to take courses given
-prerequisites", "build order given dependencies".
+**every edge `from → to` has `from` before `to`**. Think "valid order to take courses
+given prerequisites", "build order given dependencies".
 
 **🌍 Real-world analogy.** Getting dressed. Socks before shoes, shirt before jumper,
 trousers before belt — but socks and shirt have no relationship, so either may come
@@ -798,18 +810,25 @@ repeatedly emit a vertex whose in-degree has dropped to 0, decrementing its outg
 neighbours. If you can't emit all `V`, a directed cycle remains.
 
 ```kotlin
-fun topoSort(n: Int, adj: Array<MutableList<Int>>): IntArray {
-    val indeg = IntArray(n)
-    for (u in 0 until n) for (v in adj[u]) indeg[v]++
-    val queue = ArrayDeque<Int>()
-    for (u in 0 until n) if (indeg[u] == 0) queue.addLast(u)   // all sources
-    val order = IntArray(n); var idx = 0                       // idx = how many emitted
-    while (queue.isNotEmpty()) {
-        val u = queue.removeFirst()
-        order[idx++] = u
-        for (v in adj[u]) if (--indeg[v] == 0) queue.addLast(v)   // v becomes a source
+fun topoSort(vertexCount: Int, adjacency: Array<MutableList<Int>>): IntArray {
+    val inDegree = IntArray(vertexCount)
+    for (node in 0 until vertexCount) {
+        for (neighbour in adjacency[node]) inDegree[neighbour]++
     }
-    return if (idx == n) order else IntArray(0)   // idx < n ⇒ leftover cycle ⇒ no order
+    val queue = ArrayDeque<Int>()
+    for (node in 0 until vertexCount) {
+        if (inDegree[node] == 0) queue.addLast(node)            // all sources
+    }
+    val order = IntArray(vertexCount); var emitted = 0          // emitted = how many placed
+    while (queue.isNotEmpty()) {
+        val node = queue.removeFirst()
+        order[emitted++] = node
+        for (neighbour in adjacency[node]) {
+            if (--inDegree[neighbour] == 0) queue.addLast(neighbour)  // it becomes a source
+        }
+    }
+    // emitted < vertexCount ⇒ leftover cycle ⇒ no order
+    return if (emitted == vertexCount) order else IntArray(0)
 }
 ```
 
@@ -824,10 +843,10 @@ fun topoSort(n: Int, adj: Array<MutableList<Int>>): IntArray {
 | 3 | `[D]` | C | `D: 1→0` | `[A,B,C]` |
 | 4 | `[]` | D | — | `[A,B,C,D]` |
 
-`idx == 4 == n`, so it returns `[A,B,C,D]`. ✓
+`emitted == 4 == vertexCount`, so it returns `[A,B,C,D]`. ✓
 
 For `A→B→C→A`, every vertex starts with in-degree 1, so the queue is empty and
-`idx=0<V`: return failure. **Cost:** `O(V+E)` time and `O(V)` extra space. DFS
+`emitted = 0 < V`: return failure. **Cost:** `O(V+E)` time and `O(V)` extra space. DFS
 topological sort is the main alternative; a min-heap instead of the queue gives the
 lexicographically smallest available order at `O(V log V + E)`.
 
@@ -843,22 +862,22 @@ grey vertex. The three-colour version below reports failure instead of returning
 plausible-looking order for a cyclic graph.
 
 ```kotlin
-fun topoSortDFS(n: Int, adj: Array<MutableList<Int>>): IntArray {
-    val color = IntArray(n)                         // 0 white, 1 grey, 2 black
-    val order = IntArray(n)
-    var idx = n - 1                                 // fill from the back = reverse finish
-    fun dfs(u: Int): Boolean {
-        color[u] = 1
-        for (v in adj[u]) {
-            if (color[v] == 1) return false         // back edge → cycle → no topo order
-            if (color[v] == 0 && !dfs(v)) return false
+fun topoSortDFS(vertexCount: Int, adjacency: Array<MutableList<Int>>): IntArray {
+    val color = IntArray(vertexCount)               // 0 white, 1 grey, 2 black
+    val order = IntArray(vertexCount)
+    var writeIndex = vertexCount - 1                // fill from the back = reverse finish
+    fun dfs(node: Int): Boolean {
+        color[node] = 1
+        for (neighbour in adjacency[node]) {
+            if (color[neighbour] == 1) return false // back edge → cycle → no topo order
+            if (color[neighbour] == 0 && !dfs(neighbour)) return false
         }
-        color[u] = 2
-        order[idx--] = u                            // record on FINISH
+        color[node] = 2
+        order[writeIndex--] = node                  // record on FINISH
         return true
     }
-    for (u in 0 until n) {
-        if (color[u] == 0 && !dfs(u)) return IntArray(0)
+    for (node in 0 until vertexCount) {
+        if (color[node] == 0 && !dfs(node)) return IntArray(0)
     }
     return order
 }
@@ -871,12 +890,13 @@ edge from a harmless edge to a fully finished node.
 
 ### 🧠 Why reverse post-order is a valid topological order
 
-Consider any edge `u → v`. When DFS explores `u`, either `v` is undiscovered — then
-DFS recurses into `v` and **finishes `v` before returning to finish `u`** — or `v` is
-already finished. Either way, in a DAG (no back edges to grey nodes), **`v` finishes
-before `u`**: `tout[v] < tout[u]`.
+Consider any edge `from → to`. When DFS explores `from`, either `to` is undiscovered —
+then DFS recurses into `to` and **finishes `to` before returning to finish `from`** — or
+`to` is already finished. Either way, in a DAG (no back edges to grey nodes), **`to`
+finishes before `from`**: `tout[to] < tout[from]`.
 
-So in *decreasing* finish order `u` precedes `v` — for **every** edge. That is exactly
+So in *decreasing* finish order `from` precedes `to` — for **every** edge. That is
+exactly
 the definition of a topological order. ∎ If the graph has a cycle, the three-colour
 DFS hits a grey node and rejects before returning an order.
 
@@ -907,13 +927,18 @@ met yet; they must be the start of a different circle. The number of times you h
 start again is the number of circles.
 
 ```kotlin
-fun countComponents(n: Int, edges: Array<IntArray>): Int {
-    val adj = Array(n) { mutableListOf<Int>() }
-    for ((u, v) in edges) { adj[u].add(v); adj[v].add(u) }
-    val visited = BooleanArray(n)
-    fun dfs(u: Int) { visited[u] = true; for (v in adj[u]) if (!visited[v]) dfs(v) }
+fun countComponents(vertexCount: Int, edges: Array<IntArray>): Int {
+    val adjacency = Array(vertexCount) { mutableListOf<Int>() }
+    for ((from, to) in edges) { adjacency[from].add(to); adjacency[to].add(from) }
+    val visited = BooleanArray(vertexCount)
+    fun dfs(node: Int) {
+        visited[node] = true
+        for (neighbour in adjacency[node]) if (!visited[neighbour]) dfs(neighbour)
+    }
     var components = 0
-    for (u in 0 until n) if (!visited[u]) { components++; dfs(u) }   // new start = new component
+    for (node in 0 until vertexCount) {
+        if (!visited[node]) { components++; dfs(node) }   // new start = new component
+    }
     return components
 }
 ```
@@ -927,7 +952,7 @@ graph LR
     N3((3)) --- N4((4))
 ```
 
-| Outer `u` | `visited[u]` on arrival | Action | `visited[]` after | `components` |
+| Outer `node` | `visited[node]` on arrival | Action | `visited[]` after | `components` |
 |---|---|---|---|---|
 | 0 | false | new start → `dfs(0)` reaches 1, 2 | `[T,T,T,F,F]` | 1 |
 | 1 | true | skip — same component | `[T,T,T,F,F]` | 1 |
@@ -935,7 +960,7 @@ graph LR
 | 3 | false | new start → `dfs(3)` reaches 4 | `[T,T,T,T,T]` | 2 |
 | 4 | true | skip — same component | `[T,T,T,T,T]` | 2 |
 
-Returns **2**. ✓ The `components++` fires only on rows where `visited[u]` was still
+Returns **2**. ✓ The `components++` fires only on rows where `visited[node]` was still
 false, which is exactly once per component.
 
 > 💡 For **incremental** connectivity ("after adding this edge, how many components?"),
@@ -995,20 +1020,20 @@ flowchart LR
 
 ```kotlin
 fun isBipartite(graph: Array<IntArray>): Boolean {
-    val n = graph.size
-    val color = IntArray(n) { -1 }                  // -1 uncoloured; 0 / 1 the two sides
-    for (start in 0 until n) {
+    val vertexCount = graph.size
+    val color = IntArray(vertexCount) { -1 }        // -1 uncoloured; 0 / 1 the two sides
+    for (start in 0 until vertexCount) {
         if (color[start] != -1) continue            // handle every component
         color[start] = 0
         val queue = ArrayDeque<Int>()
         queue.addLast(start)
         while (queue.isNotEmpty()) {
-            val u = queue.removeFirst()
-            for (v in graph[u]) {
-                if (color[v] == -1) {
-                    color[v] = color[u] xor 1        // flip 0↔1
-                    queue.addLast(v)
-                } else if (color[v] == color[u]) {
+            val node = queue.removeFirst()
+            for (neighbour in graph[node]) {
+                if (color[neighbour] == -1) {
+                    color[neighbour] = color[node] xor 1   // flip 0↔1
+                    queue.addLast(neighbour)
+                } else if (color[neighbour] == color[node]) {
                     return false                     // edge inside a colour class → fail
                 }
             }
@@ -1036,35 +1061,36 @@ groups without two mutually incompatible tests sharing a group.
 ## The grid traversal template
 
 Grids are the most common implicit graph, so bank a reusable template. The **direction
-arrays** encode the edges; you compute neighbours instead of storing an `adj`. Running
+arrays** encode the edges; you compute neighbours instead of storing an `adjacency`
+list. Running
 a traversal that spreads through a region of same-valued cells like this is usually
 called a **flood fill** — the paint-bucket tool in any image editor.
 
 ```kotlin
-val dirs4 = arrayOf(                                // 4-neighbour (orthogonal)
+val directions4 = arrayOf(                          // 4-neighbour (orthogonal)
     intArrayOf(-1, 0), intArrayOf(1, 0), intArrayOf(0, -1), intArrayOf(0, 1)
 )
-val dirs8 = arrayOf(                                // 8-neighbour (adds diagonals)
+val directions8 = arrayOf(                          // 8-neighbour (adds diagonals)
     intArrayOf(-1,-1), intArrayOf(-1,0), intArrayOf(-1,1),
     intArrayOf( 0,-1),                   intArrayOf( 0,1),
     intArrayOf( 1,-1), intArrayOf( 1,0), intArrayOf( 1,1)
 )
 
-fun traverse(grid: Array<IntArray>, sr: Int, sc: Int) {
+fun traverse(grid: Array<IntArray>, startRow: Int, startCol: Int) {
     val rows = grid.size; val cols = grid[0].size
-    fun dfs(r: Int, c: Int) {
-        if (r !in 0 until rows || c !in 0 until cols) return   // bounds check FIRST
-        if (grid[r][c] != 1) return                            // wall / already visited
-        grid[r][c] = -1                                        // mark visited IN PLACE
-        for (d in dirs4) dfs(r + d[0], c + d[1])
+    fun dfs(row: Int, col: Int) {
+        if (row !in 0 until rows || col !in 0 until cols) return  // bounds check FIRST
+        if (grid[row][col] != 1) return                           // wall / already visited
+        grid[row][col] = -1                                       // mark visited IN PLACE
+        for (direction in directions4) dfs(row + direction[0], col + direction[1])
     }
-    dfs(sr, sc)
+    dfs(startRow, startCol)
 }
 ```
 
 ### ⚠ In-place marking vs a separate `visited` array
 
-| | In-place (`grid[r][c] = -1`) | Separate `BooleanArray` |
+| | In-place (`grid[row][col] = -1`) | Separate `BooleanArray` |
 |--|------------------------------|--------------------------|
 | Extra space | `O(1)` | `O(rows·cols)` |
 | Speed | Slightly faster | Slightly slower |
@@ -1077,7 +1103,8 @@ throw `IndexOutOfBounds`.
 
 ### 8-direction and bidirectional variants
 
-*Shortest Path in Binary Matrix* (1091) uses `dirs8` with BFS. Long word/state searches
+*Shortest Path in Binary Matrix* (1091) uses `directions8` with BFS. Long word/state
+searches
 use **bidirectional BFS** (next section's *Word Ladder*) — two searches grown from the
 start and the target, each expanding whichever **frontier** is currently smaller, and
 stopping when they meet.
@@ -1147,13 +1174,13 @@ distinct cell clusters in a microscope image.
 fun numIslands(grid: Array<CharArray>): Int {
     val rows = grid.size; val cols = grid[0].size
     var count = 0
-    fun sink(r: Int, c: Int) {
-        if (r !in 0 until rows || c !in 0 until cols || grid[r][c] != '1') return
-        grid[r][c] = '0'                            // sink: mark visited in place
-        sink(r-1, c); sink(r+1, c); sink(r, c-1); sink(r, c+1)
+    fun sink(row: Int, col: Int) {
+        if (row !in 0 until rows || col !in 0 until cols || grid[row][col] != '1') return
+        grid[row][col] = '0'                        // sink: mark visited in place
+        sink(row-1, col); sink(row+1, col); sink(row, col-1); sink(row, col+1)
     }
-    for (r in 0 until rows) for (c in 0 until cols) {
-        if (grid[r][c] == '1') { count++; sink(r, c) }   // new island
+    for (row in 0 until rows) for (col in 0 until cols) {
+        if (grid[row][col] == '1') { count++; sink(row, col) }   // new island
     }
     return count
 }
@@ -1217,18 +1244,20 @@ reach every susceptible point when it starts from several places at once.
 fun orangesRotting(grid: Array<IntArray>): Int {
     val rows = grid.size; val cols = grid[0].size
     val queue = ArrayDeque<IntArray>(); var fresh = 0
-    for (r in 0 until rows) for (c in 0 until cols) {
-        if (grid[r][c] == 2) queue.addLast(intArrayOf(r, c))
-        else if (grid[r][c] == 1) fresh++
+    for (row in 0 until rows) for (col in 0 until cols) {
+        if (grid[row][col] == 2) queue.addLast(intArrayOf(row, col))
+        else if (grid[row][col] == 1) fresh++
     }
     if (fresh == 0) return 0
-    val dirs = arrayOf(intArrayOf(1,0), intArrayOf(-1,0), intArrayOf(0,1), intArrayOf(0,-1))
+    val directions = arrayOf(
+        intArrayOf(1,0), intArrayOf(-1,0), intArrayOf(0,1), intArrayOf(0,-1)
+    )
     var minutes = 0
     while (queue.isNotEmpty() && fresh > 0) {
         repeat(queue.size) {                       // snapshot = exactly one minute's cells
-            val (r, c) = queue.removeFirst()
-            for (d in dirs) {
-                val nextRow = r + d[0]; val nextCol = c + d[1]
+            val (row, col) = queue.removeFirst()
+            for (direction in directions) {
+                val nextRow = row + direction[0]; val nextCol = col + direction[1]
                 if (nextRow in 0 until rows && nextCol in 0 until cols &&
                     grid[nextRow][nextCol] == 1) {
                     grid[nextRow][nextCol] = 2
@@ -1297,24 +1326,29 @@ completed — the same check a build tool runs before scheduling tasks.
 
 ```kotlin
 fun canFinish(numCourses: Int, prerequisites: Array<IntArray>): Boolean {
-    val adj = Array(numCourses) { mutableListOf<Int>() }
-    val indeg = IntArray(numCourses)
-    for ((course, pre) in prerequisites) {          // must take `pre` before `course`
-        adj[pre].add(course)                        // edge pre → course
-        indeg[course]++
+    val adjacency = Array(numCourses) { mutableListOf<Int>() }
+    val inDegree = IntArray(numCourses)
+    for ((course, prerequisite) in prerequisites) {  // must take prerequisite before course
+        adjacency[prerequisite].add(course)          // edge prerequisite → course
+        inDegree[course]++
     }
     val queue = ArrayDeque<Int>()
-    for (i in 0 until numCourses) if (indeg[i] == 0) queue.addLast(i)
+    for (course in 0 until numCourses) {
+        if (inDegree[course] == 0) queue.addLast(course)
+    }
     var taken = 0
     while (queue.isNotEmpty()) {
-        val u = queue.removeFirst(); taken++
-        for (v in adj[u]) if (--indeg[v] == 0) queue.addLast(v)
+        val node = queue.removeFirst(); taken++
+        for (neighbour in adjacency[node]) {
+            if (--inDegree[neighbour] == 0) queue.addLast(neighbour)
+        }
     }
     return taken == numCourses                      // all taken ⇒ acyclic ⇒ finishable
 }
 ```
 
-- **Code walkthrough:** build `pre → course` edges and in-degrees; seed every zero;
+- **Code walkthrough:** build `prerequisite → course` edges and in-degrees; seed every
+  zero;
   dequeue a legal next course, count it, decrement its dependents, and enqueue each
   dependent precisely when its final prerequisite disappears.
 - **Dry run** on `numCourses = 2`, prereqs `[[1,0]]`:
@@ -1362,9 +1396,9 @@ fields pointing at the same object must still point at the same object afterward
 - **Alternatives / trade-offs:** iterative BFS with the same map avoids stack depth;
   mapping by node value is unsafe unless values are guaranteed unique—map by object
   identity/reference instead.
-- **Correctness invariant:** once `clones[cur]` is installed, every future edge to
-  `cur` reuses that one clone; after `dfs(cur)` returns, all of `cur`'s neighbour
-  edges have matching cloned endpoints.
+- **Correctness invariant:** once `clones[current]` is installed, every future edge to
+  `current` reuses that one clone; after `dfs(current)` returns, all of `current`'s
+  neighbour edges have matching cloned endpoints.
 
 ```kotlin
 class Node(var `val`: Int) { var neighbors: ArrayList<Node?> = ArrayList() }
@@ -1372,11 +1406,14 @@ class Node(var `val`: Int) { var neighbors: ArrayList<Node?> = ArrayList() }
 fun cloneGraph(node: Node?): Node? {
     if (node == null) return null
     val clones = HashMap<Node, Node>()
-    fun dfs(cur: Node): Node {
-        clones[cur]?.let { return it }              // already cloned → reuse (breaks cycles)
-        val copy = Node(cur.`val`)
-        clones[cur] = copy                          // register BEFORE recursing
-        for (nb in cur.neighbors) if (nb != null) copy.neighbors.add(dfs(nb))
+    fun dfs(current: Node): Node {
+        // already cloned → reuse it; this is what breaks cycles
+        clones[current]?.let { existing -> return existing }
+        val copy = Node(current.`val`)
+        clones[current] = copy                      // register BEFORE recursing
+        for (neighbour in current.neighbors) {
+            if (neighbour != null) copy.neighbors.add(dfs(neighbour))
+        }
         return copy
     }
     return dfs(node)
@@ -1435,13 +1472,13 @@ real dictionary words one edit at a time and want the fewest hops.
   wildcard-pattern buckets (`h*t → hot`) avoid trying all letters but require
   preprocessing; pairwise word comparison costs `O(N²L)`.
 - **Correctness invariant:** the queue contains words in non-decreasing transformation
-  count, and `visited.add(cand)` marks each dictionary word at its first—and therefore
-  shortest—arrival.
+  count, and `visited.add(candidate)` marks each dictionary word at its first—and
+  therefore shortest—arrival.
 
 ```kotlin
 fun ladderLength(beginWord: String, endWord: String, wordList: List<String>): Int {
-    val dict = wordList.toHashSet()
-    if (endWord !in dict) return 0
+    val dictionary = wordList.toHashSet()
+    if (endWord !in dictionary) return 0
     val queue = ArrayDeque<String>(); queue.addLast(beginWord)
     val visited = hashSetOf(beginWord)
     var steps = 1
@@ -1451,17 +1488,19 @@ fun ladderLength(beginWord: String, endWord: String, wordList: List<String>): In
             val word = queue.removeFirst()
             if (word == endWord) return steps
             val chars = word.toCharArray()
-            for (i in chars.indices) {
-                val original = chars[i]
-                for (c in 'a'..'z') {
-                    if (c == original) continue
-                    chars[i] = c
-                    val cand = String(chars)
+            for (position in chars.indices) {
+                val original = chars[position]
+                for (letter in 'a'..'z') {
+                    if (letter == original) continue
+                    chars[position] = letter
+                    val candidate = String(chars)
                     // visited.add() returns true only the first time, so this both
                     // tests and marks in one step.
-                    if (cand in dict && visited.add(cand)) queue.addLast(cand)
+                    if (candidate in dictionary && visited.add(candidate)) {
+                        queue.addLast(candidate)
+                    }
                 }
-                chars[i] = original                 // restore for the next position
+                chars[position] = original          // restore for the next position
             }
         }
         steps++
@@ -1473,7 +1512,7 @@ fun ladderLength(beginWord: String, endWord: String, wordList: List<String>): In
 - **Code walkthrough:** reject a missing target; seed `beginWord` at length 1; process
   one queue layer at a time; mutate one position through `'a'..'z'`, restore it, and
   enqueue valid unseen words; return when the target is dequeued.
-- **Dry run** on `begin="hit"`, `end="cog"`, dict
+- **Dry run** on `begin="hit"`, `end="cog"`, dictionary
   `[hot,dot,dog,lot,log,cog]`:
 
 | Sequence length | frontier |
@@ -1529,17 +1568,19 @@ must never land on the same one.
 
 ```kotlin
 fun isBipartite(graph: Array<IntArray>): Boolean {
-    val n = graph.size
-    val color = IntArray(n) { -1 }
-    for (start in 0 until n) {
+    val vertexCount = graph.size
+    val color = IntArray(vertexCount) { -1 }
+    for (start in 0 until vertexCount) {
         if (color[start] != -1) continue
         color[start] = 0
         val queue = ArrayDeque<Int>(); queue.addLast(start)
         while (queue.isNotEmpty()) {
-            val u = queue.removeFirst()
-            for (v in graph[u]) {
-                if (color[v] == -1) { color[v] = color[u] xor 1; queue.addLast(v) }
-                else if (color[v] == color[u]) return false
+            val node = queue.removeFirst()
+            for (neighbour in graph[node]) {
+                if (color[neighbour] == -1) {
+                    color[neighbour] = color[node] xor 1
+                    queue.addLast(neighbour)
+                } else if (color[neighbour] == color[node]) return false
             }
         }
     }
@@ -1605,7 +1646,8 @@ works — enough to attempt the problem unaided, without handing you the code.
 
 - **What it asks.** Given `n` vertices, an undirected edge list, a source and a
   destination, return whether any path connects them.
-- **Signal.** "Are `u` and `v` connected?" — pure reachability, no distance required.
+- **Signal.** "Are `source` and `destination` connected?" — pure reachability, no
+  distance required.
 - **Approach.** Build the adjacency list, then DFS or BFS from the source with a
   `visited` array, and report whether the destination was ever marked. Either engine
   works because you only need "reached at all", not "reached soonest". Union-Find is
@@ -1705,7 +1747,8 @@ works — enough to attempt the problem unaided, without handing you the code.
   clear path from the top-left to the bottom-right, moving in any of 8 directions, or
   `-1` if none exists.
 - **Signal.** "Shortest 8-directional path" — shortest, unweighted, on a grid.
-- **Approach.** BFS with `dirs8` in place of `dirs4`. A diagonal move still costs 1, so
+- **Approach.** BFS with `directions8` in place of `directions4`. A diagonal move still
+  costs 1, so
   the graph remains unweighted and BFS layers are the answer. Count **cells**, not
   steps: the start cell already counts as 1.
 - **Complexity.** `O(rows·cols)`.
