@@ -155,7 +155,7 @@ the weekly steps, problem sets, review schedule, and exit checkpoints.
 | **Interviewing tomorrow** | [27 · Cheatsheet](27-cheatsheet.md) → [26 · Templates](26-templates.md) → [23 · Playbook](23-mock-interview-playbook.md). Then sleep. |
 | **Looking for problems to solve** | [28 · Master Problem Index](28-resources-and-links.md) — all 322 problems, linked, filterable by chapter and difficulty |
 | **Doing contests / OAs** | [24 · Competitive Programming](24-competitive-programming.md) + [25 · Kotlin Toolkit](25-kotlin-toolkit.md) fast-IO section |
-| **Staring at a problem, no idea** | [21 · Pattern Recognition](21-pattern-recognition.md), then the stuck protocol in [02](02-problem-solving-framework.md#7-the-stuck-protocol) |
+| **Staring at a problem, no idea** | [21 · Pattern Recognition](21-pattern-recognition.md), then the stuck protocol in [02](02-problem-solving-framework.md#the-stuck-protocol) |
 
 ---
 
