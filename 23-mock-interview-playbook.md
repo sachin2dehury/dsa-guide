@@ -9,6 +9,13 @@
 > compiler-free testing, the real scoring rubrics (the score sheets interviewers
 > fill in), and how to prepare differently for each company.
 
+> 🧠 **Reframe:** An interviewer cannot score thoughts that stay inside your head.
+> Treat the 45-minute coding round as **collaborative pair-programming with an explicit
+> audit trail**: your spoken restatement, complexity check, buy-in question, and manual
+> dry run are the exact quotes the interviewer pastes into the hiring packet.
+
+**Where this fits:** Read after [01 · The Interview Landscape](01-interview-landscape.md) and [02 · The Problem-Solving Framework](02-problem-solving-framework.md). Rehearse these scripts during the timed mocks scheduled in [22 · Study Plan & Problem Sets](22-study-plan-and-problem-sets.md).
+
 > ⚠️ **Read [01 · The Interview Landscape](01-interview-landscape.md) first** if
 > you haven't — it covers *what each company tests*. This chapter is about *how to
 > perform*. Loop shapes and rubric names vary by team, level, location and year;
@@ -253,7 +260,7 @@ flowchart TD
   beats a half-finished optimal solution. Interviewers reward *a running
   program*. Get one, then improve.
 - **Behind on coding?** Stop polishing and finish the smallest **correct**
-  contract. Do not leave a required edge case as a TODO; add the short guard, or
+  contract. Do not leave a required edge case as a `TODO`; add the short guard, or
   state an interviewer-approved assumption that makes the case unreachable.
 - **Behind on testing?** Never skip verification silently. Even 90 seconds of
   *"let me trace the tricky case"* signals the verification skill the rubric
@@ -398,7 +405,7 @@ sequenceDiagram
     participant I as Interviewer
     C->>I: Restate + clarify constraints
     I-->>C: Confirms / corrects
-    C->>I: "Brute force is O(n^2); I think we can do better"
+    C->>I: "Brute force is O(n^2) — I think we can do better"
     I-->>C: "Go ahead, optimise"
     C->>I: Proposes O(n) + asks for buy-in
     I-->>C: Nods

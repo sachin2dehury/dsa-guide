@@ -7,6 +7,14 @@
 > calls, their state changes and costs, and a Java-equivalent column for
 > environments that do not offer Kotlin.
 
+> 🧠 **Reframe:** In a whiteboard or plain-text editor, there is no IDE autocomplete
+> to rescue a forgotten method name and no compiler to warn you that `Array<Int>`
+> boxes every element. Mastering a **small, sharp subset of the Kotlin stdlib**—primitive
+> arrays, `ArrayDeque`, `PriorityQueue`, and overflow-safe arithmetic—lets your code
+> match your algorithmic intent on the first try.
+
+**Where this fits:** Reference companion to all algorithm chapters (`04`–`20`) and the foundation for [26 · Copy-Paste Templates](26-templates.md) and [27 · Cheatsheet](27-cheatsheet.md).
+
 **In this chapter:**
 [Should you use Kotlin?](#1-should-you-use-kotlin-in-the-interview) ·
 [Arrays](#2-arrays) ·
@@ -229,26 +237,11 @@ Lookup of the calls that show up on a whiteboard. Half-open ranges
 | `numbers.toTypedArray()` | `IntArray` → `Array<Int>` | boxing conversion |
 | `list.toIntArray()` | `List<Int>` → `IntArray` | unboxing conversion |
 
-⚠️ **`sort()` vs `sortedArray()`:** `sort()` mutates in place and returns `Unit`;
-`sortedArray()` returns a new array. Writing `val result = numbers.sort()` gives you `Unit`, not
-a sorted array — a genuine time-waster.
-
-⚠️ **`max()` availability:** in Kotlin 1.4–1.6 the non-null `max()`/`min()` were
-**deprecated** in favour of `maxOrNull()`/`minOrNull()`; 1.7+ reintroduced `max()`
-(now throwing `NoSuchElementException` on empty). **Prefer `maxOrNull()`** — it's
-version-stable and forces you to handle the empty case.
-
-⚠️ **Primitive-array sorting is not a stable sort** — equal keys need not keep
-their input order (irrelevant when equal primitive values are indistinguishable).
-On the JVM it delegates to the JDK's primitive array sort; do not make
-correctness depend on a particular internal algorithm. Object/list sorting
-preserves equal-key order on supported JVM implementations.
-See [sorting](08-sorting-and-intervals.md).
-
-⚠️ There is **no in-place comparator sort for primitive arrays.** `IntArray.sort()`
-only does natural order. To sort by a custom key, either sort an `Array<Int>` /
-`List<Int>` (`sortedWith(comparator)`), or sort indices. `Array<IntArray>` *can* be
-sorted with a comparator (`intervals.sortBy { it[0] }`) because it's an object array.
+> 💡 **Key array pitfalls to memorise:**
+> - **`sort()` vs `sortedArray()`:** `sort()` mutates in place and returns `Unit`; `sortedArray()` returns a new array. Writing `val result = numbers.sort()` gives you `Unit`, not a sorted array — a genuine time-waster.
+> - **`max()` availability:** in Kotlin 1.4–1.6 the non-null `max()`/`min()` were **deprecated** in favour of `maxOrNull()`/`minOrNull()`; 1.7+ reintroduced `max()` (now throwing `NoSuchElementException` on empty). **Prefer `maxOrNull()`** — it's version-stable and forces you to handle the empty case.
+> - **Primitive-array sorting is not a stable sort:** equal keys need not keep their input order (irrelevant when equal primitive values are indistinguishable). On the JVM it delegates to the JDK's primitive array sort; do not make correctness depend on a particular internal algorithm. Object/list sorting preserves equal-key order on supported JVM implementations. See [sorting](08-sorting-and-intervals.md).
+> - **No in-place comparator sort for primitive arrays:** `IntArray.sort()` only does natural order. To sort by a custom key, either sort an `Array<Int>` / `List<Int>` (`sortedWith(comparator)`), or sort indices. `Array<IntArray>` *can* be sorted with a comparator (`intervals.sortBy { it[0] }`) because it's an object array.
 
 **Array operations as a beginner contract:**
 
@@ -610,7 +603,7 @@ fun main() {
 
 > `// Java note:` this **is** the Java API — `PriorityQueue<Integer>()` and the
 > comparator is `Comparator.reverseOrder()` for a max-heap. The Kotlin
-> `compareByDescending { it }` compiles to exactly that.
+> `compareByDescending { it }` behaves like that.
 
 ⚠️ **Traps that lose points:**
 
@@ -795,8 +788,8 @@ does not matter and `PriorityQueue` when only repeated min/max access matters.
 **`floorKey`/`ceilingKey`/`higherKey`/`lowerKey` return `null`** when no such key
 exists. Always null-check the four navigation calls.
 
-⚠️ **`headMap`/`tailMap`/`subMap` are boundary-exclusive by default** (`headMap(key)` is
-`< key`, `tailMap(key)` is `≥ key`, `subMap(low, high)` is `[low, high)`). There are overloads
+⚠️ **`headMap`/`tailMap`/`subMap` use half-open bounds by default** (`headMap` excludes `key`,
+`tailMap` includes `key`, `subMap(low, high)` is `[low, high)`). There are overloads
 taking an `inclusive` boolean when you need the other end.
 
 > 💡 `TreeMap` is the workhorse for **calendar/interval booking** ("My Calendar"),
@@ -861,7 +854,7 @@ Inserting/deleting away from the end shifts characters and is O(n). Use a
 | Call | Result | Note |
 |---|---|---|
 | `text[index]` | `Char` at `index` | O(1) |
-| `text.substring(start, end)` | substring `[start, end)` | **O(j − i) copy** — avoid in a loop |
+| `text.substring(start, end)` | substring `[start, end)` | **O(end − start) copy** — avoid in a loop |
 | `text.length` | length | property, not `length()` |
 | `text.split(",")` | `List<String>` | vararg delimiters allowed |
 | `text.split(Regex("\\s+"))` | split on regex | whitespace-runs |

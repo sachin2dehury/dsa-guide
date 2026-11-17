@@ -35,6 +35,8 @@ Decode before picking a pattern:
 but keeps their order. **Indices** may forbid sorting; **negatives** may rule out a
 variable sliding window. Decode these facts before choosing a template.
 
+> 🧠 **Reframe:** An array is not just a list of items — it is a **constant-time address calculator** (`base + index × elementSize`). Every O(n) trick in this chapter (write-pointers, three-reversal rotation, prefix sums, difference arrays, and cyclic sort) works by turning what looks like a search or shift into direct arithmetic on indices.
+
 ---
 
 ## The memory model
@@ -73,10 +75,10 @@ Two consequences fall straight out of this:
 
 ```mermaid
 flowchart LR
-    Base["base = 1000"] --> First["numbers[0] @ 1000"]
-    First --> Second["numbers[1] @ 1004"]
-    Second --> Third["numbers[2] @ 1008"]
-    Third --> Indexed["numbers[index] @ 1000 + index*4"]
+    Base["base = 1000"] --> First["numbers at 0 @ 1000"]
+    First --> Second["numbers at 1 @ 1004"]
+    Second --> Third["numbers at 2 @ 1008"]
+    Third --> Indexed["numbers at index @ 1000 + index*4"]
 ```
 
 **🤔 In plain English.**
@@ -287,7 +289,7 @@ fun buildWithBuilder(characters: CharArray): String {
 
 ```mermaid
 flowchart TD
-    Slice["text.substring(start, end)"] --> Allocate["allocate new char[end-start]"]
+    Slice["text.substring(start, end)"] --> Allocate["allocate new char array of end-start"]
     Allocate --> Copy["copy chars start..end-1"]
     Copy --> Cost["O(end - start) time & space"]
 ```
@@ -377,7 +379,7 @@ flowchart LR
       Write["write = keptCount<br/>(kept so far)"]
       Read["read = index<br/>(scanning)"]
     end
-    Read -->|"keep numbers[read]?"| Keep["numbers[write++] = numbers[read]"]
+    Read -->|"keep numbers at read?"| Keep["numbers at write++ = numbers at read"]
     Read -->|skip| Skip["read++ only"]
 ```
 
@@ -449,30 +451,22 @@ zero-fill pass.
 
 ```mermaid
 flowchart LR
-    Input["read prefix<br/>[0,1,0,3,12]"] --> Empty["write=0<br/>no kept values"]
-    Empty --> First["after read=1<br/>[1 | ?, ?, ?, ?]<br/>write=1"]
-    First --> Second["after read=3<br/>[1,3 | ?, ?, ?]<br/>write=2"]
-    Second --> Third["after read=4<br/>[1,3,12 | ?, ?]<br/>write=3"]
-    Third --> Filled["zero-fill tail<br/>[1,3,12,0,0]"]
+    Input["read prefix<br/>0, 1, 0, 3, 12"] --> Empty["write=0<br/>no kept values"]
+    Empty --> First["after read=1<br/>1 | ?, ?, ?, ?<br/>write=1"]
+    First --> Second["after read=3<br/>1, 3 | ?, ?, ?<br/>write=2"]
+    Second --> Third["after read=4<br/>1, 3, 12 | ?, ?<br/>write=3"]
+    Third --> Filled["zero-fill tail<br/>1, 3, 12, 0, 0"]
 ```
 
-The meaningful lines are the predicate and `numbers[write++] = numbers[read]`: together
-they say “only kept values extend the final prefix.” The second loop does not
-discover more keepers; it overwrites stale tail cells.
+> 💡 **Core invariant:** The meaningful lines are the predicate and `numbers[write++] = numbers[read]`: together they say "only kept values extend the final prefix." The second loop does not discover more keepers; it overwrites stale tail cells.
 
 The same steps deduplicate sorted input: `[1,1,2,2,3]` returns logical length `3`
 with final prefix `[1,2,3]`. Sorting first would make this usable on unsorted data,
 but changes the total cost to O(n log n) and may violate an order-preservation
 requirement.
 
-**⏱️ Complexity.** Time **O(n)** — each element is read once and the array receives
-O(n) writes. Space **O(1)** — in place, two indices. Copy-then-fill performs one
-stable compaction plus a tail fill. A swap variant avoids the separate fill but
-can write twice per moved non-zero; if writes matter, count them for the actual
-input and skip self-writes.
-
-**🎯 How to recognise it.** "Remove/move X **in place**", "return the new length",
-"**do not allocate** another array", "preserve relative order" on a single array.
+- **⏱️ Complexity:** Time **O(n)** — each element is read once and the array receives O(n) writes. Space **O(1)** — in place, two indices. Copy-then-fill performs one stable compaction plus a tail fill. A swap variant avoids the separate fill but can write twice per moved non-zero; if writes matter, count them for the actual input and skip self-writes.
+- **🎯 How to recognise it:** "Remove/move X **in place**", "return the new length", "**do not allocate** another array", "preserve relative order" on a single array.
 
 **🐛 Bugs & edge cases.**
 - Empty array (`removeDuplicates` must guard `write = 1` start).
@@ -519,10 +513,10 @@ The algebra is the identity **`rotate(A·B) = reverse(reverse(A)·reverse(B))`**
 
 ```mermaid
 flowchart TD
-    Input["[1 2 3 4 5 6 7], rotation=3"] --> ReverseAll["reverse all → [7 6 5 4 3 2 1]"]
-    ReverseAll --> ReverseFirst["reverse first rotation=3 → [5 6 7] [4 3 2 1]"]
-    ReverseFirst --> ReverseRest["reverse rest → [5 6 7] [1 2 3 4]"]
-    ReverseRest --> Result["result [5 6 7 1 2 3 4] ✓"]
+    Input["1 2 3 4 5 6 7, rotation=3"] --> ReverseAll["reverse all → 7 6 5 4 3 2 1"]
+    ReverseAll --> ReverseFirst["reverse first rotation=3 → 5 6 7 | 4 3 2 1"]
+    ReverseFirst --> ReverseRest["reverse rest → 5 6 7 | 1 2 3 4"]
+    ReverseRest --> Result["result: 5 6 7 1 2 3 4 ✓"]
 ```
 
 **🤔 In plain English.**
@@ -621,8 +615,8 @@ All the shared prefix cancels — that cancellation *is* the trick. Using a
 
 ```mermaid
 flowchart LR
-    BeforeRange["prefix[left] = sum[0..left-1]"] --- ThroughRange["prefix[right+1] = sum[0..right]"]
-    ThroughRange --> Range["range[left..right] = prefix[right+1] − prefix[left]"]
+    BeforeRange["prefix at left = sum 0..left-1"] --- ThroughRange["prefix at right+1 = sum 0..right"]
+    ThroughRange --> Range["range left..right = prefix at right+1 − prefix at left"]
 ```
 
 **🤔 In plain English.**
@@ -709,7 +703,7 @@ flowchart LR
     Seed["seed<br/>running=0<br/>seen={0:1}<br/>count=0"]
     First["read 1<br/>running=1<br/>need=0<br/>count=1"] -->
     Second["read -1<br/>running=0<br/>need=-1<br/>count=1"] -->
-    Third["read 1<br/>running=1<br/>need=0<br/>seen[0]=2<br/>count=3"]
+    Third["read 1<br/>running=1<br/>need=0<br/>seen(0)=2<br/>count=3"]
     Seed --> First
 ```
 
@@ -780,8 +774,8 @@ how many updates.
 
 ```mermaid
 flowchart LR
-    Update["update [left,right] += value"] --> Start["differences[left] += value"]
-    Update --> Stop["differences[right+1] -= value"]
+    Update["update left..right += value"] --> Start["differences at left += value"]
+    Update --> Stop["differences at right+1 -= value"]
     Start --> Prefix["prefix-sum pass"]
     Stop --> Prefix
     Prefix --> Result["final array"]
@@ -1097,17 +1091,10 @@ right-column query `(0,1)..(1,1)` returns `6`. A direct rectangle scan uses O(1)
 extra space but O(height·width) per query. A 2D Fenwick/segment tree is the
 alternative when values change.
 
-**Watch out.** Do not swap inclusive/exclusive coordinates or forget the
-added-back overlap. The shown constructor accesses `matrix[0]`, so it assumes
-non-empty input.
+> ⚠️ **Watch out:** Do not swap inclusive/exclusive coordinates or forget the added-back overlap. The shown constructor accesses `matrix[0]`, so it assumes non-empty input.
 
-**⏱️ Complexity.** Spiral O(R·C)/O(1) extra. Rotate O(n²)/O(1). 2D prefix build
-O(R·C), query **O(1)**, space O(R·C).
-
-**🎯 How to recognise it.** "Rotate the image/matrix in place" → transpose+reflect.
-"Sum of arbitrary sub-rectangles, many queries" → 2D prefix. "Traverse in spiral /
-layer order" → shrinking boundaries. "Set entire row/col to zero" (LC 73) → use
-first row/col as markers for O(1) space.
+- **⏱️ Complexity:** Spiral O(R·C)/O(1) extra. Rotate O(n²)/O(1). 2D prefix build O(R·C), query **O(1)**, space O(R·C).
+- **🎯 How to recognise it:** "Rotate the image/matrix in place" → transpose+reflect. "Sum of arbitrary sub-rectangles, many queries" → 2D prefix. "Traverse in spiral / layer order" → shrinking boundaries. "Set entire row/col to zero" (LC 73) → use first row/col as markers for O(1) space.
 
 **🐛 Bugs & edge cases.**
 - Transpose only the **upper triangle** (`col` from `row+1`) — looping all cells
@@ -1152,7 +1139,7 @@ fresh from here*. The best streak you ever held is the answer.
 of a subarray **ending at index `index`** (it must include `numbers[index]`). Any such subarray
 either is just `numbers[index]` alone, or extends the best subarray ending at `index-1`. So:
 
-```
+```text
 best[index] = max(numbers[index], best[index-1] + numbers[index])
             = numbers[index] + max(0, best[index-1])
 ```
@@ -1225,18 +1212,10 @@ when the problem's bounds prove it fits.
 
 Answer **6** = subarray `[4, -1, 2, 1]`. ✓
 
-**⏱️ Complexity.** Time **O(n)** (one pass). Space **O(1)** (two scalars). Beats
-the O(n²) "sum every subarray with a prefix" and the O(n³) triple loop.
+> ⚠️ **Handling all-negative arrays:** This is the classic trap. If you seed `answer = 0` or allow `best = 0` to represent an empty subarray, `[-3, -1, -2]` can wrongly return `0`. Since the problem wants a **non-empty** subarray, **seed with `numbers[0]`** and let `maxOf(numbers[index].toLong(), …)` keep at least one element. Then `[-3,-1,-2]` correctly returns `-1`.
 
-**Handling all-negative arrays.** This is the classic trap. If you seed `answer = 0`
-or allow `best = 0` to represent an empty subarray, `[-3, -1, -2]` can wrongly
-return `0`. Since the problem wants a **non-empty** subarray, **seed with `numbers[0]`**
-and let `maxOf(numbers[index].toLong(), …)` keep at least one element. Then `[-3,-1,-2]`
-correctly returns `-1`.
-
-**🎯 How to recognise it.** "Maximum/largest sum **contiguous** subarray", "best
-stock profit as running gain", "maximum sum circular subarray" (LC 918, needs a
-twist). Contiguity + optimise-a-sum + can-restart → Kadane.
+- **⏱️ Complexity:** Time **O(n)** (one pass). Space **O(1)** (two scalars). Beats the O(n²) "sum every subarray with a prefix" and the O(n³) triple loop.
+- **🎯 How to recognise it:** "Maximum/largest sum **contiguous** subarray", "best stock profit as running gain", "maximum sum circular subarray" (LC 918, needs a twist). Contiguity + optimise-a-sum + can-restart → Kadane.
 
 **🐛 Bugs & edge cases.**
 - **All-negative** → seed with `numbers[0]`, not `0` (empty-subarray bug).
@@ -1345,18 +1324,10 @@ finger at a bead or between two beads. Move equally far left and right, checking
 colours in pairs until they differ. Trying every middle finds the longest
 symmetric stretch.
 
-**🧠 Why it works.** Every palindrome has a centre — either a character (odd
-length) or a gap between two characters (even length). There are `n` characters
-and `n-1` internal gaps, giving `2n-1` centres.
-
-Expand while mirror characters match. Each successful comparison grows the known
-palindrome, then moves `left` and `right` just outside it. When expansion stops, the matched
-interval is `text[left+1..right-1]`; its length is `(right-1)-(left+1)+1 = right-left-1`.
-Each expansion takes O(n), so trying every centre takes **O(n²)**.
-
-This is the standard interview approach for *Longest Palindromic Substring*.
-**Manacher's algorithm**, the O(n) method that reuses mirrored palindrome lengths
-inside an already known palindrome, exists but is rarely required.
+**🧠 Why it works:**
+- **The `2n - 1` centres:** Every palindrome has a centre — either a character (odd length) or a gap between two characters (even length). There are `n` characters and `n-1` internal gaps, giving `2n-1` centres.
+- **Bounding the expansion:** Expand while mirror characters match. Each successful comparison grows the known palindrome, then moves `left` and `right` just outside it. When expansion stops, the matched interval is `text[left+1..right-1]`; its length is `(right-1)-(left+1)+1 = right-left-1`. Each expansion takes O(n), so trying every centre takes **O(n²)**.
+- **Interview scope:** This is the standard interview approach for *Longest Palindromic Substring*. **Manacher's algorithm**, the O(n) method that reuses mirrored palindrome lengths inside an already known palindrome, exists but is rarely required.
 
 **Numbered steps:**
 
@@ -1452,13 +1423,8 @@ Recall from [Kotlin specifics](#kotlin-arrays-and-strings) that `substring` is
 **O(n)** (copies), so decoding is O(total length) overall — fine here, but be wary
 of `substring` inside tight nested loops.
 
-**⏱️ Complexity.** Anagram O(n)/O(1) (26 slots). Palindrome check O(n)/O(1).
-Longest palindromic substring O(n²)/O(1). Encode/decode O(total length).
-
-**🎯 How to recognise it.** "lowercase letters" + "count/compare characters" →
-size-26 array. "Palindrome" → two pointers or expand-around-centre. "Serialise /
-deserialise" → length-prefix framing. "Group anagrams" → sorted-key or 26-count key
-(see [hashing](05-hashing.md#grouping-by-a-canonical-key)).
+- **⏱️ Complexity:** Anagram O(n)/O(1) (26 slots). Palindrome check O(n)/O(1). Longest palindromic substring O(n²)/O(1). Encode/decode O(total length).
+- **🎯 How to recognise it:** "lowercase letters" + "count/compare characters" → size-26 array. "Palindrome" → two pointers or expand-around-centre. "Serialise / deserialise" → length-prefix framing. "Group anagrams" → sorted-key or 26-count key (see [hashing](05-hashing.md#grouping-by-a-canonical-key)).
 
 **🐛 Bugs & edge cases.**
 - Alphabet assumption: 26 (lowercase) vs 128 (ASCII) vs full Unicode.
@@ -1509,9 +1475,9 @@ bounded total work across a nested loop.
 
 ```mermaid
 flowchart LR
-    Read["at index: home = numbers[index]-1"] --> Home{"numbers[home] == numbers[index]?"}
+    Read["at index: home = numbers at index - 1"] --> Home{"numbers at home == numbers at index?"}
     Home -->|yes: home occupied correctly| Advance["index++"]
-    Home -->|no| Swap["swap numbers[index], numbers[home]"]
+    Home -->|no| Swap["swap numbers at index, numbers at home"]
     Swap --> Read
 ```
 
@@ -1662,9 +1628,7 @@ wrong (often negative) answer. This bites in three classic places:
    Cast to `Long` *before* multiplying: `first.toLong() * second`, not `(first * second).toLong()`
    (the latter overflows first, then widens the garbage).
 
-Kotlin spells unsigned right shift `ushr`: shift bits right and fill with zeroes,
-unlike `shr`, which copies the sign bit. That is why the midpoint shortcut above
-can recover a non-negative average even if `low + high` wrapped.
+> 💡 **Unsigned shift note:** Kotlin spells unsigned right shift `ushr`: shift bits right and fill with zeroes, unlike `shr`, which copies the sign bit. That is why the midpoint shortcut above can recover a non-negative average even if `low + high` wrapped.
 
 **🧠 Why `Long` isn't a free default.** `Long` is 64-bit — it doubles memory in
 large arrays and is marginally slower. So the decision is: **use `Int` by default;
@@ -1707,10 +1671,7 @@ val middle = (low.toLong() + (high.toLong() - low.toLong()) / 2L).toInt()
 These declarations give `bad = 1,410,065,408`, `good = 10,000,000,000`, and
 `middle = -1`. The incorrect multiplication is deliberately labelled ❌.
 
-Example: `100,000` values of `1,000,000,000` can sum to `10¹⁴`; the expected type
-is `Long`, not `Int`. `LongArray` costs more memory, so `Int` remains the better
-choice for indices and proven-small values. The pitfall is widening after the
-overflow has already happened: `(first*second).toLong()` is too late.
+> 💡 **Concrete scale check:** `100,000` values of `1,000,000,000` can sum to `10¹⁴`; the expected type is `Long`, not `Int`. `LongArray` costs more memory, so `Int` remains the better choice for indices and proven-small values. The pitfall is widening after the overflow has already happened: `(first*second).toLong()` is too late.
 
 **🎤 How interviewers probe it.** *"Constraints say `numbers.length ≤ 10⁵`,
 `numbers[index] ≤ 10⁴` — does your sum fit in an `Int`?"* (10⁵ × 10⁴ = 10⁹, just fits —
@@ -1728,26 +1689,17 @@ worked solutions for the six most instructive; compact drill cards follow.
 
 ### 🧩 Worked: 1. Two Sum ⭐
 
-🔗 **[LeetCode 1 · Two Sum](https://leetcode.com/problems/two-sum/)** — *Easy*
+🔗 **[LeetCode 1 · Two Sum](https://leetcode.com/problems/two-sum/)** — *Easy* — the single most common warm-up in existence; sets up hashing.
 
-**Easy** — the single most common warm-up in existence; sets up hashing.
+> 🌍 **Real-world framing:** Pick two listed items that exactly spend a gift-card balance.
 
-**Restate.** Given `numbers` and a `target`, return the indices of the two numbers
-that add to `target` (exactly one solution, can't reuse an index).
-
-**Real-world framing.** Pick two listed items that exactly spend a gift-card balance.
-
-**Expected result.** `numbers = [2,7,11,15]`, `target = 9` → `[0,1]` (either index
-order is acceptable if the contract allows it).
-
-**The trigger.** "Find a **pair** that sums to a target" + "return **indices**"
-(so you can't sort freely) → complement lookup in a hashmap.
-
-**Brute force.** Two nested loops testing every pair → **O(n²)** time, O(1) space.
-
-**Key insight.** For each `value`, its partner is `target - value`. If we remember every
-number we've already seen (value → index), we can check for the complement in
-**O(1)** as we go — one pass.
+| Decode Field | Details |
+|---|---|
+| **Restated** | Given `numbers` and a `target`, return the indices of the two numbers that add to `target` (exactly one solution, can't reuse an index). |
+| **Sample / Expected Output** | `numbers = [2,7,11,15]`, `target = 9` → `[0,1]` (either index order is acceptable if the contract allows it). |
+| **The Trigger** | "Find a **pair** that sums to a target" + "return **indices**" (so you can't sort freely) → complement lookup in a hashmap. |
+| **Brute Force** | Two nested loops testing every pair → **O(n²)** time, O(1) space. |
+| **Key Insight** | For each `value`, its partner is `target - value`. If we remember every number we've already seen (value → index), we can check for the complement in **O(1)** as we go — one pass. |
 
 | Approach | Time | Space | Why choose/reject it |
 |---|---:|---:|---|
@@ -1808,26 +1760,17 @@ we never pair an element with itself.
 
 ### 🧩 Worked: 2. Best Time to Buy and Sell Stock ⭐
 
-🔗 **[LeetCode 121 · Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/)** — *Easy*
+🔗 **[LeetCode 121 · Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/)** — *Easy* — teaches the "track the best-so-far while sweeping" pattern behind Kadane.
 
-**Easy** — teaches the "track the best-so-far while sweeping" pattern behind
-Kadane.
+> 🌍 **Real-world framing:** Find the best buy-then-sell opportunity in historical prices.
 
-**Restate.** One buy and one later sell; maximise profit, or `0` if no profit is
-possible.
-
-**Real-world framing.** Find the best buy-then-sell opportunity in historical prices.
-
-**Expected result.** `[7,1,5,3,6,4]` → `5`, from buying at `1` and selling later
-at `6`; `[7,6,4,3,1]` → `0`.
-
-**The trigger.** "Buy before sell", "single pass", "max difference where the
-smaller index comes first".
-
-**Brute force.** Every `(buy, sell)` pair → **O(n²)**.
-
-**Key insight.** The best profit selling on day `i` is `price[i] − (min price
-before i)`. Track the running minimum; the answer is the max of `price[i] − min`.
+| Decode Field | Details |
+|---|---|
+| **Restated** | One buy and one later sell; maximise profit, or `0` if no profit is possible. |
+| **Sample / Expected Output** | `[7,1,5,3,6,4]` → `5`, from buying at `1` and selling later at `6`; `[7,6,4,3,1]` → `0`. |
+| **The Trigger** | "Buy before sell", "single pass", "max difference where the smaller index comes first". |
+| **Brute Force** | Every `(buy, sell)` pair → **O(n²)**. |
+| **Key Insight** | The best profit selling on day `i` is `prices[i] − (min price before i)`. Track the running minimum; the answer is the max of `prices[i] − min`. |
 
 | Approach | Time | Space | Why choose/reject it |
 |---|---:|---:|---|
@@ -1892,28 +1835,17 @@ is optimal.
 
 ### 🧩 Worked: 3. Product of Array Except Self ⭐
 
-🔗 **[LeetCode 238 · Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/)** — *Medium*
+🔗 **[LeetCode 238 · Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/)** — *Medium* — the canonical "prefix *and* suffix" problem; and "no division".
 
-**Medium** — the canonical "prefix *and* suffix" problem; and "no division".
+> 🌍 **Real-world framing:** Recalculate stacked discounts with each multiplier left out.
 
-**Restate.** Return `result[index]` = product of all elements **except** `numbers[index]`, without
-using division, in O(n).
-
-**Real-world framing.** Recalculate stacked discounts with each multiplier left out.
-
-**Expected result.** `[1,2,3,4]` → `[24,12,8,6]`; `[1,2,0,4]` →
-`[0,0,8,0]`.
-
-**The trigger.** "Product/sum of everything except me" + "no division" → prefix
-from the left × suffix from the right.
-
-**Brute force.** For each `index`, multiply all others → **O(n²)**. Division approach is
-O(n) but **breaks on a zero** and is banned here.
-
-**Key insight.** `result[index] = (product of everything left of index) × (product of
-everything right of index)`. Compute the left products in one pass, then fold in the
-right products in a second pass using a running variable → **O(1) extra space**
-(output array doesn't count).
+| Decode Field | Details |
+|---|---|
+| **Restated** | Return `result[index]` = product of all elements **except** `numbers[index]`, without using division, in O(n). |
+| **Sample / Expected Output** | `[1,2,3,4]` → `[24,12,8,6]`; `[1,2,0,4]` → `[0,0,8,0]`. |
+| **The Trigger** | "Product/sum of everything except me" + "no division" → prefix from the left × suffix from the right. |
+| **Brute Force** | For each `index`, multiply all others → **O(n²)**. Division approach is O(n) but **breaks on a zero** and is banned here. |
+| **Key Insight** | `result[index] = (product of everything left of index) × (product of everything right of index)`. Compute the left products in one pass, then fold in the right products in a second pass using a running variable → **O(1) extra space** (output array doesn't count). |
 
 | Approach | Time | Extra space | Why choose/reject it |
 |---|---:|---:|---|
@@ -1977,23 +1909,16 @@ is exactly (left product)×(right product), computed by two directional sweeps.
 
 ### 🧩 Worked: 4. Maximum Subarray (Kadane) ⭐
 
-🔗 **[LeetCode 53 · Maximum Subarray](https://leetcode.com/problems/maximum-subarray/)** — *Medium*
+🔗 **[LeetCode 53 · Maximum Subarray](https://leetcode.com/problems/maximum-subarray/)** — *Medium* — see the [full derivation above](#kadanes-algorithm). The interview gold is (a) recognising it as DP and (b) the all-negative seed.
 
-**Medium** — see the [full derivation above](#kadanes-algorithm). The interview
-gold is (a) recognising it as DP and (b) the all-negative seed.
+> 🌍 **Real-world framing:** Find the consecutive days with the largest net gain.
 
-**Restate.** Largest sum of a non-empty contiguous subarray.
-
-**Real-world framing.** Find the consecutive days with the largest net gain.
-
-**Expected result.** `[-2,1,-3,4,-1,2,1,-5,4]` → `6`, produced by
-`[4,-1,2,1]`; `[-3,-1,-2]` → `-1`.
-
-**Brute force.** All subarrays via prefix sums → **O(n²)**.
-
-**Key insight.** A subarray ending at `i` either starts there or extends one ending
-at `i-1`. Thus `best[i] = max(nums[i], best[i-1] + nums[i])`; take the maximum over
-`i`. Only the previous state is needed, so collapse to O(1) space.
+| Decode Field | Details |
+|---|---|
+| **Restated** | Largest sum of a non-empty contiguous subarray. |
+| **Sample / Expected Output** | `[-2,1,-3,4,-1,2,1,-5,4]` → `6`, produced by `[4,-1,2,1]`; `[-3,-1,-2]` → `-1`. |
+| **Brute Force** | All subarrays via prefix sums → **O(n²)**. |
+| **Key Insight** | A subarray ending at `index` either starts there or extends one ending at `index-1`. Thus `best[index] = max(numbers[index], best[index-1] + numbers[index])`; take the maximum over `index`. Only the previous state is needed, so collapse to O(1) space. |
 
 | Approach | Time | Space | Why choose/reject it |
 |---|---:|---:|---|
@@ -2044,26 +1969,17 @@ the next values change `best`
 
 ### 🧩 Worked: 5. Rotate Image ⭐
 
-🔗 **[LeetCode 48 · Rotate Image](https://leetcode.com/problems/rotate-image/)** — *Medium*
+🔗 **[LeetCode 48 · Rotate Image](https://leetcode.com/problems/rotate-image/)** — *Medium* — the transpose+reflect proof is a favourite "explain why it works".
 
-**Medium** — the transpose+reflect proof is a favourite "explain why it works".
+> 🌍 **Real-world framing:** Turn a square photograph without allocating another pixel grid.
 
-**Restate.** Rotate an `n × n` matrix 90° clockwise **in place**.
-
-**Real-world framing.** Turn a square photograph without allocating another pixel grid.
-
-**Expected result.** `[[1,2,3],[4,5,6],[7,8,9]]` →
-`[[7,4,1],[8,5,2],[9,6,3]]`.
-
-**The trigger.** "In place" + "square matrix" + "rotate" → transpose then reverse
-rows.
-
-**Brute force.** Copy into a new matrix mapping `(row,col) → (col, n-1-row)` → O(n²) time
-**and space**.
-
-**Key insight.** [Proved above](#rotate-in-place-transpose--reflect--90): transpose
-(`(row,col)→(col,row)`) then reverse each row (`(row,col)→(row,n-1-col)`) composes to
-`(row,col)→(col,n-1-row)` — the rotation — using O(1) extra space.
+| Decode Field | Details |
+|---|---|
+| **Restated** | Rotate an `n × n` matrix 90° clockwise **in place**. |
+| **Sample / Expected Output** | `[[1,2,3],[4,5,6],[7,8,9]]` → `[[7,4,1],[8,5,2],[9,6,3]]`. |
+| **The Trigger** | "In place" + "square matrix" + "rotate" → transpose then reverse rows. |
+| **Brute Force** | Copy into a new matrix mapping `(row,col) → (col, n-1-row)` → O(n²) time **and space**. |
+| **Key Insight** | [Proved above](#rotate-in-place-transpose--reflect--90): transpose (`(row,col)→(col,row)`) then reverse each row (`(row,col)→(row,n-1-col)`) composes to `(row,col)→(col,n-1-row)` — the rotation — using O(1) extra space. |
 
 | Approach | Time | Extra space | Why choose/reject it |
 |---|---:|---:|---|
@@ -2117,26 +2033,17 @@ itself if repeated) compose to the rotation mapping.
 
 ### 🧩 Worked: 6. Subarray Sum Equals K ⭐
 
-🔗 **[LeetCode 560 · Subarray Sum Equals K](https://leetcode.com/problems/subarray-sum-equals-k/)** — *Medium*
+🔗 **[LeetCode 560 · Subarray Sum Equals K](https://leetcode.com/problems/subarray-sum-equals-k/)** — *Medium* — the prefix-sum + hashmap pattern that generalises to dozens of problems and works with negatives.
 
-**Medium** — the prefix-sum + hashmap pattern that generalises to dozens of
-problems and works with negatives.
+> 🌍 **Real-world framing:** Count transaction stretches with a target net balance change.
 
-**Restate.** Count contiguous subarrays whose sum equals `target` (values may be
-negative).
-
-**Real-world framing.** Count transaction stretches with a target net balance change.
-
-**Expected result.** `[1,1,1]`, `target = 2` → `2`; `[1,-1,1]`, `target = 1` → `3`.
-
-**The trigger.** "Count subarrays with sum = target" + **negatives allowed** → prefix
-sum + hashmap (sliding window would be wrong here).
-
-**Brute force.** All subarrays with running sums → **O(n²)**.
-
-**Key insight.** `sum(left..right) = target` ⇔ `prefix[right+1] − prefix[left] = target` ⇔
-`prefix[left] = prefix[right+1] − target`. Sweep the running prefix; count how many earlier
-prefixes equal `running − target` using a frequency map seeded with `{0: 1}`.
+| Decode Field | Details |
+|---|---|
+| **Restated** | Count contiguous subarrays whose sum equals `target` (values may be negative). |
+| **Sample / Expected Output** | `[1,1,1]`, `target = 2` → `2`; `[1,-1,1]`, `target = 1` → `3`. |
+| **The Trigger** | "Count subarrays with sum = target" + **negatives allowed** → prefix sum + hashmap (sliding window would be wrong here). |
+| **Brute Force** | All subarrays with running sums → **O(n²)**. |
+| **Key Insight** | `sum(left..right) = target` ⇔ `prefix[right+1] − prefix[left] = target` ⇔ `prefix[left] = prefix[right+1] − target`. Sweep the running prefix; count how many earlier prefixes equal `running − target` using a frequency map seeded with `{0: 1}`. |
 
 | Approach | Time | Space | Why choose/reject it |
 |---|---:|---:|---|

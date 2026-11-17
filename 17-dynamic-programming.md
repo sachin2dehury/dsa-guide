@@ -59,7 +59,7 @@ more. To **memoise** is to store a state's answer so it is never recomputed; to
 flowchart TD
     A["Read the contract"] --> B["List choices at one decision"]
     B --> C["Record only facts that affect future choices"]
-    C --> D["State sentence: dp[...] means ..."]
+    C --> D["State sentence: dp(state) means ..."]
     D --> E["Write recurrence and bases"]
     E --> F{"Dependencies point where?"}
     F -->|"smaller indices"| G["tabulate forward"]
@@ -73,6 +73,8 @@ flowchart TD
 **Sanity check.** If two histories map to the same proposed state but allow
 different future moves, the state is missing information. If no state repeats,
 memoisation cannot improve the search.
+
+> 🧠 **Reframe:** **Where this fits:** After [15 · Recursion & Backtracking](15-recursion-and-backtracking.md) (exhaustive search) and [16 · Greedy](16-greedy.md) (committing to one locally optimal branch), DP handles problems where local greed fails because future choices interact, yet backtracking repeats identical subproblems. Instead of memorising ten templates, treat every DP problem as **a directed acyclic graph (DAG) of states** evaluated once in dependency order.
 
 ### How this chapter is built
 
@@ -126,7 +128,7 @@ choice* to be locally forced — it tries **all** first choices and takes the be
 For counting or feasibility DP, replace “optimal” with “complete”: the recurrence
 must represent every valid smaller case exactly as intended.
 
-### Diagnostic 2 — do states overlap?
+### Requirement 2 — do states overlap?
 
 **In one line.** A naive recursion solves the *same* subproblem many times — the
 property known as **overlapping subproblems**.
@@ -325,29 +327,29 @@ the complete future is determined by the current index alone.
 
 **Apply the recipe once, up front:**
 
-1. **State.** `go(house)` = the max money robbable from the suffix `nums[house..]`.
-2. **Recurrence.** At house `house` you either **skip** it (`go(house+1)`) or **take** it
-   (`nums[house] + go(house+2)`): `go(house) = max(go(house+1), nums[house] + go(house+2))`.
-3. **Base cases.** `go(house) = 0` for `house >= nums.size` (no houses left).
-4. **Iteration order.** `go(house)` needs *larger* indices `house+1`, `house+2` → fill `house`
+1. **State.** `robFrom(index)` = the max money robbable from the suffix `nums[index..]`.
+2. **Recurrence.** At house `index` you either **skip** it (`robFrom(index+1)`) or **take** it
+   (`nums[index] + robFrom(index+2)`): `robFrom(index) = max(robFrom(index+1), nums[index] + robFrom(index+2))`.
+3. **Base cases.** `robFrom(index) = 0` for `index >= nums.size` (no houses left).
+4. **Iteration order.** `robFrom(index)` needs *larger* indices `index+1`, `index+2` → fill `index`
    **decreasing** from `nums.lastIndex` to `0`.
-5. **Answer.** `go(0)`.
+5. **Answer.** `robFrom(0)`.
 
 **Form A — brute-force recursion** (exponential, `O(2ⁿ)`):
 
 ```kotlin
 fun rob(nums: IntArray): Int {
-    fun go(house: Int): Int {
-        if (house >= nums.size) return 0             // base case
-        return maxOf(go(house + 1),                  // skip this house
-                     nums[house] + go(house + 2))    // rob this house
+    fun robFrom(index: Int): Int {
+        if (index >= nums.size) return 0             // base case
+        return maxOf(robFrom(index + 1),             // skip this house
+                     nums[index] + robFrom(index + 2)) // rob this house
     }
-    return go(0)
+    return robFrom(0)
 }
 ```
 
-The recursion tree for `go(house)` re-computes `go(house+2)` from both `go(house)` and
-`go(house+1)` → **overlapping subproblems**. That is the cue to memoise.
+The recursion tree for `robFrom(index)` re-computes `robFrom(index+2)` from both `robFrom(index)` and
+`robFrom(index+1)` → **overlapping subproblems**. That is the cue to memoise.
 
 **Form B — top-down memoisation** (`O(n)` time, `O(n)` space + call stack). We add
 **one array** and **two lines**:
@@ -355,14 +357,14 @@ The recursion tree for `go(house)` re-computes `go(house+2)` from both `go(house
 ```kotlin
 fun rob(nums: IntArray): Int {
     val memo = IntArray(nums.size) { -1 }            // -1 = "not computed"
-    fun go(house: Int): Int {
-        if (house >= nums.size) return 0
-        if (memo[house] != -1) return memo[house]    // cache hit
-        val best = maxOf(go(house + 1), nums[house] + go(house + 2))
-        memo[house] = best                           // cache store
+    fun robFrom(index: Int): Int {
+        if (index >= nums.size) return 0
+        if (memo[index] != -1) return memo[index]    // cache hit
+        val best = maxOf(robFrom(index + 1), nums[index] + robFrom(index + 2))
+        memo[index] = best                           // cache store
         return best
     }
-    return go(0)
+    return robFrom(0)
 }
 ```
 
@@ -546,7 +548,7 @@ throwing the rest away.
 
 ```mermaid
 flowchart LR
-    D0["dp[0]"] --> D1["dp[1]"] --> D2["dp[2]"] --> D3["dp[3]"] --> D4["dp[i]"]
+    D0["dp(0)"] --> D1["dp(1)"] --> D2["dp(i-2)"] --> D3["dp(i-1)"] --> D4["dp(i)"]
     D2 -. "also feeds" .-> D4
     D3 -. feeds .-> D4
 ```
@@ -581,8 +583,8 @@ a circle** — house `0` and house `n-1` are now adjacent, so you cannot take bo
 ### 🧠 Why it works — the circular trick
 
 You cannot express "don't take both ends" cleanly in one linear pass. The clean
-move: **a circular arithmetic-optimisation over a line is the max of two linear
-sub-runs.** Either house `0` is *not* robbed → solve the line `1..n-1`; or house
+move: **a circular constraint splits into the maximum of two linear passes.**
+Either house `0` is *not* robbed → solve the line `1..n-1`; or house
 `n-1` is *not* robbed → solve the line `0..n-2`. In both cases the two ends can
 never both be chosen, so the circular constraint is respected, and every valid
 selection falls into at least one case. Take the max.
@@ -885,7 +887,7 @@ buy as many identical bottles as you like.
 capacity `capacity`; maximise value without exceeding `capacity`.
 
 **Recipe.** (1) `bestValue[item][cap]` = max value using the **first `item` items** with capacity
-exactly `≤ cap`. (2) For item `item - 1`: **skip** → `bestValue[item - 1][cap]`; **take** (if it fits) →
+at most `cap`. (2) For item `item - 1`: **skip** → `bestValue[item - 1][cap]`; **take** (if it fits) →
 `values[item - 1] + bestValue[item - 1][cap - weights[item - 1]]`; take the max. (3) `bestValue[0][cap] = 0` (no items). (4)
 both dims increasing. (5) `bestValue[itemCount][capacity]`.
 
@@ -910,8 +912,8 @@ break it.
 
 ```mermaid
 flowchart TD
-    current["bestValue[item][cap]"] --> skip["bestValue[item-1][cap]  (skip)"]
-    current --> take["bestValue[item-1][cap - weights[item-1]]  (take)"]
+    current["bestValue(item, cap)"] --> skip["bestValue(item-1, cap)  (skip)"]
+    current --> take["bestValue(item-1, cap - weights(item-1))  (take)"]
     skip --> note["needs previous ROW only"]
     take --> note
 ```
@@ -1159,9 +1161,9 @@ restriction is what guarantees those two groups never overlap.
 
 ```mermaid
 flowchart LR
-    subgraph "dependency of ways[row][col] when moving right/down"
-      fromAbove["ways[row-1][col]  (from above)"] --> here["ways[row][col]"]
-      fromLeft["ways[row][col-1]  (from left)"] --> here
+    subgraph "dependency of ways(row, col) when moving right/down"
+      fromAbove["ways(row-1, col)  (from above)"] --> here["ways(row, col)"]
+      fromLeft["ways(row, col-1)  (from left)"] --> here
     end
 ```
 
@@ -1309,6 +1311,7 @@ agent's column). Each robot has 3 moves → `3×3 = 9` transitions.
 - **Recurrence.** `grid[row][colA] (+ grid[row][colB] if colA≠colB)` plus the best of the 9
   next-row column pairs.
 - **Complexity.** states `n·n·n`, work `O(1)` → `O(n³)`.
+- **LC 741 vs LC 1463.** In *Cherry Pickup (LC 741)*, you reverse the return trip so two walkers move **right or down** from `(0, 0)` to `(n - 1, n - 1)` simultaneously, sharing step count `t = r1 + c1 = r2 + c2` with state `(t, r1, r2)` and **2 × 2 = 4** transition pairs `(down/right) × (down/right)` — whereas *Cherry Pickup II (LC 1463)* above shares the same row `row` and has `3 × 3 = 9` moves.
 
 This "run two/more pointers in lock-step and let the state hold all their positions"
 is a recurring senior-level trick. **⏱️** `O(n³)`.
@@ -1447,10 +1450,10 @@ exactly three ways to make progress:
 
 ```mermaid
 flowchart TD
-    cell["minCost[prefixA][prefixB]  (align prefixes)"]
-    cell -->|"replace"| replaceCost["1 + minCost[prefixA-1][prefixB-1]"]
-    cell -->|"delete"| deleteCost["1 + minCost[prefixA-1][prefixB]"]
-    cell -->|"insert"| insertCost["1 + minCost[prefixA][prefixB-1]"]
+    cell["minCost(prefixA, prefixB)  (align prefixes)"]
+    cell -->|"replace"| replaceCost["1 + minCost(prefixA-1, prefixB-1)"]
+    cell -->|"delete"| deleteCost["1 + minCost(prefixA-1, prefixB)"]
+    cell -->|"insert"| insertCost["1 + minCost(prefixA, prefixB-1)"]
 ```
 
 - **Replace** consumes both current chars → `1 + minCost[prefixA-1][prefixB-1]`.
@@ -1501,9 +1504,10 @@ This is the classic "hard" string DP. `.` matches any single char; `x*` matches
      and *stay* on the same `*` for possibly more: `matches[textEnd][patternEnd] = matches[textEnd][patternEnd] OR
      matches[textEnd-1][patternEnd]`.
 
-### 🧠 Why "one more copy" stays on `dp[i-1][j]` (same `j`)
+<a id="-why-one-more-copy-stays-on-dpi-1j-same-j"></a>
+### 🧠 Why "one more copy" stays on `matches[textEnd - 1][patternEnd]` (`dp[i-1][j]`, same `j`)
 
-The subtle line is `matches[textEnd-1][patternEnd]`, **not** `matches[textEnd-1][patternEnd-2]`. Because `x*` can match
+The subtle line is `matches[textEnd - 1][patternEnd]` (`dp[i-1][j]`), **not** `matches[textEnd - 1][patternEnd - 2]`. Because `x*` can match
 *many* characters, after consuming `text[textEnd-1]` we must allow it to consume **still
 more** — so we remain at pattern position `patternEnd` (the `*`), only shrinking the text by
 one. That is how one `x*` swallows a run like `"aaaa"`. The zero-copy branch
@@ -1712,7 +1716,7 @@ fun minCut(text: String): Int {
 }
 ```
 **⏱️** `O(n²)`. 💡 The `cut[0] = -1` seed makes "the whole prefix is a palindrome"
-yield `0` cuts automatically (`cut[j] + 1` with `cut[0] = -1`).
+yield `0` cuts automatically (`cut[start] + 1` with `start = 0` and `cut[0] = -1`).
 
 ### Palindrome recap
 
@@ -1745,8 +1749,8 @@ splits the row into two runs that never interact.
 
 ```mermaid
 flowchart TD
-    rangeCell["best[left][right]  (range left..right)"] -->|"pick split"| leftPart["best[left][split]"]
-    rangeCell --> rightPart["best[split+1][right]"]
+    rangeCell["best(left, right)  (range left..right)"] -->|"pick split"| leftPart["best(left, split)"]
+    rangeCell --> rightPart["best(split+1, right)"]
     leftPart --> shorter["both are SHORTER ranges → fill by length"]
     rightPart --> shorter
 ```
@@ -1850,8 +1854,8 @@ in order of **increasing gap `span = right - left`**, never by row or column, be
 Read the last row as the whole trick: choosing `last=3` (balloon `5`) as the **last**
 burst means the `3` and the `1` are cleared first — worth `best[0][3] = 30` — and
 `5` then sits between the two padded `1` walls, worth `1·5·1 = 5`. Answer `35` ✓
-(burst `1`, then `3`, then `5`). Alternative splits lose: `k=1` gives `33` and
-`k=2` gives only `9`.
+(burst `1`, then `3`, then `5`). Alternative splits lose: `last=1` gives `33` and
+`last=2` gives only `9`.
 
 💡 The "reverse the timeline / think about the
 last event" reframing recurs across hard DP (also *Remove Boxes*, *Strange
@@ -2049,26 +2053,26 @@ fun forEachNonEmptySubmask(mask: Int, use: (Int) -> Unit) {
 }
 ```
 
-### ⚠ Write `sub != 0`, never `sub > 0`
+<a id="-write-sub--0-never-sub--0"></a>
+### ⚠ Write `submask != 0`, never `submask > 0`
 
-Two separate bugs hide in `while (sub > 0)`. An `Int` mask with bit 31 set is
-**negative**, so `sub > 0` is false immediately and the loop body never runs at
-all; `sub != 0` is the only test that survives the full 32-bit range.
+Two separate bugs hide in `while (submask > 0)`. An `Int` mask with signed bit 31 set is
+**negative**, so `submask > 0` fails immediately and the loop body never runs at
+all, whereas `submask != 0` is safe across the full 32-bit range.
 
-Both tests also *stop before* the empty submask. If your transition needs the
-"assign nothing to this group" case, use the `while (true)` form above, which uses
-`0` and only then breaks.
+Both loops also *stop before* visiting the empty submask `0` inside the `while (submask != 0)` body — if your transition needs the
+"assign nothing to this group" case, either handle `0` after the loop or use the `while (true)` form in `forEachSubmask` above, which visits `0` and only then breaks.
 
-### 🧠 Why `(sub - 1) and mask` walks the submasks, and why the total is `O(3ⁿ)`
+### 🧠 Why `(submask - 1) and mask` walks the submasks, and why the total is `O(3ⁿ)`
 
-`sub - 1` borrows through the low zero bits of `sub`, turning the lowest set bit off
+`submask - 1` borrows through the low zero bits of `submask`, turning the lowest set bit off
 and all bits below it on. **AND-ing with `mask`** immediately discards any of those
 newly-on bits that are **not** part of `mask`, landing exactly on the next-smaller
 subset of `mask`. Repeating enumerates every submask, in strictly decreasing order
 (compare the masks as **unsigned** if bit 31 is in play), down to `0`.
 
 **Total cost across all masks:** a bit is either *not in `mask`*, *in `mask` and in
-`sub`*, or *in `mask` but not in `sub`* — **three** independent possibilities per
+`submask`*, or *in `mask` but not in `submask`* — **three** independent possibilities per
 bit → `3ⁿ` `(mask, submask)` pairs overall. So "for every mask, enumerate its
 submasks" is `O(3ⁿ)`, **not** `O(4ⁿ)`. This bound is a classic interview flex —
 state it with the "3 choices per bit" argument.
@@ -2129,7 +2133,7 @@ whether the child's best *used the child* (which would forbid robbing the parent
 So each node returns **two** numbers — the best loot for its subtree **when this
 node is robbed** and **when it is not**:
 
-- `robThis = node.`val` + lSkip + rSkip` (rob me → children must be
+- `` robThis = node.`val` + lSkip + rSkip `` (rob me → children must be
   skipped).
 - `skipThis = max(lRob, lSkip) + max(rRob, rSkip)` (skip me →
   each child independently does its best).
@@ -2138,6 +2142,8 @@ The parent then picks per-branch. This "return `(take, skip)`" tuple is the sing
 most reusable tree-DP idea.
 
 ```kotlin
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun rob(root: TreeNode?): Int {
     // returns Pair(robThis, skipThis)
     fun dfs(node: TreeNode?): Pair<Int, Int> {
@@ -2158,7 +2164,7 @@ returns keep it clean; for hot paths a small `IntArray` avoids boxing (see
 
 **Dry run** on `[3,2,3,null,3,null,1]`:
 
-```
+```text
         3            ← root
        / \
       2   3
@@ -2192,6 +2198,8 @@ over all nodes — computed as a side effect during the height post-order. This 
 tree-DP variant.
 
 ```kotlin
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun diameterOfBinaryTree(root: TreeNode?): Int {
     var best = 0
     fun height(node: TreeNode?): Int {
@@ -2221,6 +2229,8 @@ it is covered for free. This is a **greedy-flavoured tree DP** — cameras are p
 as high (toward the root) as possible.
 
 ```kotlin
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun minCameraCover(root: TreeNode?): Int {
     var cameras = 0
     // 0 = uncovered, 1 = covered (no camera), 2 = has camera
@@ -2269,7 +2279,7 @@ capped; the moment you set a wheel lower than the bound's, every wheel to its
 right spins completely freely. That single "still pinned?" flag is the `tight`
 state.
 
-### The `(pos, tight, started, state)` template
+### The `(position, lastDigit, tight, started)` template
 
 - **`position`** — index of the digit we are choosing (0 = most significant).
 - **`tight`** — are we still equal to `limit`'s prefix? If `tight`, the current digit
@@ -2283,13 +2293,13 @@ state.
 
 Answer = count of full assignments of length = `digits.size` satisfying the property.
 For the example below, **zero is included**: the all-leading-zero assignment is
-the number `0`, counted exactly once. Memoise on `(pos, state)` only for the
+the number `0`, counted exactly once. Memoise on `(position, lastDigit)` only for the
 `!tight && started` branch. You may cache `tight` and `started` if both are part
 of the key, but it adds little because there are very few tight states; the compact
 memo below deliberately stores only reusable free-prefix states.
 
 ```kotlin
-// Count integers in [0, n] whose usual decimal representation has no equal
+// Count integers in [0, limit] whose usual decimal representation has no equal
 // adjacent digits. Zero is valid and is counted once.
 fun countNoAdjacentEqual(limit: Long): Long {
     if (limit < 0L) return 0L                   // makes f(R) - f(L-1) safe for L = 0
@@ -2326,12 +2336,12 @@ advertised `N` near `10^18` or an answer of similar size.
 
 | Question | Answer for this template |
 |---|---|
-| **What is counted?** | Integers in the inclusive range `[0,n]` whose normal decimal form has no equal neighbouring digits. Leading padding zeros are not digits of the number. |
+| **What is counted?** | Integers in the inclusive range `[0, limit]` whose normal decimal form has no equal neighbouring digits. Leading padding zeros are not digits of the number. |
 | **What does `started` mean?** | `false` means every chosen digit so far is padding. Choosing another `0` keeps it false; choosing `1..9` starts the number. |
 | **What does `tight` mean?** | The chosen prefix still equals `limit`'s prefix, so the next digit is capped by `digits[position]`. Choosing a smaller digit makes all later positions free. |
 | **Why is zero special?** | The path that chooses padding zero at every position represents the single integer `0`; therefore the base returns `1`, not `0`. |
 | **How is `[L,R]` handled?** | `count(R) - count(L-1)`. The `limit < 0` guard makes `L=0` work: `count(-1)=0`. |
-| **Pitfall** | If a problem excludes zero, change only the terminal rule to `if (started) 1 else 0` and document the contract as `[1,n]`. |
+| **Pitfall** | If a problem excludes zero, change only the terminal rule to `if (started) 1 else 0` and document the contract as `[1, limit]`. |
 
 **Trace for `limit = 20`.** The valid answer is **20**: every number in `[0,20]`
 except `11`. The first chosen digit explains both flags:
@@ -2350,10 +2360,10 @@ leading zeros.
 **⏱️** States are `O(len · propertyStates)` and each tries at most 10 digits; this
 example has at most `len · 10` free started states, so time is
 `O(len · 10 · 10)` and space is `O(len · 10)` plus recursion depth `O(len)`.
-🐛 The classic bugs are: omitting the `n < 0` range guard; letting leading zeros
-change the property; mixing `[0,n]` code with a `[1,n]` description; or caching a
+🐛 The classic bugs are: omitting the `limit < 0` range guard; letting leading zeros
+change the property; mixing `[0, limit]` code with a `[1, limit]` description; or caching a
 state without including every flag that affects its future. **Alternative:** for
-small `n`, brute-force enumeration is simpler and useful as a test oracle.
+small `limit`, brute-force enumeration is simpler and useful as a test oracle.
 **Real problems:** *Numbers At Most N Given Digit Set (LC 902)*,
 *Non-negative Integers without Consecutive Ones (LC 600)*, *Count of Integers
 (LC 2719)*, *Numbers With Repeated Digits (LC 1012)*. For a range `[L, R]`, compute
@@ -2726,8 +2736,9 @@ If a locally-suboptimal choice can lead to a globally-better outcome, you need D
 Kotlin details that bite in interviews and on the JVM:
 
 - **Allocate 2-D arrays correctly.** `Array(n) { IntArray(m) }` gives `n` **distinct**
-  int rows (zero-filled). ⚠️ `Array(n) { IntArray(m) }` is right; a common mistake is
-  reusing one inner array. For a fill value: `Array(n) { IntArray(m) { -1 } }`.
+  int rows (zero-filled). ⚠️ Never write `val sharedRow = IntArray(m); Array(n) { sharedRow }`,
+  which aliases every row to the same array; always allocate a fresh row inside the lambda with
+  `Array(n) { IntArray(m) }` (or `Array(n) { IntArray(m) { -1 } }` for a fill value).
 - **Memo sentinels.** `IntArray(n) { -1 }` when the real answer is always `≥ 0`. If
   `0`/`-1` can be legitimate answers, use `Array<Int?>(n) { null }` or a parallel
   `BooleanArray` "computed" flag. Sentinel `Int.MAX_VALUE/2` (not `MAX_VALUE`) as
@@ -2814,22 +2825,14 @@ hard; ⭐ marks the must-dos (heavy Blind 75 / NeetCode 150 overlap).
 
 🔗 **[LeetCode 70 · Climbing Stairs](https://leetcode.com/problems/climbing-stairs/)** — *Easy*
 
-**Easy · the "hello world" of DP — proves you can run the whole pipeline.**
+> 🌍 **Real-world framing:** Walking up a staircase `1` or `2` steps at a time — the "hello world" of DP that proves you can run the whole state-design pipeline.
 
-**Restate.** You climb `n` stairs, `1` or `2` at a time. How many distinct ways to
-the top?
-
-**The trigger.** "Number of ways" + "each step is a small local choice" ⇒ counting
-1-D DP.
-
-**Brute force.** Recurse `ways(n) = ways(n-1) + ways(n-2)`; `O(2ⁿ)` — the recursion
-tree recomputes `ways(n-2)` everywhere ⇒ overlap ⇒ memoise.
-
-**Key insight.** To stand on step `n` you arrived from `n-1` (a 1-step) or `n-2` (a
-2-step); those are disjoint and cover all ways ⇒ **sum**. It is Fibonacci.
-
-**Recipe.** State `dp[i]` = #ways to reach step `i`; recurrence `dp[i]=dp[i-1]+dp[i-2]`;
-base `dp[0]=dp[1]=1`; order ascending; answer `dp[n]`; space → 2 vars.
+- **Restate.** You climb `n` stairs (`n ≥ 1`), `1` or `2` at a time. How many distinct ways to the top?
+- **Constraints & guarantees.** `1 ≤ n ≤ 45`, so the answer fits in a 32-bit signed `Int` and an `O(n)` pass is instantaneous.
+- **The trigger.** "Number of ways" + "each step is a small local choice" ⇒ counting 1-D DP.
+- **Brute force.** Recurse `ways(n) = ways(n-1) + ways(n-2)`; `O(2ⁿ)` — the recursion tree recomputes `ways(n-2)` everywhere ⇒ overlap ⇒ memoise.
+- **Key insight.** To stand on step `n` you arrived from `n-1` (a 1-step) or `n-2` (a 2-step); those are disjoint and cover all ways ⇒ **sum**. It is Fibonacci.
+- **Recipe.** State `dp[i]` = #ways to reach step `i`; recurrence `dp[i]=dp[i-1]+dp[i-2]`; base `dp[0]=dp[1]=1`; order ascending; answer `dp[n]`; space → 2 vars.
 
 ```kotlin
 fun climbStairs(stepCount: Int): Int {
@@ -2856,23 +2859,14 @@ sum); *Min Cost Climbing Stairs (746)*; *Fibonacci (509)* / *Tribonacci (1137)*.
 
 🔗 **[LeetCode 322 · Coin Change](https://leetcode.com/problems/coin-change/)** — *Medium*
 
-**Medium · ⭐ the canonical unbounded-knapsack minimisation — extremely common.**
+> 🌍 **Real-world framing:** Making exact change at a vending machine with the fewest coins when each denomination is in unlimited supply — ⭐ the canonical unbounded-knapsack minimisation.
 
-**Restate.** Given coin denominations (unlimited supply) and an `amount`, return the
-**fewest** coins that sum to `amount`, or `-1` if impossible.
-
-**The trigger.** "Fewest / minimum count to reach a target" + "reuse allowed" ⇒
-unbounded knapsack, **min** objective.
-
-**Brute force.** Try every coin at every amount recursively: `O(coinsᵃᵐᵒᵘⁿᵗ)`.
-Overlaps massively (`amount - c` recurs from many coins) ⇒ DP.
-
-**Key insight.** `dp[a]` depends only on `dp[a - coin]` for each coin — the last
-coin used. Forward iteration lets a coin be reused (unbounded).
-
-**Recipe.** State `dp[a]` = fewest coins to make `a`; recurrence
-`dp[a] = min(dp[a], dp[a-coin] + 1)`; base `dp[0]=0`, else `∞`; order: coins outer,
-amount **ascending** (reuse); answer `dp[amount]` (or `-1` if still `∞`).
+- **Restate.** Given positive coin denominations (unlimited supply) and a non-negative `amount`, return the **fewest** coins that sum to `amount`, or `-1` if impossible.
+- **Constraints & guarantees.** Each `coin ≥ 1` and `0 ≤ amount ≤ 10⁴` (`coins.size ≤ 12`), so `O(coins.size × amount)` easily fits the time budget and `amount + 1` is a safe sentinel for infinity.
+- **The trigger.** "Fewest / minimum count to reach a target" + "reuse allowed" ⇒ unbounded knapsack, **min** objective.
+- **Brute force.** Try every coin at every amount recursively: `O(coinsᵃᵐᵒᵘⁿᵗ)`. Overlaps massively (`amount - c` recurs from many coins) ⇒ DP.
+- **Key insight.** `dp[a]` depends only on `dp[a - coin]` for each coin — the last coin used. Forward iteration lets a coin be reused (unbounded).
+- **Recipe.** State `dp[a]` = fewest coins to make `a`; recurrence `dp[a] = min(dp[a], dp[a-coin] + 1)`; base `dp[0]=0`, else `∞`; order: coins outer, amount **ascending** (reuse); answer `dp[amount]` (or `-1` if still `∞`).
 
 ```kotlin
 fun coinChange(coins: IntArray, amount: Int): Int {
@@ -2907,20 +2901,13 @@ coins = squares; *Combination Sum IV (377)* counts ordered ways (outer amount).
 
 🔗 **[LeetCode 300 · Longest Increasing Subsequence](https://leetcode.com/problems/longest-increasing-subsequence/)** — *Medium*
 
-**Medium · ⭐ two algorithms, and the `O(n log n)` one is a senior signal.**
+> 🌍 **Real-world framing:** Finding the longest upward trend across noisy daily stock ticks — ⭐ two algorithms, where the `O(n log n)` upgrade is a senior interview signal.
 
-**Restate.** Length of the longest strictly increasing subsequence.
-
-**The trigger.** "Longest ... subsequence" with an order constraint ⇒ 1-D DP over
-"ending at `i`", upgradable with binary search.
-
-**Brute force.** Enumerate all `2ⁿ` subsequences ⇒ exponential.
-
-**Key insight (`O(n²)`).** `dp[i]` = LIS length **ending at `i`** =
-`1 + max(dp[j])` over `j < i` with `nums[j] < nums[i]`. **Key insight
-(`O(n log n)`).** Maintain `tails[]` = smallest tail for each achievable length;
-binary-search each element's slot (see
-[the tails-array explanation](#-the-tails-array-is-not-the-lis--but-its-length-is-correct)).
+- **Restate.** Length of the longest strictly increasing subsequence.
+- **The trigger.** "Longest ... subsequence" with an order constraint ⇒ 1-D DP over "ending at `i`", upgradable with binary search.
+- **Brute force.** Enumerate all `2ⁿ` subsequences ⇒ exponential.
+- **Key insight (`O(n²)`).** `dp[i]` = LIS length **ending at `i`** = `1 + max(dp[j])` over `j < i` with `nums[j] < nums[i]`.
+- **Key insight (`O(n log n)`).** Maintain `tails[]` = smallest tail for each achievable length; binary-search each element's slot (see [the tails-array explanation](#-the-tails-array-is-not-the-lis--but-its-length-is-correct)).
 
 ```kotlin
 fun lengthOfLIS(nums: IntArray): Int {          // O(n log n)
@@ -2958,24 +2945,13 @@ Chain (1048)*; *Maximum Length of Pair Chain (646)*.
 
 🔗 **[LeetCode 63 · Unique Paths II](https://leetcode.com/problems/unique-paths-ii/)** — *Medium*
 
-**Medium · grid DP with a twist that catches people — obstacles.**
+> 🌍 **Real-world framing:** Routing a warehouse robot across a floor grid where certain aisles are blocked by pallets — grid DP with a boundary obstacle twist.
 
-**Restate.** Count top-left → bottom-right paths (right/down only) on a grid where
-some cells are blocked.
-
-**The trigger.** "Grid" + "count paths" + "moves in fixed directions" ⇒ 2-D lattice
-DP.
-
-**Brute force.** Recurse from each cell into right+down; `O(2^(m+n))`. Overlaps at
-shared cells ⇒ DP.
-
-**Key insight.** A blocked cell contributes **0** paths; otherwise
-`dp[row][col] = dp[row-1][col] + dp[row][col-1]`. The first row/column stop propagating after the
-first obstacle.
-
-**Recipe.** State `dp[row][col]` = #paths to `(row, col)`; recurrence sum of up+left (or 0 if
-blocked); base `dp[0][0] = 1` unless blocked; order both ascending; answer
-`dp[m-1][n-1]`; space → rolling row.
+- **Restate.** Count top-left → bottom-right paths (right/down only) on a grid where some cells are blocked.
+- **The trigger.** "Grid" + "count paths" + "moves in fixed directions" ⇒ 2-D lattice DP.
+- **Brute force.** Recurse from each cell into right+down; `O(2^(m+n))`. Overlaps at shared cells ⇒ DP.
+- **Key insight.** A blocked cell contributes **0** paths; otherwise `dp[row][col] = dp[row-1][col] + dp[row][col-1]`. The first row/column stop propagating after the first obstacle.
+- **Recipe.** State `dp[row][col]` = #paths to `(row, col)`; recurrence sum of up+left (or 0 if blocked); base `dp[0][0] = 1` unless blocked; order both ascending; answer `dp[m-1][n-1]`; space → rolling row.
 
 ```kotlin
 fun uniquePathsWithObstacles(grid: Array<IntArray>): Int {
@@ -3009,19 +2985,12 @@ Sum (64)* (min instead of sum); *Cherry Pickup (741)* (two agents).
 
 🔗 **[LeetCode 72 · Edit Distance](https://leetcode.com/problems/edit-distance/)** — *Medium*
 
-**Hard · ⭐ the string-DP archetype; appears verbatim at Google/Amazon.**
+> 🌍 **Real-world framing:** Computing spell-checker distance or diff cost between two text revisions — ⭐ the string-DP archetype that appears verbatim in interviews.
 
-**Restate.** Minimum insert/delete/replace operations to turn `word1` into `word2`.
-
-**The trigger.** "Transform one string into another with per-character operations" ⇒
-two-sequence `dp[i][j]` over prefixes.
-
-**Brute force.** Recurse on the last characters with 3 branches; `O(3^(n+m))`.
-Overlaps on `(i,j)` ⇒ DP.
-
-**Key insight.** If the last chars match, no cost and recurse on `(i-1,j-1)`; else
-pay 1 and take the best of replace `(i-1,j-1)`, delete `(i-1,j)`, insert `(i,j-1)`
-(see [the three-transition diagram](#-why-exactly-three-transitions)).
+- **Restate.** Minimum insert/delete/replace operations to turn `word1` into `word2`.
+- **The trigger.** "Transform one string into another with per-character operations" ⇒ two-sequence `dp[i][j]` over prefixes.
+- **Brute force.** Recurse on the last characters with 3 branches; `O(3^(n+m))`. Overlaps on `(i,j)` ⇒ DP.
+- **Key insight.** If the last chars match, no cost and recurse on `(i-1,j-1)`; else pay 1 and take the best of replace `(i-1,j-1)`, delete `(i-1,j)`, insert `(i,j-1)` (see [the three-transition diagram](#-why-exactly-three-transitions)).
 
 ```kotlin
 fun minDistance(first: String, second: String): Int {
@@ -3063,22 +3032,13 @@ script. **Variants:**
 
 🔗 **[LeetCode 152 · Maximum Product Subarray](https://leetcode.com/problems/maximum-product-subarray/)** — *Medium*
 
-**Medium · ⭐ the "carry two states" twist people miss.**
+> 🌍 **Real-world framing:** Tracking compounded return multipliers across a streak of positive and negative factors — ⭐ the "carry two states" twist where a negative sign flips worst into best.
 
-**Restate.** Find the contiguous subarray with the largest **product**.
-
-**The trigger.** "Max contiguous product" — like Kadane, but multiplication ⇒ signs
-flip, so a single running max is insufficient.
-
-**Brute force.** All `O(n²)` subarrays, product each ⇒ `O(n²)`.
-
-**Key insight.** A negative number turns the **smallest** (most negative) product
-into the largest. So track **both** the max and the min product ending at `i`; on a
-negative element they **swap roles**.
-
-**Recipe.** State `(maxEnd, minEnd)` ending at `i`; recurrence
-`maxEnd = max(x, x·maxEnd, x·minEnd)`, `minEnd = min(x, x·maxEnd_old, x·minEnd)`;
-base = `nums[0]`; order ascending; answer = max over all `maxEnd`.
+- **Restate.** Find the contiguous subarray with the largest **product**.
+- **The trigger.** "Max contiguous product" — like Kadane, but multiplication ⇒ signs flip, so a single running max is insufficient.
+- **Brute force.** All `O(n²)` subarrays, product each ⇒ `O(n²)`.
+- **Key insight.** A negative number turns the **smallest** (most negative) product into the largest. So track **both** the max and the min product ending at `i`; on a negative element they **swap roles**.
+- **Recipe.** State `(maxEnd, minEnd)` ending at `i`; recurrence `maxEnd = max(x, x·maxEnd, x·minEnd)`, `minEnd = min(x, x·maxEnd_old, x·minEnd)`; base = `nums[0]`; order ascending; answer = max over all `maxEnd`.
 
 ```kotlin
 fun maxProduct(nums: IntArray): Int {
@@ -3113,7 +3073,7 @@ one state); *Subarray Product Less Than K (713)* (sliding window, not DP).
 
 Each card names what the problem asks, the phrase in the prompt that gives the
 family away, and — the part that matters — **why** the recurrence is what it is.
-`dp[i]` uses the "first `i`" convention throughout. Read the *Approach* bullet,
+`dp[i]` uses the "first `i`" convention throughout, unless the card states "ending at `i`" (as in LIS and Kadane). Read the *Approach* bullet,
 close the page, then derive the recurrence yourself before coding.
 
 **Easy / warm-up**
@@ -3713,9 +3673,11 @@ close the page, then derive the recurrence yourself before coding.
 - **Signal.** Two traversals that compete for the same resource.
 - **Approach.** Optimising the two trips one after the other fails, because the
   first can strip cells the second needed. Reverse the return trip and it becomes
-  two walkers descending simultaneously — and if you advance them in lock-step,
-  both are always on the same row, so "same cell counts once" is a local test. The
-  state is the shared row plus both columns, and each step considers `3 × 3` moves.
+  two walkers moving right or down from `(0, 0)` to `(n - 1, n - 1)` simultaneously,
+  sharing step count `t = r1 + c1 = r2 + c2` so "same cell counts once" (`r1 == r2`)
+  is a local test. The state is `(t, r1, r2)` (with `c1 = t - r1` and `c2 = t - r2`),
+  and each step considers **2 × 2 = 4** transition pairs `(down/right) × (down/right)`
+  (whereas LC 1463 Cherry Pickup II shares the same row and has `3 × 3 = 9` moves).
 - **Complexity.** `O(n³)` time and `O(n²)` space rolled.
 
 #### [968 · Binary Tree Cameras](https://leetcode.com/problems/binary-tree-cameras/) — Hard

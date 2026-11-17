@@ -6,6 +6,13 @@
 > *derive* a bound rather than recall one — including the awkward cases (amortised,
 > recursive, expected-vs-worst) where most candidates get vague and lose points.
 
+> 🧠 **Reframe:** Beginners treat Big-O as an after-the-fact label you tack onto finished
+> code. Experienced solvers use complexity **in reverse before writing a line**: the input
+> constraint (`n ≤ 10⁵`) sets an operation budget (~10⁷–10⁸ ops), which immediately rules
+> out O(n²) and points straight to the family of legal algorithms.
+
+**Where this fits:** Prerequisite for every data-structure chapter (`04`–`20`). Pair this chapter with [02 · The Problem-Solving Framework](02-problem-solving-framework.md) to price your brute-force baseline and [21 · Pattern Recognition](21-pattern-recognition.md) to turn `n` into a shortlist of tools.
+
 **In this chapter:**
 [Why it matters](#1-why-it-actually-matters) ·
 [The notations](#2-the-notations-o-omega-theta) ·
@@ -91,7 +98,7 @@ Formally, `T(n) = O(f(n))` means there exist constants `c > 0` and `n₀` such t
   constants can still decide whether you pass.)*
 - **Only the dominant term survives.** The **dominant term** is the one that grows
   fastest, so past some input size it dwarfs everything else: `n² + 1000n + 10⁶` is
-  O(n²), because at `n = 10⁶` the `n²` part is a million times the rest.
+  O(n²), because at `n = 10⁶` the `n²` part is about a thousand times the rest.
 
 ```mermaid
 flowchart LR
@@ -150,19 +157,19 @@ You don't need intuition. You need four rules.
 ### Rule 1 — Sequential code adds (so the max wins)
 
 ```kotlin
-fun twoScans(a: IntArray): Int {
+fun twoScans(numbers: IntArray): Int {
     var sum = 0
-    for (x in a) sum += x                    // O(n)
+    for (value in numbers) sum += value          // O(n)
     var max = Int.MIN_VALUE
-    for (x in a) max = maxOf(max, x)         // O(n)
+    for (value in numbers) max = maxOf(max, value) // O(n)
     // total: O(n) + O(n) = O(2n) = O(n)
     return sum + max
 }
 
-fun sortThenScan(a: IntArray): Int {
-    val sorted = a.sorted()                  // O(n log n)
+fun sortThenScan(numbers: IntArray): Int {
+    val sorted = numbers.sorted()                // O(n log n)
     var sum = 0
-    for (x in sorted) sum += x               // O(n)
+    for (value in sorted) sum += value           // O(n)
     // total: O(n log n) + O(n) = O(n log n)  ← the larger term dominates
     return sum
 }
@@ -237,30 +244,30 @@ The most common error in the room:
 
 ```kotlin
 // 👎 Looks O(n). Is O(n²).
-fun allPrefixes(s: String): List<String> {
+fun allPrefixes(text: String): List<String> {
     val result = mutableListOf<String>()
-    for (i in 0..s.length) {
-        result.add(s.substring(0, i))   // substring COPIES i chars — O(i), not O(1)
+    for (i in 0..text.length) {
+        result.add(text.substring(0, i))   // substring COPIES i chars — O(i), not O(1)
     }
-    return result                       // 0 + 1 + … + n chars copied = O(n²)
+    return result                          // 0 + 1 + … + n chars copied = O(n²)
 }
 ```
 
 ```kotlin
 // 👎 Looks O(n). Is O(n²).
-fun copyByConcat(s: String): String {
+fun copyByConcat(text: String): String {
     var out = ""
-    for (c in s) { out += c }       // `+=` builds a NEW string, copying all of `out`
+    for (character in text) { out += character } // `+=` builds a NEW string, copying all of `out`
     return out
 }
 ```
 
 ```kotlin
 // 👍 O(n)
-fun copyByBuilder(s: String): String {
-    val sb = StringBuilder()
-    for (c in s) { sb.append(c) }   // amortised O(1) per append — see §6
-    return sb.toString()
+fun copyByBuilder(text: String): String {
+    val builder = StringBuilder()
+    for (character in text) { builder.append(character) } // amortised O(1) per append — see §6
+    return builder.toString()
 }
 ```
 
@@ -613,7 +620,7 @@ array-backed implementation such as `ArrayList`.
 Starting from capacity 1, inserting `n` elements triggers copies of the old
 capacities `1, 2, 4, 8, …`, each strictly smaller than `n`. The total copy work is:
 
-```
+```text
 1 + 2 + 4 + 8 + … + largest old capacity < n  <  2n
 ```
 
@@ -772,7 +779,7 @@ production.
 | Quicksort | O(log n) | Recursion depth, if you recurse on the smaller side |
 | Heapsort | O(1) | Fully in place |
 | Counting sort | O(k) | k = value range |
-| Kotlin `IntArray.sort()` | O(log n) | Dual-pivot quicksort |
+| Kotlin `IntArray.sort()` | O(log n) typical (may allocate O(n) on run-merge paths) | Dual-pivot quicksort |
 | Kotlin `sortedBy` / `Array<T>.sort()` | O(n) | TimSort |
 
 ### The time–space trade-off, stated well
@@ -1128,56 +1135,49 @@ fun h(words: List<String>): Map<String, List<String>> =
 <details>
 <summary><b>Answers</b></summary>
 
-**A — Θ(log n) time, Θ(1) space.**
-`i` starts at 1 and doubles: 1, 2, 4, 8, … After `k` steps `i = 2^k`, and the loop
-stops as soon as `2^k ≥ n`, which happens at `k = ⌈log₂ n⌉`. The body allocates
-nothing beyond two scalars.
-
-**B — Θ(n²) time, Θ(1) space.**
-The inner loop runs `n − i` times, so the total is `n + (n−1) + … + 1`. That
-arithmetic series equals `n(n+1)/2 = n²/2 + n/2`; drop the constant ½ and the
-lower-order `n/2` and `n²` is what remains. The body really is one O(1) `+=`.
-
-**C — Θ(n³) time, Θ(n³) space.** ⚠️ the classic trap.
-There are about `n²/2` valid `(i, j)` pairs, and `s.substring(i, j)` **copies**
-`j − i` characters rather than aliasing them — averaged over all pairs that is about
-`n/3` characters each. So `n² × n = n³` characters are copied, and because every one
-is retained in `out`, the output itself is Θ(n³) characters. The body is not O(1),
-which is the entire lesson of §3 Rule 4.
-
-**D — Θ(n) average time, Θ(n) space.**
-One pass, with one lookup and one insert per element. Both are O(1) *on average*
-because a good hash spreads keys evenly across buckets. Worst case depends on the
-implementation: the JVM's `HashSet` treeifies an overloaded bucket, so a pessimistic
-total is O(n log n), whereas a textbook chained hash table degrades to O(n²) when
-every key collides. The set can hold all `n` keys.
-
-**E — Θ(n) time, Θ(1) space.**
-It *looks* quadratic — a `while` nested in a `for` — but `left` is declared outside
-the loop and only ever increases. Over the whole run it can advance at most `n`
-times **in total**, so the inner `while` contributes `n` steps overall rather than
-`n` per iteration. Total `n + n = Θ(n)`. This is the exception from §3 Rule 2.
-
-**F — Θ(φⁿ) ≈ Θ(1.618ⁿ) time, Θ(n) space.**
-Each call spawns two more, so the tree roughly doubles per level — but the right
-child shrinks by 2 rather than 1, making it slightly thinner than `2ⁿ`. The node
-count obeys the Fibonacci recurrence itself, whose growth rate is the golden ratio
-`φ = (1 + √5)/2 ≈ 1.618`. Space is the deepest single live path,
-`f(n) → f(n−1) → … → f(0)`, so `n` stack frames. Memoising leaves only `n` distinct
-subproblems: Θ(n) time and Θ(n) space.
-
-**G — Θ(R·C) time, Θ(R·C) space.**
-The double loop touches each of the `R·C` cells once. `dfsFlood` looks like extra
-work nested inside that loop, but it overwrites each `1` with `0`, so no cell is
-ever flooded twice — across the whole run the flood fills total `R·C` visits, not
-`R·C` apiece. Space is the recursion stack, which in the worst case (every cell is
-land) holds one frame per cell.
-
-**H — Θ(N·L log L) time, Θ(N·L) space.** ⚠️ hidden cost in the body.
-`N` words, and for each one `sortedArray()` sorts its `L` characters in `O(L log L)`.
-The `log L` is easy to miss because it hides inside a library call on a short-looking
-line. Space stores every word plus its key. Counting the 26 letters instead of
-sorting produces the same grouping key in `O(L)`, improving the total to Θ(N·L).
+- **A — Θ(log n) time, Θ(1) space.**
+  `i` starts at 1 and doubles: 1, 2, 4, 8, … After `k` steps `i = 2^k`, and the loop
+  stops as soon as `2^k ≥ n`, which happens at `k = ⌈log₂ n⌉`. The body allocates
+  nothing beyond two scalars.
+- **B — Θ(n²) time, Θ(1) space.**
+  The inner loop runs `n − i` times, so the total is `n + (n−1) + … + 1`. That
+  arithmetic series equals `n(n+1)/2 = n²/2 + n/2`; drop the constant ½ and the
+  lower-order `n/2` and `n²` is what remains. The body really is one O(1) `+=`.
+- **C — Θ(n³) time, Θ(n³) space.** ⚠️ the classic trap.
+  There are about `n²/2` valid `(i, j)` pairs, and `s.substring(i, j)` **copies**
+  `j − i` characters rather than aliasing them — averaged over all pairs that is about
+  `n/3` characters each. So `n² × n = n³` characters are copied, and because every one
+  is retained in `out`, the output itself is Θ(n³) characters. The body is not O(1),
+  which is the entire lesson of §3 Rule 4.
+- **D — Θ(n) average time, Θ(n) space.**
+  One pass, with one lookup and one insert per element. Both are O(1) *on average*
+  because a good hash spreads keys evenly across buckets. Worst case depends on the
+  implementation: the JVM's `HashSet` treeifies an overloaded bucket, so a pessimistic
+  total is O(n log n), whereas a textbook chained hash table degrades to O(n²) when
+  every key collides. The set can hold all `n` keys.
+- **E — Θ(n) time, Θ(1) space.**
+  It *looks* quadratic — a `while` nested in a `for` — but `left` is declared outside
+  the loop and only ever increases. Over the whole run it can advance at most `n`
+  times **in total**, so the inner `while` contributes `n` steps overall rather than
+  `n` per iteration. Total `n + n = Θ(n)`. This is the exception from §3 Rule 2.
+- **F — Θ(φⁿ) ≈ Θ(1.618ⁿ) time, Θ(n) space.**
+  Each call spawns two more, so the tree roughly doubles per level — but the right
+  child shrinks by 2 rather than 1, making it slightly thinner than `2ⁿ`. The node
+  count obeys the Fibonacci recurrence itself, whose growth rate is the golden ratio
+  `φ = (1 + √5)/2 ≈ 1.618`. Space is the deepest single live path,
+  `f(n) → f(n−1) → … → f(0)`, so `n` stack frames. Memoising leaves only `n` distinct
+  subproblems: Θ(n) time and Θ(n) space.
+- **G — Θ(R·C) time, Θ(R·C) space.**
+  The double loop touches each of the `R·C` cells once. `dfsFlood` looks like extra
+  work nested inside that loop, but it overwrites each `1` with `0`, so no cell is
+  ever flooded twice — across the whole run the flood fills total `R·C` visits, not
+  `R·C` apiece. Space is the recursion stack, which in the worst case (every cell is
+  land) holds one frame per cell.
+- **H — Θ(N·L log L) time, Θ(N·L) space.** ⚠️ hidden cost in the body.
+  `N` words, and for each one `sortedArray()` sorts its `L` characters in `O(L log L)`.
+  The `log L` is easy to miss because it hides inside a library call on a short-looking
+  line. Space stores every word plus its key. Counting the 26 letters instead of
+  sorting produces the same grouping key in `O(L)`, improving the total to Θ(N·L).
 
 </details>
 

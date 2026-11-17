@@ -7,6 +7,13 @@
 > template has a one-line **use when**, a **complexity**, and a link to the chapter that
 > explains *why* it works.
 
+> 🧠 **Reframe:** A template is **not a substitute for understanding**—it is a
+> pre-verified skeleton that frees your working memory during the interview. Once you
+> prove the invariant in Step 4 of [CLEAR](02-problem-solving-framework.md), having the
+> loop bounds and data-structure calls in muscle memory prevents off-by-one bugs.
+
+**Where this fits:** Use after studying the "Why it works" section of each technique chapter (`04`–`20`) and the API rules in [25 · The Kotlin Interview Toolkit](25-kotlin-toolkit.md). Pair with [27 · Cheatsheet](27-cheatsheet.md) for final pre-interview review.
+
 **In this chapter:**
 [How to use this file](#how-to-use-this-file) ·
 [Question decoder](#question-decoding-card) ·
@@ -144,24 +151,22 @@ flowchart TD
 | Longest/shortest positive-sum contiguous range | variable window | With negative values, shrinking is not monotone; consider prefix sums/deque/hash map. |
 | Unweighted shortest path | BFS | Dijkstra adds a heap without improving correctness or complexity. |
 | Non-negative weighted shortest path | Dijkstra | BFS minimises edge count, not total weight. |
-| Static associative range query | sparse table / prefix sum | Fenwick/segment trees pay for updates you do not need. |
+| Static idempotent query (min/max/gcd) | sparse table | Fenwick/segment trees pay for updates you do not need; prefix sum requires an invertible operation. |
+| Static invertible query (sum/xor) | prefix sum | Sparse table uses O(n log n) space where O(n) prefix differences suffice; Fenwick/segment trees pay for updates you do not need. |
 | Point updates plus prefix/range sums | Fenwick tree | Segment tree is more general but larger and easier to mis-adapt. |
 | Each item used once | 0/1 knapsack, capacity downward | Upward iteration reuses the same item in the current row. |
 | Item reusable | unbounded knapsack, capacity upward | Downward iteration prevents reuse. |
 
 ### Worked adaptation: first and last occurrence
 
-**Paraphrased prompt.** Given a sorted `IntArray` that may contain duplicates, return the
-inclusive first and last indices of a requested value. Return `[-1, -1]` when absent.
-
-**Sample contract:** `numbers = [1, 2, 2, 2, 5]`, `target = 2` → `[1, 3]`;
-`target = 4` → `[-1, -1]`.
-
-**Extracted clues:** sorted input; duplicate boundaries; output is an index pair; `n` may be
-large enough to require O(log n); absence needs an explicit sentinel.
-
-**Alternatives:** a linear scan is O(n); classic binary search is O(log n) for one match but
-walking left/right can degrade to O(n). Two boundary searches stay O(log n).
+- **Paraphrased prompt:** Given a sorted `IntArray` that may contain duplicates, return the
+  inclusive first and last indices of a requested value. Return `[-1, -1]` when absent.
+- **Sample contract:** `numbers = [1, 2, 2, 2, 5]`, `target = 2` → `[1, 3]`;
+  `target = 4` → `[-1, -1]`.
+- **Extracted clues:** sorted input; duplicate boundaries; output is an index pair; `n` may be
+  large enough to require O(log n); absence needs an explicit sentinel.
+- **Alternatives:** a linear scan is O(n); classic binary search is O(log n) for one match but
+  walking left/right can degrade to O(n). Two boundary searches stay O(log n).
 
 🎯 **Use when:** both duplicate boundaries are needed; see [07](07-binary-search.md).
 
@@ -587,8 +592,9 @@ All four directions come from two switches — **iteration direction** and **com
 | Previous greater to the **left** | left → right | `numbers[stack.last()] <= numbers[index]` | `if (stack.isEmpty()) -1 else stack.last()` before pushing |
 | Previous smaller to the **left** | left → right | `numbers[stack.last()] >= numbers[index]` | `if (stack.isEmpty()) -1 else stack.last()` before pushing |
 
-> Use `<` / `>` for **strict** neighbours and `<=` / `>=` when equal values should not
-> block each other. Getting this wrong is the #1 monotonic-stack bug.
+> For *next* neighbours (answer set when popped), `<` / `>` gives **strict** and `<=` / `>=`
+> gives **non-strict**. For *previous* neighbours (answer read before pushing), it is the
+> reverse: pop with `<=` / `>=` for strict. Getting this wrong is the #1 monotonic-stack bug.
 
 ⏱️ **O(n)** — each index is pushed and popped once.
 
@@ -1195,7 +1201,7 @@ fun mergeSortedArrays(lists: List<IntArray>): IntArray {
 ```mermaid
 flowchart TD
     graphQuestion["Shortest path or connectivity?"] --> edgeWeights{"Edge weights?"}
-    edgeWeights -->|Unweighted| unweightedTraversal["BFS or 0-1 BFS"]
+    edgeWeights -->|"Unweighted / 0-1 weights"| unweightedTraversal["BFS or 0-1 BFS"]
     edgeWeights -->|Non-negative| nonNegativeTraversal["Dijkstra"]
     edgeWeights -->|Negatives allowed| negativeTraversal["Bellman-Ford"]
     graphQuestion --> allPairsQuestion{"All pairs, small n?"}
@@ -1615,7 +1621,7 @@ class UnionFind(vertexCount: Int) {
 // edges: intArrayOf(nodeA, nodeB, weight). Returns total MST weight.
 fun kruskal(vertexCount: Int, edges: Array<IntArray>): Long {
     require(vertexCount > 0) { "MST requires at least one vertex" }
-    edges.sortBy { it[2] }                    // by weight ascending
+    edges.sortBy { it[2] }                    // sorts caller's array in-place by weight ascending
     val unionFind = UnionFind(vertexCount)
     var total = 0L
     var used = 0
@@ -2186,6 +2192,9 @@ fun minimumHamiltonianCycleCost(distances: Array<LongArray>): Long {
     if (vertexCount == 1) return 0L
 
     val stateCount = 1 shl vertexCount
+    // Note: Array(1 shl vertexCount) { LongArray(vertexCount) } at vertexCount = 20 uses ~190 MB
+    // on the JVM; for tighter memory limits, use Array(vertexCount) { LongArray(1 shl vertexCount) }
+    // (only 20 array headers).
     val minimumCosts = Array(stateCount) { LongArray(vertexCount) { unreachable } }
     minimumCosts[1][0] = 0L                          // only node 0 visited, sitting at 0
     for (mask in 1 until stateCount) {

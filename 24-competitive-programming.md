@@ -8,6 +8,13 @@
 > platforms, contest strategy, **Kotlin tuned for CP**, and the topic ladder that
 > lives beyond interview DSA.
 
+> 🧠 **Reframe:** Contests train **raw solo velocity** against an automated judge;
+> interviews test **collaborative clarity** with a human reviewer. Use CP to make
+> pattern recognition and bug-free coding effortless, then deliberately slow down and
+> narrate when you step into an interview room.
+
+**Where this fits:** Optional extension after you are comfortable with the core problem set in [22 · Study Plan & Problem Sets](22-study-plan-and-problem-sets.md) and the interview mechanics in [23 · The Interview Playbook](23-mock-interview-playbook.md). Pair it with [25 · The Kotlin Interview Toolkit](25-kotlin-toolkit.md) for fast I/O and primitive-array idioms.
+
 > ⚠️ **Read this as an accelerator, not a prerequisite.** If your interview is in
 > eight weeks and your fundamentals are rusty, spend that time on the core set and
 > mocks in [22 · Study Plan](22-study-plan-and-problem-sets.md), **not** on CP. CP
@@ -498,9 +505,9 @@ numeric paths; boxed collections remain useful for sparse keys and dynamic size.
 
 ```kotlin
 fun allocateWorkArrays(n: Int, rows: Int, cols: Int) {
-    val a = IntArray(n)              // ✅ primitive, contiguous, fast
-    // val a = Array(n) { 0 }        // ❌ Array<Int> = boxed Integer[]
-    // val a = ArrayList<Int>()      // ❌ boxes on every add in hot loops
+    val numbers = IntArray(n)        // ✅ primitive, contiguous, fast
+    // val numbers = Array(n) { 0 }  // ❌ Array<Int> = boxed Integer[]
+    // val numbers = ArrayList<Int>()// ❌ boxes on every add in hot loops
 
     val dp = LongArray(n)            // ✅ for sums that overflow Int
     val grid = Array(rows) { IntArray(cols) }   // ✅ 2-D primitive
@@ -510,7 +517,7 @@ fun allocateWorkArrays(n: Int, rows: Int, cols: Int) {
     val primitive = IntArray(3)
     primitive[0] = 1                 // stored as a primitive int
 
-    println(a.size + dp.size + grid.size + boxed.size + primitive.size)
+    println(numbers.size + dp.size + grid.size + boxed.size + primitive.size)
 }
 ```
 
@@ -679,7 +686,7 @@ chapter is linked; everything else lives in the references.
 | **Advanced DP** | Bitmask DP | State is a subset encoded in an `Int` — unlocks exact answers over roughly 20 items ([18 · Bit Manipulation](18-bit-manipulation.md)) |
 | | Digit DP | Walk the decimal digits carrying a "still tight" flag — unlocks counting numbers in a huge range by digit property |
 | | SOS DP (sum over subsets) | Aggregate over all subsets in O(2ⁿ·n) — unlocks subset-indexed counting that is otherwise O(3ⁿ) |
-| | Divide-and-conquer / convex hull trick / Knuth | Exploit monotone or convex transitions — unlocks dropping an O(n²) DP to about O(n log n) |
+| | Divide-and-conquer / convex hull trick / Knuth | Exploit monotone or convex transitions — unlocks reducing DP complexity by a polynomial factor (e.g. O(n³) → O(n²) with Knuth, O(n²) → O(n log n) or O(n) with D&C / convex hull trick) |
 | **Strings** | KMP / Z-function | Linear pattern matching from a prefix-border table — unlocks substring search and period detection ([20 · Advanced Data Structures](20-advanced-data-structures.md)) |
 | | Hashing (rolling / polynomial) | Compare substrings in O(1) after O(n) prep — unlocks cheap equality tests between arbitrary slices ([05 · Hashing](05-hashing.md)) |
 | | Suffix array / Aho–Corasick | Sorted suffixes / multi-pattern automaton — unlocks repeated-substring questions and many-needle search |

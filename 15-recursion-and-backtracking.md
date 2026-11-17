@@ -9,6 +9,10 @@
 > canonical shapes so you can regenerate them under pressure, and turns *pruning*
 > — cutting a branch that cannot lead to a valid answer — into a checklist.
 
+> 🧠 **Reframe:** Backtracking is not ten different combinatorial algorithms — it is a single depth-first walk over an implicit decision tree where a **shared mutable buffer** stands in for exponentially many partial solutions, kept clean for sibling branches by one ironclad rule: **undo every mutation on the way out**.
+
+**Where this fits:** Builds on stack frames ([ch.09](09-stacks-and-queues.md)), tree recursion ([ch.11](11-trees-and-bst.md)), and DFS ([ch.13](13-graphs-fundamentals.md)). When choices can be committed greedily without ever backtracking, see [ch.16 · Greedy Algorithms](16-greedy.md); when different choice paths reach the *same* future state, adding a cache turns backtracking directly into [ch.17 · Dynamic Programming](17-dynamic-programming.md).
+
 **In this chapter:**
 [Question-decoding card](#question-decoding-card) ·
 [Recursion vs backtracking vs DP](#do-not-confuse-recursion-backtracking-and-dp) ·
@@ -83,7 +87,7 @@ flowchart TD
     feasibleDecision -->|Yes| recurseStep["recurse to next state"]
     recurseStep --> undoStep
     pathDecision -->|No| repeatDecision{"Can different histories reach<br/>the same future state key?"}
-    repeatDecision -->|Yes| memoisationStep["Top-down dynamic programming<br/>cache answer[state key]"]
+    repeatDecision -->|Yes| memoisationStep["Top-down dynamic programming<br/>cache answer(state key)"]
     repeatDecision -->|No| divideConquerStep["Plain recursion / divide-and-conquer<br/>solve smaller independent inputs"]
 ```
 
@@ -159,7 +163,7 @@ Fixes:
 - Run the recursion on a thread created with a bigger stack:
   `Thread(null, { solve() }, "big", 1L shl 26).apply { start(); join() }`.
 
-```
+```text
 // Java note: same StackOverflowError, same ~10^4 default depth.
 // Python note: far worse — default recursion limit is 1000
 //   (sys.setrecursionlimit raises it, but you can still crash the C stack).
@@ -263,9 +267,10 @@ terminate. Different backtrackers use different measures: remaining positions fo
 permutations/N-Queens, remaining word characters for Word Search, or remaining
 target for Combination Sum (which works only because candidates are positive).
 
-> 🏭 **Where this is actually used.** Compilers accept `tailrec` only when they
-can see this strict decrease; retry budgets and protocol timeouts are the same
-finite countdown.
+> 🏭 **Where this is actually used.** The Kotlin compiler only checks syntactic
+tail position for `tailrec`, not termination — proving that the arguments strictly
+approach the base case is still your job; retry budgets and protocol timeouts are
+the same finite countdown in production systems.
 
 > 📖 **Go deeper:** [Recursion (Wikipedia)](https://en.wikipedia.org/wiki/Recursion_%28computer_science%29)
 
@@ -420,6 +425,8 @@ overflow are rewritten as an explicit heap stack (DFS).
 > [Kotlin · ArrayDeque](https://kotlinlang.org/api/latest/jvm/stdlib/) ·
 > [13 · Graphs · DFS](13-graphs-fundamentals.md#depth-first-search-dfs)
 
+> 🔗 **From linear calls to branching choices:** A single recursive chain (`factorial`, `reverse`) only ever has one path forward. When each step instead faces **multiple candidate choices** and may need to undo a dead-end decision, plain recursion upgrades into **the universal backtracking template**.
+
 ---
 
 ## The universal backtracking template
@@ -450,7 +457,7 @@ copying state at every node.
 
 ```mermaid
 flowchart TD
-    Root["[] (nothing chosen)"] --> chooseOne["choose 1"]
+    Root["empty (nothing chosen)"] --> chooseOne["choose 1"]
     Root --> chooseTwo["choose 2"]
     Root --> chooseThree["choose 3"]
     chooseOne --> oneTwo["1,2"]
@@ -539,6 +546,10 @@ flowchart TD
     includeOne --> includeOneExcludeTwo["{1}"]
     includeOne --> includeOneIncludeTwo["{1,2}"]
 ```
+
+The diagram shows the binary include/exclude decision tree (subsets at the leaves); the
+for-loop implementation below collapses that tree so every visited node records one
+completed subset.
 
 **Two idioms — the recursive include/exclude, and the bitmask enumeration:**
 
@@ -648,7 +659,7 @@ exactly once per permutation"; unmarking on un-choose restores the invariant.
 
 ```mermaid
 flowchart TD
-    emptyRoot["[]"] --> startsWithOne["1..."] --> oneTwo["1,2"] --> oneTwoThree["1,2,3"]
+    emptyRoot["empty"] --> startsWithOne["1..."] --> oneTwo["1,2"] --> oneTwoThree["1,2,3"]
     startsWithOne --> oneThree["1,3"] --> oneThreeTwo["1,3,2"]
     emptyRoot --> startsWithTwo["2..."]
     emptyRoot --> startsWithThree["3..."]
@@ -840,9 +851,9 @@ and we're at `start = 1`, so the candidates for this position are `numbers[1]=2`
 
 ```mermaid
 flowchart TD
-    levelNode["level, start=1, candidates: numbers[1]=2, numbers[2]=2"]
-    levelNode -->|"index=1: pick numbers[1]=2"| firstCopyBranch["subtree explores (..,2) then recurses into numbers[2]"]
-    levelNode -->|"index=2: pick numbers[2]=2 (index>start, numbers[index]==numbers[index-1])"| secondCopyBranch["outputs already covered by first subtree -> SKIP"]
+    levelNode["level, start=1, candidates: numbers(1)=2, numbers(2)=2"]
+    levelNode -->|"index=1: pick numbers(1)=2"| firstCopyBranch["subtree explores (..,2) then recurses into numbers(2)"]
+    levelNode -->|"index=2: pick numbers(2)=2 (index>start, equal to previous)"| secondCopyBranch["outputs already covered by first subtree -> SKIP"]
     style secondCopyBranch fill:#fdd
 ```
 
@@ -940,7 +951,7 @@ it must be a *sound* rejection.
 | **Ordering heuristic** | try the **most-constrained** choice first to fail fast | Sudoku: fill the cell with the fewest candidates next (MRV) |
 | **Precomputation** | precheck feasibility cheaply before recursing | palindrome partition: DP table of `isPalindrome[i][j]` |
 
-**Feasibility pruning example — combination sum, stop when the sum overshoots:**
+**Feasibility / bound pruning example — combination sum, stop when the sum overshoots:**
 
 ```kotlin
 fun combinationSum(candidates: IntArray, target: Int): List<List<Int>> {
@@ -975,6 +986,8 @@ survive only because they discard hopeless branches early.
 > 📖 **Go deeper:** [Backtracking (Wikipedia)](https://en.wikipedia.org/wiki/Backtracking) ·
 > [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf) ·
 > [37 · Sudoku Solver](https://leetcode.com/problems/sudoku-solver/)
+
+> 🔗 **What if pruning isn't enough because branches keep colliding?** Pruning kills hopeless subtrees, but sometimes two *valid* choice histories arrive at the **exact same remaining subproblem**. Instead of re-exploring that subtree from scratch, we can cache its result — turning backtracking directly into **top-down dynamic programming**.
 
 ---
 
@@ -1013,13 +1026,13 @@ flowchart LR
 
 ```kotlin
 // Naive backtracking: try every split point → exponential, re-solves suffixes.
-// Memoised: the answer for "can suffix starting at startIndex be segmented?" depends ONLY on startIndex.
+// Memoised (segmentationCache): the answer for "can suffix starting at startIndex be segmented?" depends ONLY on startIndex.
 fun wordBreak(text: String, wordDictionary: List<String>): Boolean {
     val words = wordDictionary.toHashSet()
     val segmentationCache = HashMap<Int, Boolean>()              // state = startIndex
     fun canBreak(startIndex: Int): Boolean {
         if (startIndex == text.length) return true              // consumed everything
-        segmentationCache[startIndex]?.let { cachedResult -> return cachedResult }  // ← notebook lookup
+        segmentationCache[startIndex]?.let { cachedResult -> return cachedResult }  // ← segmentationCache lookup
         for (endIndex in startIndex + 1..text.length) {
             if (text.substring(startIndex, endIndex) in words && canBreak(endIndex)) {
                 segmentationCache[startIndex] = true; return true
@@ -1031,7 +1044,7 @@ fun wordBreak(text: String, wordDictionary: List<String>): Boolean {
 }
 ```
 
-Without `memo`, suffixes are re-segmented exponentially; with it, each of the
+Without `segmentationCache`, suffixes are re-segmented exponentially; with it, each of the
 `text.length + 1` start indices is solved once and O(n²) cut positions are tested. On modern
 Kotlin/JVM, `substring(startIndex, endIndex)` copies characters, so this exact code is
 **O(n³)** worst case; a Trie, range hashing, or precomputed word matches can make
@@ -1156,39 +1169,31 @@ unsure.
 
 ### 🧩 Worked: 1. Subsets II (90) ⭐
 
-🔗 **[LeetCode 90 · Subsets II](https://leetcode.com/problems/subsets-ii/)** — *Medium*
+🔗 **[LeetCode 90 · Subsets II](https://leetcode.com/problems/subsets-ii/)** — *Medium · The cleanest home for the duplicate rule you'll reuse everywhere.*
 
-**Medium.** The cleanest home for the duplicate rule you'll reuse everywhere.
+> 🌍 **Real-world framing:** Finding every distinct packing of a bag when some items are identical.
 
-**Restate.** Given an integer array that **may contain duplicates**, return all
-**distinct** subsets (the power set without repeats).
-
-*Real task:* every distinct packing of a bag when some items are identical.
-
-**Expected result / sample I/O.** `[1,2,2]` →
-`[[],[1],[1,2],[1,2,2],[2],[2,2]]` (result order may vary).
-
-**Constraint clues & legality.** "All subsets" implies exponential output;
-"distinct" plus duplicate values requires canonical generation. Sorting is the
-precondition for comparing adjacent equal values, and skipping is legal only
-among siblings (`index > start`), not across recursion depths. Target:
-**O(n·2ⁿ)** including result copies.
-
-**The trigger** — "all subsets" → subsets template; "may contain duplicates" +
-"distinct" → **sort + skip-duplicate-at-level** rule.
-
-**Brute force** — generate all `2ⁿ` subsets, dedup with a `HashSet` of sorted
-lists. Works, but the hashing/sorting of every subset is wasteful — **O(n·2ⁿ)** plus
-set overhead.
-
-**Key insight** — Sort, then at each recursion level skip a value equal to the one
-just tried (`index > start && numbers[index] == numbers[index - 1]`), which never emits a duplicate
-subtree.
-
-**Alternatives.** Include/exclude recursion plus a `HashSet` succeeds but pays
-hash/copy overhead. Bitmask enumeration is natural for distinct values but still
-needs canonicalisation or deduplication here. Global "skip every equal value" is
-wrong because `[2,2]` must remain legal at different depths.
+- **Restate:** Given an integer array that **may contain duplicates**, return all
+  **distinct** subsets (the power set without repeats).
+- **Expected result / sample I/O:** `[1,2,2]` →
+  `[[],[1],[1,2],[1,2,2],[2],[2,2]]` (result order may vary).
+- **Constraint clues & legality:** "All subsets" implies exponential output;
+  "distinct" plus duplicate values requires canonical generation. Sorting is the
+  precondition for comparing adjacent equal values, and skipping is legal only
+  among siblings (`index > start`), not across recursion depths. Target:
+  **O(n·2ⁿ)** including result copies.
+- **The trigger:** "all subsets" → subsets template; "may contain duplicates" +
+  "distinct" → **sort + skip-duplicate-at-level** rule.
+- **Brute force:** generate all `2ⁿ` subsets, dedup with a `HashSet` of sorted
+  lists. Works, but the hashing/sorting of every subset is wasteful — **O(n·2ⁿ)** plus
+  set overhead.
+- **Key insight:** Sort, then at each recursion level skip a value equal to the one
+  just tried (`index > start && numbers[index] == numbers[index - 1]`), which never emits a duplicate
+  subtree.
+- **Alternatives:** Include/exclude recursion plus a `HashSet` succeeds but pays
+  hash/copy overhead. Bitmask enumeration is natural for distinct values but still
+  needs canonicalisation or deduplication here. Global "skip every equal value" is
+  wrong because `[2,2]` must remain legal at different depths.
 
 ```kotlin
 fun subsetsWithDup(numbers: IntArray): List<List<Int>> {
@@ -1222,49 +1227,39 @@ fun subsetsWithDup(numbers: IntArray): List<List<Int>> {
 
 Result: `[], [1], [1,2], [1,2,2], [2], [2,2]` — 6 distinct subsets, no repeats. ✔
 
-**Complexity** — **O(n · 2ⁿ)** time, **O(n)** space. **Why:** the first equal value
-at each level has the broadest remaining suffix; every output of a later-equal
-sibling branch is already contained in that first branch's outputs.
-
-**Correctness proof idea.** Every emitted path uses increasing indices, so it is a
-valid subset. Sorting groups equal choices; at one level, the first copy generates
-the complete subtree for that value, so skipped sibling copies would only
-duplicate it. Keeping equal values at deeper levels preserves subsets with
-multiple copies.
-
-**Variants** — *Subsets* (78, no dups); *Combination Sum II* (40, same rule + a
-target); *Permutations II* (47, dup rule with `!used[valueIndex - 1]`).
+- **Complexity:** **O(n · 2ⁿ)** time, **O(n)** space. **Why:** the first equal value
+  at each level has the broadest remaining suffix; every output of a later-equal
+  sibling branch is already contained in that first branch's outputs.
+- **Correctness proof idea:** Every emitted path uses increasing indices, so it is a
+  valid subset. Sorting groups equal choices; at one level, the first copy generates
+  the complete subtree for that value, so skipped sibling copies would only
+  duplicate it. Keeping equal values at deeper levels preserves subsets with
+  multiple copies.
+- **Variants:** *Subsets* (78, no dups); *Combination Sum II* (40, same rule + a
+  target); *Permutations II* (47, dup rule with `!used[valueIndex - 1]`).
 
 ### 🧩 Worked: 2. Permutations (46) ⭐
 
-🔗 **[LeetCode 46 · Permutations](https://leetcode.com/problems/permutations/)** — *Medium*
+🔗 **[LeetCode 46 · Permutations](https://leetcode.com/problems/permutations/)** — *Medium · The permutation skeleton every "all orderings" question reduces to.*
 
-**Medium.** The permutation skeleton every "all orderings" question reduces to.
+> 🌍 **Real-world framing:** Finding every possible seating order of a group of distinct people.
 
-**Restate.** Return every ordering of a list of **distinct** integers.
-
-*Real task:* every seating order of a group of distinct people.
-
-**Expected result / sample I/O.** `[1,2,3]` → the six orderings
-`[1,2,3]`, `[1,3,2]`, `[2,1,3]`, `[2,3,1]`, `[3,1,2]`, `[3,2,1]`.
-
-**Constraint clues & legality.** "Every ordering" makes Ω(n!) work unavoidable.
-Distinct values mean index-level `used[]` is sufficient; with duplicates it would
-emit repeats unless the array were sorted and equal sibling choices constrained.
-Target: **O(n·n!)** including copies.
-
-**The trigger** — "all arrangements/orderings", order matters, `n!` outputs.
-
-**Brute force** — there's no cheaper way to *list* `n!` permutations; the
-backtracking IS the intended solution (the question is whether you write it
-cleanly).
-
-**Key insight** — At each position pick any **unused** element; a `used[]` array
-enforces "each element once".
-
-**Alternatives.** In-place swapping also succeeds and uses O(n) stack space; Heap's
-algorithm iteratively generates permutations. `nextPermutation` is preferable
-only when the question asks for the next or k-th ordering, not the complete set.
+- **Restate:** Return every ordering of a list of **distinct** integers.
+- **Expected result / sample I/O:** `[1,2,3]` → the six orderings
+  `[1,2,3]`, `[1,3,2]`, `[2,1,3]`, `[2,3,1]`, `[3,1,2]`, `[3,2,1]`.
+- **Constraint clues & legality:** "Every ordering" makes Ω(n!) work unavoidable.
+  Distinct values mean index-level `used[]` is sufficient; with duplicates it would
+  emit repeats unless the array were sorted and equal sibling choices constrained.
+  Target: **O(n·n!)** including copies.
+- **The trigger:** "all arrangements/orderings", order matters, `n!` outputs.
+- **Brute force:** there's no cheaper way to *list* `n!` permutations; the
+  backtracking IS the intended solution (the question is whether you write it
+  cleanly).
+- **Key insight:** At each position pick any **unused** element; a `used[]` array
+  enforces "each element once".
+- **Alternatives:** In-place swapping also succeeds and uses O(n) stack space; Heap's
+  algorithm iteratively generates permutations. `nextPermutation` is preferable
+  only when the question asks for the next or k-th ordering, not the complete set.
 
 ```kotlin
 fun permute(numbers: IntArray): List<List<Int>> {
@@ -1296,51 +1291,41 @@ fun permute(numbers: IntArray): List<List<Int>> {
 The root then chooses `2` and `3`, producing the other four leaves. Sibling
 branches see clean state because every `used[valueIndex]=true` and `current.add` is undone. ✔
 
-**Complexity** — **O(n · n!)** time, **O(n)** space. **Why:** `n · (n−1) ⋯ 1 = n!`
-leaves, O(n) to copy each.
-
-**Correctness proof idea.** At depth `d`, the loop tries every item not already in
-the length-`d` prefix. Thus every leaf contains each input exactly once. Any
-permutation has a unique sequence of index choices, so all are generated and none
-twice.
-
-**Variants** — *Permutations II* (47, duplicates); *Next Permutation* (31, the O(n)
-in-place successor — not backtracking); *Permutation Sequence* (60, the k-th one
-directly via factorial number system, no enumeration).
+- **Complexity:** **O(n · n!)** time, **O(n)** space. **Why:** `n · (n−1) ⋯ 1 = n!`
+  leaves, O(n) to copy each.
+- **Correctness proof idea:** At depth `d`, the loop tries every item not already in
+  the length-`d` prefix. Thus every leaf contains each input exactly once. Any
+  permutation has a unique sequence of index choices, so all are generated and none
+  twice.
+- **Variants:** *Permutations II* (47, duplicates); *Next Permutation* (31, the O(n)
+  in-place successor — not backtracking); *Permutation Sequence* (60, the k-th one
+  directly via factorial number system, no enumeration).
 
 ### 🧩 Worked: 3. Combination Sum (39) ⭐
 
-🔗 **[LeetCode 39 · Combination Sum](https://leetcode.com/problems/combination-sum/)** — *Medium*
+🔗 **[LeetCode 39 · Combination Sum](https://leetcode.com/problems/combination-sum/)** — *Medium · Teaches unlimited reuse (same `candidateIndex`, not `candidateIndex + 1`) and feasibility pruning.*
 
-**Medium.** Teaches **unlimited reuse** (same `candidateIndex`, not `candidateIndex + 1`) and feasibility pruning.
+> 🌍 **Real-world framing:** Making exact change when each coin denomination may be used as often as you like.
 
-**Restate.** From an array of **distinct** positive integers, list all
-combinations that sum to `target`; each number may be used **unlimited** times.
-
-*Real task:* making exact change when each coin may be used as often as you like.
-
-**Expected result / sample I/O.** `candidates=[2,3,6,7]`, `target=7` →
-`[[2,2,3],[7]]`.
-
-**Constraint clues & legality.** Positivity guarantees recursion decreases
-`remainingSum` and terminates; sorted positive candidates make `candidate > remainingSum`
-sound for pruning. Unlimited reuse means recurse with the same `candidateIndex`, while increasing
-indices prevent order-duplicate outputs such as both `[2,2,3]` and `[3,2,2]`.
-
-**The trigger** — "combinations that sum to target", "reuse allowed" → combinations
-template with `backtrack(candidateIndex, …)` (stay on `candidateIndex`) + prune when the running sum exceeds
-target.
-
-**Brute force** — try every multiset up to `target/min` copies of each → wildly
-exponential without pruning.
-
-**Key insight** — Sort; recurse with the **same `candidateIndex`** to allow reuse; `break`
-the loop when `candidates[candidateIndex] > remainingSum` (all later candidates are larger).
-
-**Alternatives.** A count-only version should use coin-change DP. DFS that restarts
-the loop at zero generates order duplicates; using `candidateIndex + 1` fails because it forbids
-reuse. With zero or negative candidates, this recursion is not legal without an
-additional usage bound because `remainingSum` need not decrease.
+- **Restate:** From an array of **distinct** positive integers, list all
+  combinations that sum to `target`; each number may be used **unlimited** times.
+- **Expected result / sample I/O:** `candidates=[2,3,6,7]`, `target=7` →
+  `[[2,2,3],[7]]`.
+- **Constraint clues & legality:** Positivity guarantees recursion decreases
+  `remainingSum` and terminates; sorted positive candidates make `candidate > remainingSum`
+  sound for pruning. Unlimited reuse means recurse with the same `candidateIndex`, while increasing
+  indices prevent order-duplicate outputs such as both `[2,2,3]` and `[3,2,2]`.
+- **The trigger:** "combinations that sum to target", "reuse allowed" → combinations
+  template with `backtrack(candidateIndex, …)` (stay on `candidateIndex`) + prune when the running sum exceeds
+  target.
+- **Brute force:** try every multiset up to `target/min` copies of each → wildly
+  exponential without pruning.
+- **Key insight:** Sort; recurse with the **same `candidateIndex`** to allow reuse; `break`
+  the loop when `candidates[candidateIndex] > remainingSum` (all later candidates are larger).
+- **Alternatives:** A count-only version should use coin-change DP. DFS that restarts
+  the loop at zero generates order duplicates; using `candidateIndex + 1` fails because it forbids
+  reuse. With zero or negative candidates, this recursion is not legal without an
+  additional usage bound because `remainingSum` need not decrease.
 
 ```kotlin
 fun combinationSum(candidates: IntArray, target: Int): List<List<Int>> {
@@ -1371,58 +1356,40 @@ fun combinationSum(candidates: IntArray, target: Int): List<List<Int>> {
 
 Result: `[[2,2,3],[7]]`. ✔
 
-**Complexity** — with `D = target / minCandidate`, a coarse upper bound is
-**O(n^D)** search nodes; actual work is output-sensitive and usually much smaller
-after sorting/pruning. Recursion space is **O(D)** (plus primitive-sort stack).
-Every recorded leaf is a distinct multiset summing to `target`; the sorted
-`break` removes hopeless tails.
-
-**Correctness proof idea.** Every recursive path is nondecreasing by candidate
-index and therefore represents one multiset exactly once. Staying at the same `candidateIndex`
-enumerates every allowed multiplicity; advancing the loop eventually tries every
-larger next value. `remainingSum == 0` is exactly validity, and positivity makes the
-overshoot prune sound.
-
-**Variants** — *Combination Sum II* (40, each used once + dup rule); *Combination
-Sum III* (216, exactly `k` numbers from 1–9); *Coin Change II* (518, **count** ways
-→ DP, since we only need the aggregate).
+- **Complexity:** with `D = target / minCandidate`, a coarse upper bound is
+  **O(n^D)** search nodes; actual work is output-sensitive and usually much smaller
+  after sorting/pruning. Recursion space is **O(D)** (plus primitive-sort stack).
+  Every recorded leaf is a distinct multiset summing to `target`; the sorted
+  `break` removes hopeless tails.
+- **Correctness proof idea:** Every recursive path is nondecreasing by candidate
+  index and therefore represents one multiset exactly once. Staying at the same `candidateIndex`
+  enumerates every allowed multiplicity; advancing the loop eventually tries every
+  larger next value. `remainingSum == 0` is exactly validity, and positivity makes the
+  overshoot prune sound.
+- **Variants:** *Combination Sum II* (40, each used once + dup rule); *Combination
+  Sum III* (216, exactly `k` numbers from 1–9); *Coin Change II* (518, **count** ways
+  → DP, since we only need the aggregate).
 
 ### 🧩 Worked: 4. Generate Parentheses (22) ⭐
 
-🔗 **[LeetCode 22 · Generate Parentheses](https://leetcode.com/problems/generate-parentheses/)** — *Medium*
+🔗 **[LeetCode 22 · Generate Parentheses](https://leetcode.com/problems/generate-parentheses/)** — *Medium · Beautiful example of building validity into the choice set so you never generate an invalid candidate.*
 
-**Medium.** Beautiful example of building validity into the **choice set** so you
-never generate an invalid candidate.
+> 🌍 **Real-world framing:** Generating every well-formed way to nest `n` pairs of brackets — the same structural rule an IDE uses to validate matching parentheses.
 
-**Restate.** Generate all well-formed strings of `n` pairs of parentheses.
-
-*Real task:* every well-formed way to nest n pairs of brackets — the same shape
-as matching parentheses in an editor.
-
-**Expected result / sample I/O.** `pairCount=2` → `["(())","()()"]`.
-
-**Constraint clues & legality.** "All valid strings" means output size is the
-Catalan number, so exponential generation is expected. A prefix can be completed
-iff it never has more closes than opens and never uses more than `pairCount` opens; these
-are legality conditions, not post-processing checks.
-
-**The trigger** — "all valid combinations of brackets", Catalan-number output.
-
-**Brute force** — generate all `2^{2n}` strings of `(`/`)`, keep the balanced ones.
-**O(2^{2n} · n)** — wasteful; most are invalid.
-
-**Key insight — the counting invariant.** Track how many `(` and `)` you've placed.
-A prefix is extendable to a valid string iff:
-
-> **`open ≤ pairCount`** (don't exceed `pairCount` opens) **and** **`close ≤ open`** (never close
-> more than you've opened).
-
-Only ever make choices that keep the invariant true, so **every** leaf is valid — no
-post-filtering.
-
-**Alternatives.** Generate-all-and-filter succeeds but explores `2^(2n)` leaves.
-DP can count the strings without listing them, and a Catalan formula can compute
-the count, but neither produces the requested strings.
+- **Restate:** Generate all well-formed strings of `n` pairs of parentheses.
+- **Expected result / sample I/O:** `pairCount=2` → `["(())","()()"]`.
+- **Constraint clues & legality:** "All valid strings" means output size is the
+  Catalan number, so exponential generation is expected. A prefix can be completed
+  iff it never has more closes than opens and never uses more than `pairCount` opens; these
+  are legality conditions, not post-processing checks.
+- **The trigger:** "all valid combinations of brackets", Catalan-number output.
+- **Brute force:** generate all `2^{2n}` strings of `(`/`)`, keep the balanced ones.
+  **O(2^{2n} · n)** — wasteful; most are invalid.
+- **Key insight — the counting invariant:** Track how many `(` and `)` you've placed.
+  A prefix is extendable to a valid string iff **`open ≤ pairCount`** (don't exceed `pairCount` opens) **and** **`close ≤ open`** (never close more than you've opened). Only ever make choices that keep the invariant true, so **every** leaf is valid — no post-filtering.
+- **Alternatives:** Generate-all-and-filter succeeds but explores `2^(2n)` leaves.
+  DP can count the strings without listing them, and a Catalan formula can compute
+  the count, but neither produces the requested strings.
 
 ```kotlin
 fun generateParenthesis(pairCount: Int): List<String> {
@@ -1457,54 +1424,44 @@ fun generateParenthesis(pairCount: Int): List<String> {
 | `"()"` | `(1,1)` | `(` | `)` would make `close > open` |
 | `"()()"` | `(2,2)` | record | complete |
 
-**Complexity** — **O(n · Cₙ)** where `Cₙ` is the n-th Catalan number ≈ `4ⁿ/(n^1.5 √π)`;
-space O(n). **Why:** the invariant guarantees every explored leaf is a distinct
-valid string, so no work is wasted on invalid candidates.
-
-**Correctness proof idea.** The two guards maintain the balanced-prefix invariant,
-so no generated prefix is invalid and every length-`2n` leaf is balanced. Any
-well-formed string also obeys both guards at every prefix, so following its
-characters traces an unpruned root-to-leaf path.
-
-**Variants** — *Valid Parentheses* (20, just validate — a stack); *Remove Invalid
-Parentheses* (301, **breadth-first search (BFS)**
-([13 · Graphs](13-graphs-fundamentals.md#breadth-first-search-bfs)) / backtracking
-to the minimum removals); *Different Ways to Add Parentheses* (241, divide &
-conquer).
+- **Complexity:** **O(n · Cₙ)** where `Cₙ` is the n-th Catalan number ≈ `4ⁿ/(n^1.5 √π)`;
+  space O(n). **Why:** the invariant guarantees every explored leaf is a distinct
+  valid string, so no work is wasted on invalid candidates.
+- **Correctness proof idea:** The two guards maintain the balanced-prefix invariant,
+  so no generated prefix is invalid and every length-`2n` leaf is balanced. Any
+  well-formed string also obeys both guards at every prefix, so following its
+  characters traces an unpruned root-to-leaf path.
+- **Variants:** *Valid Parentheses* (20, just validate — a stack); *Remove Invalid
+  Parentheses* (301, **breadth-first search (BFS)**
+  ([13 · Graphs](13-graphs-fundamentals.md#breadth-first-search-bfs)) / backtracking
+  to the minimum removals); *Different Ways to Add Parentheses* (241, divide &
+  conquer).
 
 ### 🧩 Worked: 5. Word Search (79) ⭐
 
-🔗 **[LeetCode 79 · Word Search](https://leetcode.com/problems/word-search/)** — *Medium*
+🔗 **[LeetCode 79 · Word Search](https://leetcode.com/problems/word-search/)** — *Medium · Grid backtracking with in-place marking as the undo.*
 
-**Medium.** Grid backtracking with **in-place marking** as the undo.
+> 🌍 **Real-world framing:** Finding a word on a Boggle-style letter grid without reusing a cell on the same path.
 
-**Restate.** Does `word` exist in a character grid via a path of **orthogonally
-adjacent** cells, each used at most once?
-
-*Real task:* finding a word on a Boggle-style letter grid without reusing a cell.
-
-**Expected result / sample I/O.** `board=[[A,B],[C,D]]`, `word="ABD"` → **`true`**;
-`word="ABA"` → **`false`** because the `A` cell cannot be reused.
-
-**Constraint clues & legality.** The path may start anywhere, movement is
-four-directional, and "at most once" makes visited state path-local. In-place
-marking is legal only if the character is restored on every return path. Target:
-roughly **O(RC·4^L)** worst case with O(L) stack.
-
-**The trigger** — "path in a grid", "adjacent cells", "can't reuse a cell" → DFS
-backtracking with visited-marking that you **undo** on the way out.
-
-**Brute force** — it *is* backtracking; the naive version without early mismatch
-pruning just explores more.
-
-**Key insight** — DFS from every cell matching `word[0]`; mark the current cell
-(e.g. overwrite with `#`) before recursing and **restore** it after, so other paths
-can reuse it. Prune the instant a character mismatches.
-
-**Alternatives.** A per-start `visited` matrix succeeds but costs clearing or
-allocation overhead. Plain graph DFS with one global visited set fails because a
-cell forbidden on one candidate path must remain available to a sibling path.
-For many words, repeated searches fail to share prefix work; a Trie + DFS succeeds.
+- **Restate:** Does `word` exist in a character grid via a path of **orthogonally
+  adjacent** cells, each used at most once?
+- **Expected result / sample I/O:** `board=[[A,B],[C,D]]`, `word="ABD"` → **`true`**;
+  `word="ABA"` → **`false`** because the `A` cell cannot be reused.
+- **Constraint clues & legality:** The path may start anywhere, movement is
+  four-directional, and "at most once" makes visited state path-local. In-place
+  marking is legal only if the character is restored on every return path. Target:
+  roughly **O(RC·4^L)** worst case with O(L) stack.
+- **The trigger:** "path in a grid", "adjacent cells", "can't reuse a cell" → DFS
+  backtracking with visited-marking that you **undo** on the way out.
+- **Brute force:** it *is* backtracking; the naive version without early mismatch
+  pruning just explores more.
+- **Key insight:** DFS from every cell matching `word[0]`; mark the current cell
+  (e.g. overwrite with `#`) before recursing and **restore** it after, so other paths
+  can reuse it. Prune the instant a character mismatches.
+- **Alternatives:** A per-start `visited` matrix succeeds but costs clearing or
+  allocation overhead. Plain graph DFS with one global visited set fails because a
+  cell forbidden on one candidate path must remain available to a sibling path.
+  For many words, repeated searches fail to share prefix work; a Trie + DFS succeeds.
 
 ```kotlin
 fun exist(board: Array<CharArray>, word: String): Boolean {
@@ -1535,66 +1492,45 @@ fun exist(board: Array<CharArray>, word: String): Boolean {
 | `searchFromCell(row=1,col=1,wordIndex=2)` | `D` | `D→#` | recurse with `wordIndex=3` | restore `D` |
 | `wordIndex == word.length` | — | — | return `true` | each caller restores before returning |
 
-**Complexity** — **O(R·C·4^L)** time (`L = word.length`; four directions per step),
-**O(L)** recursion space. **Why:** in-place marking makes the visited-set free and
-the restore preserves the invariant for sibling starts.
-
-**Correctness proof idea.** A DFS state `(row,col,wordIndex)` represents exactly paths whose
-chosen cells spell `word[0 until wordIndex]` without reuse. It tries every legal next
-neighbour and rejects all illegal ones. Reaching `wordIndex = word.length` proves a valid path;
-exhausting all starts proves none exists.
-
-**Variants** — *Word Search II* (212): many words at once, so **Trie**-prune shared
-prefixes and scan the grid once; see
-[20 · Advanced Data Structures](20-advanced-data-structures.md#-trie-prefix-tree).
-
-If `D` is the total number of dictionary characters and `L` the maximum word
-length, the worst-case bound is **O(D + R·C·4·3^(L−1))**: O(D) builds the Trie,
-then grid DFS explores matching prefixes.
-
-*Number of Islands* (200) is a flood-fill with no undo because you consume land.
+- **Complexity:** **O(R·C·4^L)** time (`L = word.length`; four directions per step),
+  **O(L)** recursion space. **Why:** in-place marking makes the visited-set free and
+  the restore preserves the invariant for sibling starts.
+- **Correctness proof idea:** A DFS state `(row,col,wordIndex)` represents exactly paths whose
+  chosen cells spell `word[0 until wordIndex]` without reuse. It tries every legal next
+  neighbour and rejects all illegal ones. Reaching `wordIndex = word.length` proves a valid path;
+  exhausting all starts proves none exists.
+- **Variants:**
+  - *Word Search II* (212): many words at once, so **Trie**-prune shared prefixes and scan the grid once; see [20 · Advanced Data Structures](20-advanced-data-structures.md#-trie-prefix-tree). If `D` is the total number of dictionary characters and `L` the maximum word length, the worst-case bound is **O(D + R·C·4·3^(L−1))**: O(D) builds the Trie, then grid DFS explores matching prefixes.
+  - *Number of Islands* (200) is a flood-fill with no undo because you consume land.
 
 ### 🧩 Worked: 6. N-Queens (51) ⭐
 
-🔗 **[LeetCode 51 · N-Queens](https://leetcode.com/problems/n-queens/)** — *Hard*
+🔗 **[LeetCode 51 · N-Queens](https://leetcode.com/problems/n-queens/)** — *Hard · The classic constraint-satisfaction backtracker; the diagonal-index trick makes validity O(1).*
 
-**Hard.** The classic constraint-satisfaction backtracker; the diagonal-index trick
-makes validity O(1).
+> 🌍 **Real-world framing:** Constraint-satisfaction search used in puzzle engines, timetable scheduling, and layout packing.
 
-**Restate.** Place `n` queens on an `n×n` board so none attack another (no shared
-row, column, or diagonal); return all solutions.
-
-*Real task:* the same constraint search used in puzzle engines and layout packing.
-
-**Expected result / sample I/O.** `n=4` → **2 boards**, represented by column
-vectors `[1,3,0,2]` and `[2,0,3,1]` (then rendered as strings).
-
-**Constraint clues & legality.** Exactly one queen per row can be built into the
-recursion level, leaving only column and diagonal conflicts to test. O(1)
-boolean-set checks are essential; every set bit must be cleared after recursion.
-The output itself may be exponential.
-
-**The trigger** — "place N non-attacking …", "no two share a row/column/diagonal" →
-row-by-row backtracking with O(1) conflict sets.
-
-**Brute force** — try all `C(n², n)` placements and check each → astronomically
-slow. Placing one queen per row cuts it to `≤ n!`; pruning cuts far below that.
-
-**Key insight — the diagonal-index trick.** Process one **row per recursion level**
-(guarantees no row conflict). Track attacked **columns**, and both diagonals via
-arithmetic identities:
-
-- **Anti-diagonal (`/`):** all cells on it share **`row + col`** (range `0 … 2n−2`).
-- **Main diagonal (`\`):** all cells share **`row − col`**, shifted to **`row − col + n − 1`**
-  to make it a non-negative index (range `0 … 2n−2`).
-
-So a placement `(row, col)` is legal iff `occupiedColumns[col]`, `occupiedAntiDiagonals[row + col]`,
-`occupiedMainDiagonals[row - col + boardSize - 1]` are all free — O(1) per check.
-
-**Alternatives.** Checking the whole board after each placement succeeds but adds
-O(n) per candidate. Permuting columns and filtering diagonals enumerates all `n!`
-placements with little early pruning. Bitmasks preserve the same search and proof
-while reducing constants.
+- **Restate:** Place `n` queens on an `n×n` board so none attack another (no shared
+  row, column, or diagonal); return all solutions.
+- **Expected result / sample I/O:** `n=4` → **2 boards**, represented by column
+  vectors `[1,3,0,2]` and `[2,0,3,1]` (then rendered as strings).
+- **Constraint clues & legality:** Exactly one queen per row can be built into the
+  recursion level, leaving only column and diagonal conflicts to test. O(1)
+  boolean-set checks are essential; every set bit must be cleared after recursion.
+  The output itself may be exponential.
+- **The trigger:** "place N non-attacking …", "no two share a row/column/diagonal" →
+  row-by-row backtracking with O(1) conflict sets.
+- **Brute force:** try all `C(n², n)` placements and check each → astronomically
+  slow. Placing one queen per row cuts it to `≤ n!`; pruning cuts far below that.
+- **Key insight — the diagonal-index trick:** Process one **row per recursion level**
+  (guarantees no row conflict). Track attacked **columns**, and both diagonals via
+  arithmetic identities:
+  - **Anti-diagonal (`/`):** all cells on it share **`row + col`** (range `0 … 2n−2`).
+  - **Main diagonal (`\`):** all cells share **`row − col`**, shifted to **`row − col + n − 1`** to make it a non-negative index (range `0 … 2n−2`).
+  - So a placement `(row, col)` is legal iff `occupiedColumns[col]`, `occupiedAntiDiagonals[row + col]`, and `occupiedMainDiagonals[row - col + boardSize - 1]` are all free — O(1) per check.
+- **Alternatives:** Checking the whole board after each placement succeeds but adds
+  O(n) per candidate. Permuting columns and filtering diagonals enumerates all `n!`
+  placements with little early pruning. Bitmasks preserve the same search and proof
+  while reducing constants.
 
 ```kotlin
 fun solveNQueens(boardSize: Int): List<List<String>> {
@@ -1629,34 +1565,37 @@ fun solveNQueens(boardSize: Int): List<List<String>> {
 | 0 | 0 | all sets free | choose `(0,0)` |
 | 1 | 0,1 | column / diagonal attacked | prune both |
 | 1 | 2 | free | choose `(1,2)` |
-| 2 | 0..3 | each conflicts with a used column/diagonal | dead end; undo `(1,2)`, then `(0,0)` |
+| 2 | 0..3 | each conflicts with a used column/diagonal | dead end; undo `(1,2)` |
+| 1 | 3 | free | choose `(1,3)` |
+| 2 | 1 | `0,2,3` attacked; `1` free | choose `(2,1)` |
+| 3 | 0..3 | row 3 all attacked | dead end; undo `(2,1)`, `(1,3)`, then `(0,0)` |
 | 0 | 1 | free after undo | choose |
 | 1,2,3 | `3,0,2` | each legal in turn | record `[1,3,0,2]` |
 | root siblings | continue | mirror branch survives | record `[2,0,3,1]` |
 
-**Complexity** — conventionally **O(n!)** search in the worst case, far less after
-pruning, plus **O(S·n²)** to materialise `S` returned boards (`n` strings of length
-`n` each). Auxiliary search space is **O(n)** excluding output. One-queen-per-row
-removes row conflicts structurally; the three boolean arrays reject
-column/diagonal conflicts in O(1).
-
-**Correctness proof idea.** Each level chooses exactly one queen for one row.
-Conflict arrays admit exactly placements that attack no earlier queen, so every
-leaf is valid. Conversely, every valid board has one legal column choice at each
-row; the loop eventually follows that unique column vector, so no solution is
-missed or duplicated.
-
-**The bitmask version** (constant-factor faster, common follow-up): represent
-`occupiedColumns`, `occupiedAntiDiagonals`, `occupiedMainDiagonals` as **integers**. The free columns in a row are
-`freeColumns = (occupiedColumns or occupiedAntiDiagonals or occupiedMainDiagonals).inv() and fullMask`.
-
-Iterate set bits with `lowestFreeColumn = freeColumns and (-freeColumns)` (lowest set bit), then recurse with
-`(occupiedColumns or lowestFreeColumn, (occupiedAntiDiagonals or lowestFreeColumn) shl 1, (occupiedMainDiagonals or lowestFreeColumn) shr 1)`. See
-[18 · Bit Manipulation](18-bit-manipulation.md#the-essential-idioms).
-
-**Variants** — *N-Queens II* (52, just **count** solutions → drop board
-construction, ideal for the bitmask form); *Sudoku Solver* (37, same
-constraint-propagation idea with 27 conflict sets).
+- **Complexity:** conventionally **O(n!)** search in the worst case, far less after
+  pruning, plus **O(S·n²)** to materialise `S` returned boards (`n` strings of length
+  `n` each). Auxiliary search space is **O(n)** excluding output. One-queen-per-row
+  removes row conflicts structurally; the three boolean arrays reject
+  column/diagonal conflicts in O(1).
+- **Correctness proof idea:** Each level chooses exactly one queen for one row.
+  Conflict arrays admit exactly placements that attack no earlier queen, so every
+  leaf is valid. Conversely, every valid board has one legal column choice at each
+  row; the loop eventually follows that unique column vector, so no solution is
+  missed or duplicated.
+- **The bitmask version** (constant-factor faster, common follow-up): represent the
+  three conflict sets (`cols`, `diag1`, `diag2`) as **integer bitmasks** where bit `c`
+  marks column `c` as attacked in the current row. The free columns in a row are
+  `freeColumns = (cols or diag1 or diag2).inv() and fullMask`. Iterate set bits with
+  `bit = freeColumns and (-freeColumns)` (lowest set bit), then recurse to the next row
+  with `(cols or bit, (diag1 or bit) shl 1, (diag2 or bit) shr 1)` — stepping down one
+  row shifts one diagonal's attacked columns one bit toward higher column indices
+  (`(diag1 or bit) shl 1`) and the opposite diagonal's one bit toward lower column
+  indices (`(diag2 or bit) shr 1`). See
+  [18 · Bit Manipulation](18-bit-manipulation.md#the-essential-idioms).
+- **Variants:** *N-Queens II* (52, just **count** solutions → drop board
+  construction, ideal for the bitmask form); *Sudoku Solver* (37, same
+  constraint-propagation idea with 27 conflict sets).
 
 ### The rest — drill these
 
@@ -1821,7 +1760,7 @@ constraint-propagation idea with 27 conflict sets).
   overflow cannot be fixed later.
 - **Complexity.** O(4ⁿ) without the prunes; much smaller with them.
 
-#### [698 · Partition to K Equal Sum Subsets](https://leetcode.com/problems/partition-to-k-equal-sum-subsets/) ⭐ — Hard
+#### [698 · Partition to K Equal Sum Subsets](https://leetcode.com/problems/partition-to-k-equal-sum-subsets/) ⭐ — Medium
 
 - **What it asks.** Partition an array into `k` subsets that all have the same
   sum, if possible.

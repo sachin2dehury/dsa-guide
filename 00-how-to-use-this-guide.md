@@ -6,6 +6,13 @@
 > through this guide so that you end up *able to solve new problems* rather than
 > able to recall old ones.
 
+> 🧠 **Reframe:** Most candidates think DSA prep is building a personal encyclopedia
+> of 300 solved problems. Under the hood, an interview is a **live diagnostic test**:
+> can you read constraints, expose the repeated work in a slow baseline, and prove a
+> shortcut is safe? Train the *derivation loop*, and one solved problem teaches you ten.
+
+**Where this fits:** Start here (`00`), pair it immediately with [22 · Study Plan & Problem Sets](22-study-plan-and-problem-sets.md) to schedule your week, and then learn the method in [01 · The Interview Landscape](01-interview-landscape.md) and [02 · The Problem-Solving Framework](02-problem-solving-framework.md).
+
 **In this chapter:**
 [The real skill](#1-the-real-skill-being-tested) ·
 [Why most prep fails](#2-why-most-preparation-fails) ·
@@ -34,7 +41,7 @@ Break that sentence apart, because it names five separate skills:
 | Skill | What it looks like | Where this guide covers it |
 |-------|--------------------|----------------------------|
 | **Decomposition** | Turning a story problem into inputs, outputs, constraints, and a precise question | [02 · Problem-Solving Framework](02-problem-solving-framework.md) |
-| **Pattern recognition** | "Sorted + pair sum → [two pointers](06-two-pointers-and-sliding-window.md)"; "`n ≤ 20` → [bitmask](18-bit-manipulation.md)" | [21 · Pattern Recognition](21-pattern-recognition.md) |
+| **Pattern recognition** | "Sorted + pair sum → [two pointers](06-two-pointers-and-sliding-window.md)"; "`n ≤ 20` → [bitmask](18-bit-manipulation.md) — an integer whose bits mark which items are chosen" | [21 · Pattern Recognition](21-pattern-recognition.md) |
 | **Justification** | "[Greedy](16-greedy.md) is correct here because of this exchange argument" | Every chapter's **Why it works** section |
 | **Implementation** | Clean, correct code on the first or second try | [25 · Kotlin Toolkit](25-kotlin-toolkit.md), [26 · Templates](26-templates.md) |
 | **Verification** | Dry-running your own code and finding your own bug | [23 · Interview Playbook](23-mock-interview-playbook.md) |
@@ -66,11 +73,13 @@ here, so they are worth pinning down before section 2 starts leaning on them.
 | **Template** | The 10–20 lines of skeleton code a pattern always produces. Good for speed, worthless without the invariant that justifies it |
 | **Dry run** | Tracing your own code by hand on a small input, writing down each variable at each step, to find your bugs before a compiler or an interviewer does |
 
-> 📖 **Go deeper:** [02 · Argue correctness](02-problem-solving-framework.md#step-4-argue-correctness-1-3-min) —
+> 📖 **Go deeper:** [02 · Argue correctness](02-problem-solving-framework.md#step-4--argue-correctness-1-3-min) —
 > invariants in practice ·
-> [21 · Keyword → tool table](21-pattern-recognition.md#-the-keyword-tool-table) —
+> [21 · Keyword → tool table](21-pattern-recognition.md#-the-keyword--tool-table) —
 > the pattern catalogue ·
 > [26 · Templates](26-templates.md) — the templates themselves
+
+*Knowing what the interview actually grades raises an immediate question: why do smart engineers who grind hundreds of problems still walk out without an offer?*
 
 ---
 
@@ -420,17 +429,9 @@ Learn the core trie and Union-Find material in
 
 ### Path C — "I can solve mediums, hards destroy me"
 
-Start with [17 · Dynamic Programming](17-dynamic-programming.md) and use
-[21 · Pattern Recognition](21-pattern-recognition.md) plus your
-[solve log](22-study-plan-and-problem-sets.md#2-the-solve-log) to find the actual
-gap.
-
-Add [14 · Advanced Graphs](14-graphs-advanced.md) or specialist
-[20 · Advanced Data Structures](20-advanced-data-structures.md) only when your
-target questions point there.
-
-Hards are usually a *composition* of familiar tools plus one non-obvious
-observation—the composition is the skill.
+- **Start with the composition bottleneck:** open [17 · Dynamic Programming](17-dynamic-programming.md) and use [21 · Pattern Recognition](21-pattern-recognition.md) plus your [solve log](22-study-plan-and-problem-sets.md#2-the-solve-log) to find the actual gap.
+- **Add advanced structures selectively:** study [14 · Advanced Graphs](14-graphs-advanced.md) or specialist [20 · Advanced Data Structures](20-advanced-data-structures.md) only when your target questions point there.
+- **Train the join:** hards are usually a *composition* of familiar tools plus one non-obvious observation—the composition is the skill.
 
 ### Path D — "I have an interview tomorrow"
 
@@ -466,10 +467,17 @@ you already think in — and fluency beats familiarity under interview pressure.
 Where an API genuinely differs, you'll see a short `// Java note:` or
 `// Python note:` inline. Solutions are never duplicated in two languages.
 
+> 💡 **Quick Kotlin vs Java mental check:** When in doubt under pressure, stick to
+> primitive arrays (`IntArray`, `LongArray`), `ArrayDeque` for stacks and queues, and
+> `PriorityQueue` for heaps. Those three types cover 90% of interview data structures
+> with zero boxing surprises.
+
 > 📖 **Go deeper:** [25 · Should you use Kotlin in the interview?](25-kotlin-toolkit.md#1-should-you-use-kotlin-in-the-interview) ·
 > [25 · Numbers, overflow, modulo, and bits](25-kotlin-toolkit.md#8-numbers-overflow-modulo-and-bits) ·
 > [25 · JVM performance traps that cause TLE](25-kotlin-toolkit.md#11-jvm-performance-traps-that-cause-tle) —
 > TLE is "time limit exceeded", the judge rejecting a correct but too-slow solution
+
+*Before you dive into the company landscape and problem-solving framework, here is the ground-truth contract this guide follows so you know what to trust.*
 
 ---
 
@@ -477,27 +485,11 @@ Where an API genuinely differs, you'll see a short `// Java note:` or
 
 This guide tries hard not to lie to you, including by omission.
 
-- **No fabricated interview questions.** Nothing here is presented as a leaked or
-  confirmed question from any company. Where a question shape is genuinely common,
-  it's described as *"a classic phone-screen shape"* or *"commonly reported"* —
-  never as insider information.
-- **Company sections are hedged.** A company's **loop** — the full sequence of
-  rounds it puts you through — along with round counts and rubrics, changes by
-  team, level, location and year.
-  [01 · Interview Landscape](01-interview-landscape.md)
-  says what is broadly true and flags what varies.
-- **Complexities include the awkward cases** — amortised bounds (the average cost
-  per operation across a long run, when one occasional operation is expensive),
-  adversarial worst cases, and hidden constants. Where a "well-known" fact is
-  subtly wrong (for example, that `IntArray.sort()` is not the same algorithm as
-  `sortedBy`), it is called out.
-- **Topics that are rarely asked are labelled as such.**
-  [Max-flow](14-graphs-advanced.md) and
-  [advanced string/range-query structures](20-advanced-data-structures.md) are
-  covered—with an honest note that they are largely competitive-programming
-  territory, so you can defer them without anxiety.
-- **Problem numbers are only given when reliable.** Where a number is uncertain, the
-  title is used alone. A wrong number costs you more than a missing one.
+- **No fabricated interview questions.** Nothing here is presented as a leaked or confirmed question from any company. Where a question shape is genuinely common, it's described as *"a classic phone-screen shape"* or *"commonly reported"* — never as insider information.
+- **Company sections are hedged.** A company's **loop** — the full sequence of rounds it puts you through — along with round counts and rubrics, changes by team, level, location and year. [01 · Interview Landscape](01-interview-landscape.md) says what is broadly true and flags what varies.
+- **Complexities include the awkward cases** — amortised bounds (the average cost per operation across a long run, when one occasional operation is expensive), adversarial worst cases, and hidden constants. Where a "well-known" fact is subtly wrong (for example, that `IntArray.sort()` is not the same algorithm as `sortedBy`), it is called out.
+- **Topics that are rarely asked are labelled as such.** [Max-flow](14-graphs-advanced.md) and [advanced string/range-query structures](20-advanced-data-structures.md) are covered—with an honest note that they are largely competitive-programming territory, so you can defer them without anxiety.
+- **Problem numbers are only given when reliable.** Where a number is uncertain, the title is used alone. A wrong number costs you more than a missing one.
 
 ---
 

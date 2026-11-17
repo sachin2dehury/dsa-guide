@@ -4,6 +4,13 @@
 > overlap; the *emphasis* may not. Recruiter-confirmed details should change how
 > you practise, pace yourself, and prioritise weaknesses.
 
+> 🧠 **Reframe:** Candidates often treat "FAANG interviews" as one uniform exam. In
+> reality, an interview loop is a **multi-axis scorecard**: a silent optimal code dump
+> can fail on verification and communication, while a narrated, well-tested progression
+> from brute force to optimal passes comfortably.
+
+**Where this fits:** Read after [00 · How to Use This Guide](00-how-to-use-this-guide.md) to map out your target company's rounds, then move to [02 · The Problem-Solving Framework](02-problem-solving-framework.md) to learn the step-by-step routine for each coding round.
+
 > ⚠️ **Read this with appropriate scepticism.** Two words you will meet throughout: a
 > **loop** is the full set of rounds one candidate goes through, and a **rubric** is the
 > scoring sheet an interviewer fills in afterwards. Loop structure, round counts and

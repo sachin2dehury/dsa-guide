@@ -6,6 +6,10 @@
 > (BFS and DFS) and the handful of algorithms — cycle detection, topological sort,
 > connected components, bipartite check — that ride on top of them.
 
+> 🧠 **Reframe:** A graph is not a special data structure you rarely meet — it is any system of *states* (nodes) and *legal transitions* (edges). Once you answer "what is a node?" and "what is an edge?", the traversal engine chooses itself.
+
+**Where this fits:** Builds on queue/stack mechanics ([ch.09](09-stacks-and-queues.md)) and tree traversals ([ch.11](11-trees-and-bst.md)), where a tree was just a connected, acyclic graph. Here we add a `visited` guard to handle cycles and multiple paths, setting the stage for weighted shortest paths and spanning trees in [ch.14 · Graphs — Advanced](14-graphs-advanced.md).
+
 **In this chapter:**
 [Vocabulary](#vocabulary) ·
 [Representations](#representations) ·
@@ -65,13 +69,13 @@ three properties imply the third. The key practical difference:
 ```mermaid
 graph LR
     subgraph "Undirected"
-        A1((A)) --- B1((B))
-        B1 --- C1((C))
+        A1("A") --- B1("B")
+        B1 --- C1("C")
         A1 --- C1
     end
     subgraph "Directed (a DAG)"
-        A2((A)) --> B2((B))
-        A2 --> C2((C))
+        A2("A") --> B2("B")
+        A2 --> C2("C")
         B2 --> C2
     end
 ```
@@ -294,10 +298,10 @@ Run it on a graph small enough to check by hand — `A—B`, `A—C`, `B—D`, `
 
 ```mermaid
 graph LR
-    A((A)) --- B((B))
-    A --- C((C))
-    B --- D((D))
-    C --- E((E))
+    A("A") --- B("B")
+    A --- C("C")
+    B --- D("D")
+    C --- E("E")
 ```
 
 **See the claim rather than accept it.** `D` is two edges from `A`. Could BFS ever
@@ -331,9 +335,9 @@ The queue therefore empties in complete distance layers, never interleaving them
 
 ```mermaid
 flowchart LR
-    Q0["queue [A]; dist 0"] -->|"pop A; add B,C"| Q1["queue [B,C]; dist 1"]
-    Q1 -->|"pop B; add D"| Q2["queue [C,D]"]
-    Q2 -->|"pop C; add E"| Q3["queue [D,E]; dist 2"]
+    Q0["queue (A); dist 0"] -->|"pop A; add B,C"| Q1["queue (B,C); dist 1"]
+    Q1 -->|"pop B; add D"| Q2["queue (C,D)"]
+    Q2 -->|"pop C; add E"| Q3["queue (D,E); dist 2"]
     Q3 -->|"finish layer"| Q4["visited A,B,C,D,E"]
 ```
 
@@ -512,6 +516,8 @@ counts the same way.
 > [VisuAlgo · DFS/BFS](https://visualgo.net/en/dfsbfs) ·
 > [14 · Dijkstra](14-graphs-advanced.md)
 
+> 🔗 **What BFS can't easily give you:** BFS keeps the entire distance ring in memory and finishes all near nodes before stepping deeper. When you instead need to follow a single chain of dependencies to the end, detect cycles along the active path, or aggregate subtree results on the way back up, you need a stack-driven plunge — **Depth-first search (DFS)**.
+
 ---
 
 ## Depth-first search (DFS)
@@ -640,8 +646,8 @@ bridge/articulation-point algorithms, and Euler tours (see
 ### ⚠ Stack-depth danger on large graphs
 
 Recursive DFS on a `10⁵`-vertex **path** graph recurses `10⁵` deep and **overflows the
-JVM call stack** (default ≈ 512 KB → on the order of `10⁴`–`10⁵` frames, and you can't
-rely on the higher end). Two fixes:
+JVM call stack** (typically 512 KB–1 MB, platform-dependent → roughly `10⁴`–`10⁵` frames
+depending on frame size). Two fixes:
 
 - **Explicit stack** (the iterative form above) — the traversal lives on the heap.
 - **A worker thread with a big stack:**
@@ -777,6 +783,8 @@ references before recalculating.
 
 > 📖 **Go deeper:** [Depth-first search (CP-Algorithms)](https://cp-algorithms.com/graph/depth-first-search.html) ·
 > [14 · Graphs — advanced](14-graphs-advanced.md)
+
+> 🔗 **From detecting cycles to ordering work:** Knowing a directed graph has *no* cycle (it is a DAG) immediately unlocks a new guarantee: its vertices can be lined up so every prerequisite appears before the tasks that depend on it. That linearisation is **topological sort**.
 
 ---
 
@@ -948,8 +956,8 @@ between them:
 
 ```mermaid
 graph LR
-    N0((0)) --- N1((1)) --- N2((2))
-    N3((3)) --- N4((4))
+    N0("0") --- N1("1") --- N2("2")
+    N3("3") --- N4("4")
 ```
 
 | Outer `node` | `visited[node]` on arrival | Action | `visited[]` after | `components` |
@@ -1011,11 +1019,11 @@ traversal both tests it and produces the 2-colouring.
 
 ```mermaid
 flowchart LR
-    A(("A · 0")) --- B(("B · 1"))
-    B --- C(("C · 0"))
-    C --- D(("D · 1"))
+    A("A · 0") --- B("B · 1")
+    B --- C("C · 0")
+    C --- D("D · 1")
     D --- A
-    A -. "same colour on an edge = NOT bipartite" .- C
+    A -. "conflict if A-C present" .- C
 ```
 
 ```kotlin
@@ -1147,12 +1155,10 @@ given, what you must return, the brute force, and the target complexity. Then co
 
 ### 🧩 Worked: 1. Number of Islands — LC 200 ⭐
 
-🔗 **[LeetCode 200 · Number of Islands](https://leetcode.com/problems/number-of-islands/)** — *Medium*
+🔗 **[LeetCode 200 · Number of Islands](https://leetcode.com/problems/number-of-islands/)** — *Medium · The canonical grid-as-graph problem; expect it at Amazon/Microsoft.*
 
-**Medium.** The canonical grid-as-graph problem; expect it at Amazon/Microsoft.
-
-🌍 **As a real task:** counting separate landmasses on a satellite raster, or counting
-distinct cell clusters in a microscope image.
+> 🌍 **Real-world framing:** Counting separate landmasses on a satellite raster, or counting
+> distinct cell clusters in a microscope image.
 
 - **Restate:** count connected groups of `'1'` (land) cells in a grid, 4-directionally.
 - **Example / expected output:** `[[1,1,0],[1,0,0],[0,0,1]]` → `2`.
@@ -1214,12 +1220,10 @@ fun numIslands(grid: Array<CharArray>): Int {
 
 ### 🧩 Worked: 2. Rotting Oranges — LC 994 ⭐
 
-🔗 **[LeetCode 994 · Rotting Oranges](https://leetcode.com/problems/rotting-oranges/)** — *Medium*
+🔗 **[LeetCode 994 · Rotting Oranges](https://leetcode.com/problems/rotting-oranges/)** — *Medium · The multi-source BFS archetype.*
 
-**Medium.** The multi-source BFS archetype.
-
-🌍 **As a real task:** modelling how long a contagion, a rumour or a wildfire takes to
-reach every susceptible point when it starts from several places at once.
+> 🌍 **Real-world framing:** Modelling how long a contagion, a rumour or a wildfire takes to
+> reach every susceptible point when it starts from several places at once.
 
 - **Restate:** rot spreads from every rotten orange to adjacent fresh ones each minute;
   return the minutes until none are fresh, or `-1` if impossible.
@@ -1298,20 +1302,19 @@ fun orangesRotting(grid: Array<IntArray>): Int {
 
 ### 🧩 Worked: 3. Course Schedule — LC 207 ⭐
 
-🔗 **[LeetCode 207 · Course Schedule](https://leetcode.com/problems/course-schedule/)** — *Medium*
+🔗 **[LeetCode 207 · Course Schedule](https://leetcode.com/problems/course-schedule/)** — *Medium · Cycle detection / topological sort, phrased as prerequisites.*
 
-**Medium.** Cycle detection / topological sort, phrased as prerequisites.
-
-🌍 **As a real task:** deciding whether a set of module prerequisites can ever be
-completed — the same check a build tool runs before scheduling tasks.
+> 🌍 **Real-world framing:** Deciding whether a set of module prerequisites can ever be
+> completed — the same check a build tool runs before scheduling tasks.
 
 - **Restate:** given course prerequisite pairs, decide whether all courses can be
   completed (i.e. the prerequisite graph has no cycle).
 - **Example / expected output:** `numCourses=2`, `[[1,0]]` → `true`;
   `[[1,0],[0,1]]` → `false`.
 - **Extracted contract:** pair `[course, prerequisite]` means edge
-  `prerequisite → course`; isolated courses count and duplicate pairs may need
-  deduplication if the input does not rule them out.
+  `prerequisite → course`; isolated courses count, and duplicate prerequisite pairs are
+  handled naturally by Kahn's algorithm (each increments in-degree and adds a parallel
+  edge).
 - **Extracted clues:** "prerequisites", "dependencies", "ordering", "can you finish".
 - **Brute force:** repeatedly scan for a course with all prereqs met and remove it —
   essentially Kahn's, but the naive scan is `O(V²)`.
@@ -1320,8 +1323,8 @@ completed — the same check a build tool runs before scheduling tasks.
 - **Alternatives / trade-offs:** 3-colour DFS detects a back edge with the same
   asymptotics and may be shorter; Kahn's avoids recursion depth and naturally returns
   an order for Course Schedule II. Union-Find is wrong because direction matters.
-- **Correctness invariant:** the queue contains exactly currently unsatisfied-free
-  courses (in-degree zero); removing one deletes all of its outgoing prerequisite
+- **Correctness invariant:** the queue contains exactly courses whose prerequisites have
+  all been satisfied (in-degree 0); removing one deletes all of its outgoing prerequisite
   obligations.
 
 ```kotlin
@@ -1374,13 +1377,10 @@ fun canFinish(numCourses: Int, prerequisites: Array<IntArray>): Boolean {
 
 ### 🧩 Worked: 4. Clone Graph — LC 133 ⭐
 
-🔗 **[LeetCode 133 · Clone Graph](https://leetcode.com/problems/clone-graph/)** — *Medium*
+🔗 **[LeetCode 133 · Clone Graph](https://leetcode.com/problems/clone-graph/)** — *Medium · Traversal + a hashmap to break cycles — a pattern that recurs everywhere (deep copy, memoised graph DP).*
 
-**Medium.** Traversal + a hashmap to break cycles — a pattern that recurs everywhere
-(deep copy, memoised graph DP).
-
-🌍 **As a real task:** deep-copying an object graph for an undo snapshot, where two
-fields pointing at the same object must still point at the same object afterwards.
+> 🌍 **Real-world framing:** Deep-copying an object graph for an undo snapshot, where two
+> fields pointing at the same object must still point at the same object afterwards.
 
 - **Restate:** return a deep copy of a connected undirected graph given a node
   reference.
@@ -1447,13 +1447,10 @@ fun cloneGraph(node: Node?): Node? {
 
 ### 🧩 Worked: 5. Word Ladder — LC 127 ⭐
 
-🔗 **[LeetCode 127 · Word Ladder](https://leetcode.com/problems/word-ladder/)** — *Hard*
+🔗 **[LeetCode 127 · Word Ladder](https://leetcode.com/problems/word-ladder/)** — *Hard · The definitive "hidden graph" + shortest-path (BFS) problem, with a bidirectional optimisation.*
 
-**Hard.** The definitive "hidden graph" + shortest-path (BFS) problem, with a
-bidirectional optimisation.
-
-🌍 **As a real task:** "did you mean…?" spelling correction, where you hop between
-real dictionary words one edit at a time and want the fewest hops.
+> 🌍 **Real-world framing:** "Did you mean…?" spelling correction, where you hop between
+> real dictionary words one edit at a time and want the fewest hops.
 
 - **Restate:** shortest transformation sequence from `beginWord` to `endWord`, changing
   one letter at a time, each intermediate word in the dictionary; return its length (in
@@ -1542,12 +1539,10 @@ fun ladderLength(beginWord: String, endWord: String, wordList: List<String>): In
 
 ### 🧩 Worked: 6. Is Graph Bipartite? — LC 785 ⭐
 
-🔗 **[LeetCode 785 · Is Graph Bipartite?](https://leetcode.com/problems/is-graph-bipartite/)** — *Medium*
+🔗 **[LeetCode 785 · Is Graph Bipartite?](https://leetcode.com/problems/is-graph-bipartite/)** — *Medium · Graph 2-colouring, and the odd-cycle characterisation made concrete.*
 
-**Medium.** Graph 2-colouring, and the odd-cycle characterisation made concrete.
-
-🌍 **As a real task:** splitting a set of tasks across two machines when certain pairs
-must never land on the same one.
+> 🌍 **Real-world framing:** Splitting a set of tasks across two machines when certain pairs
+> must never land on the same one.
 
 - **Restate:** decide whether an undirected graph's vertices can be split into two sets
   with every edge crossing between them.

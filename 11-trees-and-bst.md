@@ -7,6 +7,8 @@
 > and the **binary search tree (BST)** invariant that quietly powers a dozen "hard"
 > problems.
 
+> 🧠 **Reframe:** Stop thinking of a tree as a giant diagram you have to navigate all at once. Every node is the root of its own smaller tree. Write a contract for **one node** — what information flows *down* via parameters and what summary flows *up* via the return value — and recursion handles the rest.
+
 **In this chapter:**
 [Terminology](#terminology) ·
 [The TreeNode](#the-treenode) ·
@@ -78,25 +80,20 @@ shapes come up constantly, and they are *not* synonyms:
 ```mermaid
 graph TD
     subgraph Perfect
-        P1((1)) --> P2((2))
-        P1 --> P3((3))
-        P2 --> P4((4))
-        P2 --> P5((5))
-        P3 --> P6((6))
-        P3 --> P7((7))
+        P1["1"] --> P2["2 (children: 4, 5)"]
+        P1 --> P3["3 (children: 6, 7)"]
     end
     subgraph Complete
-        C1((1)) --> C2((2))
-        C1 --> C3((3))
-        C2 --> C4((4))
-        C2 --> C5((5))
-        C3 --> C6((6))
+        C1["1"] --> C2["2"]
+        C1 --> C3["3 (left child: 6)"]
+        C2 --> C4["4"]
+        C2 --> C5["5"]
     end
     subgraph Full
-        F1((1)) --> F2((2))
-        F1 --> F3((3))
-        F2 --> F4((4))
-        F2 --> F5((5))
+        F1["1"] --> F2["2"]
+        F1 --> F3["3"]
+        F3 --> F6["6"]
+        F3 --> F7["7"]
     end
 ```
 
@@ -125,9 +122,9 @@ For a binary tree with `n` nodes and height `h` (in edges):
 ```mermaid
 graph TD
     subgraph "Sorted insert 1,2,3,4 -> O(n) spine"
-        S1((1)) --> S2((2))
-        S2 --> S3((3))
-        S3 --> S4((4))
+        S1["1"] --> S2["2"]
+        S2 --> S3["3"]
+        S3 --> S4["4"]
     end
 ```
 
@@ -155,7 +152,7 @@ class TreeNode(var `val`: Int) {
 }
 ```
 
-- The value is `` `val` `` — access it as ``node.`val```.
+- The value is `` `val` `` — access it as `` node.`val` ``.
 - `left` / `right` are **nullable** (`TreeNode?`). Null = "no child here". Almost
   every bug in this chapter is a missing null check, so lean on Kotlin's `?.`,
   `?:`, and `!!` deliberately.
@@ -209,14 +206,14 @@ from earliest artifact to latest.
 
 ```mermaid
 graph TD
-    F((F)) --> B((B))
-    F --> G((G))
-    B --> A((A))
-    B --> D((D))
-    D --> C((C))
-    D --> E((E))
-    G --> I((I))
-    I --> H((H))
+    F["F"] --> B["B"]
+    F --> G["G"]
+    B --> A["A"]
+    B --> D["D"]
+    D --> C["C"]
+    D --> E["E"]
+    G --> I["I"]
+    I --> H["H"]
 ```
 
 For the tree above:
@@ -249,29 +246,30 @@ This table saves you in the room. Match the *goal* to the *order*.
 ### Recursive traversals
 
 The recursive forms are trivial and you should be able to write all three in
-fifteen seconds. The *only* thing that moves is the `out.add(...)` line.
+fifteen seconds. The *only* thing that moves is the `result.add(...)` line.
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode" (val / left / right)
-fun preorder(node: TreeNode?, out: MutableList<Int>) {
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
+fun preorder(node: TreeNode?, result: MutableList<Int>) {
     if (node == null) return
-    out.add(node.`val`)          // ← root FIRST
-    preorder(node.left, out)
-    preorder(node.right, out)
+    result.add(node.`val`)       // ← root FIRST
+    preorder(node.left, result)
+    preorder(node.right, result)
 }
 
-fun inorder(node: TreeNode?, out: MutableList<Int>) {
+fun inorder(node: TreeNode?, result: MutableList<Int>) {
     if (node == null) return
-    inorder(node.left, out)
-    out.add(node.`val`)          // ← root in the MIDDLE
-    inorder(node.right, out)
+    inorder(node.left, result)
+    result.add(node.`val`)       // ← root in the MIDDLE
+    inorder(node.right, result)
 }
 
-fun postorder(node: TreeNode?, out: MutableList<Int>) {
+fun postorder(node: TreeNode?, result: MutableList<Int>) {
     if (node == null) return
-    postorder(node.left, out)
-    postorder(node.right, out)
-    out.add(node.`val`)          // ← root LAST
+    postorder(node.left, result)
+    postorder(node.right, result)
+    result.add(node.`val`)       // ← root LAST
 }
 ```
 
@@ -288,27 +286,29 @@ call stack.
 **Preorder** — push right before left so left pops first:
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun preorderIter(root: TreeNode?): List<Int> {
-    val out = ArrayList<Int>()
+    val result = ArrayList<Int>()
     val stack = ArrayDeque<TreeNode>()
     if (root != null) stack.addLast(root)
     while (stack.isNotEmpty()) {
         val node = stack.removeLast()
-        out.add(node.`val`)
+        result.add(node.`val`)
         node.right?.let { stack.addLast(it) }   // push right FIRST
         node.left?.let { stack.addLast(it) }    // so left is processed first
     }
-    return out
+    return result
 }
 ```
 
 **Inorder** — walk left as far as possible, pushing; pop, emit, then go right:
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun inorderIter(root: TreeNode?): List<Int> {
-    val out = ArrayList<Int>()
+    val result = ArrayList<Int>()
     val stack = ArrayDeque<TreeNode>()
     var curr = root
     while (curr != null || stack.isNotEmpty()) {
@@ -317,10 +317,10 @@ fun inorderIter(root: TreeNode?): List<Int> {
             curr = curr.left
         }
         curr = stack.removeLast()               // leftmost unvisited
-        out.add(curr.`val`)                     // emit
+        result.add(curr.`val`)                  // emit
         curr = curr.right                       // then explore its right subtree
     }
-    return out
+    return result
 }
 ```
 
@@ -374,21 +374,22 @@ children are done**. Two standard techniques:
 a second stack, then drain it. Draining reverses to (left, right, root) = postorder.
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun postorderTwoStacks(root: TreeNode?): List<Int> {
-    val out = ArrayList<Int>()
-    if (root == null) return out
-    val s1 = ArrayDeque<TreeNode>()
-    val s2 = ArrayDeque<TreeNode>()
-    s1.addLast(root)
-    while (s1.isNotEmpty()) {
-        val node = s1.removeLast()
-        s2.addLast(node)                        // s2 collects root, right, left...
-        node.left?.let { s1.addLast(it) }       // push left first
-        node.right?.let { s1.addLast(it) }      // so right is on top, handled first
+    val result = ArrayList<Int>()
+    if (root == null) return result
+    val traversalStack = ArrayDeque<TreeNode>()
+    val outputStack = ArrayDeque<TreeNode>()
+    traversalStack.addLast(root)
+    while (traversalStack.isNotEmpty()) {
+        val node = traversalStack.removeLast()
+        outputStack.addLast(node)               // outputStack collects root, right, left...
+        node.left?.let { traversalStack.addLast(it) }   // push left first
+        node.right?.let { traversalStack.addLast(it) }  // so right is on top, handled first
     }
-    while (s2.isNotEmpty()) out.add(s2.removeLast().`val`)  // reverse = postorder
-    return out
+    while (outputStack.isNotEmpty()) result.add(outputStack.removeLast().`val`)  // reverse = postorder
+    return result
 }
 ```
 
@@ -399,9 +400,10 @@ exists and was not the node you just finished**, you must go right first; otherw
 both subtrees are done, so emit and pop.
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun postorderOneStack(root: TreeNode?): List<Int> {
-    val out = ArrayList<Int>()
+    val result = ArrayList<Int>()
     val stack = ArrayDeque<TreeNode>()
     var curr = root
     var lastVisited: TreeNode? = null
@@ -415,11 +417,11 @@ fun postorderOneStack(root: TreeNode?): List<Int> {
         if (peek.right != null && lastVisited !== peek.right) {
             curr = peek.right                   // go handle the right subtree
         } else {
-            out.add(peek.`val`)                 // both children done → emit
+            result.add(peek.`val`)              // both children done → emit
             lastVisited = stack.removeLast()
         }
     }
-    return out
+    return result
 }
 ```
 
@@ -442,8 +444,9 @@ without remembering it on a stack.
 `right` pointer from the current node's inorder predecessor back to the current
 node. When we later hit that predecessor and see the thread already exists, we know
 the entire left subtree is finished, so we *emit the current node and follow the
-thread up*. Each thread is created once and destroyed once, so we make at most
-`2n` pointer moves → `O(n)` time, `O(1)` space. The tree is **mutated mid-traversal
+thread up*. Each tree edge is traversed at most a constant number of times (at most 3:
+down to find predecessor, down to visit, and up via thread), giving `O(n)` total time
+and `O(1)` auxiliary space. The tree is **mutated mid-traversal
 but fully restored** by the time we leave each node.
 
 ```mermaid
@@ -465,13 +468,14 @@ flowchart TD
 | Thread exists | We already did the left subtree and looped back — remove the breadcrumb, emit `curr`, go right. |
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun morrisInorder(root: TreeNode?): List<Int> {
-    val out = ArrayList<Int>()
+    val result = ArrayList<Int>()
     var curr = root
     while (curr != null) {
         if (curr.left == null) {
-            out.add(curr.`val`)                 // no left subtree → emit now
+            result.add(curr.`val`)              // no left subtree → emit now
             curr = curr.right
         } else {
             var pred = curr.left!!               // find inorder predecessor
@@ -481,12 +485,12 @@ fun morrisInorder(root: TreeNode?): List<Int> {
                 curr = curr.left
             } else {
                 pred.right = null                // (2) thread found → restore tree
-                out.add(curr.`val`)              //     left subtree done → emit
+                result.add(curr.`val`)           //     left subtree done → emit
                 curr = curr.right
             }
         }
     }
-    return out
+    return result
 }
 ```
 
@@ -506,28 +510,29 @@ handles exactly one level.
 ### 🌍 Real-world analogy
 
 Think of an elevator that stops at every floor: it empties everyone on floor 1
-before moving to floor 2. `q.size` at the top of the loop is "how many people are on
+before moving to floor 2. `queue.size` at the top of the loop is "how many people are on
 this floor right now" — you serve exactly them, and they press buttons that load the
 next floor.
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun levelOrder(root: TreeNode?): List<List<Int>> {
-    val res = ArrayList<List<Int>>()
-    val q = ArrayDeque<TreeNode>()
-    if (root != null) q.addLast(root)
-    while (q.isNotEmpty()) {
-        val size = q.size                       // ← SNAPSHOT this level's width
+    val result = ArrayList<List<Int>>()
+    val queue = ArrayDeque<TreeNode>()
+    if (root != null) queue.addLast(root)
+    while (queue.isNotEmpty()) {
+        val size = queue.size                   // ← SNAPSHOT this level's width
         val level = ArrayList<Int>(size)
         repeat(size) {                          // process exactly one level
-            val node = q.removeFirst()
+            val node = queue.removeFirst()
             level.add(node.`val`)
-            node.left?.let { q.addLast(it) }
-            node.right?.let { q.addLast(it) }
+            node.left?.let { queue.addLast(it) }
+            node.right?.let { queue.addLast(it) }
         }
-        res.add(level)
+        result.add(level)
     }
-    return res
+    return result
 }
 ```
 
@@ -536,7 +541,7 @@ fun levelOrder(root: TreeNode?): List<List<Int>> {
 - **🎯 How to recognise it:** "level", "each row", "left/right side view", "zigzag",
   "minimum depth", "connect nodes at the same level", "widest level". Any per-level
   aggregation → BFS with the size snapshot.
-- **🐛 Bugs:** forgetting the size snapshot and reading `q.size` *inside* the loop
+- **🐛 Bugs:** forgetting the size snapshot and reading `queue.size` *inside* the loop
   after you have already enqueued children — that mixes two levels together. Capture
   it **once**, before the `repeat`.
 
@@ -546,26 +551,27 @@ index of each level **before** creating child indices. Normalising keeps the sam
 relative gaps without letting indices grow exponentially on a deep sparse tree.
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun widthOfBinaryTree(root: TreeNode?): Int {
     if (root == null) return 0
-    val q = ArrayDeque<Pair<TreeNode, Long>>()
-    q.addLast(root to 0L)
+    val queue = ArrayDeque<Pair<TreeNode, Long>>()
+    queue.addLast(root to 0L)
     var best = 0L
 
-    while (q.isNotEmpty()) {
-        val size = q.size
-        val base = q.first().second                 // normalise this level near zero
+    while (queue.isNotEmpty()) {
+        val size = queue.size
+        val base = queue.first().second             // normalise this level near zero
         var first = 0L
         var last = 0L
 
         repeat(size) { indexInLevel ->
-            val (node, rawIndex) = q.removeFirst()
+            val (node, rawIndex) = queue.removeFirst()
             val index = rawIndex - base
             if (indexInLevel == 0) first = index
             last = index
-            node.left?.let { q.addLast(it to 2L * index) }
-            node.right?.let { q.addLast(it to (2L * index + 1L)) }
+            node.left?.let { queue.addLast(it to 2L * index) }
+            node.right?.let { queue.addLast(it to (2L * index + 1L)) }
         }
         best = maxOf(best, last - first + 1L)
     }
@@ -590,6 +596,8 @@ crawler frontiers.
 - *"Right side view"* (LC 199) — level-order, take the last node of each level.
 - *"Zigzag order"* (LC 103) — level-order, reverse alternate levels.
 - *"Why is your stack O(n) and not O(log n)?"* — because the tree may be skewed.
+
+> 🔗 **When does a traversal order gain mathematical power?** On a general binary tree, inorder is just one of three visit sequences. Add the **BST ordering rule** (`left < node < right`), and inorder suddenly becomes a free sorted array.
 
 ---
 
@@ -626,8 +634,8 @@ if `T` is a BST, `inorder(T)` is sorted ascending.
 
 ```mermaid
 graph TD
-    R(("r = 8")) --> L(("L: all < 8"))
-    R --> RR(("R: all > 8"))
+    R["r = 8"] --> L["L: all < 8"]
+    R --> RR["R: all > 8"]
     L -.inorder.-> seqL["…, 3, 5, 7"]
     RR -.inorder.-> seqR["9, 11, …"]
     seqL --> mid["+ 8 +"] --> seqR
@@ -649,19 +657,20 @@ Once you internalise "inorder(BST) = sorted", these problems become one idea:
 **Validate BST**, done via inorder with a running previous value:
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun isValidBST(root: TreeNode?): Boolean {
     var prev: Long = Long.MIN_VALUE            // Long guards against Int.MIN_VALUE nodes
-    var ok = true
+    var isValid = true
     fun inorder(node: TreeNode?) {
-        if (node == null || !ok) return
+        if (node == null || !isValid) return
         inorder(node.left)
-        if (node.`val`.toLong() <= prev) ok = false   // must be STRICTLY increasing
+        if (node.`val`.toLong() <= prev) isValid = false   // must be STRICTLY increasing
         prev = node.`val`.toLong()
         inorder(node.right)
     }
     inorder(root)
-    return ok
+    return isValid
 }
 ```
 
@@ -692,6 +701,8 @@ or price ladder that must be read in price order.
 > 📖 **Go deeper:** [Binary search tree (Wikipedia)](https://en.wikipedia.org/wiki/Binary_search_tree) ·
 > [Sedgewick · BSTs](https://algs4.cs.princeton.edu/32bst/) ·
 > [VisuAlgo · BST](https://visualgo.net/en/bst)
+
+> 🔗 **What if the tree is not a BST and you need a global property like diameter or max path sum?** You cannot prune branches by value anymore, so you must visit every node — and the secret is distinguishing the best answer *through* a node from the single extendable branch it *returns* to its parent.
 
 ---
 
@@ -762,15 +773,16 @@ entire subtree result when one height or pair suffices usually creates avoidable
 nodes:
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun diameterOfBinaryTree(root: TreeNode?): Int {
     var best = 0
     fun height(node: TreeNode?): Int {         // downward node count; left+right counts path edges
         if (node == null) return 0
-        val left = height(node.left)
-        val right = height(node.right)
-        best = maxOf(best, left + right)       // path THROUGH node (both sides)
-        return 1 + maxOf(left, right)          // RETURN a straight, extendable path
+        val leftHeight = height(node.left)
+        val rightHeight = height(node.right)
+        best = maxOf(best, leftHeight + rightHeight)   // path THROUGH node (both sides)
+        return 1 + maxOf(leftHeight, rightHeight)      // RETURN a straight, extendable path
     }
     height(root)
     return best
@@ -782,15 +794,16 @@ negative, so we clamp each child's contribution at `0` ("don't take a branch tha
 hurts"):
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun maxPathSum(root: TreeNode?): Int {
     var best = Int.MIN_VALUE
     fun gain(node: TreeNode?): Int {
         if (node == null) return 0
-        val left = maxOf(gain(node.left), 0)       // drop a branch if it is negative
-        val right = maxOf(gain(node.right), 0)
-        best = maxOf(best, node.`val` + left + right)  // THROUGH node: use both branches
-        return node.`val` + maxOf(left, right)         // RETURN: at most one branch upward
+        val leftGain = maxOf(gain(node.left), 0)       // drop a branch if it is negative
+        val rightGain = maxOf(gain(node.right), 0)
+        best = maxOf(best, node.`val` + leftGain + rightGain)  // THROUGH node: use both branches
+        return node.`val` + maxOf(leftGain, rightGain)         // RETURN: at most one branch upward
     }
     gain(root)
     return best
@@ -803,16 +816,17 @@ a boolean + separate height (which recomputes heights → `O(n²)`), return the 
 but return `-1` the instant any subtree is unbalanced, and short-circuit upward:
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun isBalanced(root: TreeNode?): Boolean {
     fun check(node: TreeNode?): Int {          // height, or -1 = "already unbalanced" sentinel
         if (node == null) return 0
-        val left = check(node.left)
-        if (left == -1) return -1              // early exit propagates up
-        val right = check(node.right)
-        if (right == -1) return -1
-        if (kotlin.math.abs(left - right) > 1) return -1
-        return 1 + maxOf(left, right)
+        val leftHeight = check(node.left)
+        if (leftHeight == -1) return -1        // early exit propagates up
+        val rightHeight = check(node.right)
+        if (rightHeight == -1) return -1
+        if (kotlin.math.abs(leftHeight - rightHeight) > 1) return -1
+        return 1 + maxOf(leftHeight, rightHeight)
     }
     return check(root) != -1
 }
@@ -854,7 +868,8 @@ they **split** (one on each side, or one equals the node), you are standing on t
 LCA.
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun lcaBST(root: TreeNode?, p: TreeNode, q: TreeNode): TreeNode? {
     var node = root
     while (node != null) {
@@ -883,14 +898,15 @@ find, then `p` and `q` are on opposite sides, so **this node is their LCA**. If 
 one side reports, pass that report upward unchanged.
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun lowestCommonAncestor(root: TreeNode?, p: TreeNode?, q: TreeNode?): TreeNode? {
     if (root == null || root === p || root === q) return root  // found one, or dead end
-    val left = lowestCommonAncestor(root.left, p, q)
-    val right = lowestCommonAncestor(root.right, p, q)
+    val leftResult = lowestCommonAncestor(root.left, p, q)
+    val rightResult = lowestCommonAncestor(root.right, p, q)
     return when {
-        left != null && right != null -> root   // p and q split here → LCA
-        else -> left ?: right                   // bubble up whichever side found one
+        leftResult != null && rightResult != null -> root   // p and q split here → LCA
+        else -> leftResult ?: rightResult                   // bubble up whichever side found one
     }
 }
 ```
@@ -946,27 +962,28 @@ the `#`s tell it exactly where subtrees end.
 
 ```mermaid
 graph TD
-    A((1)) --> B((2))
-    A --> C((3))
-    C --> D((4))
-    C --> E((5))
+    A["1"] --> B["2"]
+    A --> C["3"]
+    C --> D["4"]
+    C --> E["5"]
 ```
 
 *Serializes (preorder) to:* `1,2,#,#,3,4,#,#,5,#,#`
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 class Codec {
     fun serialize(root: TreeNode?): String {
-        val sb = StringBuilder()
+        val builder = StringBuilder()
         fun dfs(node: TreeNode?) {
-            if (node == null) { sb.append("#,"); return }   // null marker
-            sb.append(node.`val`).append(',')
+            if (node == null) { builder.append("#,"); return }   // null marker
+            builder.append(node.`val`).append(',')
             dfs(node.left)
             dfs(node.right)
         }
         dfs(root)
-        return sb.toString()
+        return builder.toString()
     }
 
     fun deserialize(data: String): TreeNode? {
@@ -1004,18 +1021,19 @@ find it in inorder to split into left/right sizes. The `O(1)` **index map** avoi
 re-scanning inorder each call, dropping `O(n²)` → `O(n)`:
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun buildTree(preorder: IntArray, inorder: IntArray): TreeNode? {
     val inorderIndex = HashMap<Int, Int>()            // value → its index in inorder
-    for (i in inorder.indices) inorderIndex[inorder[i]] = i
+    for (index in inorder.indices) inorderIndex[inorder[index]] = index
     var preIndex = 0                                  // next root to place, from preorder
-    fun build(lo: Int, hi: Int): TreeNode? {         // inorder range [lo, hi]
-        if (lo > hi) return null
+    fun build(lowerBound: Int, upperBound: Int): TreeNode? { // inorder range [lowerBound, upperBound]
+        if (lowerBound > upperBound) return null
         val rootVal = preorder[preIndex++]
         val node = TreeNode(rootVal)
         val mid = inorderIndex[rootVal]!!            // root's split point in inorder
-        node.left = build(lo, mid - 1)               // left BEFORE right (preorder order)
-        node.right = build(mid + 1, hi)
+        node.left = build(lowerBound, mid - 1)       // left BEFORE right (preorder order)
+        node.right = build(mid + 1, upperBound)
         return node
     }
     return build(0, inorder.size - 1)
@@ -1027,18 +1045,19 @@ element, and because you consume postorder from the back, you must build the
 **right** subtree **before** the left:
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun buildTreePost(inorder: IntArray, postorder: IntArray): TreeNode? {
     val inorderIndex = HashMap<Int, Int>()
-    for (i in inorder.indices) inorderIndex[inorder[i]] = i
+    for (index in inorder.indices) inorderIndex[inorder[index]] = index
     var postIndex = postorder.size - 1
-    fun build(lo: Int, hi: Int): TreeNode? {
-        if (lo > hi) return null
+    fun build(lowerBound: Int, upperBound: Int): TreeNode? {
+        if (lowerBound > upperBound) return null
         val rootVal = postorder[postIndex--]
         val node = TreeNode(rootVal)
         val mid = inorderIndex[rootVal]!!
-        node.right = build(mid + 1, hi)              // RIGHT first (postorder reversed)
-        node.left = build(lo, mid - 1)
+        node.right = build(mid + 1, upperBound)      // RIGHT first (postorder reversed)
+        node.left = build(lowerBound, mid - 1)
         return node
     }
     return build(0, inorder.size - 1)
@@ -1067,13 +1086,14 @@ II** (LC 113 — list them all) subtract the current value on the way down and c
 the leaf:
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun hasPathSum(root: TreeNode?, targetSum: Int): Boolean {
     if (root == null) return false
     if (root.left == null && root.right == null)   // leaf?
         return root.`val` == targetSum
-    val rem = targetSum - root.`val`
-    return hasPathSum(root.left, rem) || hasPathSum(root.right, rem)
+    val remainingSum = targetSum - root.`val`
+    return hasPathSum(root.left, remainingSum) || hasPathSum(root.right, remainingSum)
 }
 ```
 
@@ -1101,7 +1121,8 @@ contribution as you backtrack**, so counts only ever reflect ancestors of the
 current node.
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun pathSumIII(root: TreeNode?, targetSum: Int): Int {
     val prefix = HashMap<Long, Int>()
     prefix[0L] = 1                                  // empty prefix (path starting at root)
@@ -1131,7 +1152,8 @@ A node is "good" if no node on the path from the root to it has a **greater** va
 Carry the running **max** down; increment when `node.val >= maxSoFar`:
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun goodNodes(root: TreeNode?): Int {
     fun dfs(node: TreeNode?, maxSoFar: Int): Int {
         if (node == null) return 0
@@ -1162,7 +1184,8 @@ Search, insert, delete — the three you must be able to write. All are `O(h)`:
 Both follow the same comparison walk that the BST property makes possible.
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun searchBST(root: TreeNode?, target: Int): TreeNode? {
     var node = root
     while (node != null && node.`val` != target) {
@@ -1171,7 +1194,6 @@ fun searchBST(root: TreeNode?, target: Int): TreeNode? {
     return node
 }
 
-// Uses TreeNode defined in "The TreeNode"
 fun insertIntoBST(root: TreeNode?, value: Int): TreeNode? {
     if (root == null) return TreeNode(value)       // fell off the tree → new leaf here
     when {
@@ -1209,7 +1231,8 @@ flowchart TD
    most one* child, so it collapses to case 1 or 2).
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun deleteNode(root: TreeNode?, key: Int): TreeNode? {
     if (root == null) return null
     when {
@@ -1218,10 +1241,10 @@ fun deleteNode(root: TreeNode?, key: Int): TreeNode? {
         else -> {                                   // found the node to delete
             if (root.left == null) return root.right     // cases 1 & 2
             if (root.right == null) return root.left
-            var succ = root.right!!                 // case 3: inorder successor
-            while (succ.left != null) succ = succ.left!!   // = leftmost of right subtree
-            root.`val` = succ.`val`                 // copy value up
-            root.right = deleteNode(root.right, succ.`val`)  // delete the successor
+            var successor = root.right!!            // case 3: inorder successor
+            while (successor.left != null) successor = successor.left!!   // = leftmost of right subtree
+            root.`val` = successor.`val`            // copy value up
+            root.right = deleteNode(root.right, successor.`val`)  // delete the successor
         }
     }
     return root
@@ -1340,11 +1363,11 @@ Use this concrete tree:
 
 ```mermaid
 graph TD
-    N1((1)) --> N3((3))
-    N1 --> N2((2))
-    N1 --> N4((4))
-    N3 --> N5((5))
-    N3 --> N6((6))
+    N1["1"] --> N3["3"]
+    N1 --> N2["2"]
+    N1 --> N4["4"]
+    N3 --> N5["5"]
+    N3 --> N6["6"]
 ```
 
 - **Preorder (node, then children left-to-right):** `[1, 3, 5, 6, 2, 4]`
@@ -1352,45 +1375,46 @@ graph TD
 - **Level-order:** `[[1], [3, 2, 4], [5, 6]]`
 
 ```kotlin
-// Uses Node defined above (val / children)
+class Node(var `val`: Int, var children: List<Node?> = emptyList())
+
 fun naryPreorder(root: Node?): List<Int> {
-    val out = ArrayList<Int>()
+    val result = ArrayList<Int>()
     fun dfs(node: Node?) {
         if (node == null) return
-        out.add(node.`val`)
+        result.add(node.`val`)
         for (child in node.children) dfs(child)
     }
     dfs(root)
-    return out
+    return result
 }
 
 fun naryPostorder(root: Node?): List<Int> {
-    val out = ArrayList<Int>()
+    val result = ArrayList<Int>()
     fun dfs(node: Node?) {
         if (node == null) return
         for (child in node.children) dfs(child)
-        out.add(node.`val`)
+        result.add(node.`val`)
     }
     dfs(root)
-    return out
+    return result
 }
 
 fun naryLevelOrder(root: Node?): List<List<Int>> {
     if (root == null) return emptyList()
-    val out = ArrayList<List<Int>>()
-    val q = ArrayDeque<Node>()
-    q.addLast(root)
-    while (q.isNotEmpty()) {
-        val size = q.size
+    val result = ArrayList<List<Int>>()
+    val queue = ArrayDeque<Node>()
+    queue.addLast(root)
+    while (queue.isNotEmpty()) {
+        val size = queue.size
         val level = ArrayList<Int>()
         repeat(size) {
-            val node = q.removeFirst()
+            val node = queue.removeFirst()
             level.add(node.`val`)
-            for (child in node.children) if (child != null) q.addLast(child)
+            for (child in node.children) if (child != null) queue.addLast(child)
         }
-        out.add(level)
+        result.add(level)
     }
-    return out
+    return result
 }
 ```
 
@@ -1398,7 +1422,7 @@ All three take `O(n)` time. Recursive DFS uses `O(h)` call-stack space, where `h
 is the longest root-to-leaf chain. BFS uses `O(w)` queue space, where `w` is the
 widest level. **Choose DFS** for subtree answers or preorder/postorder output;
 **choose BFS** for levels or minimum edge depth. Pitfalls: preserve the given child
-order, skip nullable children, and still snapshot `q.size` before processing a level.
+order, skip nullable children, and still snapshot `queue.size` before processing a level.
 
 ### Tree = acyclic connected graph
 
@@ -1430,14 +1454,14 @@ can go wrong?*
 | **Iterative postorder**<br>`O(n)`, `O(h)` one-stack | Children before parent without recursion | Track whether right subtree completed (`lastVisited`), or reverse modified preorder | `2←1,→3` → `[1,3,2]` | Compare node identity with `!==`, not values |
 | **Morris inorder**<br>`O(n)` time, `O(1)` space | Inorder with constant auxiliary space | Thread predecessor to current; on second visit remove thread and emit | BST emits sorted order | Mutates temporarily; early exit can leave corrupt threads |
 | **Level-order BFS**<br>`O(n)` time, `O(w)` space | Per-level output, minimum depth, views | Queue root; snapshot level size; enqueue children | `[[2],[1,3]]` | Without size snapshot, levels mix |
-| **BST validation**<br>`O(n)` time, `O(h)` space | Verify every key respects all ancestors | Carry open `(low, high)` bounds or require strictly increasing inorder | `[2,1,3]` → true | Local parent-child checks miss ancestor violations; use `Long` bounds |
+| **BST validation**<br>`O(n)` time, `O(h)` space | Verify every key respects all ancestors | Carry open `(minAllowed, maxAllowed)` bounds or require strictly increasing inorder | `[2,1,3]` → true | Local parent-child checks miss ancestor violations; use `Long` bounds |
 | **Postorder aggregation**<br>`O(n)` time, `O(h)` space | Height, diameter, max path, balance | Get child returns; update through-node answer; return one extendable value | Leaf returns 1 for diameter | Global answer and returned value often have different shapes |
 | **LCA**<br>`O(h)` BST, `O(n)` generic | Deepest shared ancestor | BST: follow value side; generic tree: bubble non-null finds upward | Opposite root sides → root | Generic solution assumes both nodes exist |
 | **Serialize / deserialize**<br>`O(n)` time, `O(n)` space | Round-trip values **and shape** | Preorder value/null tokens; rebuild by consuming one subtree at a time | `1,#,#` ↔ one node | Values alone are ambiguous; malformed input needs validation |
-| **Rebuild from traversals**<br>`O(n)` time, `O(h)` space | Construct tree from orders | Root comes from preorder/postorder; index map splits inorder; recurse | Pre `[2,1,3]`, in `[1,2,3]` | Requires unique values unless duplicate positions are handled explicitly |
+| **Rebuild from traversals**<br>`O(n)` time, `O(n)` space (inorder index map + recursion stack) | Construct tree from orders | Root comes from preorder/postorder; index map splits inorder; recurse | Pre `[2,1,3]`, in `[1,2,3]` | Requires unique values unless duplicate positions are handled explicitly |
 | **Root-to-leaf DFS**<br>`O(n)` time, `O(h)` space | Test or collect root-to-leaf paths | Carry sum/path downward; accept only when both children are null | `1→2`, target 3 → true | A null child is not a leaf; backtrack mutable path lists |
-| **Prefix sums on path**<br>`O(n)` time, `O(h)` space | Count any downward path summing to target | Lookup `curr-target`; add current prefix; recurse; undo on return | `5→3`, target 8 → one | Missing the backtrack undo mixes sibling branches |
-| **BST search / insert / delete**<br>`O(h)` time, `O(1)` space | Dynamic ordered keys | Compare down one path; deletion handles 0/1/2 children | Delete 2 from `1,2,3` via succ 3 | Plain BST can degrade to `O(n)`; duplicate policy must be consistent |
+| **Prefix sums on path**<br>`O(n)` time, `O(n)` worst-case map entries (`O(h)` active path) | Count any downward path summing to target | Lookup `curr-target`; add current prefix; recurse; undo on return | `5→3`, target 8 → one | Missing the backtrack undo mixes sibling branches |
+| **BST search / insert / delete**<br>`O(h)` time, `O(1)` iterative search / `O(h)` recursive insert/delete | Dynamic ordered keys | Compare down one path; deletion handles 0/1/2 children | Delete 2 from `1,2,3` via succ 3 | Plain BST can degrade to `O(n)`; duplicate policy must be consistent |
 | **AVL / red-black balancing**<br>`O(log n)` search/update | Keep tree height logarithmic under adversarial input | Rotate locally while preserving inorder; enforce balance invariants | Sorted inserts do not form spine | Use `TreeMap` in interviews; hand-coding rotations is error-prone |
 | **N-ary preorder / post / BFS**<br>`O(n)` time, `O(h)`/`O(w)` space | Traverse nodes with arbitrary child count | Iterate through children in stored order; emit before, after, or by level | Example tree gives 3 orders | No canonical N-ary inorder; nullable children and order still matter |
 
@@ -1454,6 +1478,8 @@ worked in full; the rest are compact drill cards.
 
 **Medium.** The canonical "do you *really* understand the BST property" filter.
 
+> 🌍 **Real-world framing:** Verifying that a partitioned database index tree has no misplaced keys violating ancestor partition boundaries after a bulk import.
+
 - **Restate:** decide whether a binary tree obeys the BST property at *every* node.
 - **Example / expected output:** root `[2,1,3]` → `true`; root
   `[5,1,4,null,null,3,6]` → `false`.
@@ -1463,39 +1489,41 @@ worked in full; the rest are compact drill cards.
 - **Extracted clues:** "is this a valid BST" — and the seductive-but-wrong instinct to
   compare each node only to its immediate children.
 - **Brute force / wrong idea:** checking `left.val < node.val < right.val` locally is
-  **wrong** — a node deep in the left subtree can exceed the root yet still be less
-  than its parent. You must enforce an *inherited* bound.
-- **Key insight:** thread a **`(low, high)` open interval** down the recursion; each
+  **wrong** — a node deep in the left subtree can exceed the root while still satisfying
+  the local check against its own parent (e.g. root 5 → left 1 → right 6). You must
+  enforce an *inherited* bound.
+- **Key insight:** thread a **`(minAllowed, maxAllowed)` open interval** down the recursion; each
   node must lie strictly inside it, and it tightens the bound for its children.
   (Equivalent to the inorder-strictly-increasing check shown
   [earlier](#why-inorder-on-a-bst-is-sorted).)
 - **Alternatives / trade-offs:** inorder with a previous value is equally `O(n)` and
   concise; bounds mirror the definition more directly and identify the violated
   ancestor constraint. Building an inorder list then checking it wastes `O(n)` space.
-- **Correctness invariant:** `valid(node, low, high)` is called only with the tightest
+- **Correctness invariant:** `valid(node, minAllowed, maxAllowed)` is called only with the tightest
   open interval allowed by **all** ancestors; it returns true iff every key in that
   subtree respects that interval.
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun isValidBST(root: TreeNode?): Boolean {
-    fun valid(node: TreeNode?, low: Long, high: Long): Boolean {
+    fun valid(node: TreeNode?, minAllowed: Long, maxAllowed: Long): Boolean {
         if (node == null) return true
-        if (node.`val` <= low || node.`val` >= high) return false
-        return valid(node.left, low, node.`val`.toLong()) &&      // right bound tightens
-               valid(node.right, node.`val`.toLong(), high)       // left bound tightens
+        if (node.`val` <= minAllowed || node.`val` >= maxAllowed) return false
+        return valid(node.left, minAllowed, node.`val`.toLong()) &&      // right bound tightens
+               valid(node.right, node.`val`.toLong(), maxAllowed)        // left bound tightens
     }
     return valid(root, Long.MIN_VALUE, Long.MAX_VALUE)
 }
 ```
 
 - **Code walkthrough:** (1) an empty subtree is valid; (2) reject a key outside its
-  inherited interval; (3) recurse left with `high = node.val`; (4) recurse right with
-  `low = node.val`; (5) require both subtrees to pass.
+  inherited interval; (3) recurse left with `maxAllowed = node.val`; (4) recurse right with
+  `minAllowed = node.val`; (5) require both subtrees to pass.
 - **Dry run** on `[5, 1, 4, null, null, 3, 6]` (root 5, right child 4 has children 3, 6):
 
-| Node | low | high | Check | Result |
-|------|-----|------|-------|--------|
+| Node | minAllowed | maxAllowed | Check | Result |
+|------|------------|------------|-------|--------|
 | 5 | −∞ | +∞ | 5 in range | ok |
 | 1 | −∞ | 5 | 1 in range | ok |
 | 4 | 5 | +∞ | **4 ≤ 5** | ❌ fail |
@@ -1515,6 +1543,8 @@ fun isValidBST(root: TreeNode?): Boolean {
 
 **Medium.** Cements "inorder(BST) = sorted" and the early-stop.
 
+> 🌍 **Real-world framing:** Fetching the *k*-th cheapest limit order from an in-memory order-book tree without flattening the entire book.
+
 - **Restate:** return the kth smallest key in a BST (1-indexed).
 - **Example / expected output:** BST `[3,1,4,null,2]`, `k = 2` → `2`.
 - **Extracted contract:** the root is a valid BST and `1 <= k <= nodeCount`; return a
@@ -1532,7 +1562,8 @@ fun isValidBST(root: TreeNode?): Boolean {
   and `remaining == 0` identifies rank `k`.
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun kthSmallest(root: TreeNode?, k: Int): Int {
     val stack = ArrayDeque<TreeNode>()
     var curr = root
@@ -1570,6 +1601,8 @@ fun kthSmallest(root: TreeNode?, k: Int): Int {
 **Hard.** The definitive test of the [through-vs-return](#the-dfs-return-value-pattern)
 distinction.
 
+> 🌍 **Real-world framing:** Finding the highest net-profit communication route between any two offices in a hierarchical network where intermediate hubs can add or drain value.
+
 - **Restate:** find the maximum sum of any path (a sequence of connected nodes, going
   up and back down at most once), where the path need not touch the root or a leaf.
 - **Example / expected output:** `[-10,9,20,null,null,15,7]` → `42`, from
@@ -1590,15 +1623,16 @@ distinction.
   includes the best path whose highest node is each processed node, including `u`.
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun maxPathSum(root: TreeNode?): Int {
     var best = Int.MIN_VALUE
     fun gain(node: TreeNode?): Int {
         if (node == null) return 0
-        val l = maxOf(gain(node.left), 0)           // clamp: skip negative branches
-        val r = maxOf(gain(node.right), 0)
-        best = maxOf(best, node.`val` + l + r)      // best path THROUGH this node
-        return node.`val` + maxOf(l, r)             // extendable gain RETURNED upward
+        val leftGain = maxOf(gain(node.left), 0)        // clamp: skip negative branches
+        val rightGain = maxOf(gain(node.right), 0)
+        best = maxOf(best, node.`val` + leftGain + rightGain)   // best path THROUGH this node
+        return node.`val` + maxOf(leftGain, rightGain)          // extendable gain RETURNED upward
     }
     gain(root)
     return best
@@ -1610,8 +1644,8 @@ fun maxPathSum(root: TreeNode?): Int {
   node plus only the better branch so the parent still receives a path, not a fork.
 - **Dry run** on `[-10, 9, 20, null, null, 15, 7]`:
 
-| Node | l, r | through = val+l+r | best | return = val+max(l,r) |
-|------|------|-------------------|------|-----------------------|
+| Node | leftGain, rightGain | through = val+leftGain+rightGain | best | return = val+max(leftGain,rightGain) |
+|------|---------------------|----------------------------------|------|--------------------------------------|
 | 15 | 0, 0 | 15 | 15 | 15 |
 | 7 | 0, 0 | 7 | 15 | 7 |
 | 20 | 15, 7 | **42** | **42** | 35 |
@@ -1634,6 +1668,8 @@ fun maxPathSum(root: TreeNode?): Int {
 
 **Medium.** The archetypal post-order "bubble a find upward".
 
+> 🌍 **Real-world framing:** Finding the lowest shared manager of two employees in an org chart, or the closest common merge commit of two branches in a tree-shaped history.
+
 - **Restate:** given two nodes in a binary tree (no BST ordering, no parent
   pointers), return their lowest common ancestor.
 - **Example / expected output:** in `[3,5,1,6,2,0,8]`, `p=5`, `q=1` → node `3`;
@@ -1653,27 +1689,27 @@ fun maxPathSum(root: TreeNode?): Int {
   are below it.
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun lowestCommonAncestor(root: TreeNode?, p: TreeNode?, q: TreeNode?): TreeNode? {
     if (root == null || root === p || root === q) return root
-    val l = lowestCommonAncestor(root.left, p, q)
-    val r = lowestCommonAncestor(root.right, p, q)
-    return if (l != null && r != null) root else (l ?: r)
+    val leftResult = lowestCommonAncestor(root.left, p, q)
+    val rightResult = lowestCommonAncestor(root.right, p, q)
+    return if (leftResult != null && rightResult != null) root else (leftResult ?: rightResult)
 }
 ```
 
 - **Code walkthrough:** (1) stop at null or either target; (2) collect left and right
   reports; (3) if both report, the targets split here, so return this node; (4)
   otherwise propagate the sole non-null report.
-- **Dry run** on `[3, 5, 1, 6, 2, 0, 8]`, `p = 5`, `q = 1`:
+- **Dry run** on `[3, 5, 1, 6, 2, 0, 8]`, `p = 5`, `q = 1` (`lowestCommonAncestor`
+  returns immediately when `root === p` (`5`) or `root === q` (`1`) without recursing
+  into their children `6, 2, 0, 8`):
 
 | Node | left result | right result | returns |
 |------|-------------|--------------|---------|
-| 6 | null | null | null |
-| 2 | null | null | null |
-| 5 | (is p) | — | **5** |
-| 0, 8 | null | null | null |
-| 1 | (is q) | — | **1** |
+| 5 | — (`root === p`, immediate return; skips `6, 2`) | — | **5** |
+| 1 | — (`root === q`, immediate return; skips `0, 8`) | — | **1** |
 | 3 | 5 | 1 | **3** (both sides non-null → LCA) |
 
 - **Complexity:** `O(n)` time, `O(h)` space.
@@ -1688,6 +1724,8 @@ fun lowestCommonAncestor(root: TreeNode?, p: TreeNode?, q: TreeNode?): TreeNode?
 
 **Hard** (mechanically easy once you see it). Tests encoding *structure*, not just
 values.
+
+> 🌍 **Real-world framing:** Marshalling an in-memory UI view hierarchy or expression tree into a flat network payload so the receiver can reconstruct the exact structure.
 
 - **Restate:** implement `serialize(tree) -> String` and `deserialize(String) -> tree`
   that round-trip any binary tree.
@@ -1708,23 +1746,24 @@ values.
   exactly two child slots; every `build()` consumes exactly one subtree encoding.
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 class Codec {
     fun serialize(root: TreeNode?): String = buildString {
-        fun dfs(n: TreeNode?) {
-            if (n == null) { append("#,"); return }
-            append(n.`val`).append(',')
-            dfs(n.left); dfs(n.right)
+        fun dfs(node: TreeNode?) {
+            if (node == null) { append("#,"); return }
+            append(node.`val`).append(',')
+            dfs(node.left); dfs(node.right)
         }
         dfs(root)
     }
 
     fun deserialize(data: String): TreeNode? {
-        val it = data.split(',').iterator()
+        val tokens = data.split(',').iterator()
         fun build(): TreeNode? {
-            val t = it.next()
-            if (t == "#") return null
-            return TreeNode(t.toInt()).apply { left = build(); right = build() }
+            val token = tokens.next()
+            if (token == "#") return null
+            return TreeNode(token.toInt()).apply { left = build(); right = build() }
         }
         return build()
     }
@@ -1749,6 +1788,8 @@ class Codec {
 
 **Medium.** The tree incarnation of "subarray sum equals k".
 
+> 🌍 **Real-world framing:** Auditing a call tree or cost hierarchy to count how many contiguous parent-to-descendant chains accumulate to an exact latency or budget threshold.
+
 - **Restate:** count downward paths (any start, any end, parent→child direction) whose
   values sum to a target.
 - **Example / expected output:** tree
@@ -1769,7 +1810,8 @@ class Codec {
   sibling paths from being combined.
 
 ```kotlin
-// Uses TreeNode defined in "The TreeNode"
+class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
+
 fun pathSum(root: TreeNode?, targetSum: Int): Int {
     val prefix = HashMap<Long, Int>().apply { put(0L, 1) }
     var count = 0
@@ -1926,12 +1968,12 @@ attempt the problem without being handed the code.
 - **What it asks.** Return the node values grouped by level, top to bottom, left
   to right.
 - **Signal.** "per level" / "each row".
-- **Approach.** BFS with a queue. Snapshot `q.size` at the start of each outer
+- **Approach.** BFS with a queue. Snapshot `queue.size` at the start of each outer
   iteration so you drain exactly one level and enqueue only the next. The snapshot
   *is* the return contract for that level. See
   [Level-order traversal (BFS)](#level-order-traversal-bfs).
 - **Complexity.** `O(n)` time, `O(w)` space.
-- **Watch out.** Reading `q.size` inside the loop after enqueueing children mixes
+- **Watch out.** Reading `queue.size` inside the loop after enqueueing children mixes
   two levels.
 
 #### [103 · Binary Tree Zigzag Level Order Traversal](https://leetcode.com/problems/binary-tree-zigzag-level-order-traversal/) — Medium
@@ -1961,7 +2003,7 @@ attempt the problem without being handed the code.
 - **Signal.** "reconstruct from two orders".
 - **Approach.** Preorder's next value is the root. Its index in inorder splits
   left and right sizes. Each call consumes one preorder root and returns the
-  subtree for an inorder range `[lo, hi]`. An index map makes the split `O(1)`.
+  subtree for an inorder range `[lowerBound, upperBound]`. An index map makes the split `O(1)`.
   See [Rebuilding from two traversals](#rebuilding-from-two-traversals).
 - **Complexity.** `O(n)` time, `O(n)` space.
 - **Watch out.** Inorder alone cannot pin the root — many trees share one inorder
@@ -2056,9 +2098,9 @@ attempt the problem without being handed the code.
 - **What it asks.** Decide whether a binary tree obeys the BST property at every
   node.
 - **Signal.** "is it a BST".
-- **Approach.** Thread an open `(low, high)` interval down: a call returns whether
-  every key in that subtree lies strictly inside it, tightening `high` on the left
-  and `low` on the right. Equivalently, inorder must be strictly increasing. See
+- **Approach.** Thread an open `(minAllowed, maxAllowed)` interval down: a call returns whether
+  every key in that subtree lies strictly inside it, tightening `maxAllowed` on the left
+  and `minAllowed` on the right. Equivalently, inorder must be strictly increasing. See
   the [worked solution](#-worked-1-validate-binary-search-tree--lc-98-).
 - **Complexity.** `O(n)` time, `O(h)` space.
 - **Watch out.** Comparing a node only to its immediate children misses an

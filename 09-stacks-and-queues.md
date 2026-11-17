@@ -7,6 +7,8 @@
 > sliding-window maximum: all the same trick wearing different clothes. Master the
 > invariant once and you unlock a dozen "hard" problems.
 
+> 🧠 **Reframe:** Stacks and queues are not about storage — they are about **who waits and in what order**. A stack remembers nested obligations (*most-recent-first*), a queue preserves fair arrival order (*oldest-first*), and a **monotonic** structure evicts any waiting candidate the moment a newer arrival permanently dominates it, turning quadratic lookaheads into `O(n)` single passes.
+
 **In this chapter:**
 [Question decoding](#-question-decoding--what-ordering-must-be-remembered) ·
 [Stack](#-stack--lifo) ·
@@ -111,18 +113,20 @@ flowchart TD
 Use one of these instead:
 
 ```kotlin
-// (A) Kotlin stdlib ArrayDeque — top is the LAST element:
-val stack = ArrayDeque<Int>()
-stack.addLast(10); stack.addLast(20)     // push
-val top = stack.last()                   // peek  → 20
-val popped = stack.removeLast()          // pop   → 20
-val empty = stack.isEmpty()
+fun demoStacks() {
+    // (A) Kotlin stdlib ArrayDeque — top is the LAST element:
+    val stack = ArrayDeque<Int>()
+    stack.addLast(10); stack.addLast(20)     // push
+    val top = stack.last()                   // peek  → 20
+    val popped = stack.removeLast()          // pop   → 20
+    val empty = stack.isEmpty()
 
-// (B) java.util.ArrayDeque — classic push/pop/peek (operate on the HEAD):
-val javaStack = java.util.ArrayDeque<Int>()
-javaStack.push(10); javaStack.push(20)   // push → addFirst
-val javaTop = javaStack.peek()           // peek → 20
-val javaPopped = javaStack.pop()         // pop  → 20
+    // (B) java.util.ArrayDeque — classic push/pop/peek (operate on the HEAD):
+    val javaStack = java.util.ArrayDeque<Int>()
+    javaStack.push(10); javaStack.push(20)   // push → addFirst
+    val javaTop = javaStack.peek()           // peek → 20
+    val javaPopped = javaStack.pop()         // pop  → 20
+}
 ```
 
 > ⚠️ **Don't mix the two mental models.** Kotlin's `ArrayDeque` puts the stack top at
@@ -176,13 +180,15 @@ buffering. A deque generalises both stack and queue: use one end → stack; use 
 ends → queue. `ArrayDeque` implements *all* of these in O(1).
 
 ```kotlin
-val queue = ArrayDeque<Int>()
-queue.addLast(1); queue.addLast(2)       // enqueue at back
-val front = queue.first()                // peek front → 1
-val out = queue.removeFirst()            // dequeue    → 1
-// As a deque, all four ends are O(1):
-queue.addFirst(0); queue.removeLast()
-// Java note: java.util.ArrayDeque uses offer/poll (queue) or push/pop (stack).
+fun demoQueueAndDeque() {
+    val queue = ArrayDeque<Int>()
+    queue.addLast(1); queue.addLast(2)       // enqueue at back
+    val front = queue.first()                // peek front → 1
+    val output = queue.removeFirst()         // dequeue    → 1
+    // As a deque, all four ends are O(1):
+    queue.addFirst(0); queue.removeLast()
+    // Java note: java.util.ArrayDeque uses offer/poll (queue) or push/pop (stack).
+}
 ```
 
 ### The circular buffer — and the full/empty ambiguity
@@ -204,8 +210,8 @@ flowchart LR
 >
 > 1. **Keep a `size` (count) field** — cleanest; `full = size == capacity`,
 >    `empty = size == 0`.
-> 2. **Waste one slot** — declare full when `(tail + 1) % cap == head`; capacity is
->    effectively `cap − 1`. No extra field, one slot lost.
+> 2. **Waste one slot** — declare full when `(tail + 1) % capacity == head`; capacity is
+>    effectively `capacity − 1`. No extra field, one slot lost.
 > 3. **A boolean `full` flag** flipped on the operations that could fill/empty it.
 
 ```kotlin
@@ -275,8 +281,8 @@ drops potential by `2k`, so its amortised cost is 1. A dequeue from a non-empty
 
 ```mermaid
 flowchart LR
-    pushStep["push first,second,third"] --> inStackState["inStack: [first,second,third]  (third on top)"]
-    inStackState -->|"outStack is empty → pour"| outStackState["outStack: [third,second,first]  (first on top)"]
+    pushStep["push first,second,third"] --> inStackState["inStack: (first,second,third) — third on top"]
+    inStackState -->|"outStack is empty → pour"| outStackState["outStack: (third,second,first) — first on top"]
     outStackState --> popStep["pop → first  (FIFO!)"]
 ```
 
@@ -299,7 +305,9 @@ class MyQueue {
 > ⚠️ **The bug:** pouring on *every* pop (transferring back and forth) makes it O(n)
 > per op. Transfer **only when `outStack` is empty** — that's what makes it amortised O(1).
 
-### Stack using two queues
+<a id="stack-using-two-queues"></a>
+
+### Stack using queues (one queue suffices)
 
 Symmetric but less pretty: either make **push** O(n) (enqueue, then rotate the queue so
 the newest is at the front) or make **pop** O(n). There's no amortised-O(1) trick here
@@ -541,7 +549,7 @@ For `1-(2-3)`, the expected answer is `2`:
 | [Backspace String Compare](https://leetcode.com/problems/backspace-string-compare/) | 844 | Build each string via a stack (or two-pointer from the back) |
 | [Asteroid Collision](https://leetcode.com/problems/asteroid-collision/) | 735 | Positive pushes; a negative collides with positive tops until it dies/survives |
 | [Remove K Digits](https://leetcode.com/problems/remove-k-digits/) | 402 | **Monotonic** stack: pop larger preceding digits while `k > 0` (greedy) |
-| [Valid Parenthesis String](https://leetcode.com/problems/valid-parenthesis-string/) | 678 | Track a **range** `[lo, hi]` of possible open counts with `*` as wildcard |
+| [Valid Parenthesis String](https://leetcode.com/problems/valid-parenthesis-string/) | 678 | Track a **range** `[minOpen, maxOpen]` of possible open counts with `*` as wildcard |
 | Min Add to Make Parens Valid | 921 | Count unmatched openers/closers |
 | Remove All Adjacent Duplicates | 1047 | Push; if top equals current, pop instead |
 
@@ -552,16 +560,17 @@ algorithm to turn infix arithmetic into a tree or postfix form.
 
 > 📖 **Go deeper:** [Evaluate RPN (LC 150)](https://leetcode.com/problems/evaluate-reverse-polish-notation/) · [Basic Calculator II (LC 227)](https://leetcode.com/problems/basic-calculator-ii/) · [Decode String (LC 394)](https://leetcode.com/problems/decode-string/)
 
+> 🔗 **From matching pairs to resolving dominance:** In bracket and expression problems, one closing token resolves *one* opening token. What if a single new arrival could resolve *dozens* of waiting elements at once — and prove that those elements never need to be checked again?
+
 ---
 
 ## 🔺 The monotonic stack — the centrepiece
 
 ### In one line
-A stack whose values remain **monotonic** (strictly ordered in one direction —
-either non-increasing or non-decreasing) by discarding candidates that can never
-be an answer again. It computes the **next greater element** (the first strictly
-larger value to the right) or previous greater/smaller for *every* element in a
-single **O(n)** pass.
+A stack whose values remain **monotonic — non-increasing or non-decreasing** by
+discarding candidates that can never be an answer again. It computes the **next
+greater element** (the first strictly larger value to the right) or previous
+greater/smaller for *every* element in a single **O(n)** pass.
 
 ### 🌍 Real-world analogy
 A row of spectators watching for approaching parade floats. When a taller float arrives,
@@ -571,8 +580,8 @@ discard all shorter entries and record the new taller arrival as their boundary.
 
 ### 🧠 Why it works — the invariant and the O(n) argument
 
-> **Invariant:** the stack holds **indices whose values are monotonic**
-> (strictly increasing *or* strictly decreasing, depending on the query). When a new
+> **Invariant:** the stack holds **indices whose values are monotonic** (strict or
+> non-strict depending on whether equal elements are popped; see table below). When a new
 > element `numbers[index]` breaks the monotonic order, **every index it evicts has
 > just found its answer — and that answer is `index`.**
 
@@ -586,10 +595,10 @@ The four canonical queries map to a *direction* and a *pop rule*:
 
 ```mermaid
 flowchart TD
-    queryChoice["What do you need for each element?"] --> nextGreaterChoice["Next GREATER →<br/>non-increasing stack<br/>pop while numbers[stack.last()] < numbers[index]"]
-    queryChoice --> nextSmallerChoice["Next SMALLER →<br/>non-decreasing stack<br/>pop while numbers[stack.last()] > numbers[index]"]
-    queryChoice --> previousGreaterChoice["Prev GREATER →<br/>decreasing stack<br/>pop while numbers[stack.last()] ≤ numbers[index], then stack.last() is answer"]
-    queryChoice --> previousSmallerChoice["Prev SMALLER →<br/>increasing stack<br/>pop while numbers[stack.last()] ≥ numbers[index], then stack.last() is answer"]
+    queryChoice["What do you need for each element?"] --> nextGreaterChoice["Next GREATER →<br/>non-increasing stack<br/>pop while numbers(stack.last()) < numbers(index)"]
+    queryChoice --> nextSmallerChoice["Next SMALLER →<br/>non-decreasing stack<br/>pop while numbers(stack.last()) > numbers(index)"]
+    queryChoice --> previousGreaterChoice["Prev GREATER →<br/>decreasing stack<br/>pop while numbers(stack.last()) ≤ numbers(index), then stack.last() is answer"]
+    queryChoice --> previousSmallerChoice["Prev SMALLER →<br/>increasing stack<br/>pop while numbers(stack.last()) ≥ numbers(index), then stack.last() is answer"]
 ```
 
 > 🤔 **In plain English — the four-way table**
@@ -612,7 +621,7 @@ for handling duplicates.
 // Generic "next greater to the right" for every index. -1 if none.
 fun nextGreater(numbers: IntArray): IntArray {
     val result = IntArray(numbers.size) { -1 }
-    val stack = ArrayDeque<Int>()               // holds INDICES, values decreasing
+    val stack = ArrayDeque<Int>()               // holds INDICES, values non-increasing
     for (index in numbers.indices) {
         while (stack.isNotEmpty() && numbers[stack.last()] < numbers[index]) {
             result[stack.removeLast()] = numbers[index]   // popped index found its answer
@@ -742,7 +751,7 @@ to the **next** smaller element. Total contribution is
 fun sumSubarrayMins(numbers: IntArray): Int {
     val modulus = 1_000_000_007L
     val length = numbers.size
-    val left = IntArray(length)   // # extending left where numbers[index] stays the strict min
+    val left = IntArray(length)   // # extending left to previous strictly-smaller boundary
     val right = IntArray(length)  // # extending right (ties go right to avoid double count)
     val stack = ArrayDeque<Int>()
     for (index in 0 until length) {              // previous STRICTLY smaller
@@ -815,6 +824,8 @@ silhouettes and maximal unobstructed surface rectangles.
 
 > 📖 **Go deeper:** [Monotonic stacks (USACO Guide)](https://usaco.guide/gold/stacks) · [Largest Rectangle in Histogram (LC 84)](https://leetcode.com/problems/largest-rectangle-in-histogram/) · [Trapping Rain Water (LC 42)](https://leetcode.com/problems/trapping-rain-water/)
 
+> 🔗 **What if old candidates also expire by age?** A monotonic stack only ever pops from the top. When a sliding window of fixed width `k` moves across the array, the oldest maximum eventually falls out of the left side of the window — requiring a structure that prunes dominated values from the *back* and evicts expired indices from the *front*.
+
 ---
 
 ## 🪟 The monotonic deque — sliding-window maximum
@@ -844,7 +855,7 @@ Each index is added once and removed once → **O(n)** total, O(windowSize) spac
 
 ```mermaid
 flowchart LR
-    windowSlides["window slides →"] --> pushIndex["push index: pop back while numbers[deque.last()] ≤ numbers[index]"]
+    windowSlides["window slides →"] --> pushIndex["push index: pop back while numbers(deque.last()) ≤ numbers(index)"]
     pushIndex --> decreasingDeque["deque stays DECREASING"]
     decreasingDeque --> evictFront["front out of window? removeFirst"]
     evictFront --> currentMaximum["front = current window max"]
@@ -935,7 +946,7 @@ sequenceDiagram
 ```
 
 ### ⚠ JVM stack-depth limits — a real interview constraint
-The JVM gives each thread a bounded stack (commonly ~512 KB, tunable with `-Xss`).
+The JVM gives each thread a bounded stack (typically 512 KB–1 MB, tunable with `-Xss`).
 Depending on frame size that's roughly **~10⁴ frames** of ordinary recursion before a
 **`StackOverflowError`**. This *matters* when constraints say `n = 10⁵`:
 
@@ -985,8 +996,9 @@ Order: easy → hard. ⭐ = must-do.
 
 **Easy · the canonical "stack matches nesting" problem — the gateway to all the rest.**
 
-- **Real-world framing:** Linter delimiter checking — verifying that every opened
-  bracket or tag in source code or JSON closes properly before the file ends.
+> 🌍 **Real-world framing:** Linter delimiter checking — verifying that every opened
+> bracket or tag in source code or JSON closes properly before the file ends.
+
 - **Restate:** decide if every bracket in a string is correctly opened and closed in
   order.
 - **Expected answer:** a boolean. `"([{}])"` returns `true`; `"([)]"` returns
@@ -1024,8 +1036,9 @@ Order: easy → hard. ⭐ = must-do.
 
 **Medium · the "augment a stack with O(1) aggregate" pattern.**
 
-- **Real-world framing:** Portfolio drawdown monitor — querying the lowest asset
-  valuation seen so far in constant time as price updates arrive or bad ticks are rolled back.
+> 🌍 **Real-world framing:** Portfolio drawdown monitor — querying the lowest asset
+> valuation seen so far in constant time as price updates arrive or bad ticks are rolled back.
+
 - **Restate:** stack with `push/pop/top` **and** `getMin`, all O(1).
 - **Expected answer:** implement the operations so each call returns the same
   value as a normal stack plus constant-time minimum queries. After
@@ -1066,8 +1079,9 @@ overflow and harder to explain, so prefer the paired-state design in interviews.
 
 **Medium · the friendliest monotonic-stack problem — "next greater" in disguise.**
 
-- **Real-world framing:** Meteorological heatwave alerting — computing how many days an
-  agricultural station must wait before the first day with a strictly higher temperature.
+> 🌍 **Real-world framing:** Meteorological heatwave alerting — computing how many days an
+> agricultural station must wait before the first day with a strictly higher temperature.
+
 - **Restate:** for each day, how many days until a warmer temperature (0 if none).
 - **Expected answer:** one wait distance per input day. For
   `[73,74,75,71,69,72,76,73]`, return `[1,1,4,2,1,1,0,0]`.
@@ -1123,15 +1137,16 @@ popped at most once.
 
 **Hard · the monotonic-stack problem interviewers use to separate the field.**
 
-- **Real-world framing:** Architectural solar layout — identifying the largest
-  contiguous rectangular surface that fits under uneven skyline or roof profiles.
+> 🌍 **Real-world framing:** Architectural solar layout — identifying the largest
+> contiguous rectangular surface that fits under uneven skyline or roof profiles.
+
 - **Restate:** largest axis-aligned rectangle fitting under a bar chart.
 - **Expected answer:** the maximum **area**. For heights `[2,1,5,6,2,3]`, return
   `10` from height `5` spanning the two bars `[5,6]`.
 - **Trigger:** "largest rectangle", "maximal area under bars", and the 2-D cousin
   "maximal rectangle."
-- **Brute force:** for each pair `(i, j)` take the min height × width — O(n²) (or O(n²)
-  with min-so-far); still too slow at scale.
+- **Brute force:** for each pair `(i, j)` take the min height × width — O(n³) naively, O(n²)
+  with a running min; still too slow at scale.
 - **Key insight:** each bar's maximal rectangle is bounded by the nearest **shorter**
   bar on each side; an increasing monotonic stack finds both boundaries at pop time.
   The **sentinel** flushes the tail.
@@ -1166,8 +1181,9 @@ left. That is why its maximum width becomes known exactly at pop time. Max area 
 
 **Hard · the monotonic *deque* archetype; beats heap and brute force.**
 
-- **Real-world framing:** High-frequency trading traffic watchdog — tracking peak
-  transaction volumes across rolling 15-minute windows in real-time order streams.
+> 🌍 **Real-world framing:** High-frequency trading traffic watchdog — tracking peak
+> transaction volumes across rolling 15-minute windows in real-time order streams.
+
 - **Restate:** the maximum of every contiguous window of size `k`.
 - **Expected answer:** one maximum per window. For
   `[1,3,-1,-3,5,3,6,7]` with `k=3`, return `[3,3,5,5,6,7]`.
@@ -1193,8 +1209,9 @@ left. That is why its maximum width becomes known exactly at pop time. Max area 
 
 **Easy–Medium · the amortised-analysis teaching problem.**
 
-- **Real-world framing:** Asymmetric hardware interface — routing streaming sensor data
-  through two LIFO hardware registers without allocating external queue RAM.
+> 🌍 **Real-world framing:** Asymmetric hardware interface — routing streaming sensor data
+> through two LIFO hardware registers without allocating external queue RAM.
+
 - **Restate:** build a FIFO queue using only stack operations.
 - **Expected answer:** a queue API whose observable order is FIFO. After
   `push(1), push(2)`, `peek()` and then `pop()` both return `1`, and `empty()`

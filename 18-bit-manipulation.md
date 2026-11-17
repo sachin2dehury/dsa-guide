@@ -64,6 +64,8 @@ storage, then the problem families — bitmask sets, operator-free arithmetic, a
 the practical transforms — that combine them. Read it in order; each stage leans
 on the mechanism the one before it establishes.
 
+> 🧠 **Reframe:** **Where this fits:** In [17 · Dynamic Programming](17-dynamic-programming.md#family-7--bitmask-dp) you saw subsets packed into integers; this chapter opens the hood on that representation. An `Int` is not just a scalar — it is **32 parallel boolean registers** that bitwise operators transform in a single CPU cycle.
+
 ---
 
 ## Binary and two's complement
@@ -135,7 +137,7 @@ This is the deep "why", and interviewers at systems-heavy shops love it. In an
 `n`-bit world, negative `x` is stored as `2ⁿ − x`. Now watch subtraction fall out
 of ordinary addition:
 
-```
+```text
 a − b  ≡  a + (2ⁿ − b)  =  2ⁿ + (a − b)   (mod 2ⁿ)
 ```
 
@@ -205,15 +207,15 @@ Notes that bite:
 
 ```kotlin
 fun main() {
-    val a = 0b1100   // 12
-    val b = 0b1010   // 10
-    println(a and b)      // 8   (0b1000)
-    println(a or b)       // 14  (0b1110)
-    println(a xor b)      // 6   (0b0110)
-    println(a.inv())      // -13 (all 32 bits flipped)
-    println(1 shl 4)      // 16
-    println(-8 shr 1)     // -4  arithmetic: sign preserved
-    println(-8 ushr 28)   // 15  logical: top bits become 0
+    val first = 0b1100          // 12
+    val second = 0b1010         // 10
+    println(first and second)   // 8   (0b1000)
+    println(first or second)    // 14  (0b1110)
+    println(first xor second)   // 6   (0b0110)
+    println(first.inv())        // -13 (all 32 bits flipped)
+    println(1 shl 4)            // 16
+    println(-8 shr 1)           // -4  arithmetic: sign preserved
+    println(-8 ushr 28)         // 15  logical: top bits become 0
 }
 ```
 
@@ -331,7 +333,10 @@ fun toggleBit(x: Int, i: Int)= x xor (1 shl i)
 **🐛 Bugs & edge cases.** `1 shl i` for `i in 0..30` is safe; `1 shl 31` is the
 *negative* sign bit (fine as a mask, surprising if printed); `i >= 32` wraps
 (garbage). For 64-bit work use `1L shl i`. And remember the precedence rule: the
-parentheses around `(1 shl i)` are **mandatory**.
+parentheses around `(1 shl i)` are **mandatory**. In Kotlin, named infix operators
+(`and`, `or`, `xor`, `shl`, `shr`, `ushr`) have **higher** precedence than `==` and
+`!=` (unlike C/Java `&`), so `x and (1 shl bit) != 0` parses as
+`(x and (1 shl bit)) != 0`.
 
 ### `x and (x - 1)` clears the lowest set bit
 
@@ -527,7 +532,7 @@ Every element appears twice except one. XOR everything; the pairs cancel:
 ```kotlin
 fun singleNumber(nums: IntArray): Int {
     var xorSoFar = 0
-    for (x in nums) xorSoFar = xorSoFar xor x   // or: nums.reduce { a, b -> a xor b }
+    for (num in nums) xorSoFar = xorSoFar xor num   // or: nums.reduce { acc, num -> acc xor num }
     return xorSoFar
 }
 ```
@@ -545,13 +550,13 @@ have that bit set. Every tripled number contributes 3 (or 0) to each column, so
 
 ```kotlin
 fun singleNumberII(nums: IntArray): Int {
-    var ans = 0
+    var singleValue = 0
     for (bit in 0 until 32) {
         var count = 0
-        for (x in nums) count += (x shr bit) and 1
-        if (count % 3 != 0) ans = ans or (1 shl bit)
+        for (num in nums) count += (num shr bit) and 1
+        if (count % 3 != 0) singleValue = singleValue or (1 shl bit)
     }
-    return ans
+    return singleValue
 }
 ```
 
@@ -601,12 +606,12 @@ different group, every pair stays together, so XOR-ing each group isolates one:
 ```kotlin
 fun singleNumberIII(nums: IntArray): IntArray {
     var xorOfBoth = 0
-    for (x in nums) xorOfBoth = xorOfBoth xor x   // == a xor b
-    val diff = xorOfBoth and (-xorOfBoth)         // isolate a lowest differing bit
-    var a = 0
-    for (x in nums) if ((x and diff) != 0) a = a xor x
-    val b = xorOfBoth xor a
-    return intArrayOf(a, b)
+    for (num in nums) xorOfBoth = xorOfBoth xor num   // == firstUnique xor secondUnique
+    val lowestDiffBit = xorOfBoth and (-xorOfBoth)    // isolate a lowest differing bit
+    var firstUnique = 0
+    for (num in nums) if ((num and lowestDiffBit) != 0) firstUnique = firstUnique xor num
+    val secondUnique = xorOfBoth xor firstUnique
+    return intArrayOf(firstUnique, secondUnique)
 }
 ```
 
@@ -623,7 +628,7 @@ against its index, leaving the absent one:
 ```kotlin
 fun missingNumber(nums: IntArray): Int {
     var xorSoFar = nums.size                  // start with n
-    for (i in nums.indices) xorSoFar = xorSoFar xor i xor nums[i]
+    for (index in nums.indices) xorSoFar = xorSoFar xor index xor nums[index]
     return xorSoFar
 }
 ```
@@ -657,18 +662,18 @@ sums):
 
 ```kotlin
 // XOR Queries of a Subarray (LC 1310)
-fun xorQueries(arr: IntArray, queries: Array<IntArray>): IntArray {
-    val prefix = IntArray(arr.size + 1)                 // prefix[k] = arr[0] xor .. xor arr[k-1]
-    for (i in arr.indices) prefix[i + 1] = prefix[i] xor arr[i]
-    return IntArray(queries.size) { q ->
-        val (l, r) = queries[q]
-        prefix[r + 1] xor prefix[l]                     // cancels arr[0..l-1]
+fun xorQueries(numbers: IntArray, queries: Array<IntArray>): IntArray {
+    val prefix = IntArray(numbers.size + 1)             // prefix[k] = numbers[0] xor .. xor numbers[k-1]
+    for (index in numbers.indices) prefix[index + 1] = prefix[index] xor numbers[index]
+    return IntArray(queries.size) { queryIndex ->
+        val (left, right) = queries[queryIndex]
+        prefix[right + 1] xor prefix[left]              // cancels numbers[0..left-1]
     }
 }
 ```
 
-`O(n + q)` time. **🧠** `prefix[r+1] xor prefix[l]` cancels the shared prefix
-`arr[0..l-1]`, leaving exactly `arr[l] xor … xor arr[r]`.
+`O(n + q)` time. **🧠** `prefix[right+1] xor prefix[left]` cancels the shared prefix
+`numbers[0..left-1]`, leaving exactly `numbers[left] xor … xor numbers[right]`.
 
 ### Maximum XOR of Two Numbers (LC 421) — the trie
 
@@ -721,15 +726,15 @@ its binary digits say which elements are in. So iterating subsets is just counti
 
 ```kotlin
 fun subsets(n: Int): List<List<Int>> {
-    require(n in 0..30)                    // IntRange needs a positive exclusive bound
-    val all = mutableListOf<List<Int>>()
+    require(n in 0..30)                    // 1 shl 31 overflows Int to Int.MIN_VALUE, so use 1L shl n
+    val totalSubsets = mutableListOf<List<Int>>()
     for (mask in 0 until (1 shl n)) {      // 0,1,2,…,2ⁿ-1 — parentheses required!
         val chosen = buildList {
-            for (i in 0 until n) if ((mask shr i) and 1 == 1) add(i)
+            for (index in 0 until n) if ((mask shr index) and 1 == 1) add(index)
         }
-        all.add(chosen)                    // 'chosen' is one subset of {0..n-1}
+        totalSubsets.add(chosen)           // 'chosen' is one subset of {0..n-1}
     }
-    return all
+    return totalSubsets
 }
 // subsets(3) == [[], [0], [1], [0,1], [2], [0,2], [1,2], [0,1,2]]
 ```
@@ -775,16 +780,16 @@ all 64. Those masks are useful for set operations, but enumerating all `2³²` o
 
 Sometimes you need every subset **of a specific set** `mask` — a *submask*, i.e. a
 value whose set bits are all bits that `mask` owns — rather than every subset of
-the full universe. The idiom `sub = (sub - 1) and mask` walks them in the standard
+the full universe. The idiom `submask = (submask - 1) and mask` walks them in the standard
 submask order:
 
 ```kotlin
 fun submasks(mask: Int): List<Int> {
     val found = mutableListOf<Int>()
-    var sub = mask
-    while (sub != 0) {
-        found.add(sub)                 // sub is a non-empty submask of mask
-        sub = (sub - 1) and mask
+    var submask = mask
+    while (submask != 0) {
+        found.add(submask)             // submask is a non-empty submask of mask
+        submask = (submask - 1) and mask
     }
     return found                       // add 0 yourself if you need the empty submask
 }
@@ -793,14 +798,14 @@ fun submasks(mask: Int): List<Int> {
 
 ```mermaid
 flowchart TD
-    A["sub = mask"] --> B{"sub != 0?"}
-    B -- yes --> C["process submask sub"]
-    C --> D["sub = (sub - 1) and mask"]
+    A["submask = mask"] --> B{"submask != 0?"}
+    B -- yes --> C["process submask"]
+    C --> D["submask = (submask - 1) and mask"]
     D --> B
     B -- no --> E["done — also handle empty set 0 if needed"]
 ```
 
-**🧠 Why it works.** `sub - 1` borrows through the low zero bits; `and mask`
+**🧠 Why it works.** `submask - 1` borrows through the low zero bits; `and mask`
 snaps the result back onto the bits `mask` actually owns, skipping the positions
 that aren't in `mask`. Every submask is visited exactly once. If `mask` is
 non-negative (does not use bit 31), the numeric values decrease; with the sign bit
@@ -808,17 +813,17 @@ set, do **not** describe the sequence as signed descending order.
 
 **Dry run** on `mask = 1010` (the set `{1, 3}`):
 
-| step | `sub` | `sub - 1` | `(sub - 1) and mask` | `sub` as a set |
+| step | `submask` | `submask - 1` | `(submask - 1) and mask` | `submask` as a set |
 |---|---|---|---|---|
 | 1 | `1010` (10) | `1001` | `1000` (8) | `{1, 3}` |
 | 2 | `1000` (8) | `0111` | `0010` (2) | `{3}` |
 | 3 | `0010` (2) | `0001` | `0000` (0) | `{1}` |
 
-`sub` is now 0, so the loop ends having visited every non-empty submask exactly
+`submask` is now 0, so the loop ends having visited every non-empty submask exactly
 once; the empty submask `{}` is the one you handle separately. ✓
 
 **⏱️ Complexity.** Summed over all masks of an `n`-set, submask enumeration is
-`O(3ⁿ)` total (each element is independently in: `mask` only, `sub` too, or
+`O(3ⁿ)` total (each element is independently in: `mask` only, `submask` too, or
 neither → 3 choices) — the classic bound behind **bitmask DP** for problems like
 "assign tasks to workers" or "smallest set cover". This is the bridge to
 [dynamic programming](17-dynamic-programming.md): the DP *state* is a bitmask of
@@ -984,22 +989,22 @@ the AND. Shift both ends right until they agree, counting the shifts, then shift
 the shared prefix back:
 
 ```kotlin
-fun rangeBitwiseAnd(left: Int, right: Int): Int {
-    var l = left
-    var r = right
+fun rangeBitwiseAnd(rangeLeft: Int, rangeRight: Int): Int {
+    var left = rangeLeft
+    var right = rangeRight
     var shift = 0
-    while (l != r) {          // strip differing low bits
-        l = l shr 1
-        r = r shr 1
+    while (left != right) {       // strip differing low bits
+        left = left shr 1
+        right = right shr 1
         shift++
     }
-    return l shl shift        // common prefix, low bits zeroed
+    return left shl shift         // common prefix, low bits zeroed
 }
 ```
 
 **Trace for `[5,7]`:**
 
-| shift count | `l` | `r` | equal? |
+| shift count | `left` | `right` | equal? |
 |---:|---|---|---|
 | 0 | `101` (5) | `111` (7) | no |
 | 1 | `10` (2) | `11` (3) | no |
@@ -1008,7 +1013,7 @@ fun rangeBitwiseAnd(left: Int, right: Int): Int {
 Restore the two removed positions: `1 shl 2 = 100₂ = 4`. Directly,
 `5 and 6 and 7 = 101 and 110 and 111 = 100`.
 
-`O(log right)` time, `O(1)` space. **🧠** As you sweep from `m` to `n`, every low bit that isn't shared
+`O(log rangeRight)` time, `O(1)` space. **🧠** As you sweep from `m` to `n`, every low bit that isn't shared
 takes both values 0 and 1, so its AND is 0; only the untouched high prefix
 survives. **Alternative:** while `right > left`, set
 `right = right and (right - 1)`; each step clears a changing low bit.
@@ -1198,25 +1203,13 @@ worth studying.
 
 🔗 **[LeetCode 136 · Single Number](https://leetcode.com/problems/single-number/)** — *Easy*
 
-**Easy** — the canonical XOR-cancellation problem and a near-universal warm-up.
+> 🌍 **Real-world framing:** Reconciling a ledger in which every entry should have a matching reversal — the one transaction that was never cancelled is what you are hunting.
 
-**🌍 In the real world.** Reconciling a ledger in which every entry should have a
-matching reversal — the one transaction that was never cancelled is what you are
-hunting.
-
-**Restate.** Every value in `nums` appears exactly twice except one; return the
-one that appears once, in `O(1)` extra space.
-
-**The trigger.** "Every element appears twice **except one**" + "**linear time, no
-extra memory**" → XOR fold. The moment duplicates must cancel, think XOR.
-
-**Brute force.** Count with a `HashMap<Int,Int>` and return the key with count 1 →
-`O(n)` time but `O(n)` space, which violates the follow-up constraint. Sorting and
-scanning for the un-paired neighbour also works, at `O(n log n)`.
-
-**Key insight.** `a xor a == 0` and `a xor 0 == a`. XOR-ing the entire array makes
-every paired value annihilate, leaving only the lonely one — and XOR's commutativity
-means the interleaving order is irrelevant.
+- **Difficulty & archetype.** **Easy** — the canonical XOR-cancellation problem and a near-universal warm-up.
+- **Restate.** Every value in `nums` appears exactly twice except one; return the one that appears once, in `O(1)` extra space.
+- **The trigger.** "Every element appears twice **except one**" + "**linear time, no extra memory**" → XOR fold. The moment duplicates must cancel, think XOR.
+- **Brute force.** Count with a `HashMap<Int,Int>` and return the key with count 1 → `O(n)` time but `O(n)` space, which violates the follow-up constraint. Sorting and scanning for the un-paired neighbour also works, at `O(n log n)`.
+- **Key insight.** `a xor a == 0` and `a xor 0 == a`. XOR-ing the entire array makes every paired value annihilate, leaving only the lonely one — and XOR's commutativity means the interleaving order is irrelevant.
 
 ```kotlin
 fun singleNumber(nums: IntArray): Int {
@@ -1260,25 +1253,13 @@ values have cancelled to 0, leaving the single odd-count value.
 
 🔗 **[LeetCode 338 · Counting Bits](https://leetcode.com/problems/counting-bits/)** — *Easy*
 
-**Easy/Medium** — the cleanest "DP over the binary structure of a number" problem.
+> 🌍 **Real-world framing:** Building a lookup table once at start-up so that every later query is free — the same trade any precomputed cache makes.
 
-**🌍 In the real world.** Building a lookup table once at start-up so that every
-later query is free — the same trade any precomputed cache makes.
-
-**Restate.** For every integer `0..n`, return an array whose `i`-th entry is the
-number of set bits in `i`.
-
-**The trigger.** "For **every** number up to `n`" (not one number) + "count bits"
-→ reuse an already-computed smaller answer, i.e. DP, rather than popcount-ing each
-of `n+1` numbers from scratch.
-
-**Brute force.** Call `popcount(i)` (Kernighan) for each `i` → `O(n · bits)` ≈
-`O(32n)`. Fine, but we can do `O(n)` by *relating* `i` to a smaller index.
-
-**Key insight.** Every `i` is a smaller number plus one known bit. Removing the
-**lowest set bit** with `i and (i - 1)` gives a strictly smaller index whose bit
-count we already have — so `dp[i] = dp[i and (i-1)] + 1`. (Alternatively, removing
-the **low bit** via `i shr 1`: `dp[i] = dp[i shr 1] + (i and 1)`.)
+- **Difficulty & archetype.** **Easy** — the cleanest "DP over the binary structure of a number" problem.
+- **Restate.** For every integer `0..n`, return an array whose `i`-th entry is the number of set bits in `i`.
+- **The trigger.** "For **every** number up to `n`" (not one number) + "count bits" → reuse an already-computed smaller answer, i.e. DP, rather than popcount-ing each of `n+1` numbers from scratch.
+- **Brute force.** Call `popcount(i)` (Kernighan) for each `i` → `O(n · bits)` ≈ `O(32n)`. Fine, but we can do `O(n)` by *relating* `i` to a smaller index.
+- **Key insight.** Every `i` is a smaller number plus one known bit. Removing the **lowest set bit** with `i and (i - 1)` gives a strictly smaller index whose bit count we already have — so `dp[i] = dp[i and (i-1)] + 1`. (Alternatively, removing the **low bit** via `i shr 1`: `dp[i] = dp[i shr 1] + (i and 1)`.)
 
 ```kotlin
 fun countBits(n: Int): IntArray {
@@ -1317,24 +1298,13 @@ recurrences carry over to `Long` values unchanged.
 
 🔗 **[LeetCode 371 · Sum of Two Integers](https://leetcode.com/problems/sum-of-two-integers/)** — *Medium*
 
-**Medium** — the classic "you understand two's complement" probe; add without `+`.
+> 🌍 **Real-world framing:** This is literally what the adder circuit inside a processor does on every arithmetic instruction.
 
-**🌍 In the real world.** This is literally what the adder circuit inside a
-processor does on every arithmetic instruction.
-
-**Restate.** Return `a + b` using no `+` or `-` operators.
-
-**The trigger.** "Without `+`/`-`" ⇒ rebuild addition from logic gates: XOR for the
-column sums, AND-then-shift for the carries.
-
-**Brute force.** There isn't a meaningfully different one — the whole exercise is to
-simulate the adder; the naïve idea of looping `a` increments of `1` is `O(a)` and
-uses `+` anyway. Walking the 32 columns one at a time, carrying by hand, is equally
-correct but far more verbose than the loop below.
-
-**Key insight.** `a + b` splits into **sum without carry** = `a xor b`, and
-**carry** = `(a and b) shl 1`. Re-add the carry to the partial sum; repeat until
-the carry is 0. Two's-complement wraparound makes this correct for negatives.
+- **Difficulty & archetype.** **Medium** — the classic "you understand two's complement" probe; add without `+`.
+- **Restate.** Return `a + b` using no `+` or `-` operators.
+- **The trigger.** "Without `+`/`-`" ⇒ rebuild addition from logic gates: XOR for the column sums, AND-then-shift for the carries.
+- **Brute force.** There isn't a meaningfully different one — the whole exercise is to simulate the adder; the naïve idea of looping `a` increments of `1` is `O(a)` and uses `+` anyway. Walking the 32 columns one at a time, carrying by hand, is equally correct but far more verbose than the loop below.
+- **Key insight.** `a + b` splits into **sum without carry** = `a xor b`, and **carry** = `(a and b) shl 1`. Re-add the carry to the partial sum; repeat until the carry is 0. Two's-complement wraparound makes this correct for negatives.
 
 ```kotlin
 fun getSum(a: Int, b: Int): Int {
@@ -1375,25 +1345,13 @@ overflow you must `and` with `0xFFFFFFFF.toInt()` each step.
 
 🔗 **[LeetCode 190 · Reverse Bits](https://leetcode.com/problems/reverse-bits/)** — *Easy*
 
-**Easy** (fiddly) — teaches `ushr` vs `shr` and treating an `Int` as raw bits.
+> 🌍 **Real-world framing:** Bit-order reversal is real work: serial links disagree over whether the least or most significant bit goes on the wire first, and fast Fourier transforms read their input in bit-reversed index order.
 
-**🌍 In the real world.** Bit-order reversal is real work: serial links disagree
-over whether the least or most significant bit goes on the wire first, and fast
-Fourier transforms read their input in bit-reversed index order.
-
-**Restate.** Reverse the 32 bits of an unsigned integer (bit 0 ↔ bit 31, etc.) and
-return the result.
-
-**The trigger.** "Reverse the **bits**" (not digits, not the number) → build the
-answer bit by bit while consuming the input from the low end.
-
-**Brute force.** Convert to a 32-char binary string, reverse it, parse back →
-correct but wasteful and awkward with the sign bit.
-
-**Key insight.** Pull the input's lowest bit and push it onto the *low* end of a
-result you keep shifting left. After 32 pulls, input bit 0 has been shifted 31
-times → it lands at bit 31. **Use `ushr`** to pull bits: `shr` would smear the sign
-bit downward and corrupt negative inputs.
+- **Difficulty & archetype.** **Easy** (fiddly) — teaches `ushr` vs `shr` and treating an `Int` as raw bits.
+- **Restate.** Reverse the 32 bits of an unsigned integer (bit 0 ↔ bit 31, etc.) and return the result.
+- **The trigger.** "Reverse the **bits**" (not digits, not the number) → build the answer bit by bit while consuming the input from the low end.
+- **Brute force.** Convert to a 32-char binary string, reverse it, parse back → correct but wasteful and awkward with the sign bit.
+- **Key insight.** Pull the input's lowest bit and push it onto the *low* end of a result you keep shifting left. After 32 pulls, input bit 0 has been shifted 31 times → it lands at bit 31. **Use `ushr`** to pull bits: `shr` would smear the sign bit downward and corrupt negative inputs.
 
 ```kotlin
 fun reverseBits(n: Int): Int {
@@ -1437,26 +1395,13 @@ stitch four lookups together, which drops each call to `O(4)` work.
 
 🔗 **[LeetCode 421 · Maximum XOR of Two Numbers in an Array](https://leetcode.com/problems/maximum-xor-of-two-numbers-in-an-array/)** — *Medium*
 
-**Medium** — the marquee XOR problem; introduces the bit trie greedy.
+> 🌍 **Real-world framing:** The same bit-by-bit trie descent that IP routers use for longest-prefix matching, re-aimed at maximising a difference instead of matching a prefix.
 
-**🌍 In the real world.** The same bit-by-bit trie descent that IP routers use for
-longest-prefix matching, re-aimed at maximising a difference instead of matching a
-prefix.
-
-**Restate.** Given non-negative integers, find the maximum value of `a xor b` over
-all pairs.
-
-**The trigger.** "Maximise **XOR** over pairs" with `n` up to ~2·10⁵ (so `O(n²)`
-dies) → build a **binary trie** of the bit patterns and greedily chase opposite
-bits.
-
-**Brute force.** Try every pair → `O(n²)`; ~4·10¹⁰ ops for large `n`. Too slow.
-
-**Key insight.** XOR is maximised by making the **highest** bits differ. Insert
-each number into a trie keyed by bits from MSB to LSB. For a query number, at each
-level prefer the child holding the *opposite* bit (that sets this XOR bit to 1); if
-it's absent, follow the same bit. Greedy from the top is optimal because a higher
-bit outweighs all lower bits combined.
+- **Difficulty & archetype.** **Medium** — the marquee XOR problem; introduces the bit trie greedy.
+- **Restate.** Given non-negative integers, find the maximum value of `a xor b` over all pairs.
+- **The trigger.** "Maximise **XOR** over pairs" with `n` up to ~2·10⁵ (so `O(n²)` dies) → build a **binary trie** of the bit patterns and greedily chase opposite bits.
+- **Brute force.** Try every pair → `O(n²)`; ~4·10¹⁰ ops for large `n`. Too slow.
+- **Key insight.** XOR is maximised by making the **highest** bits differ. Insert each number into a trie keyed by bits from MSB to LSB. For a query number, at each level prefer the child holding the *opposite* bit (that sets this XOR bit to 1); if it's absent, follow the same bit. Greedy from the top is optimal because a higher bit outweighs all lower bits combined.
 
 ```kotlin
 class TrieNode {
@@ -1465,11 +1410,11 @@ class TrieNode {
 
 fun findMaximumXOR(nums: IntArray): Int {
     val root = TrieNode()
-    val HIGH = 30                             // non-negative Int uses value bits 30..0
+    val maxBitIndex = 30                     // non-negative Int uses value bits 30..0
 
-    for (num in nums) {                       // insert every number
+    for (num in nums) {                      // insert every number
         var node = root
-        for (i in HIGH downTo 0) {
+        for (i in maxBitIndex downTo 0) {
             val bit = (num shr i) and 1
             if (node.next[bit] == null) node.next[bit] = TrieNode()
             node = node.next[bit]!!
@@ -1477,20 +1422,20 @@ fun findMaximumXOR(nums: IntArray): Int {
     }
 
     var best = 0
-    for (num in nums) {                       // query the best partner for each
+    for (num in nums) {                      // query the best partner for each
         var node = root
-        var cur = 0
-        for (i in HIGH downTo 0) {
+        var currentXor = 0
+        for (i in maxBitIndex downTo 0) {
             val bit = (num shr i) and 1
-            val want = 1 - bit                // opposite bit maximises this position
-            if (node.next[want] != null) {
-                cur = cur or (1 shl i)         // we CAN differ here -> set bit i
-                node = node.next[want]!!
+            val wantedBit = 1 - bit          // opposite bit maximises this position
+            if (node.next[wantedBit] != null) {
+                currentXor = currentXor or (1 shl i) // we CAN differ here -> set bit i
+                node = node.next[wantedBit]!!
             } else {
-                node = node.next[bit]!!        // forced to follow the same bit
+                node = node.next[bit]!!      // forced to follow the same bit
             }
         }
-        best = maxOf(best, cur)
+        best = maxOf(best, currentXor)
     }
     return best
 }
@@ -1527,28 +1472,13 @@ value-≤ constraint (offline sort + trie). Trie internals:
 
 🔗 **[LeetCode 29 · Divide Two Integers](https://leetcode.com/problems/divide-two-integers/)** — *Medium*
 
-**Medium** — division with no `/`, `*`, or `%`; a beloved overflow trap.
+> 🌍 **Real-world framing:** How integer division gets implemented on processors that have no divide instruction — many small embedded cores shift and subtract exactly like this.
 
-**🌍 In the real world.** How integer division gets implemented on processors that
-have no divide instruction — many small embedded cores shift and subtract exactly
-like this.
-
-**Restate.** Compute `dividend / divisor` truncated toward zero (so `43 / 5` is `8`
-and `-43 / 5` is `-8`), without `*`, `/`, or `%`, clamping to the 32-bit signed
-range on overflow.
-
-**The trigger.** "No division/multiplication" + "watch **overflow**" → repeated
-subtraction accelerated by **doubling the divisor via left shifts**.
-
-**Brute force.** Subtract `divisor` from `dividend` one at a time, counting → `O(quotient)`,
-which is up to ~2·10⁹ subtractions. Too slow.
-
-**Key insight.** Subtract the **largest shifted multiple** `divisor shl k` that
-still fits, add `1 shl k` to the quotient, and repeat. This is binary long
-division, but the shown code restarts its doubling search after every subtraction,
-so its worst case is `O(log² |dividend|)`. **⚠️ The overflow landmine:**
-`Int.MIN_VALUE / -1 = 2³¹` doesn't fit in an `Int`; special-case it. Also
-`abs(Int.MIN_VALUE)` overflows, so do the arithmetic in `Long`.
+- **Difficulty & archetype.** **Medium** — division with no `/`, `*`, or `%`; a beloved overflow trap.
+- **Restate.** Compute `dividend / divisor` truncated toward zero (so `43 / 5` is `8` and `-43 / 5` is `-8`), without `*`, `/`, or `%`, clamping to the 32-bit signed range on overflow.
+- **The trigger.** "No division/multiplication" + "watch **overflow**" → repeated subtraction accelerated by **doubling the divisor via left shifts**.
+- **Brute force.** Subtract `divisor` from `dividend` one at a time, counting → `O(quotient)`, which is up to ~2·10⁹ subtractions. Too slow.
+- **Key insight.** Subtract the **largest shifted multiple** `divisor shl k` that still fits, add `1 shl k` to the quotient, and repeat. This is binary long division, but the shown code restarts its doubling search after every subtraction, so its worst case is `O(log² |dividend|)`. **⚠️ The overflow landmine:** `Int.MIN_VALUE / -1 = 2³¹` doesn't fit in an `Int`; special-case it. Also `abs(Int.MIN_VALUE)` overflows, so do the arithmetic in `Long`.
 
 ```kotlin
 fun divide(dividend: Int, divisor: Int): Int {
@@ -1764,13 +1694,13 @@ attempt the problem without being handed the code.
 
 #### [1310 · XOR Queries of a Subarray](https://leetcode.com/problems/xor-queries-of-a-subarray/) — Medium
 
-- **What it asks.** Given an array and a list of `[l, r]` queries, return the XOR
+- **What it asks.** Given an array and a list of `[left, right]` queries, return the XOR
   of each queried subarray.
 - **Signal.** Many range queries over an array that never changes.
 - **Approach.** XOR is its own inverse, so it plays the role subtraction plays for
-  prefix *sums*. Precompute `prefix[k] = arr[0] xor … xor arr[k-1]`; then
-  `prefix[r+1] xor prefix[l]` cancels the shared head `arr[0..l-1]` and leaves
-  exactly `arr[l] xor … xor arr[r]`. Each query becomes one XOR. See
+  prefix *sums*. Precompute `prefix[k] = numbers[0] xor … xor numbers[k-1]`; then
+  `prefix[right+1] xor prefix[left]` cancels the shared head `numbers[0..left-1]` and leaves
+  exactly `numbers[left] xor … xor numbers[right]`. Each query becomes one XOR. See
   [Prefix XOR](#prefix-xor--range-queries-in-o1).
 - **Complexity.** `O(n + q)` time, `O(n)` space.
 

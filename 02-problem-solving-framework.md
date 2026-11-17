@@ -6,6 +6,13 @@
 > converts *"I have no idea"* into *"here is my next concrete step"* — reliably,
 > under pressure, on a problem nobody has seen.
 
+> 🧠 **Reframe:** Beginners think strong solvers experience a flash of insight in the
+> first thirty seconds. In reality, strong solvers run a **mechanical reduction**: they
+> write down the dumbest correct brute force, name the exact work it repeats, and swap
+> in the data structure that eliminates that repetition.
+
+**Where this fits:** After seeing how interview rounds are scored in [01 · The Interview Landscape](01-interview-landscape.md), learn the six-step **CLEAR** loop here, then pair it with [03 · Complexity Analysis](03-complexity-analysis.md) to price every step and [21 · Pattern Recognition](21-pattern-recognition.md) to choose the upgrade tool.
+
 **In this chapter:**
 [The framework](#the-framework-clear) ·
 [Step 1 Clarify](#step-1--clarify-3-5-min) ·
@@ -89,6 +96,7 @@ flowchart LR
 
 ---
 
+<a id="step-1-clarify-3-5-min"></a>
 ## Step 1 — Clarify (3-5 min)
 
 Never start solving the problem in front of you. Start solving the problem
@@ -164,6 +172,7 @@ invent guarantees.
 
 ---
 
+<a id="step-2-lay-out-a-brute-force-2-4-min"></a>
 ## Step 2 — Lay out a brute force (2-4 min)
 
 State the **brute force** — the slow-but-always-right idea you could code in two
@@ -193,6 +202,7 @@ also the seed of the optimised solution — see the next step.
 
 ---
 
+<a id="step-3-expose-the-bottleneck-the-optimisation-engine"></a>
 ## Step 3 — Expose the bottleneck (the optimisation engine)
 
 This is the step that people treat as magic. It isn't. The **bottleneck** is the
@@ -301,6 +311,8 @@ gives a well-disposed interviewer a natural moment to nudge you.
 
 ---
 
+<a id="step-4-argue-correctness-1-3-min"></a>
+<a id="step-4--argue-correctness-13-min"></a>
 ## Step 4 — Argue correctness (1-3 min)
 
 **This is the step that separates good from great**, and it is the step almost
@@ -317,7 +329,7 @@ safe.
 | **DP** | "The optimal solution for `i` uses an optimal solution for a smaller index — optimal substructure — and the same subproblems recur, so memoising is both correct and efficient." |
 | **BFS shortest path** | "In an unweighted graph, or when every edge has equal cost, BFS visits nodes in non-decreasing distance order, so the first time I reach a node is via a shortest path." |
 | **Dijkstra** | "With non-negative weights, once a node is popped with the smallest tentative distance, no later path can improve it." |
-| **Monotonic stack** | "The stack holds indices with strictly increasing values; anything popped has just found its answer and can never be an answer for anything later." |
+| **Monotonic stack** | "The stack holds indices with monotone values (increasing for next-smaller, decreasing for next-greater); anything popped has just found its answer and can never be an answer for anything later." |
 | **Heap for top-k** | "The min-heap's root is the smallest of the current best k; anything smaller than it can never be in the final k." |
 
 **Rubber-duck correctness check:**
@@ -350,6 +362,7 @@ committing, spend 30 seconds actively *hunting a counterexample*. See
 
 ---
 
+<a id="step-5-realise-the-code-15-20-min"></a>
 ## Step 5 — Realise the code (15-20 min)
 
 ### Rules for interview-quality code
@@ -430,6 +443,7 @@ default. `text.indices` is `0 until text.length` (it excludes the end).
 
 ---
 
+<a id="step-6-verify-5-7-min"></a>
 ## Step 6 — Verify (5-7 min)
 
 **Never say "I'm done".** Say *"let me trace through an example"*. Finding your own
@@ -471,7 +485,7 @@ drops `e` then `c` and leaves `"eb"`. At `right = 4` it drops `e` and leaves
 > *"Time is O(n): each of `left` and `right` moves forward at most n times, so
 > despite the nested while loop each character is added once and removed once.
 > That is an **amortised** bound — some iterations do more work, but the total
-> across all of them is still O(n). Space is O(k) for the map — at most k+1
+> across all of them is still O(n). Space is O(k) (where k = distinctLimit) for the map — at most k+1
 > keys at any moment."*
 
 ⚠️ **Justify, don't just assert.** "O(n)" is a claim; "each pointer moves forward at
@@ -498,34 +512,28 @@ flowchart TD
     BruteForce --> Hint["7. Ask for a hint<br/>— specifically"]
 ```
 
-**1. Re-read the constraints.** `n ≤ 20` screams bitmask/backtracking. `n ≤ 10⁵`
-screams O(n log n). `1 ≤ nums[i] ≤ n` screams cyclic sort or index-as-hash. The
-constraints are often a coded message about the intended solution — see the table in
-[21 · Pattern Recognition](21-pattern-recognition.md).
-
-**2. Do a tiny example by hand, then introspect.** Solve size = 3 or size = 4 manually,
-then ask: *"what did my brain just do?"* Your intuition already ran an algorithm —
-your job is to name it. This is remarkably effective and badly underused.
-
-**3. Solve an easier version.** What if the array were sorted? What if there were no
-duplicates? What if limit = 1? What if it were a tree instead of a graph? Solving the
-easy version usually reveals the structure, and the general case is often the easy
-case plus one adjustment.
-
-**4. Name the category.** *Optimise* (min/max) → greedy, DP, or binary search on the
-answer. *Count the ways* → DP or combinatorics. *Find/search* → hashing, binary
-search, BFS/DFS. *Construct* → greedy or backtracking. *Decide (yes/no)* → often a
-feasibility check inside a binary search.
-
-**5. Walk the toolbox out loud.** Ten seconds each: *"Would sorting help? Would a
-hash map help? Is there a monotone quantity I could binary search on? Is this
-secretly a graph?"* Interviewers explicitly like this — it shows a systematic mind
-rather than a lucky one.
-
-**6. Brute force it and attack the waste.** Fall back to Steps 2–3. It always
-produces *something*.
-
-**7. Ask for a hint — specifically.** Not *"I'm stuck"*, but:
+- **1. Re-read the constraints.** `n ≤ 20` screams bitmask/backtracking. `n ≤ 10⁵`
+  screams O(n log n). `1 ≤ nums[i] ≤ n` screams cyclic sort or index-as-hash. The
+  constraints are often a coded message about the intended solution — see the table in
+  [21 · Pattern Recognition](21-pattern-recognition.md).
+- **2. Do a tiny example by hand, then introspect.** Solve size = 3 or size = 4 manually,
+  then ask: *"what did my brain just do?"* Your intuition already ran an algorithm —
+  your job is to name it. This is remarkably effective and badly underused.
+- **3. Solve an easier version.** What if the array were sorted? What if there were no
+  duplicates? What if limit = 1? What if it were a tree instead of a graph? Solving the
+  easy version usually reveals the structure, and the general case is often the easy
+  case plus one adjustment.
+- **4. Name the category.** *Optimise* (min/max) → greedy, DP, or binary search on the
+  answer. *Count the ways* → DP or combinatorics. *Find/search* → hashing, binary
+  search, BFS/DFS. *Construct* → greedy or backtracking. *Decide (yes/no)* → often a
+  feasibility check inside a binary search.
+- **5. Walk the toolbox out loud.** Ten seconds each: *"Would sorting help? Would a
+  hash map help? Is there a monotone quantity I could binary search on? Is this
+  secretly a graph?"* Interviewers explicitly like this — it shows a systematic mind
+  rather than a lucky one.
+- **6. Brute force it and attack the waste.** Fall back to Steps 2–3. It always
+  produces *something*.
+- **7. Ask for a hint — specifically.** Not *"I'm stuck"*, but:
 
 > *"I've established the O(n²) approach and I believe the bottleneck is the repeated
 > max query over the window. I'm considering either a heap or a monotonic deque. Am
@@ -541,6 +549,8 @@ That question demonstrates progress, self-awareness and a hypothesis. It reads a
 > 📖 **Go deeper:** [21 · Constraint table](21-pattern-recognition.md#-the-constraint-table) ·
 > [23 · Asking for a hint](23-mock-interview-playbook.md#asking-for-a-hint-gracefully)
 
+*Let's put all six steps together on a classic interview problem so you can hear what the full CLEAR loop sounds like in real time.*
+
 ---
 
 ## The framework end-to-end on a real problem
@@ -549,6 +559,11 @@ That question demonstrates progress, self-awareness and a hypothesis. It reads a
 the maximum value in every contiguous window of size `windowSize`, as an array.
 
 **Expected result:** `[1,3,-1,-3,5,3,6,7]`, `windowSize = 3` → `[3,3,5,5,6,7]`.
+
+> 🌍 **Real-world framing:** Imagine tracking the peak CPU load over a rolling 3-minute
+> monitoring window. When a new spike of `5` arrives, any older, smaller reading still
+> inside the 3-minute window can never become the peak again—so you can discard it
+> immediately instead of rescanning the whole window.
 
 | Question decoding | Extracted information |
 |---|---|
@@ -599,7 +614,7 @@ Example: `numbers = [1,3,-1,-3,5,3,6,7]`, `windowSize = 3` → `[3,3,5,5,6,7]`.
 > from the front any index that has fallen out of the window. Every index is pushed
 > once and popped at most once, so the total work is O(n) amortised."*
 
-*Buy-in:* *"I'll go with the deque — O(n) time, O(k) space. Sound good?"*
+*Buy-in:* *"I'll go with the deque — O(n) time, O(k) space (where k = windowSize). Sound good?"*
 
 ### R — Realise the code
 
@@ -691,6 +706,11 @@ in order) and `days`, find the minimum ship capacity such that all packages ship
 within `days` days, shipping in the given order.
 
 **Expected result:** `weights = [1,2,3,1,1]`, `days = 4` → minimum capacity `3`.
+
+> 🌍 **Real-world framing:** You are booking a cargo ship for a fixed conveyor belt of
+> parcels. If a ship with capacity `10` can clear the belt in 4 days, a larger ship with
+> capacity `11` or `12` can definitely clear it in 4 days too—that monotone threshold is
+> what unlocks binary search on the capacity.
 
 | Question decoding | Extracted information |
 |---|---|

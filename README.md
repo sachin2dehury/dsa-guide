@@ -18,6 +18,25 @@ are fully worked from brute force to optimal, with dry-run tables.
 
 ---
 
+## 🔤 Plain-English Jargon Translator (for Beginners)
+
+If you are brand new to algorithms, interview guides can feel like a wall of buzzwords. Pin down these eight core terms in plain English first — every chapter builds on them:
+
+| Term | Plain-English meaning | Concrete example |
+|---|---|---|
+| **Time complexity (`Big-O`)** | How the number of operations grows as the input size `n` grows — a step counter, not a stopwatch. | Scanning a list of `n` items once is `O(n)`; comparing every pair is `O(n²)`. |
+| **Space complexity** | How much *extra* working memory your code allocates beyond the input itself (including recursive call-stack frames). | Keeping two index variables costs `O(1)` extra space; copying the array costs `O(n)`. |
+| **Brute force** | The straightforward, no-tricks baseline that checks every possibility. Slow on purpose, and always your starting point. | Checking all `n(n - 1) / 2` pairs to see if any two numbers add up to `target`. |
+| **Invariant** | A condition that stays true before and after every step of your loop or recursion — the safety rail that proves a shortcut never skips the real answer. | In binary search: *"if the target exists, it is still inside `[low, high]`."* |
+| **Monotonicity** | Moving in one direction never reverses the trend (e.g. adding positive numbers only increases a sum; a predicate flips from `false` to `true` only once). | Because all weights are positive, expanding a window can only make its sum larger, never smaller. |
+| **Amortised `O(1)`** | An operation that occasionally does a burst of work, but averages out to a small constant number of steps per item over the whole run. | Moving `left` inside a `while` loop during a sliding window: `left` can advance at most `n` times in total across all `n` steps of `right`. |
+| **Subarray vs. Subsequence** | A **subarray / substring** is a contiguous slice with no gaps; a **subsequence** keeps left-to-right order but may skip elements. | In `[1, 2, 3, 4]`, `[2, 3]` is a subarray; `[1, 4]` is a subsequence (not a subarray). |
+| **Dry run** | Tracing your code by hand on a tiny input (3–5 items), writing down each variable at every step to catch off-by-one bugs before running it. | Stepping through `low = 0, high = 3` row by row in a state table. |
+
+> 🧠 **Reframe:** You do not pass coding interviews by memorising 300 solutions. You pass by spotting **what work the brute force repeats**, picking the data structure or invariant that deletes that repetition, and proving in one sentence why the shortcut is legal.
+
+---
+
 ## 🗺️ How the guide fits together
 
 This guide teaches each idea in a repeatable **decode → compare → walkthrough →
@@ -149,6 +168,7 @@ the weekly steps, problem sets, review schedule, and exit checkpoints.
 
 | You are… | Read this |
 |---|---|
+| **Complete beginner (*"starting from zero"*)** | Read the [Plain-English Jargon Translator](#-plain-english-jargon-translator-for-beginners) above → [00 · How to Use This Guide](00-how-to-use-this-guide.md) → [02 · Problem-Solving Framework](02-problem-solving-framework.md) → [03 · Complexity Analysis](03-complexity-analysis.md), then work through Part 1 ([04 · Arrays & Strings](04-arrays-and-strings.md) onwards) alongside [25 · Kotlin Toolkit](25-kotlin-toolkit.md). |
 | **Rusty, ~3 months out** | Start [22 · Study Plan](22-study-plan-and-problem-sets.md) in week one while reading 00 → 01 → 02 → 03, then learn 04–13, 15–19, and the core parts of 20 as the schedule calls for them. Add 14 and specialist parts of 20 only when the target role or problem set needs them. |
 | **4 weeks out** | [02](02-problem-solving-framework.md) + [03](03-complexity-analysis.md) → [21](21-pattern-recognition.md) twice → the ⭐ problems in [22](22-study-plan-and-problem-sets.md) → [23](23-mock-interview-playbook.md) + mocks |
 | **Fine at mediums, dying on hards** | Use [21 · Pattern Recognition](21-pattern-recognition.md) and your [solve log](22-study-plan-and-problem-sets.md) to identify the gap. Prioritise [17 · DP](17-dynamic-programming.md); add [14 · Advanced Graphs](14-graphs-advanced.md) or specialist [20 · Advanced DS](20-advanced-data-structures.md) only when your targets require them. |

@@ -64,6 +64,8 @@ arithmetic, combinatorics, and randomisation), and integer geometry.
 Read it in sequence — each section relies on the invariants and safe-arithmetic
 habits established by the ones before it.
 
+> 🧠 **Reframe:** **Where this fits:** Building on fixed-width two's-complement representation from [18 · Bit Manipulation](18-bit-manipulation.md), every algorithm in this chapter replaces fragile floating-point approximations or naive linear loops with **an exact integer invariant** — shrinking remainders, prime-factor sieves, modular residues, or exact 2-D cross products.
+
 ---
 
 ## Integer overflow and safe arithmetic
@@ -233,7 +235,7 @@ bug — an out-of-range numeric conversion in the inertial-reference software.
 ### Euclid's algorithm
 
 **In one line.** `gcd(a, b) = gcd(b, a mod b)`, recursed until the second argument
-is `0` — the fastest way known to find the **greatest common divisor (GCD)**.
+is `0` — the standard logarithmic-time way to find the **greatest common divisor (GCD)**.
 The algorithm is named after the ancient Greek mathematician **Euclid of Alexandria**
 (c. 300 BC), who presented it in Book VII of his *Elements*.
 
@@ -304,7 +306,9 @@ both `a` and `b`. By identity, `lcm(a, b) = a / gcd(a, b) * b`. Computing `a·b`
 first can overflow; dividing first keeps the intermediate small:
 
 ```kotlin
-// gcd(...) is the checked Long version from "Euclid's algorithm" above.
+tailrec fun gcd(first: Long, second: Long): Long =
+    if (second == 0L) kotlin.math.abs(first) else gcd(second, first % second)
+
 fun lcmChecked(first: Long, second: Long): Long {
     if (first == 0L || second == 0L) return 0L
     val product = Math.multiplyExact(first / gcd(first, second), second) // divide before multiply
@@ -341,7 +345,7 @@ fun extGcd(first: Long, second: Long): Triple<Long, Long, Long> {
     require(first >= 0L && second >= 0L) {
         "this compact version accepts non-negative inputs; normalize signs first"
     }
-    if (second == 0L) return Triple(first, 1L, 0L) // first*1 + 0*0 == first
+    if (second == 0L) return Triple(first, 1L, 0L) // first*1 + second*0 == first
     val (greatestCommonDivisor, coefficientForSecond, coefficientForRemainder) = extGcd(second, first % second)
     return Triple(greatestCommonDivisor, coefficientForRemainder, coefficientForSecond - (first / second) * coefficientForRemainder)
 }
@@ -355,7 +359,7 @@ coefficients over the full `Long` domain are required.
 `b·x1 + (a mod b)·y1 = g`. For these non-negative inputs, let Kotlin's
 `q = a / b`; then `a % b = a − q·b`:
 
-```
+```text
 b·x1 + (a − q·b)·y1 = a·y1 + b·(x1 − q·y1) = g
 ```
 
@@ -364,13 +368,14 @@ returned triple.
 
 **Bézout → the Water and Jug Problem (LC 365).** You have jugs of capacity `x` and
 `y`; each move fills, empties, or pours between them. Which target amounts `z` are
-reachable? Every operation changes the total water by a multiple of `x` or `y`, so
-every reachable amount is an **integer combination `a·x + b·y`**. By Bézout, the
+reachable? After every operation, the amount of water in each jug (and their total) is an integer linear combination `a·x + b·y`, and therefore a multiple of `gcd(x, y)`. By Bézout, the
 set of such combinations is exactly the **multiples of `gcd(x, y)`**. Therefore `z`
 is reachable iff `z = 0`, or `z ≤ x + y` **and** `z` is divisible by `gcd(x, y)`.
 
 ```kotlin
-// gcd(...) is the checked Long version from "Euclid's algorithm" above.
+tailrec fun gcd(first: Long, second: Long): Long =
+    if (second == 0L) kotlin.math.abs(first) else gcd(second, first % second)
+
 fun canMeasureWater(jugCapacityOne: Int, jugCapacityTwo: Int, target: Int): Boolean {
     if (target == 0) return true
     if (jugCapacityOne.toLong() + jugCapacityTwo < target) return false // can't hold more than both jugs
@@ -608,7 +613,7 @@ dial and throw away the number of complete laps, so the value can never grow.
 
 Modulo distributes over `+`, `−`, `×`:
 
-```
+```text
 (a + b) mod m = ((a mod m) + (b mod m)) mod m
 (a − b) mod m = ((a mod m) − (b mod m) + m) mod m
 (a × b) mod m = ((a mod m) × (b mod m)) mod m
@@ -630,9 +635,10 @@ fun mod(value: Long, modulus: Long): Long {
 > multiply**; never chain three multiplies without reducing.
 
 ```kotlin
-private const val MAX_SAFE_LONG_MOD = 3_037_000_500L
+private const val MAX_SAFE_LONG_MOD = 3_037_000_499L
 
-// mod(...) is the floorMod wrapper defined just above.
+fun mod(value: Long, modulus: Long): Long = ((value % modulus) + modulus) % modulus
+
 fun mulMod(left: Long, right: Long, modulus: Long): Long {
     require(modulus >= 1L && modulus <= MAX_SAFE_LONG_MOD) {
         "(modulus-1)^2 must fit Long; use BigInteger for a larger modulus"
@@ -667,7 +673,7 @@ the same way.
 
 **🧠 The derivation.** Split on the parity of `n`:
 
-```
+```text
 aⁿ = (a^(n/2))²          if n is even
 aⁿ = a · (a^((n-1)/2))²  if n is odd
 ```
@@ -689,7 +695,11 @@ flowchart TD
 ```
 
 ```kotlin
-// MAX_SAFE_LONG_MOD and mulMod(...) come from "The distributive rules" above.
+private const val MAX_SAFE_LONG_MOD = 3_037_000_499L
+
+fun mulMod(left: Long, right: Long, modulus: Long): Long =
+    Math.floorMod(left, modulus) * Math.floorMod(right, modulus) % modulus
+
 fun power(base: Long, exponentValue: Long, modulus: Long): Long {
     require(exponentValue >= 0) { "negative exponents need a modular inverse" }
     require(modulus >= 1L && modulus <= MAX_SAFE_LONG_MOD)
@@ -740,7 +750,23 @@ integers up to `m` that are coprime to `m`.
 single fast power:
 
 ```kotlin
-// MAX_SAFE_LONG_MOD from "The distributive rules"; power(...) from "Binary exponentiation".
+private const val MAX_SAFE_LONG_MOD = 3_037_000_499L
+
+fun mulMod(left: Long, right: Long, modulus: Long): Long =
+    Math.floorMod(left, modulus) * Math.floorMod(right, modulus) % modulus
+
+fun power(base: Long, exponentValue: Long, modulus: Long): Long {
+    var result = 1L % modulus
+    var currentPower = Math.floorMod(base, modulus)
+    var exponent = exponentValue
+    while (exponent > 0) {
+        if ((exponent and 1L) == 1L) result = mulMod(result, currentPower, modulus)
+        currentPower = mulMod(currentPower, currentPower, modulus)
+        exponent = exponent shr 1
+    }
+    return result
+}
+
 fun modInverse(value: Long, modulus: Long): Long {
     require(modulus > 1 && modulus <= MAX_SAFE_LONG_MOD)
     require(Math.floorMod(value, modulus) != 0L) { "zero has no inverse" }
@@ -867,8 +893,23 @@ ever lost.
 query in O(1):
 
 ```kotlin
-// MAX_SAFE_LONG_MOD and mulMod(...) from "The distributive rules"; power(...) from
-// "Binary exponentiation (fast power)" — both in the modular-arithmetic section.
+private const val MAX_SAFE_LONG_MOD = 3_037_000_499L
+
+fun mulMod(left: Long, right: Long, modulus: Long): Long =
+    Math.floorMod(left, modulus) * Math.floorMod(right, modulus) % modulus
+
+fun power(base: Long, exponentValue: Long, modulus: Long): Long {
+    var result = 1L % modulus
+    var currentPower = Math.floorMod(base, modulus)
+    var exponent = exponentValue
+    while (exponent > 0) {
+        if ((exponent and 1L) == 1L) result = mulMod(result, currentPower, modulus)
+        currentPower = mulMod(currentPower, currentPower, modulus)
+        exponent = exponent shr 1
+    }
+    return result
+}
+
 fun precomputeFactorials(maxCount: Int, modulus: Long): Pair<LongArray, LongArray> {
     require(maxCount >= 0)
     require(modulus >= 2L && modulus <= MAX_SAFE_LONG_MOD && maxCount.toLong() < modulus) {
@@ -941,18 +982,16 @@ modulus with safe modular multiplication.
 `!0 = 1, !1 = 0, !n = (n−1)(!(n−1) + !(n−2))`; equivalently `!n = n!·Σ (−1)ᵏ/k!`,
 so `!n / n! → 1/e ≈ 0.368` — roughly a third of all shuffles fix nothing.
 
-**⏱️ Complexity.** `nCr` multiplicative O(min(r, n−r)) big-integer operations;
-Pascal O(n·r); factorial precompute O(n) then O(1) per query; Catalan by recurrence
-O(n²) big-integer operations (or O(n) via the
-`Cₙ = Cₙ₋₁·2(2n−1)/(n+1)` closed step).
-
-**🎯 How to recognise it.** "how many ways", "count arrangements", "number of BSTs",
-"balanced parentheses count", "distribute identical items", "no element in its
-place" → combinatorics; match the phrasing to the table above.
-
-**🐛 Bugs & edge cases.** Negative `n`; `r < 0` or `r > n` (answer `0`);
-overflow in both the final answer **and intermediate products**; Pascal ascending
-`j`; composite moduli; `n >= mod`; and forgetting `C(n,r)=C(n,n-r)`.
+- **⏱️ Complexity.** `nCr` multiplicative O(min(r, n−r)) big-integer operations;
+  Pascal O(n·r); factorial precompute O(n) then O(1) per query; Catalan by recurrence
+  O(n²) big-integer operations (or O(n) via the
+  `Cₙ = Cₙ₋₁·2(2n−1)/(n+1)` closed step).
+- **🎯 How to recognise it.** "how many ways", "count arrangements", "number of BSTs",
+  "balanced parentheses count", "distribute identical items", "no element in its
+  place" → combinatorics; match the phrasing to the table above.
+- **🐛 Bugs & edge cases.** Negative `n`; `r < 0` or `r > n` (answer `0`);
+  overflow in both the final answer **and intermediate products**; Pascal ascending
+  `j`; composite moduli; `n >= mod`; and forgetting `C(n,r)=C(n,n-r)`.
 
 **🎤 How interviewers probe it.**
 - *"`nCr` without overflow?"* — multiplicative divide-as-you-go, or mod inverse.
@@ -993,7 +1032,7 @@ cards; how many land in their original position *on average*? Let `Xᵢ = 1` if 
 `i` is a fixed point. Any single card is equally likely to be in any position, so
 `P(Xᵢ = 1) = 1/n`, hence `E[Xᵢ] = 1/n`. By linearity:
 
-```
+```text
 E[fixed points] = E[Σ Xᵢ] = Σ E[Xᵢ] = n · (1/n) = 1
 ```
 
@@ -1013,7 +1052,7 @@ Item `t` becomes stored at step `t` with probability `1/t`, then must **survive*
 every later step `s > t`, each of which replaces it with probability `1/s` (survives
 with `1 − 1/s = (s−1)/s`):
 
-```
+```text
 P(t is final) = (1/t) · Π_{s=t+1}^{n} (s−1)/s
               = (1/t) · (t/(t+1))·((t+1)/(t+2))···((n−1)/n)
               = (1/t) · (t/n) = 1/n        ← telescoping product
@@ -1146,17 +1185,15 @@ probability `40/49`. Expected trials `= 49/40`, so expected `rand7()` calls
 `= 2 · 49/40 = 98/40 = 2.45`. Rejection wastes a little but keeps the result exactly
 uniform — the accepted range `0..39` is an exact multiple of `10`.
 
-**⏱️ Complexity.** Reservoir O(n) time / O(k) space; weighted pick O(n) build then
-O(log n) per query; Fisher–Yates O(n) / O(1); Rand10 O(1) expected (geometric).
-
-**🎯 How to recognise it.** "expected value / on average", "stream too big to store",
-"pick proportional to weight", "shuffle uniformly", "build a uniform generator from
-another" → this toolbox.
-
-**🐛 Bugs & edge cases.** Off-by-one in `nextInt(lastUnshuffledIndex + 1)` (must be **inclusive** of
-`lastUnshuffledIndex`); swapping with `[0, n−1]` (biased); not rejecting the leftover band in Rand10
-(non-uniform); reusing one RNG object vs re-seeding each call (re-seeding destroys
-randomness).
+- **⏱️ Complexity.** Reservoir O(n) time / O(k) space; weighted pick O(n) build then
+  O(log n) per query; Fisher–Yates O(n) / O(1); Rand10 O(1) expected (geometric).
+- **🎯 How to recognise it.** "expected value / on average", "stream too big to store",
+  "pick proportional to weight", "shuffle uniformly", "build a uniform generator from
+  another" → this toolbox.
+- **🐛 Bugs & edge cases.** Off-by-one in `nextInt(lastUnshuffledIndex + 1)` (must be **inclusive** of
+  `lastUnshuffledIndex`); swapping with `[0, n−1]` (biased); not rejecting the leftover band in Rand10
+  (non-uniform); reusing one RNG object vs re-seeding each call (re-seeding destroys
+  randomness).
 
 **🎤 How interviewers probe it.**
 - *"Sample one line uniformly from a huge file."* — reservoir sampling, prove `1/n`.
@@ -1363,7 +1400,7 @@ Any linear recurrence can be written as a matrix acting on a state vector; raisi
 that matrix to the `n`-th power with binary exponentiation gives the `n`-th term in
 **O(log n)**. Fibonacci is the canonical case:
 
-```
+```text
 [ F(n+1) ]   [ 1  1 ]^n   [ F(1) ]          [ 1  1 ]^n   [ F(n+1)  F(n)   ]
 [ F(n)   ] = [ 1  0 ]    · [ F(0) ]   and    [ 1  0 ]   = [ F(n)    F(n-1) ]
 ```
@@ -1507,7 +1544,11 @@ division-by-zero on vertical lines and floating-point error; the cross product i
 single exact integer expression:
 
 ```kotlin
-// Point and cross(...) come from "Points, vectors and the cross product" above.
+data class Point(val pointX: Long, val pointY: Long)
+
+fun cross(pointA: Point, pointB: Point, pointC: Point): Long =
+    (pointB.pointX - pointA.pointX) * (pointC.pointY - pointA.pointY) - (pointB.pointY - pointA.pointY) * (pointC.pointX - pointA.pointX)
+
 fun collinear(pointA: Point, pointB: Point, pointC: Point): Boolean = cross(pointA, pointB, pointC) == 0L
 ```
 
@@ -1515,7 +1556,8 @@ fun collinear(pointA: Point, pointB: Point, pointC: Point): Boolean = cross(poin
 area is `Σ (xᵢ·y_{i+1} − x_{i+1}·yᵢ)`. It literally "laces" consecutive coordinates:
 
 ```kotlin
-// Point comes from "Points, vectors and the cross product" above.
+data class Point(val pointX: Long, val pointY: Long)
+
 fun twiceSignedArea(vertices: List<Point>): Long {
     var sum = 0L
     val vertexCount = vertices.size
@@ -1545,7 +1587,11 @@ is zero, the corresponding point is on the infinite line, so `onSegment` must
 also check that it lies inside the segment's bounding box.
 
 ```kotlin
-// Point and cross(...) come from "Points, vectors and the cross product" above.
+data class Point(val pointX: Long, val pointY: Long)
+
+fun cross(pointA: Point, pointB: Point, pointC: Point): Long =
+    (pointB.pointX - pointA.pointX) * (pointC.pointY - pointA.pointY) - (pointB.pointY - pointA.pointY) * (pointC.pointX - pointA.pointX)
+
 private fun orientation(pointA: Point, pointB: Point, pointC: Point): Int =
     cross(pointA, pointB, pointC).compareTo(0L) // -1 clockwise, 0 straight, +1 CCW
 
@@ -1594,12 +1640,16 @@ popping any point that would create a non-left turn.
 flowchart LR
     sortPoints["sort points by pointX then pointY"] --> lowerScan["scan left to right building lower hull"]
     lowerScan --> upperScan["scan right to left building upper hull"]
-    upperScan --> popBadTurns["pop points that make a clockwise turn"]
+    upperScan --> popBadTurns["pop non-left (clockwise or collinear) turns"]
     popBadTurns --> joinChains["concatenate the two chains"]
 ```
 
 ```kotlin
-// Point and cross(...) come from "Points, vectors and the cross product" above.
+data class Point(val pointX: Long, val pointY: Long)
+
+fun cross(pointA: Point, pointB: Point, pointC: Point): Long =
+    (pointB.pointX - pointA.pointX) * (pointC.pointY - pointA.pointY) - (pointB.pointY - pointA.pointY) * (pointC.pointX - pointA.pointX)
+
 fun convexHull(points: List<Point>): List<Point> {
     val sortedPoints = points.distinct().sortedWith(compareBy({ point -> point.pointX }, { point -> point.pointY }))
     if (sortedPoints.size <= 1) return sortedPoints
@@ -1631,13 +1681,10 @@ push/pop work is linear. Using `<= 0` in the pop test discards collinear points,
 returning only true corners (use `< 0` to keep boundary-collinear points, e.g. for
 *Erect the Fence*).
 
-**Concrete trace.** Start with:
+**Concrete trace.**
 
-`[(0,0), (1,1), (2,0), (1,-1), (1,0), (2,2)]`
-
-After sorting by `(x,y)`:
-
-`[(0,0), (1,-1), (1,0), (1,1), (2,0), (2,2)]`
+- **Start with:** `[(0,0), (1,1), (2,0), (1,-1), (1,0), (2,2)]`
+- **After sorting by `(x,y)`:** `[(0,0), (1,-1), (1,0), (1,1), (2,0), (2,2)]`
 
 Selected lower-hull events:
 
@@ -1679,7 +1726,8 @@ is a weaker and less portable proof than canonical reduction. Store direction as
 a **reduced integer pair** `(deltaX, deltaY)` divided by `gcd`, with a canonical sign:
 
 ```kotlin
-// GEOMETRY_COORD_LIMIT comes from "Points, vectors and the cross product" above.
+private const val GEOMETRY_COORD_LIMIT = 1_000_000_000L
+
 fun maxPoints(points: Array<IntArray>): Int {
     require(points.all { coordinates ->
         coordinates.size >= 2 &&
@@ -1839,23 +1887,13 @@ full; the rest are triggers to drill.
 
 🔗 **[LeetCode 7 · Reverse Integer](https://leetcode.com/problems/reverse-integer/)** — *Medium*
 
-**Easy** — the canonical "detect overflow before it happens" problem; almost every
-loop has a variant.
+> 🌍 **Real-world framing:** Validating untrusted integer payloads before committing a multiplication — the canonical "detect overflow before it happens" problem.
 
-**Restate.** Reverse the decimal digits of a signed 32-bit integer; return `0` if the
-result would fall outside `[−2³¹, 2³¹−1]`. Sample I/O: `123 → 321`; `2147483647 → 0`.
-
-**The trigger.** "32-bit signed", "return 0 on overflow" → you must **check the bound
-before** the multiply, because after it the wrap already happened.
-
-**Brute force.** Reverse into a `Long`, then check the range — works, but the problem
-is really testing whether you can do it *within* `Int`. String conversion allocates
-extra memory and still requires explicit range and sign handling. The `Int`-only guard
-is the intended answer.
-
-**Key insight.** Before `reversedValue = reversedValue * 10 + digit`, compare `reversedValue` against
-`Int.MAX_VALUE / 10` (= 214748364) and the final digit `7` (and the negative mirror
-`−214748364`, digit `−8`).
+- **Difficulty & archetype.** **Medium** — the canonical "detect overflow before it happens" problem; almost every loop has a variant.
+- **Restate.** Reverse the decimal digits of a signed 32-bit integer; return `0` if the result would fall outside `[−2³¹, 2³¹−1]`. Sample I/O: `123 → 321`; `2147483647 → 0`.
+- **The trigger.** "32-bit signed", "return 0 on overflow" → you must **check the bound before** the multiply, because after it the wrap already happened.
+- **Brute force.** Reverse into a `Long`, then check the range — works, but the problem is really testing whether you can do it *within* `Int`. String conversion allocates extra memory and still requires explicit range and sign handling. The `Int`-only guard is the intended answer.
+- **Key insight.** Before `reversedValue = reversedValue * 10 + digit`, compare `reversedValue` against `Int.MAX_VALUE / 10` (= 214748364) and the final digit `7` (and the negative mirror `−214748364`, digit `−8`).
 
 ```kotlin
 fun reverse(value: Int): Int {
@@ -1894,20 +1932,13 @@ returning `0`. Palindrome Number (LC 9) — reverse half to avoid overflow entir
 
 🔗 **[LeetCode 168 · Excel Sheet Column Title](https://leetcode.com/problems/excel-sheet-column-title/)** — *Easy*
 
-**Easy/Medium** — the cleanest example of a **bijective** number system; the pre-modulo decrement
-is a favourite "explain the off-by-one" moment.
+> 🌍 **Real-world framing:** Generating 1-indexed spreadsheet column headers (`A..Z`, `AA..ZZ`) where there is no zero digit.
 
-**Restate.** Map a positive integer to its spreadsheet column label: `1 → A`,
-`26 → Z`, `27 → AA`, `28 → AB`, …
-
-**The trigger.** "columns `A..Z` then `AA`", "convert number to label" → base-26 —
-but a base with digits `1..26` and **no zero**.
-
-**Brute force.** There isn't a meaningfully different one; the subtlety is the
-encoding, not the speed.
-
-**Key insight.** Ordinary base-26 uses digits `0..25`; Excel uses `1..26`. Subtract
-`1` **before** each `% 26` to shift into `0..25`, emit the letter, then `/= 26`.
+- **Difficulty & archetype.** **Easy** — the cleanest example of a **bijective** number system; the pre-modulo decrement is a favourite "explain the off-by-one" moment.
+- **Restate.** Map a positive integer to its spreadsheet column label: `1 → A`, `26 → Z`, `27 → AA`, `28 → AB`, …
+- **The trigger.** "columns `A..Z` then `AA`", "convert number to label" → base-26 — but a base with digits `1..26` and **no zero**.
+- **Brute force.** There isn't a meaningfully different one; the subtlety is the encoding, not the speed.
+- **Key insight.** Ordinary base-26 uses digits `0..25`; Excel uses `1..26`. Subtract `1` **before** each `% 26` to shift into `0..25`, emit the letter, then `/= 26`.
 
 ```kotlin
 fun convertToTitle(columnNumber: Int): String {
@@ -1945,18 +1976,13 @@ the digits are already given.
 
 🔗 **[LeetCode 204 · Count Primes](https://leetcode.com/problems/count-primes/)** — *Medium*
 
-**Medium** — the reason to know the Sieve of Eratosthenes cold.
+> 🌍 **Real-world framing:** Precomputing a prime table at service start-up so cryptographic and hashing routines never run repeated trial division on the hot path.
 
-**Restate.** Count the primes strictly less than `n`.
-
-**The trigger.** "how many primes below `n`", `n` up to millions → you need **all**
-primes cheaply, so sieve, don't test each number.
-
-**Brute force.** Trial-divide every `k < n` to `√k` → `Σ √k ≈ n√n`; times out for
-`n = 5·10⁶`.
-
-**Key insight.** Cross out multiples of each prime starting at `p·p`. Total work
-`n·Σ(1/p) ≈ n ln ln n` — near-linear.
+- **Difficulty & archetype.** **Medium** — the reason to know the Sieve of Eratosthenes cold.
+- **Restate.** Count the primes strictly less than `n`.
+- **The trigger.** "how many primes below `n`", `n` up to millions → you need **all** primes cheaply, so sieve, don't test each number.
+- **Brute force.** Trial-divide every `k < n` to `√k` → `Σ √k ≈ n√n`; times out for `n = 5·10⁶`.
+- **Key insight.** Cross out multiples of each prime starting at `p·p`. Total work `n·Σ(1/p) ≈ n ln ln n` — near-linear.
 
 ```kotlin
 fun countPrimes(limit: Int): Int {
@@ -2007,19 +2033,13 @@ within O(√R + (R − L)) memory.
 
 🔗 **[LeetCode 50 · Pow(x, n)](https://leetcode.com/problems/powx-n/)** — *Medium*
 
-**Medium** — binary exponentiation, plus the `Int.MIN_VALUE` overflow trap.
+> 🌍 **Real-world framing:** Fast exponentiation in cryptographic key exchange and compound-growth simulation — halving the exponent at each step.
 
-**Restate.** Compute `x` raised to the integer power `n` (which may be negative).
-
-**The trigger.** "compute `xⁿ`" with `|n|` up to ~2³¹ → linear multiplication is too
-slow (and would hit time limit exceeded, or TLE); square instead.
-
-**Brute force.** Multiply `x` by itself `|n|` times → O(n), up to 2 billion
-multiplications. Too slow.
-
-**Key insight.** `xⁿ = (x^(n/2))²`, optionally times `x` when `n` is odd — halve the
-exponent each step → **O(log n)**. Negative `n` → invert the base; widen to `Long`
-first so `−Int.MIN_VALUE` doesn't overflow.
+- **Difficulty & archetype.** **Medium** — binary exponentiation, plus the `Int.MIN_VALUE` overflow trap.
+- **Restate.** Compute `x` raised to the integer power `n` (which may be negative).
+- **The trigger.** "compute `xⁿ`" with `|n|` up to ~2³¹ → linear multiplication is too slow (and would hit time limit exceeded, or TLE); square instead.
+- **Brute force.** Multiply `x` by itself `|n|` times → O(n), up to 2 billion multiplications. Too slow.
+- **Key insight.** `xⁿ = (x^(n/2))²`, optionally times `x` when `n` is odd — halve the exponent each step → **O(log n)**. Negative `n` → invert the base; widen to `Long` first so `−Int.MIN_VALUE` doesn't overflow.
 
 ```kotlin
 fun myPow(baseValue: Double, exponentInput: Int): Double {
@@ -2063,20 +2083,13 @@ O(log n) time.
 
 🔗 **[LeetCode 528 · Random Pick with Weight](https://leetcode.com/problems/random-pick-with-weight/)** — *Medium*
 
-**Medium** — the marriage of prefix sums and binary search; a very common
-"design a sampler" question.
+> 🌍 **Real-world framing:** Routing traffic across backend servers or A/B-test buckets proportional to configured capacity weights.
 
-**Restate.** Given weights `weights`, return an `index` with probability `weights[index] / Σweights`.
-
-**The trigger.** "pick index proportional to weight", "called many times" →
-precompute **prefix sums** once, then **binary-search** a random target per call.
-
-**Brute force.** Expand each index `weights[index]` times into a big array and pick a random
-slot → O(Σweights) memory; explodes for large weights.
-
-**Key insight.** Prefix sums carve `[1, total]` into consecutive bands; band `index` has
-width exactly `weights[index]`. Draw a uniform `target ∈ [1, total]`; the winner is the **first
-prefix ≥ target** (lower-bound binary search).
+- **Difficulty & archetype.** **Medium** — the marriage of prefix sums and binary search; a very common "design a sampler" question.
+- **Restate.** Given weights `weights`, return an `index` with probability `weights[index] / Σweights`.
+- **The trigger.** "pick index proportional to weight", "called many times" → precompute **prefix sums** once, then **binary-search** a random target per call.
+- **Brute force.** Expand each index `weights[index]` times into a big array and pick a random slot → O(Σweights) memory; explodes for large weights.
+- **Key insight.** Prefix sums carve `[1, total]` into consecutive bands; band `index` has width exactly `weights[index]`. Draw a uniform `target ∈ [1, total]`; the winner is the **first prefix ≥ target** (lower-bound binary search).
 
 ```kotlin
 class Solution(weights: IntArray) {
@@ -2127,25 +2140,17 @@ sampling where values in `0..39` from two 7-sided die rolls are mapped modulo 10
 
 🔗 **[LeetCode 149 · Max Points on a Line](https://leetcode.com/problems/max-points-on-a-line/)** — *Hard*
 
-**Hard** — the classic "don't use floating-point slopes" lesson.
+> 🌍 **Real-world framing:** Detecting collinear sensor hits or road-segment alignments on an integer pixel grid without floating-point rounding drift.
 
-**Restate.** Given points on a plane, return the maximum number that lie on a single
-straight line.
-
-**The trigger.** "most points on one line" → for each anchor, group the others by
-**direction**; the biggest group (plus the anchor) wins.
-
-**Brute force.** Test every triple for collinearity via cross products → O(n³).
-Correct but slow.
-
-**Key insight.** Fix an anchor `anchorIndex`; two other points share a line through that anchor iff
-they share the same **reduced direction** `(deltaX, deltaY) / gcd` with a canonical sign.
-Count directions in a hashmap → O(n²). Crucially, use **integer** reduced directions,
-**not** `Double` slopes.
+- **Difficulty & archetype.** **Hard** — the classic "don't use floating-point slopes" lesson.
+- **Restate.** Given points on a plane, return the maximum number that lie on a single straight line.
+- **The trigger.** "most points on one line" → for each anchor, group the others by **direction**; the biggest group (plus the anchor) wins.
+- **Brute force.** Test every triple for collinearity via cross products → O(n³). Correct but slow.
+- **Key insight.** Fix an anchor `anchorIndex`; two other points share a line through that anchor iff they share the same **reduced direction** `(deltaX, deltaY) / gcd` with a canonical sign. Count directions in a hashmap → O(n²). Crucially, use **integer** reduced directions, **not** `Double` slopes.
 
 ```kotlin
-// GEOMETRY_COORD_LIMIT comes from the geometry section's "Points, vectors and the
-// cross product" snippet.
+private const val GEOMETRY_COORD_LIMIT = 1_000_000_000L
+
 fun maxPoints(points: Array<IntArray>): Int {
     require(points.all { coordinates ->
         coordinates.size >= 2 &&
@@ -2411,9 +2416,9 @@ divisions or floating-point rounding.
   is possible to measure exactly `target` litres.
 - **Signal.** "Measure target volume using two jugs" — linear Diophantine equation
   and Bézout's identity.
-- **Approach.** Every valid pouring operation changes the total amount of water in
-  the jugs by a multiple of `x` or `y`, so any reachable quantity is an integer
-  linear combination `a·x + b·y`. By Bézout's identity, the integer combinations
+- **Approach.** After every operation, the amount of water in each jug (and their
+  total) is an integer linear combination `a·x + b·y`, and therefore a multiple of
+  `gcd(x, y)`. By Bézout's identity, the integer combinations
   of `x` and `y` are precisely the multiples of `gcd(x, y)`. Therefore, `target` can
   be measured if and only if `target ≤ x + y` (cannot exceed total capacity) and
   `target % gcd(x, y) == 0`.

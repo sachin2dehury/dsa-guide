@@ -9,6 +9,8 @@
 > Master six techniques — **dummy head, three-pointer reverse, fast & slow, splice,
 > two-list partition, and node+hashmap** — and every problem here becomes routine.
 
+> 🧠 **Reframe:** A linked list has no indices — **every variable you hold is your only lifeline to the nodes behind it**. Never write `node.next = ...` until you have asked *"What node did `node.next` point to, and is another variable still holding it?"* Save the forward path first, then rewire.
+
 **In this chapter:**
 [Question decoding](#-question-decoding--values-nodes-or-structure) ·
 [Why they exist](#-why-linked-lists-exist) ·
@@ -62,14 +64,14 @@ flowchart TD
 For every line shaped like `node.next = ...`, narrate these four steps before
 writing it:
 
-1. **Name the edge being destroyed.** In reversal, `cur.next` currently leads to
+1. **Name the edge being destroyed.** In reversal, `current.next` currently leads to
    the untouched suffix.
-2. **Save anything still needed.** `val next = cur.next` keeps the only route
+2. **Save anything still needed.** `val next = current.next` keeps the only route
    forward.
-3. **Perform one structural change.** `cur.next = prev` moves exactly one node
+3. **Perform one structural change.** `current.next = prev` moves exactly one node
    from the untouched suffix to the reversed prefix.
-4. **Re-establish the invariant.** Advance `prev = cur; cur = next`, then check
-   that `prev` is a complete reversed prefix and `cur` is still the untouched
+4. **Re-establish the invariant.** Advance `prev = current; current = next`, then check
+   that `prev` is a complete reversed prefix and `current` is still the untouched
    suffix.
 
 This is also a debugging method: draw only the nodes currently named by local
@@ -142,7 +144,7 @@ class ListNode(var `val`: Int) {
 ```
 
 For your own structures you'd name it normally (`value`), but on LeetCode you're stuck
-writing ``node.`val``` — a small tax worth remembering so it doesn't surprise you.
+writing `` node.`val` `` — a small tax worth remembering so it doesn't surprise you.
 
 ### ⚠ Nullability makes pointer code *safer* but *noisier*
 
@@ -151,7 +153,9 @@ forget** the end-of-list case — a real advantage over Java's silent NPEs. The 
 more `?.` and `!!`. The idioms that keep it clean:
 
 ```kotlin
-// Idioms, not a problem solution. ListNode is the type defined just above.
+class ListNode(var `val`: Int, var next: ListNode? = null)
+
+// Idioms, not a problem solution.
 fun pointerIdioms(
     head: ListNode?,
     fast: ListNode?,
@@ -160,10 +164,10 @@ fun pointerIdioms(
     second: ListNode?,
 ) {
     // 1) A local nullable cursor — the standard traversal:
-    var cur: ListNode? = head
-    while (cur != null) {      // inside the loop, Kotlin SMART-CASTS cur to non-null
-        // ... use cur.`val`, cur.next freely — no ?. needed here
-        cur = cur.next
+    var current: ListNode? = head
+    while (current != null) {  // inside the loop, Kotlin SMART-CASTS current to non-null
+        // ... use current.`val`, current.next freely — no ?. needed here
+        current = current.next
     }
 
     // 2) Safe-call chains for peeking ahead:
@@ -219,6 +223,8 @@ flowchart LR
 ```
 
 ```kotlin
+class ListNode(var `val`: Int, var next: ListNode? = null)
+
 // The universal "build a new list" skeleton:
 fun buildWithDummy(): ListNode? {
     val dummy = ListNode(0)
@@ -247,7 +253,7 @@ splice as a middle node.
 
 #### In one line
 Walk the list once, flipping each node's `next` to point **backwards**, carrying three
-pointers: `prev`, `cur`, and a saved `next`.
+pointers: `prev`, `current`, and a saved `next`.
 
 > 🌍 **Real-world analogy.** A line of people holding the shoulders of the person
 in front. To turn the line around, each person lets go and grabs whoever was
@@ -256,30 +262,32 @@ and is lost.
 
 #### 🧠 Why it works — the invariant
 > **Invariant:** at the top of each iteration, `prev` heads a fully-reversed prefix and
-> `cur` heads the untouched suffix. Reversing one link (`cur.next = prev`) moves exactly
+> `current` heads the untouched suffix. Reversing one link (`current.next = prev`) moves exactly
 > one node from the front of the suffix to the front of the reversed prefix.
 
-The only trap is that overwriting `cur.next` **destroys your path forward** — so you
-must **save `next` first**. When `cur` becomes null, `prev` is the new head.
+The only trap is that overwriting `current.next` **destroys your path forward** — so you
+must **save `next` first**. When `current` becomes null, `prev` is the new head.
 
 ```mermaid
 flowchart TD
-    S0["start: prev=null, cur=10→20→30"] --> S1["save next=20; 10.next=null; prev=10; cur=20"]
-    S1 --> S2["save next=30; 20.next=10; prev=20; cur=30"]
-    S2 --> S3["save next=null; 30.next=20; prev=30; cur=null"]
-    S3 --> S4["cur==null → return prev = 30→20→10"]
+    S0["start: prev=null, current=10→20→30"] --> S1["save next=20; 10.next=null; prev=10; current=20"]
+    S1 --> S2["save next=30; 20.next=10; prev=20; current=30"]
+    S2 --> S3["save next=null; 30.next=20; prev=30; current=null"]
+    S3 --> S4["current==null → return prev = 30→20→10"]
 ```
 
 ```kotlin
+class ListNode(var `val`: Int, var next: ListNode? = null)
+
 // LC 206 — Reverse Linked List (iterative)
 fun reverseList(head: ListNode?): ListNode? {
     var prev: ListNode? = null
-    var cur = head
-    while (cur != null) {
-        val next = cur.next     // 1) SAVE the path forward BEFORE overwriting
-        cur.next = prev         // 2) flip the link backwards
-        prev = cur              // 3) advance prev
-        cur = next              // 4) advance cur
+    var current = head
+    while (current != null) {
+        val next = current.next // 1) SAVE the path forward BEFORE overwriting
+        current.next = prev     // 2) flip the link backwards
+        prev = current          // 3) advance prev
+        current = next          // 4) advance current
     }
     return prev                 // prev is the new head
 }
@@ -287,7 +295,7 @@ fun reverseList(head: ListNode?): ListNode? {
 
 **Dry run** on `1→2→3→4` (state at the *end* of each iteration):
 
-| iter | prev | cur | next | shape after `cur.next = prev` |
+| iter | prev | current | next | shape after `current.next = prev` |
 |---:|---|---|---|---|
 | start | null | 1 | — | `1→2→3→4` |
 | 1 | 1 | 2 | 2 | `null←1  2→3→4` |
@@ -304,6 +312,8 @@ Reverse everything *after* `head`, then make the node after `head` point back to
 `head`:
 
 ```kotlin
+class ListNode(var `val`: Int, var next: ListNode? = null)
+
 // LC 206 — recursive. O(n) time, O(n) stack space.
 fun reverseListRec(head: ListNode?): ListNode? {
     if (head?.next == null) return head          // 0 or 1 node → already reversed
@@ -325,6 +335,8 @@ Both are the three-pointer reverse **bounded** by careful boundary bookkeeping �
 place a dummy head earns its keep.
 
 ```kotlin
+class ListNode(var `val`: Int, var next: ListNode? = null)
+
 // LC 25 — Reverse Nodes in k-Group
 fun reverseKGroup(head: ListNode?, k: Int): ListNode? {
     // 1) check there are at least k nodes left; if not, leave as-is
@@ -332,15 +344,15 @@ fun reverseKGroup(head: ListNode?, k: Int): ListNode? {
     repeat(k) { if (node == null) return head; node = node!!.next }
     // 2) reverse the first k nodes
     var prev: ListNode? = null
-    var cur = head
+    var current = head
     repeat(k) {
-        val next = cur!!.next
-        cur!!.next = prev
-        prev = cur
-        cur = next
+        val next = current!!.next
+        current!!.next = prev
+        prev = current
+        current = next
     }
     // 3) head is now the tail of this group; link it to the recursively-reversed rest
-    head!!.next = reverseKGroup(cur, k)
+    head!!.next = reverseKGroup(current, k)
     return prev                                  // new head of this group
 }
 ```
@@ -364,6 +376,8 @@ pointer on every node.
 > [NeetCode · Linked List](https://neetcode.io/practice) ·
 > [call-stack limits](09-stacks-and-queues.md#-the-call-stack--recursion-as-an-explicit-stack)
 
+> 🔗 **How do you find the middle or detect a loop without `O(n)` extra memory or a length pre-pass?** In an array you compute `size / 2` in `O(1)`, but a linked list forces you to walk. Running two pointers at different speeds turns relative motion into a ruler.
+
 ---
 
 ## 🐢🐇 Fast & slow pointers
@@ -384,6 +398,8 @@ When `fast` (2×) reaches the end, `slow` (1×) is at the **halfway** point. The
 decision is *which* middle for even length:
 
 ```kotlin
+class ListNode(var `val`: Int, var next: ListNode? = null)
+
 // LC 876 — Middle of the Linked List. For EVEN length, returns the SECOND middle.
 fun middleNode(head: ListNode?): ListNode? {
     var slow = head; var fast = head
@@ -430,7 +446,10 @@ flowchart LR
     M -->|"b"| E
 ```
 
-When they meet, fast may have completed **one or more** extra laps:
+Once `slow` enters the cycle, the gap from `fast` behind `slow` closes by exactly 1 node
+per step, so `fast` cannot skip over `slow` and must catch it within `C` steps — before
+`slow` finishes its first lap. When they meet, fast may have completed **one or more**
+extra laps:
 - `slow` has travelled `F + a`.
 - `fast` has travelled `F + a + kC` for some integer `k ≥ 1`.
 - `fast = 2 · slow` ⟹ `F + a + kC = 2(F + a)` ⟹
@@ -442,6 +461,8 @@ keep `slow` at the meeting point, and advance both one step at a time: after `F`
 steps they **collide at the entrance**. ∎
 
 ```kotlin
+class ListNode(var `val`: Int, var next: ListNode? = null)
+
 // LC 142 — Linked List Cycle II (return the node where the cycle begins, or null)
 fun detectCycle(head: ListNode?): ListNode? {
     var slow = head; var fast = head
@@ -460,7 +481,7 @@ fun detectCycle(head: ListNode?): ListNode? {
 
 **Dry run** on `1→2→3→4` with `4.next = 2` (entrance = 2):
 
-```
+```text
 1 → 2 → 3 → 4
     ↑_______↓
 ```
@@ -514,10 +535,12 @@ next-smallest overall is at one of the two heads. A **dummy head** lets you appe
 without a first-element special case; splice the smaller head and advance it.
 
 ```kotlin
+class ListNode(var `val`: Int, var next: ListNode? = null)
+
 // LC 21 — Merge Two Sorted Lists
-fun mergeTwoLists(l1: ListNode?, l2: ListNode?): ListNode? {
+fun mergeTwoLists(list1: ListNode?, list2: ListNode?): ListNode? {
     val dummy = ListNode(0); var tail = dummy
-    var first = l1; var second = l2
+    var first = list1; var second = list2
     while (first != null && second != null) {
         if (first.`val` <= second.`val`) { tail.next = first; first = first.next } // '<=' is stable
         else                             { tail.next = second; second = second.next }
@@ -543,16 +566,17 @@ reach **O(N log k)**:
    round touches all `N` nodes → O(N log k), and **O(1)** extra space (no heap).
 
 ```kotlin
+class ListNode(var `val`: Int, var next: ListNode? = null)
+
 // LC 23 — Merge k Sorted Lists, min-heap. Cross-link: 12-heaps-and-priority-queues.md
 fun mergeKLists(lists: Array<ListNode?>): ListNode? {
-    // ListNode: defined at the top of this chapter. poll/add are java.util.PriorityQueue.
-    val pq = java.util.PriorityQueue<ListNode>(compareBy<ListNode> { it.`val` })
-    for (node in lists) if (node != null) pq.add(node)
+    val minHeap = java.util.PriorityQueue<ListNode>(compareBy<ListNode> { it.`val` })
+    for (node in lists) if (node != null) minHeap.add(node)
     val dummy = ListNode(0); var tail = dummy
-    while (pq.isNotEmpty()) {
-        val node = pq.poll() ?: break            // poll is nullable; queue was non-empty
+    while (minHeap.isNotEmpty()) {
+        val node = minHeap.poll() ?: break       // poll is nullable; queue was non-empty
         tail.next = node; tail = node
-        node.next?.let { pq.add(it) }            // push the successor of what we took
+        node.next?.let { minHeap.add(it) }       // push the successor of what we took
     }
     return dummy.next
 }
@@ -588,6 +612,8 @@ stays one node behind the target. When `fast` hits null, `slow` is the
 predecessor — the dummy is why "remove the actual head" is not a special case.
 
 ```kotlin
+class ListNode(var `val`: Int, var next: ListNode? = null)
+
 // LC 19 — Remove Nth Node From End of List (single pass)
 fun removeNthFromEnd(head: ListNode?, n: Int): ListNode? {
     val dummy = ListNode(0); dummy.next = head
@@ -620,7 +646,7 @@ Return `dummy.next` = `1→2→3→5`. ✓
 
 | Problem | LC | The move |
 |---------|-----|----------|
-| Remove Duplicates from Sorted List (keep one) | 83 | If `cur.`val` == cur.next.`val``, skip the next; else advance |
+| Remove Duplicates from Sorted List (keep one) | 83 | If `` current.`val` == current.next.`val` ``, skip the next; else advance |
 | Remove Duplicates from Sorted List II (remove all dups) | 82 | **Dummy head**; when a run of duplicates is detected, splice the *entire* run |
 | Remove duplicates from **unsorted** list | — | `HashSet` of seen values, O(n) time / O(n) space (no sort → need the set) |
 | [Partition List](https://leetcode.com/problems/partition-list/) | 86 | **Two dummy lists** (`< x` and `≥ x`), append to each, then join |
@@ -632,23 +658,25 @@ Return `dummy.next` = `1→2→3→5`. ✓
 **Partition List** shows the two-dummy pattern cleanly:
 
 ```kotlin
+class ListNode(var `val`: Int, var next: ListNode? = null)
+
 // LC 86 — Partition List: all nodes < x before all nodes >= x, order preserved
 fun partition(head: ListNode?, x: Int): ListNode? {
     val lessDummy = ListNode(0); var less = lessDummy
-    val geDummy = ListNode(0);   var ge = geDummy
-    var cur = head
-    while (cur != null) {
-        if (cur.`val` < x) { less.next = cur; less = cur }
-        else               { ge.next = cur;   ge = cur }
-        cur = cur.next
+    val greaterOrEqualDummy = ListNode(0); var greaterOrEqual = greaterOrEqualDummy
+    var current = head
+    while (current != null) {
+        if (current.`val` < x) { less.next = current; less = current }
+        else                   { greaterOrEqual.next = current; greaterOrEqual = current }
+        current = current.next
     }
-    ge.next = null                               // ⚠️ terminate — or you create a cycle
-    less.next = geDummy.next                     // stitch the two chains
+    greaterOrEqual.next = null                   // ⚠️ terminate — or you create a cycle
+    less.next = greaterOrEqualDummy.next         // stitch the two chains
     return lessDummy.next
 }
 ```
 
-> ⚠️ **Forgetting `ge.next = null`** leaves the last "≥" node pointing back into the
+> ⚠️ **Forgetting `greaterOrEqual.next = null`** leaves the last "≥" node pointing back into the
 > list → an infinite loop. Always terminate the tail when you rebuild from existing
 > nodes.
 
@@ -681,17 +709,19 @@ reversing it in place (rewiring existing nodes). Comparing the front half agains
 the reversed back half detects a palindrome. No extra array is needed.
 
 ```kotlin
+class ListNode(var `val`: Int, var next: ListNode? = null)
+
 // LC 234 — Palindrome Linked List, O(1) extra space
 fun isPalindrome(head: ListNode?): Boolean {
     if (head?.next == null) return true
     fun reverse(start: ListNode?): ListNode? {
         var prev: ListNode? = null
-        var cur = start
-        while (cur != null) {
-            val next = cur.next
-            cur.next = prev
-            prev = cur
-            cur = next
+        var current = start
+        while (current != null) {
+            val next = current.next
+            current.next = prev
+            prev = current
+            current = next
         }
         return prev
     }
@@ -706,14 +736,14 @@ fun isPalindrome(head: ListNode?): Boolean {
     val firstHalfEnd = slow!!
     val secondHead = reverse(firstHalfEnd.next)
     // 3) compare halves
-    var first = head; var second = secondHead; var ok = true
+    var first = head; var second = secondHead; var isPalindrome = true
     while (second != null) {
-        if (first!!.`val` != second.`val`) { ok = false; break }
+        if (first!!.`val` != second.`val`) { isPalindrome = false; break }
         first = first.next; second = second.next
     }
     // 4) restore the original links before returning
     firstHalfEnd.next = reverse(secondHead)
-    return ok
+    return isPalindrome
 }
 ```
 
@@ -767,8 +797,8 @@ trails never join.
 
 ### 🧠 Why it works — why the switch terminates
 Let list A have length `m = p + c` and B have `n = q + c`, where `c` is the shared
-tail (`p` and `q` here are prefix *lengths*, not pointers). Pointer `ptrA` walks A
-then B; `ptrB` walks B then A. Switching heads cancels the prefix-length
+tail (`p` and `q` here are prefix *lengths*, not pointers). Pointer `pointerA` walks A
+then B; `pointerB` walks B then A. Switching heads cancels the prefix-length
 difference: each pointer is allowed to traverse the same combined path length
 `m + n`. They may meet earlier (for example, when the heads are already the same),
 but no later than the second pass they are aligned at the intersection. If there
@@ -782,14 +812,16 @@ flowchart LR
 ```
 
 ```kotlin
+class ListNode(var `val`: Int, var next: ListNode? = null)
+
 // LC 160 — Intersection of Two Linked Lists
 fun getIntersectionNode(headA: ListNode?, headB: ListNode?): ListNode? {
-    var ptrA = headA; var ptrB = headB
-    while (ptrA !== ptrB) {                      // reference equality, not value
-        ptrA = if (ptrA == null) headB else ptrA.next  // switch list at the end
-        ptrB = if (ptrB == null) headA else ptrB.next
+    var pointerA = headA; var pointerB = headB
+    while (pointerA !== pointerB) {              // reference equality, not value
+        pointerA = if (pointerA == null) headB else pointerA.next  // switch list at the end
+        pointerB = if (pointerB == null) headA else pointerB.next
     }
-    return ptrA                                  // the intersection node, or null
+    return pointerA                              // the intersection node, or null
 }
 ```
 
@@ -841,24 +873,24 @@ class Node(var `val`: Int) { var next: Node? = null; var random: Node? = null }
 fun copyRandomList(head: Node?): Node? {
     if (head == null) return null
     // 1) weave copies in: A -> A' -> B -> B' -> ...
-    var cur: Node? = head
-    while (cur != null) {
-        val copy = Node(cur.`val`)
-        copy.next = cur.next; cur.next = copy; cur = copy.next
+    var current: Node? = head
+    while (current != null) {
+        val copy = Node(current.`val`)
+        copy.next = current.next; current.next = copy; current = copy.next
     }
     // 2) assign randoms: a copy's random is the node right after the original's random
-    cur = head
-    while (cur != null) {
-        cur.next?.random = cur.random?.next
-        cur = cur.next?.next
+    current = head
+    while (current != null) {
+        current.next?.random = current.random?.next
+        current = current.next?.next
     }
     // 3) unweave: separate original and copy, restoring the original
-    val dummy = Node(0); var copyTail = dummy; cur = head
-    while (cur != null) {
-        val copy = cur.next!!
-        cur.next = copy.next                     // restore original
+    val dummy = Node(0); var copyTail = dummy; current = head
+    while (current != null) {
+        val copy = current.next!!
+        current.next = copy.next                 // restore original
         copyTail.next = copy; copyTail = copy    // collect copy
-        cur = cur.next
+        current = current.next
     }
     return dummy.next
 }
@@ -887,6 +919,8 @@ inside the clone.
 **Reorder List** is a clean composition of three techniques you already have:
 
 ```kotlin
+class ListNode(var `val`: Int, var next: ListNode? = null)
+
 // LC 143 — Reorder List: L0→Ln→L1→Ln-1→...  (in place)
 fun reorderList(head: ListNode?) {
     if (head?.next == null) return
@@ -928,14 +962,16 @@ changing the inputs.
 For `7→2→4→3` plus `5→6→4`, the expected result is `7→8→0→7`.
 
 ```kotlin
+class ListNode(var `val`: Int, var next: ListNode? = null)
+
 fun addTwoNumbersForward(first: ListNode?, second: ListNode?): ListNode? {
     // ArrayDeque as a stack: addLast / removeLast = last-in, first-out
     val stackA = ArrayDeque<Int>()
     val stackB = ArrayDeque<Int>()
-    var curA = first
-    var curB = second
-    while (curA != null) { stackA.addLast(curA.`val`); curA = curA.next }
-    while (curB != null) { stackB.addLast(curB.`val`); curB = curB.next }
+    var currentA = first
+    var currentB = second
+    while (currentA != null) { stackA.addLast(currentA.`val`); currentA = currentA.next }
+    while (currentB != null) { stackB.addLast(currentB.`val`); currentB = currentB.next }
 
     var carry = 0
     var head: ListNode? = null
@@ -986,14 +1022,14 @@ fun flatten(head: MultiNode?): MultiNode? {
     var prev: MultiNode? = null
 
     while (stack.isNotEmpty()) {
-        val cur = stack.removeLast()
-        prev?.next = cur
-        cur.prev = prev
+        val current = stack.removeLast()
+        prev?.next = current
+        current.prev = prev
 
-        cur.next?.let { stack.addLast(it) }   // save sibling first
-        cur.child?.let { stack.addLast(it) } // child pops first: depth-first order
-        cur.child = null
-        prev = cur
+        current.next?.let { stack.addLast(it) }   // save sibling first
+        current.child?.let { stack.addLast(it) }  // child pops first: depth-first order
+        current.child = null
+        prev = current
     }
     head.prev = null
     return head
@@ -1021,6 +1057,8 @@ objects.
 
 > 📖 **Go deeper:** [Sedgewick · Stacks, queues and linked lists](https://algs4.cs.princeton.edu/13stacks/) ·
 > [Kotlin standard library](https://kotlinlang.org/api/latest/jvm/stdlib/)
+
+> 🔗 **Why would production systems ever choose linked nodes over cache-friendly arrays?** Because a doubly linked node can be spliced out of the middle of a queue in `O(1)` time *if you already hold a direct reference to it*. Pairing a `HashMap` with a doubly linked list unlocks `O(1)` lookup *and* `O(1)` recency reordering.
 
 ---
 
@@ -1086,8 +1124,8 @@ class LRUCache(private val capacity: Int) {
         val node = Node(key, value)
         map[key] = node; pushFront(node)
         if (map.size > capacity) {                // evict LRU = node just before tail
-            val lru = tail.prev!!
-            unlink(lru); map.remove(lru.key)      // remove from BOTH structures
+            val leastRecent = tail.prev!!
+            unlink(leastRecent); map.remove(leastRecent.key) // remove from BOTH structures
         }
     }
 }
@@ -1101,21 +1139,21 @@ class LRUCache(private val capacity: Int) {
 | after `unlink(node)` | 2 | tail | `head ⇄ 2 ⇄ tail` |
 | after `pushFront(node)` | head | 2 | `head ⇄ 1 ⇄ 2 ⇄ tail` |
 
-Return `node.value` = `1`. ✓ Overflow eviction is the mirror image: `lru = tail.prev`, then `unlink(lru)` and `map.remove(lru.key)`.
+Return `node.value` = `1`. ✓ Overflow eviction is the mirror image: `leastRecent = tail.prev`, then `unlink(leastRecent)` and `map.remove(leastRecent.key)`.
 
 > 💡 **The "cheat" answer — `LinkedHashMap`:** Java's `LinkedHashMap` already maintains
 > access order and exposes an eviction hook. It's a legitimate O(1) solution:
->
-> ```kotlin
-> class LRUCache(private val cap: Int) {
->     private val map = object : java.util.LinkedHashMap<Int, Int>(cap, 0.75f, true) { // access-order = true
->         override fun removeEldestEntry(e: MutableMap.MutableEntry<Int, Int>?) = size > cap
->     }
->     fun get(key: Int) = map.getOrDefault(key, -1)
->     fun put(key: Int, value: Int) { map[key] = value }
-> }
-> ```
->
+
+```kotlin
+class LRUCache(private val capacity: Int) {
+    private val cache = object : java.util.LinkedHashMap<Int, Int>(capacity, 0.75f, true) { // access-order = true
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Int>?) = size > capacity
+    }
+    fun get(key: Int) = cache.getOrDefault(key, -1)
+    fun put(key: Int, value: Int) { cache[key] = value }
+}
+```
+
 > ⚠️ **But interviewers almost always want the manual hashmap-plus-DLL version** — the
 > `LinkedHashMap` trick proves you know the library, not that you understand *why* it's
 > O(1). Lead with the manual build; offer `LinkedHashMap` as "and in production I'd just
@@ -1158,6 +1196,8 @@ passes → **O(n log n)**.
 - Merge sort is **stable** and has a **guaranteed** bound — strictly better for lists.
 
 ```kotlin
+class ListNode(var `val`: Int, var next: ListNode? = null)
+
 // LC 148 — Sort List: bottom-up merge sort, O(n log n) time, O(1) extra space
 fun sortList(head: ListNode?): ListNode? {
     if (head?.next == null) return head
@@ -1168,11 +1208,11 @@ fun sortList(head: ListNode?): ListNode? {
     var size = 1
     while (size < n) {                           // merge runs of 1, 2, 4, ...
         var prev: ListNode? = dummy
-        var cur = dummy.next
-        while (cur != null) {
-            val left = cur
+        var current = dummy.next
+        while (current != null) {
+            val left = current
             val right = split(left, size)        // detach first `size` nodes as left
-            cur = split(right, size)             // detach next `size` as right; cur = rest
+            current = split(right, size)         // detach next `size` as right; current = rest
             prev = mergeInto(prev!!, left, right) // merge left+right after prev, return new tail
         }
         size *= 2
@@ -1206,7 +1246,7 @@ private fun mergeInto(prev: ListNode, leftHead: ListNode?, rightHead: ListNode?)
 **Dry run** on `4→2→1→3` (`n = 4`):
 
 `size = 1` — merge adjacent singles:
-- `left = 4`, `right = 2`, `cur` (rest) = `1→3`. `mergeInto` picks 2 then 4.
+- `left = 4`, `right = 2`, `current` (rest) = `1→3`. `mergeInto` picks 2 then 4.
 - `left = 1`, `right = 3`, rest = null. Merge → `1→3`.
 Shape: `2→4→1→3`.
 
@@ -1245,7 +1285,7 @@ Order: easy → hard. ⭐ = must-do.
 
 **Easy · the atom of linked-list manipulation — half the harder problems call it.**
 
-*Rewinding a chain of undo steps so the last action is visited first.*
+> 🌍 **Real-world framing:** Rewinding a chain of undo steps so the last action is visited first.
 
 - **Restate:** reverse the direction of every `next` pointer.
 - **Expected answer:** return the new head while reusing the original nodes. For
@@ -1271,7 +1311,7 @@ Order: easy → hard. ⭐ = must-do.
 
 **Medium · Floyd's algorithm and the `F ≡ b (mod C)` proof — a genuine reasoning test.**
 
-*Finding where a corrupted free-list starts looping.*
+> 🌍 **Real-world framing:** Finding the exact corrupted block where an allocator free-list starts looping infinitely.
 
 - **Restate:** return the node where a cycle begins, or null.
 - **Expected answer:** the actual entrance **node reference**, not its value or
@@ -1296,7 +1336,7 @@ Order: easy → hard. ⭐ = must-do.
 
 **Easy · the splice-with-a-dummy-head pattern, and the atom of merge-k and sort-list.**
 
-*Merging two sorted wait-lists into one queue.*
+> 🌍 **Real-world framing:** Merging two chronological wait-lists into one unified queue without reallocating entries.
 
 - **Restate:** interleave two sorted lists into one sorted list.
 - **Expected answer:** the head of one non-decreasing chain, normally reusing the
@@ -1332,7 +1372,7 @@ Order: easy → hard. ⭐ = must-do.
 
 **Medium · the fixed-gap two-pointer, done in a single pass.**
 
-*Dropping the nth-from-last track in a playlist without counting the length twice.*
+> 🌍 **Real-world framing:** Dropping the nth-from-last track in a streaming playlist without buffering or counting the playlist twice.
 
 - **Restate:** delete the n-th node counting from the tail.
 - **Expected answer:** return the possibly changed head. For
@@ -1363,7 +1403,7 @@ skips `4`. Result `1→2→3→5`.
 
 **Medium–Hard · the #1 linked-list *systems* problem in big-tech loops.**
 
-*The policy behind CPU caches, Redis/Memcached, and browser pages you have not touched lately.*
+> 🌍 **Real-world framing:** The eviction policy behind CPU caches, Redis/Memcached, and browser tabs you have not touched lately.
 
 - **Restate:** a fixed-capacity key→value cache with **O(1)** get/put that evicts the
   least-recently-used key on overflow.
@@ -1405,7 +1445,7 @@ node before the dummy tail from **both** the list and map.
 
 **Medium · the O(1)-extra interleaving weave — a memorable "aha".**
 
-*Cloning a document with cross-references so every link still points inside the copy.*
+> 🌍 **Real-world framing:** Cloning a document with internal cross-references so every link in the copy points inside the copy rather than back to the original.
 
 - **Restate:** deep-copy a list whose nodes each have an extra pointer to any node.
 - **Expected answer:** a new head whose reachable nodes are all newly allocated,
@@ -1458,8 +1498,8 @@ node before the dummy tail from **both** the list and map.
   value appears once.
 - **Signal.** Sorted dedupe, keep one.
 - **Approach.** Sorted order puts equal values next to each other, so it
-  is enough to look at `cur` and `cur.next`. When they match, skip
-  `cur.next`; when they differ, advance `cur`. One pass rewires the list
+  is enough to look at `current` and `current.next`. When they match, skip
+  `current.next`; when they differ, advance `current`. One pass rewires the list
   into unique adjacent values without extra storage.
 - **Complexity.** O(n) time, O(1) space.
 
@@ -1479,12 +1519,13 @@ node before the dummy tail from **both** the list and map.
 - **What it asks.** Given two list heads, return the node at which they
   intersect, or null if they do not.
 - **Signal.** "Where do they merge?" — node identity, not equal values.
-- **Approach.** Let the prefixes differ in length. `ptrA` walks A then B;
-  `ptrB` walks B then A. Both are allowed `m + n` steps, so the prefix
+- **Approach.** Let the prefixes differ in length. `pointerA` walks A then B;
+  `pointerB` walks B then A. Both are allowed `m + n` steps, so the prefix
   gap cancels and they share the tail alignment — they meet at the
   intersection, or at null together if there is none.
 - **Complexity.** O(m+n) time, O(1) space.
 - **Watch out.** Compare with `!==` (same object), never `!=` on `` `val` ``.
+
 #### [2 · Add Two Numbers](https://leetcode.com/problems/add-two-numbers/) ⭐ — Medium
 
 - **What it asks.** Given two lists of digits stored in reverse order, return
@@ -1513,7 +1554,7 @@ node before the dummy tail from **both** the list and map.
   value appears more than once, leaving only distinct values.
 - **Signal.** Remove *all* duplicate runs, not "keep one".
 - **Approach.** A dummy head covers a run that includes the real head.
-  When `cur.next` starts a streak of equal values, walk to the end of
+  When `current.next` starts a streak of equal values, walk to the end of
   that streak and splice the *entire* run out — keeping one would be
   LC 83, which this is not.
 - **Complexity.** O(n) time, O(1) space.
@@ -1525,11 +1566,11 @@ node before the dummy tail from **both** the list and map.
 - **Signal.** Reorder around a value, stable on each side.
 - **Approach.** Append each node to one of two dummy lists (`< x` and
   `≥ x`). Stable append keeps original order inside each side; joining
-  `less` to `ge` puts the cut in the right place. Terminate the `≥`
+  `less` to `greaterOrEqual` puts the cut in the right place. Terminate the `≥`
   tail or a leftover `next` points back into the list and you have a
   cycle.
 - **Complexity.** O(n) time, O(1) space.
-- **Watch out.** `ge.next = null` is mandatory.
+- **Watch out.** `greaterOrEqual.next = null` is mandatory.
 
 #### [61 · Rotate List](https://leetcode.com/problems/rotate-list/) — Medium
 
@@ -1589,7 +1630,7 @@ node before the dummy tail from **both** the list and map.
 
 > ⭐ **Study order:** Reverse List → Middle & Cycle (fast/slow) → Merge Two → Remove
 > Nth → LRU Cache. That sequence walks you through **three-pointer reverse**, **fast &
-> slow**, **dummy-head splice**, **gap two-pointer**, and **node+hashmap** — the five
+> slow**, **dummy-head splice**, **gap two-pointer**, and **node+hashmap** — the six
 > techniques every other problem in this chapter is built from.
 
 ---

@@ -6,18 +6,15 @@
 #   pwsh tools/Verify-KotlinSnippets.ps1
 #   pwsh tools/Verify-KotlinSnippets.ps1 -Kotlinc 'C:\kotlinc\bin\kotlinc.bat'
 #
-# Exit code 0 means no block regressed past the known-failure budget.
+# Exit code 0 means every extracted Kotlin block compiled cleanly.
 #
-# A small number of blocks intentionally reuse a declaration from an earlier
-# fence in the same chapter - a shared `TreeNode`/`ListNode`, or a helper such
-# as `dijkstra` or `UnionFind`. Those blocks carry a comment on their first line
-# naming what they depend on, and are expected to fail standalone compilation.
-# -MaxFailures is that budget; lower it whenever a dependency is removed.
+# Every snippet in the guide is self-contained and includes any helper or node
+# declaration it needs so it can be copied and compiled standalone.
 
 param(
   [string]$GuideRoot = (Join-Path $PSScriptRoot '..'),
   [string]$Kotlinc = "$env:TEMP\kotlinc\kotlinc\bin\kotlinc.bat",
-  [int]$MaxFailures = 75,
+  [int]$MaxFailures = 0,
   [string]$WorkDir = (Join-Path ([IO.Path]::GetTempPath()) 'dsa-guide-kotlin-check')
 )
 

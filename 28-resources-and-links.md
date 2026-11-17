@@ -6,6 +6,13 @@
 > LeetCode problem referenced anywhere in this guide, with a direct link, its
 > difficulty, and which chapter teaches it.
 
+> 🧠 **Reframe:** A problem index is a **training map, not a checklist to race through**.
+> Every row below represents a reusable pattern contract—treat the problem title as a
+> pointer to test your signal decoding, invariant proof, and spaced retrieval, rather
+> than a solution to memorise.
+
+**Where this fits:** Closing reference chapter of the guide. Use it alongside [22 · Study Plan & Problem Sets](22-study-plan-and-problem-sets.md) to locate where any problem is taught across chapters `04`–`20`.
+
 **In this chapter:**
 [How to use this](#how-to-use-this-chapter) ·
 [Learner contract](#learner-contract-for-every-indexed-problem) ·
@@ -278,8 +285,7 @@ A visualiser shows the structure move; that is worth an hour of reading.
 
 ## 8. Master problem index
 
-**339 problems** referenced across the guide — 64 Easy, 215 Medium, 58 Hard,
-plus 2 rows whose chapters never state a difficulty.
+**339 problems** referenced across the guide — 65 Easy · 198 Medium · 59 Hard.
 **93** are fully worked (🧩) and **148** are flagged must-do (⭐).
 
 Sorted by LeetCode number. The **Chapters** column tells you where in this guide the
@@ -458,7 +464,7 @@ problem number, and blank **Flags** cells intentionally mean “no special marke
 | 221 | [Maximal Square](https://leetcode.com/problems/maximal-square/) | Medium | ⭐ | 17 |
 | 222 | [Count Complete Tree Nodes](https://leetcode.com/problems/count-complete-tree-nodes/) | Medium |  | 11 |
 | 224 | [Basic Calculator](https://leetcode.com/problems/basic-calculator/) | Hard |  | 09 |
-| 225 | [Implement Stack using Queues](https://leetcode.com/problems/implement-stack-using-queues/) | — |  | 09 |
+| 225 | [Implement Stack using Queues](https://leetcode.com/problems/implement-stack-using-queues/) | Easy |  | 09 |
 | 226 | [Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/) | Easy | ⭐ | 11, 22 |
 | 227 | [Basic Calculator II](https://leetcode.com/problems/basic-calculator-ii/) | Medium | ⭐ | 09 |
 | 230 | [Kth Smallest Element in a BST](https://leetcode.com/problems/kth-smallest-element-in-a-bst/) | Medium | 🧩 | 11 |
@@ -572,7 +578,7 @@ problem number, and blank **Flags** cells intentionally mean “no special marke
 | 704 | [Binary Search](https://leetcode.com/problems/binary-search/) | Easy | ⭐ | 07, 22 |
 | 706 | [Design HashMap](https://leetcode.com/problems/design-hashmap/) | Easy |  | 05 |
 | 715 | [Range Module](https://leetcode.com/problems/range-module/) | Hard |  | 20 |
-| 716 | [Max Stack](https://leetcode.com/problems/max-stack/) | — |  | 09 |
+| 716 | [Max Stack](https://leetcode.com/problems/max-stack/) | Hard |  | 09 |
 | 720 | [Longest Word in Dictionary](https://leetcode.com/problems/longest-word-in-dictionary/) | Medium |  | 20 |
 | 721 | [Accounts Merge](https://leetcode.com/problems/accounts-merge/) | Medium | ⭐ | 14, 20 |
 | 729 | [My Calendar I](https://leetcode.com/problems/my-calendar-i/) | Medium | ⭐ | 20 |

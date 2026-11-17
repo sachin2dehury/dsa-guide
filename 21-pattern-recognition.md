@@ -4,6 +4,14 @@
 > this one teaches you **which tool the problem is secretly asking for.**
 > If you only re-read one chapter before an interview, make it this one.
 
+> 🧠 **Reframe:** Pattern recognition is not a flash of intuition or keyword bingo—it
+> is **constraint elimination**. The size of `n` sets your time budget, structural
+> words (`contiguous`, `sorted`, `prerequisites`) shortlist 2–3 candidate tools, and
+> checking each tool's precondition (monotonicity, positivity, non-negative weights)
+> leaves the one legal choice.
+
+**Where this fits:** This is the central routing hub connecting [02 · The Problem-Solving Framework](02-problem-solving-framework.md) and [03 · Complexity Analysis](03-complexity-analysis.md) to all 17 technique chapters (`04`–`20`). Re-read it before starting mixed practice in [22 · Study Plan & Problem Sets](22-study-plan-and-problem-sets.md).
+
 **In this chapter:**
 
 - [🧭 The Thesis](#-the-thesis)
@@ -110,40 +118,37 @@ total is at least `S`; return `0` if no block qualifies.
 - Negative values break both arguments: shrinking may increase the sum, and
   prefixes may decrease. A prefix-sum + monotonic deque handles that harder variant.
 
-**Correctness idea.** While the window qualifies, record its length and remove
-the leftmost weight. Positive weights make the sum decrease, so once it fails,
-further shrinking cannot help at this `right`.
-
-A discarded `left` already produced a qualifying window. Extending that same
-window later only makes it longer, so it cannot improve the recorded answer.
-The invariant is that `sum` always equals the total from `left` through `right`.
-
-**Kotlin core.**
-
-Here `a` is `weights`, `target` is `S`, and `a.indices` visits valid array
-indices. `sum` is a `Long` so adding many `Int` weights does not overflow an `Int`.
-`left++` uses the current index and then advances it. In the validation lambda,
-`it` means each weight being checked.
+- **Correctness idea:** While the window qualifies, record its length and remove
+  the leftmost weight. Positive weights make the sum decrease, so once it fails,
+  further shrinking cannot help at this `right`.
+- **Why discarding `left` is safe:** A discarded `left` already produced a qualifying
+  window. Extending that same window later only makes it longer, so it cannot improve
+  the recorded answer. The invariant is that `sum` always equals the total from `left`
+  through `right`.
+- **Kotlin core:** Here `weights` is the input array, `target` is `S`, and `weights.indices` visits valid
+  array indices. `sum` is a `Long` so adding many `Int` weights does not overflow an
+  `Int`. `left++` uses the current index and then advances it. In the validation lambda,
+  `it` means each weight being checked.
 
 ```kotlin
-fun minLengthAtLeast(target: Long, a: IntArray): Int {
+fun minLengthAtLeast(target: Long, weights: IntArray): Int {
     require(target > 0) { "target must be positive" }
-    require(a.all { it > 0 }) { "weights must be positive" }
+    require(weights.all { it > 0 }) { "weights must be positive" }
     var left = 0
     var sum = 0L
     var best = Int.MAX_VALUE
-    for (right in a.indices) {
-        sum += a[right]
+    for (right in weights.indices) {
+        sum += weights[right]
         while (sum >= target) {
             best = minOf(best, right - left + 1)
-            sum -= a[left++]
+            sum -= weights[left++]
         }
     }
     return if (best == Int.MAX_VALUE) 0 else best
 }
 ```
 
-**Dry run** on `a=[2,3,1,2,4,3]`, `target=7`:
+**Dry run** on `weights=[2,3,1,2,4,3]`, `target=7`:
 
 | `right` / added | `sum` before shrinking | Shrink actions | `left` after | `best` |
 |---|---:|---|---:|---:|
@@ -161,7 +166,7 @@ space. Each boundary advances at most `n` times; the nested loop is not quadrati
 This is **amortised** analysis: spread the work across all steps, not the
 most expensive single step.
 
-> ⚠️ **Keyword-only failure mode:** without the input guard, `a=[1,-1,5]`,
+> ⚠️ **Keyword-only failure mode:** without the input guard, `weights=[1,-1,5]`,
 > `target=5` records length 3, removes 1, and stops at sum 4; it misses `[5]`.
 > The decisive signal was **positive weights**, not merely “subarray”.
 
@@ -374,15 +379,13 @@ family, not permission to skip its preconditions.
 ```mermaid
 flowchart TD
     A["Array or string problem"] --> B{"Is the input sorted?"}
-    B -->|"yes"| C{"Looking for a value or a pair?"}
-    C -->|"a value with monotone check"| D["Binary search"]
-    C -->|"a pair or partition"| E["Two pointers"]
+    B -->|"yes"| C{"Value or pair/partition?"}
+    C -->|"value + monotone check"| D["Binary search"]
+    C -->|"pair or partition"| E["Two pointers"]
     B -->|"no"| F{"Contiguous piece?"}
-    F -->|"yes: subarray or substring"| G{"Fixed or variable length?"}
-    G -->|"fixed width"| H["Sliding window"]
-    G -->|"variable, safe boundary removal"| H
-    G -->|"any range sum"| I["Prefix sums"]
-    G -->|"removal proof fails"| P["Test other range methods"]
+    F -->|"yes: subarray or substring"| G{"Fixed width, safe shrink, or range sum?"}
+    G -->|"fixed width or safe boundary removal"| H["Sliding window"]
+    G -->|"any range sum / removal proof fails"| I["Prefix sums or other range methods"]
     F -->|"no: subsequence, gaps allowed"| J["Dynamic programming"]
     A --> K{"Special signal?"}
     K -->|"next greater or smaller"| L["Monotonic stack"]

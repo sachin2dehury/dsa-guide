@@ -4,6 +4,13 @@
 > a tutorial — each row links back to the chapter that teaches it. If you open only one file
 > before you walk in, open this one, then jump to the [10-minute review](#10-ten-minute-pre-interview-review).
 
+> 🧠 **Reframe:** Under interview pressure, you do not rise to the level of your
+> best-ever solve—you fall to the level of your **fastest recall**. Use this page to
+> lock in constraint-to-complexity budgets, pattern preconditions, and the 20 classic
+> bugs so you catch them before the interviewer does.
+
+**Where this fits:** Rapid pre-interview lookup distilling [02 · The Problem-Solving Framework](02-problem-solving-framework.md), [03 · Complexity Analysis](03-complexity-analysis.md), [21 · Pattern Recognition](21-pattern-recognition.md), [25 · The Kotlin Interview Toolkit](25-kotlin-toolkit.md), and [26 · Copy-Paste Templates](26-templates.md).
+
 **In this chapter:**
 [Question decoder](#question-decoding-card) ·
 [Abbreviations](#abbreviations-used-on-this-page) ·
@@ -121,7 +128,7 @@ flowchart TD
     B -->|Fixed size| C["Array / IntArray"]
     B -->|Growable| D["ArrayList"]
     A --> E{"Lookup by key?"}
-    E -->|Unordered, O(1)| F["HashMap / HashSet"]
+    E -->|"Unordered, O(1)"| F["HashMap / HashSet"]
     E -->|Ordered + floor/ceil| G["TreeMap / TreeSet"]
     A --> H{"Repeated min / max?"}
     H -->|Yes| I["Binary heap"]
@@ -191,7 +198,7 @@ characters stored · **α** = inverse Ackermann (≤ 4 for any realistic n).
 | Algorithm | Best | Average | Worst | Space | Notes |
 |---|---|---|---|---|---|
 | Insertion sort | O(n) | O(n²) | O(n²) | O(1) | fast on nearly-sorted / tiny n |
-| Selection sort | O(n²) | O(n²) | O(n²) | O(1) | always n² swaps-minimal |
+| Selection sort | O(n²) | O(n²) | O(n²) | O(1) | always n² comparisons, only O(n) swaps |
 | Merge sort | O(n log n) | O(n log n) | O(n log n) | O(n) | stable, predictable |
 | Quicksort | O(n log n) | O(n log n) | O(n²) | O(log n) | in-place, great constant |
 | Heapsort | O(n log n) | O(n log n) | O(n log n) | O(1) | no recursion, not stable |

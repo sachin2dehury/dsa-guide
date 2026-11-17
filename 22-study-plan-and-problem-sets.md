@@ -5,6 +5,13 @@
 > into a reusable pattern, record it, and schedule practice with three concrete
 > plans and a curated ~150-problem core set.
 
+> 🧠 **Reframe:** Solving a problem today only proves you can hold it in short-term
+> working memory. Durable interview readiness comes from **spaced retrieval**: closing
+> the editorial, reconstructing from a blank editor, logging the one-line trigger, and
+> re-solving unassisted 3 days, 1 week, and 1 month later.
+
+**Where this fits:** Open this chapter in week one alongside [00 · How to Use This Guide](00-how-to-use-this-guide.md), use [21 · Pattern Recognition](21-pattern-recognition.md) when you stall on a problem, and transition to [23 · The Interview Playbook](23-mock-interview-playbook.md) once you reach timed mock interviews.
+
 > ⚠️ **Volume is a vanity metric.** "How many have you solved?" is the wrong
 > question. Optimise for **"how many unseen problems can you now solve unaided?"**
 
@@ -378,27 +385,22 @@ decide whether every course can be completed.
 | Target complexity | `O(V+E)` time and space |
 | Next diagnostic move | Draw the 2-node cycle and verify the chosen state detects it |
 
-**Brute force.** Enumerate course orders and check every prerequisite:
-factorial time.
-
-**Competing algorithms.** Kahn's algorithm repeatedly removes a course with no
-remaining prerequisites, making the “no available course” failure visible.
-DFS with three colours detects a return to an unfinished course. Both take
-`O(V+E)` for `V` courses and `E` prerequisite edges, but recursion depth can be
-awkward on the Java Virtual Machine (JVM).
-
-See [why union-find is different](14-graphs-advanced.md#union-find-operationally):
-it merges groups without preserving edge direction.
-
-**Correctness idea.** Every emitted node has indegree zero, so all its
-prerequisites were already emitted. Removing it preserves this property. A DAG
-always has an indegree-zero node; therefore, emitting fewer than `V` nodes means
-the un-emitted subgraph contains a directed cycle.
-
-**State walkthrough** for `[[1,0],[0,1]]`: indegrees become `[1,1]`; the initial
-queue is empty; processed count stays `0`, which is less than `2`; return
-`false`. For `[[1,0]]`, queue starts `[0]`, removing `0` drops `indegree[1]` to
-zero, then `1` is processed; count `2` means `true`.
+- **Brute force:** Enumerate course orders and check every prerequisite:
+  factorial time.
+- **Competing algorithms:** Kahn's algorithm repeatedly removes a course with no
+  remaining prerequisites, making the “no available course” failure visible.
+  DFS with three colours detects a return to an unfinished course. Both take
+  `O(V+E)` for `V` courses and `E` prerequisite edges, but recursion depth can be
+  awkward on the Java Virtual Machine (JVM). See [why union-find is different](14-graphs-advanced.md#union-find-operationally):
+  it merges groups without preserving edge direction.
+- **Correctness idea:** Every emitted node has indegree zero, so all its
+  prerequisites were already emitted. Removing it preserves this property. A DAG
+  always has an indegree-zero node; therefore, emitting fewer than `V` nodes means
+  the un-emitted subgraph contains a directed cycle.
+- **State walkthrough:** For `[[1,0],[0,1]]`: indegrees become `[1,1]`; the initial
+  queue is empty; processed count stays `0`, which is less than `2`; return
+  `false`. For `[[1,0]]`, queue starts `[0]`, removing `0` drops `indegree[1]` to
+  zero, then `1` is processed; count `2` means `true`.
 
 **Completed log row.**
 
@@ -1014,26 +1016,21 @@ responding with “grind more problems”.
 
 ### The three named plateaus, in depth
 
-**"I can do mediums but hards destroy me."** A hard is rarely a *new* idea — it
-is two mediums stacked, or a medium with a nasty constraint. LC 212 *Word Search
-II* is "backtracking grid search" + "trie for pruning".
-
-Train the join: for each hard, write down "this is `X` plus `Y`", solve `X` and
-`Y` in isolation first, then combine. Your hard-solving rate climbs once you
-stop seeing hards as monoliths.
-
-**"I can code alone but freeze the moment someone watches."** This is stage
-fright, and the cure is exposure, not knowledge. You have trained *solving* and
-never trained *performing*. Do 10 problems with a webcam recording you talking.
-
-Do 5 mocks with real humans (a friend, [Pramp](https://www.pramp.com), or
-interviewing.io). Practising under performance conditions helps you rehearse
-recovery when you stall, rather than avoiding the situation entirely.
-
-**"I forget it all after two weeks off."** You never actually encoded it — you
-recognised it. Passive familiarity fades quickly; active retrieval and spaced re-solving make
-memory more durable. The 3d/1w/1m schedule is a practical starting cadence, not a
-universal biological curve—adjust it using your solve log.
+- **"I can do mediums but hards destroy me."** A hard is rarely a *new* idea — it
+  is two mediums stacked, or a medium with a nasty constraint. LC 212 *Word Search
+  II* is "backtracking grid search" + "trie for pruning". Train the join: for each
+  hard, write down "this is `X` plus `Y`", solve `X` and `Y` in isolation first,
+  then combine. Your hard-solving rate climbs once you stop seeing hards as monoliths.
+- **"I can code alone but freeze the moment someone watches."** This is stage
+  fright, and the cure is exposure, not knowledge. You have trained *solving* and
+  never trained *performing*. Do 10 problems with a webcam recording you talking.
+  Do 5 mocks with real humans (a friend, [Pramp](https://www.pramp.com), or
+  interviewing.io). Practising under performance conditions helps you rehearse
+  recovery when you stall, rather than avoiding the situation entirely.
+- **"I forget it all after two weeks off."** You never actually encoded it — you
+  recognised it. Passive familiarity fades quickly; active retrieval and spaced re-solving make
+  memory more durable. The 3d/1w/1m schedule is a practical starting cadence, not a
+  universal biological curve—adjust it using your solve log.
 
 > 📖 **Go deeper:** [Finding a DP state](17-dynamic-programming.md#how-to-find-the-state) ·
 > [Backtracking](15-recursion-and-backtracking.md) ·

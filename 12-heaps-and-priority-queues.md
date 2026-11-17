@@ -7,6 +7,8 @@
 > top-K, two-heaps, k-way merge, greedy scheduling, and the skyline sweep — that heaps
 > own in interviews.
 
+> 🧠 **Reframe:** Full sorting is overpaying when you only ever inspect the current winner. A heap deliberately leaves siblings unordered so that maintaining "who is on top right now" costs `O(log n)` per change instead of `O(n)` or `O(n log n)` — and because the tree is complete, the entire structure lives inside a flat, cache-friendly array with zero node pointers.
+
 **In this chapter:**
 [The implicit-array heap](#the-implicit-array-heap) ·
 [Decode the question](#-decode-the-question-before-choosing-a-priority-structure) ·
@@ -135,8 +137,8 @@ insert, extract, heapify — is built from them.
   than a child** (violates downward). Swap it down toward the smaller child until it
   fits. Used after **extract-min**.
 
-> 💡 The three names mean the same thing; textbooks differ. "Percolate" is the term
-> you will meet in Sedgewick, "sift" in CLRS, "swim/sink" in Kotlin and Java blog posts.
+> 💡 The three names mean the same thing; textbooks differ — swim/sink in Sedgewick,
+> percolate in Weiss, and heapify/sift in CLRS and standard libraries.
 
 ```mermaid
 flowchart LR
@@ -170,8 +172,8 @@ at the end first, so the complete-tree shape stays valid, then walk the parent c
 
 | Step | `index` / parent | Comparison | `items` after the step |
 |---|---|---|---|
-| append | `index=6`, parent `2` | `items[2]=4 > 1` → swap | `[2,5,4,9,7,8,1]` |
-| swap | `index=2`, parent `0` | `items[0]=2 > 1` → swap | `[2,5,1,9,7,8,4]` |
+| append & swap | `index=6`, parent `2` | `items[2]=4 > 1` → swap | `[2,5,1,9,7,8,4]` |
+| swap | `index=2`, parent `0` | `items[0]=2 > 1` → swap | `[1,5,2,9,7,8,4]` |
 | stop | `index=0` | reached the root, loop ends | `[1,5,2,9,7,8,4]` ✓ |
 
 ```text
@@ -386,7 +388,7 @@ The insight: **most nodes are near the bottom, where sift-down is cheap.** A nod
 height is `O(n / 2^(h+1))`; this asymptotic bound safely absorbs the final partial
 level and integer rounding. Summing the work:
 
-```
+```text
 Total  =  Σ (nodes at height h) · O(h)
        =  Σ_{h=0}^{log n} O(n / 2^(h+1)) · O(h)
        =  O(n) · Σ_{h=0}^{∞} h / 2^(h+1)
@@ -394,7 +396,7 @@ Total  =  Σ (nodes at height h) · O(h)
 
 The tail sum `Σ_{h≥0} h / 2^(h+1)` **converges to 1**. Therefore:
 
-```
+```text
 Total  =  O(n) · 1  =  O(n)
 ```
 
@@ -531,6 +533,8 @@ duplicates (a `TreeSet` can't hold them). See
 > [Priority queue (Wikipedia)](https://en.wikipedia.org/wiki/Priority_queue) ·
 > [Dijkstra and the lazy-deletion frontier](14-graphs-advanced.md)
 
+> 🔗 **From mechanics to the five interview patterns:** Now that you know how `PriorityQueue` maintains its extreme in `O(log n)`, the first high-frequency pattern flips your intuition: to keep the `k` **largest** items, you actually want a **min**-heap of size `k`.
+
 ---
 
 ## Top-K selection
@@ -632,6 +636,8 @@ root — is the standard way to compute them.
 > [binary search on the answer](07-binary-search.md) ·
 > [NeetCode · Heap / Priority Queue](https://neetcode.io/practice)
 
+> 🔗 **What if the rank you need is not a fixed `k`, but the moving middle of a growing stream?** One heap can guard one boundary; pairing a max-heap below the midpoint with a min-heap above it pins the median between their two roots in `O(1)`.
+
 ---
 
 ## Two heaps for a running median
@@ -706,7 +712,7 @@ class MedianFinder {
 ### The sliding-window-median complication (LC 480)
 
 If the median is over a **sliding window**, elements must **leave** the heaps as the
-window advances — and heaps have no efficient arbitrary delete (edge #1 above). Two
+window advances — and heaps have no efficient arbitrary delete (edge #1 above). Three
 fixes: **lazy deletion** (a `HashMap<value, pendingRemovals>`, purge stale tops before
 reading) with a running size correction; **two `TreeSet<Pair<value,index>>`**
 structures, where the unique index preserves duplicate values; or two
@@ -720,7 +726,7 @@ a rolling p50/p95/p99 over a metrics stream is median maintenance with the split
 off centre. Production monitoring backends more often use a bounded histogram or sketch
 than two heaps, but the goal is the same — never buffer every request time.
 
-> 📖 **Go deeper:** [Median of a data stream (Wikipedia)](https://en.wikipedia.org/wiki/Priority_queue) ·
+> 📖 **Go deeper:** [Priority queue — applications (Wikipedia)](https://en.wikipedia.org/wiki/Priority_queue) ·
 > [Java · PriorityQueue](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html)
 
 ---
@@ -844,12 +850,12 @@ import java.util.PriorityQueue
 fun minMeetingRooms(intervals: Array<IntArray>): Int {
     if (intervals.isEmpty()) return 0
     intervals.sortBy { it[0] }                            // by start time
-    val ends = PriorityQueue<Int>()                       // one latest end per allocated room
-    for (iv in intervals) {
-        if (ends.isNotEmpty() && ends.peek() <= iv[0]) ends.poll()   // a room freed up
-        ends.offer(iv[1])                                 // occupy a room until iv end
+    val endTimes = PriorityQueue<Int>()                   // one latest end per allocated room
+    for (interval in intervals) {
+        if (endTimes.isNotEmpty() && endTimes.peek() <= interval[0]) endTimes.poll()   // a room freed up
+        endTimes.offer(interval[1])                       // occupy a room until interval end
     }
-    return ends.size                                      // rooms held at peak
+    return endTimes.size                                  // rooms held at peak
 }
 ```
 
@@ -857,7 +863,7 @@ More greedy-heap classics:
 
 | Problem | LC | Heap does | Insight |
 |---------|----|-----------|---------|
-| [Task Scheduler](https://leetcode.com/problems/task-scheduler/) | 621 | Max-heap of remaining counts | Or the closed-form `max(n+1)*(maxCount-1) + ties`. |
+| [Task Scheduler](https://leetcode.com/problems/task-scheduler/) | 621 | Max-heap of remaining counts | Or the closed-form `max(tasks.size, (maxCount - 1) * (n + 1) + ties)`. |
 | [Reorganize String](https://leetcode.com/problems/reorganize-string/) | 767 | Max-heap by frequency | Repeatedly place the two most-frequent chars; feasible iff `maxFreq ≤ ⌈n/2⌉`. |
 | [Minimum Cost to Connect Sticks](https://leetcode.com/problems/minimum-cost-to-connect-sticks/) | 1167 | Min-heap of lengths | Always fuse the two shortest (Huffman-style). |
 | **IPO** | 502 | Sort by capital + max-heap by profit | Unlock affordable projects, take the most profitable. |
@@ -919,11 +925,11 @@ flowchart TD
     sortEvents["sort events by x-coordinate, tie-break by height field"] --> eachEvent["for each event"]
     eachEvent --> isStart{"start? height < 0"}
     isStart -->|yes| pushHeight["heap.offer(-height)"]
-    isStart -->|no| markEnd["toRemove[height]++"]
+    isStart -->|no| markEnd["toRemove(height)++"]
     pushHeight --> purge["purge stale tops while top is marked"]
     markEnd --> purge
     purge --> changed{"heap max != previousMax?"}
-    changed -->|yes| emit["emit [positionX, currentMax]; previousMax = currentMax"]
+    changed -->|yes| emit["emit (positionX, currentMax); previousMax = currentMax"]
     changed -->|no| eachEvent
 ```
 
@@ -1026,23 +1032,24 @@ Easy → hard; ⭐ = must-do. Six worked in full, the rest as compact triggers.
 **Medium.** The canonical top-K, and the natural stage for the heap-vs-quickselect
 debate.
 
+> 🌍 **Real-world framing:** Reporting the 5th-slowest API endpoint from a day of
+> latency samples, without sorting the whole day.
+
 - **Restate:** return the kth largest value (by rank, duplicates count) in an
   unsorted array.
-- **🌍 Real-world framing:** reporting the 5th-slowest API endpoint from a day of
-  latency samples, without sorting the whole day.
-- **Example / expected output:** `nums=[3,2,1,5,6,4]`, `k=2` → `5`.
-- **Extracted contract:** `1 <= k <= nums.size`; duplicates occupy separate ranks,
+- **Example / expected output:** `numbers=[3,2,1,5,6,4]`, `rank=2` → `5`.
+- **Extracted contract:** `1 <= rank <= numbers.size`; duplicates occupy separate ranks,
   the input need not remain sorted, and the target should beat full sorting when
-  `k` is small or input streams.
+  `rank` is small or input streams.
 - **Extracted clues:** "kth largest/smallest", no requirement that the rest be sorted.
-- **Brute force:** sort descending, index `k−1` → `O(n log n)`.
-- **Key insight:** a **size-`k` min-heap** holds the k largest; its root is the answer,
+- **Brute force:** sort descending, index `rank−1` → `O(n log n)`.
+- **Key insight:** a **size-`rank` min-heap** holds the `rank` largest; its root is the answer,
   in `O(n log k)` time and `O(k)` space — and it *streams*.
 - **Alternatives / trade-offs:** quickselect is `O(n)` average and `O(1)` extra but
   mutates an in-memory array and has quadratic worst case; sorting is simplest when
   the caller also needs global order; a max-heap of all `n` values wastes space.
 - **Correctness invariant:** after processing any prefix, the heap contains exactly
-  its `min(k, prefixSize)` largest values, with the smallest retained value at root.
+  its `min(rank, prefixSize)` largest values, with the smallest retained value at root.
 
 ```kotlin
 import java.util.PriorityQueue
@@ -1057,13 +1064,13 @@ fun findKthLargest(numbers: IntArray, rank: Int): Int {
 }
 ```
 
-- **Code walkthrough:** offer each value, temporarily allowing `k+1`; polling removes
-  the only value that cannot belong to that prefix's top `k`. After the final value,
-  the root is the smallest member of the top `k`, hence rank `k` from the top.
-- **Dry run** on `nums = [3, 2, 1, 5, 6, 4]`, `k = 2`:
+- **Code walkthrough:** offer each value, temporarily allowing `rank+1`; polling removes
+  the only value that cannot belong to that prefix's top `rank`. After the final value,
+  the root is the smallest member of the top `rank`, hence rank `rank` from the top.
+- **Dry run** on `numbers = [3, 2, 1, 5, 6, 4]`, `rank = 2`:
 
-| x | heap after offer | size > k? poll | heap (the 2 largest so far) |
-|---|------------------|----------------|------------------------------|
+| number | heap after offer | size > rank? poll | heap (the 2 largest so far) |
+|--------|------------------|-------------------|------------------------------|
 | 3 | [3] | no | [3] |
 | 2 | [2,3] | no | [2,3] |
 | 1 | [1,3,2] | yes → poll 1 | [2,3] |
@@ -1086,9 +1093,10 @@ fun findKthLargest(numbers: IntArray, rank: Int): Int {
 
 **Medium.** Hashmap + heap, with a slick linear-time follow-up.
 
+> 🌍 **Real-world framing:** Building a "trending hashtags" panel from a firehose of
+> posts.
+
 - **Restate:** return the `k` values that occur most often.
-- **🌍 Real-world framing:** building a "trending hashtags" panel from a firehose of
-  posts.
 - **Example / expected output:** `[1,1,1,2,2,3]`, `k=2` → `{1,2}` in any order.
 - **Extracted contract:** `k` does not exceed the number of distinct values; ties may
   permit multiple valid outputs unless an order is explicitly required.
@@ -1137,9 +1145,10 @@ fun topKFrequent(numbers: IntArray, topCount: Int): IntArray {
 
 **Hard.** The two-heaps pattern in its purest form.
 
+> 🌍 **Real-world framing:** A monitoring agent reporting the median request latency
+> continuously, without storing every request it has ever seen in sorted order.
+
 - **Restate:** support `addNum(x)` on a stream and `findMedian()` after each, both fast.
-- **🌍 Real-world framing:** a monitoring agent reporting the median request latency
-  continuously, without storing every request it has ever seen in sorted order.
 - **Example / expected output:** after adding `1`, `2`, `3`, reported medians are
   `1.0`, `1.5`, `2.0`.
 - **Extracted contract:** calls are online; duplicates and negative values are valid;
@@ -1200,9 +1209,10 @@ class MedianFinder {
 
 **Hard.** The k-way merge template; extremely common at Amazon/Microsoft.
 
+> 🌍 **Real-world framing:** Combining per-server log files, each already in timestamp
+> order, into one chronological stream.
+
 - **Restate:** merge `k` sorted linked lists into one sorted list.
-- **🌍 Real-world framing:** combining per-server log files, each already in timestamp
-  order, into one chronological stream.
 - **Example / expected output:** `[1→4], [2→6], [3→5]` → `1→2→3→4→5→6`.
 - **Extracted contract:** lists may be empty, nodes should be relinked rather than
   copied unless required, and `N` is the total node count.
@@ -1251,15 +1261,16 @@ fun mergeKLists(lists: Array<ListNode?>): ListNode? {
 
 **Medium.** The archetypal "sort one dimension, heap the other".
 
+> 🌍 **Real-world framing:** Sizing a pool of CI build agents so no queued job ever
+> waits for a runner.
+
 - **Restate:** the minimum number of rooms so that no two overlapping meetings share
   one.
-- **🌍 Real-world framing:** sizing a pool of CI build agents so no queued job ever
-  waits for a runner.
 - **Example / expected output:** `[[0,30],[5,10],[15,20]]` → `2`.
 - **Extracted contract:** intervals are half-open for reuse (`end <= nextStart`);
   input may be empty and can be reordered; output is peak simultaneous demand.
 - **Extracted clues:** "minimum rooms / resources", "maximum overlap of intervals".
-- **Brute force:** for each meeting count how many others overlap it → `O(n²)`.
+- **Brute force:** at each meeting's start time, count how many meetings have `start <= t < end`; take the maximum → `O(n²)`.
 - **Key insight:** sort by **start**; a **min-heap of room-availability times**
   identifies the earliest reusable room. Replace that room's old end time when it
   is free; otherwise add a new room. Heap size = rooms allocated = peak demand.
@@ -1277,12 +1288,12 @@ import java.util.PriorityQueue
 fun minMeetingRooms(intervals: Array<IntArray>): Int {
     if (intervals.isEmpty()) return 0
     intervals.sortBy { it[0] }
-    val ends = PriorityQueue<Int>()
-    for (iv in intervals) {
-        if (ends.isNotEmpty() && ends.peek() <= iv[0]) ends.poll()   // free a room
-        ends.offer(iv[1])
+    val endTimes = PriorityQueue<Int>()
+    for (interval in intervals) {
+        if (endTimes.isNotEmpty() && endTimes.peek() <= interval[0]) endTimes.poll()   // free a room
+        endTimes.offer(interval[1])
     }
-    return ends.size
+    return endTimes.size
 }
 ```
 
@@ -1311,10 +1322,11 @@ fun minMeetingRooms(intervals: Array<IntArray>): Int {
 
 **Hard.** Event sweep + max-heap with lazy deletion — the chapter's capstone.
 
+> 🌍 **Real-world framing:** Rendering the visible outline of overlapping bars in a
+> chart, where only the tallest shape at each `x` is drawn.
+
 - **Restate:** from building rectangles, produce the outer silhouette as points where
   its height changes.
-- **🌍 Real-world framing:** rendering the visible outline of overlapping bars in a
-  chart, where only the tallest shape at each `x` is drawn.
 - **Example / expected output:** `[[2,9,10],[3,7,15],[5,12,12]]` →
   `[[2,10],[3,15],[7,12],[12,0]]`.
 - **Extracted contract:** coordinates can be large, buildings may overlap or share
@@ -1331,7 +1343,7 @@ fun minMeetingRooms(intervals: Array<IntArray>): Int {
   in `O(n log n)`; coordinate scanning is unacceptable when the range dwarfs `n`.
 - **Correctness invariant:** after processing all edge events at the current sweep
   position in tie-safe order and purging marked tops, `heap.peek()` is exactly the
-  maximum height covering that `x`; emit only when it differs from `prevMax`.
+  maximum height covering that `x`; emit only when it differs from `previousMax`.
 
 - **Code walkthrough:** encode starts as negative heights and ends as positive,
   sort by `(x, encodedHeight)`, add starts or mark ends, purge ended heights only
