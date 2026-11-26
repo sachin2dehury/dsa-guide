@@ -21,7 +21,8 @@
 [How this guide is built](#4-how-this-guide-is-built) ·
 [Reading order](#5-reading-order) ·
 [Why Kotlin](#6-why-kotlin) ·
-[Honesty policy](#7-honesty-policy)
+[Honesty policy](#7-honesty-policy) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -469,8 +470,9 @@ Where an API genuinely differs, you'll see a short `// Java note:` or
 
 > 💡 **Quick Kotlin vs Java mental check:** When in doubt under pressure, stick to
 > primitive arrays (`IntArray`, `LongArray`), `ArrayDeque` for stacks and queues, and
-> `PriorityQueue` for heaps. Those three types cover 90% of interview data structures
-> with zero boxing surprises.
+> `PriorityQueue` for heaps. Those three types cover most interview data-structure
+> needs. Only the primitive arrays avoid boxing — `ArrayDeque<Int>` and
+> `PriorityQueue<Int>` still box — so keep hot numeric loops on `IntArray`/`LongArray`.
 
 > 📖 **Go deeper:** [25 · Should you use Kotlin in the interview?](25-kotlin-toolkit.md#1-should-you-use-kotlin-in-the-interview) ·
 > [25 · Numbers, overflow, modulo, and bits](25-kotlin-toolkit.md#8-numbers-overflow-modulo-and-bits) ·
@@ -490,6 +492,17 @@ This guide tries hard not to lie to you, including by omission.
 - **Complexities include the awkward cases** — amortised bounds (the average cost per operation across a long run, when one occasional operation is expensive), adversarial worst cases, and hidden constants. Where a "well-known" fact is subtly wrong (for example, that `IntArray.sort()` is not the same algorithm as `sortedBy`), it is called out.
 - **Topics that are rarely asked are labelled as such.** [Max-flow](14-graphs-advanced.md) and [advanced string/range-query structures](20-advanced-data-structures.md) are covered—with an honest note that they are largely competitive-programming territory, so you can defer them without anxiety.
 - **Problem numbers are only given when reliable.** Where a number is uncertain, the title is used alone. A wrong number costs you more than a missing one.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 42 | [Trapping Rain Water](https://leetcode.com/problems/trapping-rain-water/) | [AlgoMonster #42](https://algo.monster/liteproblems/42) | Hard | Named example — the kind of title nobody needs to have memorised |
+| 167 | [Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/) | [AlgoMonster #167](https://algo.monster/liteproblems/167) | Medium | 🧩 Worked — learning-loop walkthrough (zero-based paraphrase, opposite-direction two pointers) |
 
 ---
 

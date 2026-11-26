@@ -22,7 +22,8 @@
 [Floating point](#binary-search-on-floating-point) ·
 [Bugs](#-the-classic-bugs) ·
 [Problem set](#-problem-set--binary-search) ·
-[References](#-references--further-reading)
+[References](#-references--further-reading) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -120,7 +121,7 @@ predicate is true":
 
 ```kotlin
 // predicate is monotone: false...false, true...true. Returns the FIRST index where
-// predicate is true, or `high` (the exclusive upper sentinel) if it's never true.
+// predicate is true, or `highExclusive` (the end sentinel) if it's never true.
 fun firstTrue(lowInclusive: Int, highExclusive: Int, predicate: (Int) -> Boolean): Int {
     require(lowInclusive <= highExclusive) { "invalid half-open range" }
     var low = lowInclusive; var high = highExclusive        // search space [low, high)
@@ -1633,7 +1634,7 @@ have the code.
   be the earliest, otherwise discard it and everything before it (`low = middle + 1`).
   This is `git bisect` in miniature.
 - **Complexity.** O(log n) calls, O(1) space.
-- **Watch out.** `versionCount` can be `Int.MAX_VALUE`, so `(low + high) / 2` overflows —
+- **Watch out.** `n` can be `Int.MAX_VALUE`, so `(low + high) / 2` overflows —
   use `low + (high - low) / 2` and use inclusive bounds `[1, n]` with the converging `while (low < high)` / `high = middle` shape (since version `n` is guaranteed bad, `low == high` converges without needing `n + 1`).
 
 #### [34 · Find First and Last Position](https://leetcode.com/problems/find-first-and-last-position-of-element-in-sorted-array/) ⭐ — Medium
@@ -1721,7 +1722,7 @@ have the code.
   binary search `speed` in `[1, max(piles)]` and return the **first feasible** speed.
 - **Complexity.** O(n log maxPile) time, O(1) space.
 
-#### 1011 · Capacity To Ship Packages Within D Days ⭐ — Medium
+#### [1011 · Capacity To Ship Packages Within D Days](https://leetcode.com/problems/capacity-to-ship-packages-within-d-days/) ⭐ — Medium
 
 - **What it asks.** Packages must ship in the given order; return the smallest daily
   ship capacity that gets them all away within `days` days.
@@ -1745,7 +1746,7 @@ have the code.
   **first feasible** capacity over `[max(numbers), sum(numbers)]`.
 - **Complexity.** O(n log sum) time, O(1) space.
 
-#### 154 · Find Minimum in Rotated Sorted Array II — Hard
+#### [154 · Find Minimum in Rotated Sorted Array II](https://leetcode.com/problems/find-minimum-in-rotated-sorted-array-ii/) — Hard
 
 - **What it asks.** Same as LC 153, but values may repeat; return the minimum.
 - **Signal.** "Rotated **with duplicates**".
@@ -1755,7 +1756,7 @@ have the code.
   monotone in a usable way. The only provably safe move is `high--`, which discards one
   copy of a tied value and cannot remove the unique minimum. That costs the halving
   guarantee: an all-equal array degrades to **O(n)**.
-- **Complexity.** O(log n) average, O(n) worst case; O(1) space.
+- **Complexity.** O(log n) when ties at `numbers[middle] == numbers[high]` are rare, O(n) worst case; O(1) space.
 
 #### [4 · Median of Two Sorted Arrays](https://leetcode.com/problems/median-of-two-sorted-arrays/) ⭐ — Hard
 
@@ -1792,6 +1793,36 @@ have the code.
 **Practice**
 - [NeetCode · Binary Search](https://neetcode.io/practice) — the pattern set, including rotated arrays and 2-D matrices.
 - [CSES · Sorting and Searching](https://cses.fi/problemset/) — several binary-search-on-answer tasks.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 4 | [Median of Two Sorted Arrays](https://leetcode.com/problems/median-of-two-sorted-arrays/) | [AlgoMonster #4](https://algo.monster/liteproblems/4) | Hard | ⭐ 🧩 Worked + drill — binary search the partition of the shorter array |
+| 33 | [Search in Rotated Sorted Array](https://leetcode.com/problems/search-in-rotated-sorted-array/) | [AlgoMonster #33](https://algo.monster/liteproblems/33) | Medium | ⭐ Drill + code example — identify the sorted half, then range-check target |
+| 34 | [Find First and Last Position of Element in Sorted Array](https://leetcode.com/problems/find-first-and-last-position-of-element-in-sorted-array/) | [AlgoMonster #34](https://algo.monster/liteproblems/34) | Medium | ⭐ 🧩 Worked + drill — `lowerBound` and `upperBound − 1` pair |
+| 35 | [Search Insert Position](https://leetcode.com/problems/search-insert-position/) | [AlgoMonster #35](https://algo.monster/liteproblems/35) | Easy | ⭐ Drill + variant of 34 — direct `lowerBound` insertion index |
+| 69 | [Sqrt(x)](https://leetcode.com/problems/sqrtx/) | [AlgoMonster #69](https://algo.monster/liteproblems/69) | Easy | Code example — `lastTrue` integer square root with division guard |
+| 74 | [Search a 2D Matrix](https://leetcode.com/problems/search-a-2d-matrix/) | [AlgoMonster #74](https://algo.monster/liteproblems/74) | Medium | ⭐ Drill + code example — flattened `0 until R*C` binary search |
+| 81 | [Search in Rotated Sorted Array II](https://leetcode.com/problems/search-in-rotated-sorted-array-ii/) | [AlgoMonster #81](https://algo.monster/liteproblems/81) | Medium | Rotated-array duplicates note — `numbers[middle] == numbers[high]` degrades to O(n) |
+| 153 | [Find Minimum in Rotated Sorted Array](https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/) | [AlgoMonster #153](https://algo.monster/liteproblems/153) | Medium | ⭐ 🧩 Worked + drill — compare `numbers[middle]` against `numbers[high]` for the seam |
+| 154 | [Find Minimum in Rotated Sorted Array II](https://leetcode.com/problems/find-minimum-in-rotated-sorted-array-ii/) | [AlgoMonster #154](https://algo.monster/liteproblems/154) | Hard | Drill + code example — duplicate-safe `high--` tie-breaker |
+| 162 | [Find Peak Element](https://leetcode.com/problems/find-peak-element/) | [AlgoMonster #162](https://algo.monster/liteproblems/162) | Medium | Drill — local slope comparison (`numbers[middle] < numbers[middle + 1]`) |
+| 240 | [Search a 2D Matrix II](https://leetcode.com/problems/search-a-2d-matrix-ii/) | [AlgoMonster #240](https://algo.monster/liteproblems/240) | Medium | ⭐ 🧩 Worked + drill — O(R + C) top-right staircase elimination |
+| 278 | [First Bad Version](https://leetcode.com/problems/first-bad-version/) | [AlgoMonster #278](https://algo.monster/liteproblems/278) | Easy | ⭐ Drill — canonical `firstTrue` boundary search |
+| 378 | [Kth Smallest Element in a Sorted Matrix](https://leetcode.com/problems/kth-smallest-element-in-a-sorted-matrix/) | [AlgoMonster #378](https://algo.monster/liteproblems/378) | Medium | Variant of 240 — binary search on value + staircase count `≤ middle` |
+| 410 | [Split Array Largest Sum](https://leetcode.com/problems/split-array-largest-sum/) | [AlgoMonster #410](https://algo.monster/liteproblems/410) | Hard | ⭐ 🧩 Worked + drill — `firstTrue` on the maximum subarray sum cap |
+| 704 | [Binary Search](https://leetcode.com/problems/binary-search/) | [AlgoMonster #704](https://algo.monster/liteproblems/704) | Easy | ⭐ Drill — textbook exact-match `[low, high]` binary search |
+| 774 | [Minimize Max Distance to Gas Station](https://leetcode.com/problems/minimize-max-distance-to-gas-station/) 🔒 | [AlgoMonster #774](https://algo.monster/liteproblems/774) | Hard | Floating-point BS-on-answer example — fixed-iteration real-valued threshold |
+| 875 | [Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/) | [AlgoMonster #875](https://algo.monster/liteproblems/875) | Medium | ⭐ 🧩 Worked + drill — `firstTrue` on eating speed with ceiling division |
+| 1011 | [Capacity To Ship Packages Within D Days](https://leetcode.com/problems/capacity-to-ship-packages-within-d-days/) | [AlgoMonster #1011](https://algo.monster/liteproblems/1011) | Medium | ⭐ Drill + code twin of 410 — minimum ship capacity within `D` days |
+| 1283 | [Find the Smallest Divisor Given a Threshold](https://leetcode.com/problems/find-the-smallest-divisor-given-a-threshold/) | [AlgoMonster #1283](https://algo.monster/liteproblems/1283) | Medium | Variant of 875 — minimum divisor keeping ceiling-sum within threshold |
+| 1482 | [Minimum Number of Days to Make m Bouquets](https://leetcode.com/problems/minimum-number-of-days-to-make-m-bouquets/) | [AlgoMonster #1482](https://algo.monster/liteproblems/1482) | Medium | Variant of 875 — minimum day yielding `m` adjacent-flower bouquets |
+| 1552 | [Magnetic Force Between Two Balls](https://leetcode.com/problems/magnetic-force-between-two-balls/) | [AlgoMonster #1552](https://algo.monster/liteproblems/1552) | Medium | Variant of 410 — `lastTrue` (`maximise the minimum` gap) with upper midpoint |
 
 ---
 

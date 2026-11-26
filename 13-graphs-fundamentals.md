@@ -22,7 +22,8 @@
 [Connected components](#connected-components) ·
 [Bipartite check](#bipartite-check-and-graph-colouring) ·
 [Grid traversal template](#the-grid-traversal-template) ·
-[Problem set](#-problem-set--graphs)
+[Problem set](#-problem-set--graphs) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -1726,7 +1727,7 @@ works — enough to attempt the problem unaided, without handing you the code.
 - **Watch out.** A separate BFS from each `1` is `O((rows·cols)²)` and will exceed the
   time limit.
 
-#### [286 · Walls and Gates](https://leetcode.com/problems/walls-and-gates/) — Medium
+#### [286 · Walls and Gates](https://leetcode.com/problems/walls-and-gates/) 🔒 — Medium
 
 - **What it asks.** Given a grid of walls (`-1`), gates (`0`) and empty rooms (`INF`),
   fill each empty room with the distance to its nearest gate.
@@ -1785,7 +1786,7 @@ works — enough to attempt the problem unaided, without handing you the code.
   Fully worked as **worked problem 3** above, with the Kahn's implementation and trace.
 - **Complexity.** `O(V + E)`.
 
-#### [261 · Graph Valid Tree](https://leetcode.com/problems/graph-valid-tree/) — Medium
+#### [261 · Graph Valid Tree](https://leetcode.com/problems/graph-valid-tree/) 🔒 — Medium
 
 - **What it asks.** Given `n` vertices and an undirected edge list, decide whether they
   form a tree.
@@ -1813,7 +1814,7 @@ works — enough to attempt the problem unaided, without handing you the code.
 - **Complexity.** Near `O(V α(V))`, where `α` is the inverse Ackermann function —
   effectively constant for any realistic input.
 
-#### 323 · Number of Connected Components in an Undirected Graph — Medium
+#### [323 · Number of Connected Components in an Undirected Graph](https://leetcode.com/problems/number-of-connected-components-in-an-undirected-graph/) 🔒 — Medium
 
 - **What it asks.** Given `n` vertices and an undirected edge list, return how many
   connected components the graph has.
@@ -1956,7 +1957,7 @@ works — enough to attempt the problem unaided, without handing you the code.
   whole layer, or you will delete a word that another word in the same layer still
   needs as a predecessor.
 
-#### [269 · Alien Dictionary](https://leetcode.com/problems/alien-dictionary/) — Hard
+#### [269 · Alien Dictionary](https://leetcode.com/problems/alien-dictionary/) 🔒 — Hard
 
 - **What it asks.** Given words sorted according to an unknown alphabet, return a
   possible ordering of that alphabet, or `""` if the input is inconsistent.
@@ -2004,6 +2005,52 @@ works — enough to attempt the problem unaided, without handing you the code.
 **Practice**
 - [NeetCode · Graphs](https://neetcode.io/practice) — grid flood-fill, islands, and traversal patterns.
 - [CSES · Graph Algorithms](https://cses.fi/problemset/) — the definitive BFS/DFS/topo problem set.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 126 | [Word Ladder II](https://leetcode.com/problems/word-ladder-ii/) | [AlgoMonster #126](https://algo.monster/liteproblems/126) | Hard | Drill card — layered BFS predecessor DAG + reverse DFS |
+| 127 | [Word Ladder](https://leetcode.com/problems/word-ladder/) | [AlgoMonster #127](https://algo.monster/liteproblems/127) | Hard | ⭐ 🧩 Worked — implicit word graph + shortest-path BFS |
+| 130 | [Surrounded Regions](https://leetcode.com/problems/surrounded-regions/) | [AlgoMonster #130](https://algo.monster/liteproblems/130) | Medium | Drill card — border-seeded flood fill to mark survivors |
+| 133 | [Clone Graph](https://leetcode.com/problems/clone-graph/) | [AlgoMonster #133](https://algo.monster/liteproblems/133) | Medium | ⭐ 🧩 Worked — DFS + `HashMap<original, clone>` cycle breaker |
+| 138 | [Copy List with Random Pointer](https://leetcode.com/problems/copy-list-with-random-pointer/) | [AlgoMonster #138](https://algo.monster/liteproblems/138) | Medium | Variant of 133 — `original → clone` map over `next` and `random` |
+| 200 | [Number of Islands](https://leetcode.com/problems/number-of-islands/) | [AlgoMonster #200](https://algo.monster/liteproblems/200) | Medium | ⭐ 🧩 Worked — 4-directional grid flood-fill component count |
+| 207 | [Course Schedule](https://leetcode.com/problems/course-schedule/) | [AlgoMonster #207](https://algo.monster/liteproblems/207) | Medium | ⭐ 🧩 Worked — Kahn's in-degree DAG feasibility check |
+| 210 | [Course Schedule II](https://leetcode.com/problems/course-schedule-ii/) | [AlgoMonster #210](https://algo.monster/liteproblems/210) | Medium | ⭐ Drill + template — Kahn's topological ordering emission |
+| 261 | [Graph Valid Tree](https://leetcode.com/problems/graph-valid-tree/) 🔒 | [AlgoMonster #261](https://algo.monster/liteproblems/261) | Medium | Drill card — connected + `n − 1` edges |
+| 269 | [Alien Dictionary](https://leetcode.com/problems/alien-dictionary/) 🔒 | [AlgoMonster #269](https://algo.monster/liteproblems/269) | Hard | Drill card — derive adjacent-word letter edges + topological sort |
+| 286 | [Walls and Gates](https://leetcode.com/problems/walls-and-gates/) 🔒 | [AlgoMonster #286](https://algo.monster/liteproblems/286) | Medium | Drill card — multi-source BFS seeded from every gate |
+| 323 | [Number of Connected Components in an Undirected Graph](https://leetcode.com/problems/number-of-connected-components-in-an-undirected-graph/) 🔒 | [AlgoMonster #323](https://algo.monster/liteproblems/323) | Medium | Drill + template — component-counting DFS/BFS (or Union-Find) |
+| 365 | [Water and Jug Problem](https://leetcode.com/problems/water-and-jug-problem/) | [AlgoMonster #365](https://algo.monster/liteproblems/365) | Medium | Implicit-graph table — `(jug1, jug2)` state transitions |
+| 417 | [Pacific Atlantic Water Flow](https://leetcode.com/problems/pacific-atlantic-water-flow/) | [AlgoMonster #417](https://algo.monster/liteproblems/417) | Medium | ⭐ Drill card — reverse uphill flood from both ocean borders |
+| 433 | [Minimum Genetic Mutation](https://leetcode.com/problems/minimum-genetic-mutation/) | [AlgoMonster #433](https://algo.monster/liteproblems/433) | Medium | Drill card — shortest-path BFS over 4-base gene strings |
+| 463 | [Island Perimeter](https://leetcode.com/problems/island-perimeter/) | [AlgoMonster #463](https://algo.monster/liteproblems/463) | Easy | Drill card — count exposed water/border cell edges |
+| 542 | [01 Matrix](https://leetcode.com/problems/01-matrix/) | [AlgoMonster #542](https://algo.monster/liteproblems/542) | Medium | ⭐ Drill card — multi-source BFS seeded from all `0` cells |
+| 547 | [Number of Provinces](https://leetcode.com/problems/number-of-provinces/) | [AlgoMonster #547](https://algo.monster/liteproblems/547) | Medium | ⭐ Drill card — connected components on an adjacency matrix |
+| 684 | [Redundant Connection](https://leetcode.com/problems/redundant-connection/) | [AlgoMonster #684](https://algo.monster/liteproblems/684) | Medium | Drill card — first cycle-closing edge via Union-Find |
+| 695 | [Max Area of Island](https://leetcode.com/problems/max-area-of-island/) | [AlgoMonster #695](https://algo.monster/liteproblems/695) | Medium | ⭐ Drill card — flood fill returning component cell count |
+| 721 | [Accounts Merge](https://leetcode.com/problems/accounts-merge/) | [AlgoMonster #721](https://algo.monster/liteproblems/721) | Medium | Connected-components note — Union-Find / DFS over shared emails |
+| 733 | [Flood Fill](https://leetcode.com/problems/flood-fill/) | [AlgoMonster #733](https://algo.monster/liteproblems/733) | Easy | ⭐ Drill card — single-seed same-colour grid repaint |
+| 752 | [Open the Lock](https://leetcode.com/problems/open-the-lock/) | [AlgoMonster #752](https://algo.monster/liteproblems/752) | Medium | Drill + section example — BFS over 4-wheel states avoiding deadends |
+| 773 | [Sliding Puzzle](https://leetcode.com/problems/sliding-puzzle/) | [AlgoMonster #773](https://algo.monster/liteproblems/773) | Hard | Drill card — BFS over serialised `2 × 3` board configurations |
+| 785 | [Is Graph Bipartite?](https://leetcode.com/problems/is-graph-bipartite/) | [AlgoMonster #785](https://algo.monster/liteproblems/785) | Medium | ⭐ 🧩 Worked — BFS/DFS 2-colouring odd-cycle check |
+| 797 | [All Paths From Source to Target](https://leetcode.com/problems/all-paths-from-source-to-target/) | [AlgoMonster #797](https://algo.monster/liteproblems/797) | Medium | Drill card — DAG path backtracking without a `visited` set |
+| 802 | [Find Eventual Safe States](https://leetcode.com/problems/find-eventual-safe-states/) | [AlgoMonster #802](https://algo.monster/liteproblems/802) | Medium | Drill card — reverse-edge Kahn's from terminal nodes (or 3-colour DFS) |
+| 841 | [Keys and Rooms](https://leetcode.com/problems/keys-and-rooms/) | [AlgoMonster #841](https://algo.monster/liteproblems/841) | Medium | Drill card — single-source reachability from room `0` |
+| 864 | [Shortest Path to Get All Keys](https://leetcode.com/problems/shortest-path-to-get-all-keys/) | [AlgoMonster #864](https://algo.monster/liteproblems/864) | Hard | Implicit-graph state example — `(row, col, keyBitmask)` BFS |
+| 886 | [Possible Bipartition](https://leetcode.com/problems/possible-bipartition/) | [AlgoMonster #886](https://algo.monster/liteproblems/886) | Medium | Drill card — 2-colouring on the undirected dislike graph |
+| 909 | [Snakes and Ladders](https://leetcode.com/problems/snakes-and-ladders/) | [AlgoMonster #909](https://algo.monster/liteproblems/909) | Medium | Drill card — unweighted BFS over boustrophedon board squares |
+| 994 | [Rotting Oranges](https://leetcode.com/problems/rotting-oranges/) | [AlgoMonster #994](https://algo.monster/liteproblems/994) | Medium | ⭐ 🧩 Worked — simultaneous multi-source BFS by minute layers |
+| 1042 | [Flower Planting With No Adjacent](https://leetcode.com/problems/flower-planting-with-no-adjacent/) | [AlgoMonster #1042](https://algo.monster/liteproblems/1042) | Medium | Variant of 785 — greedy 4-colouring on degree-`≤ 3` graphs |
+| 1091 | [Shortest Path in Binary Matrix](https://leetcode.com/problems/shortest-path-in-binary-matrix/) | [AlgoMonster #1091](https://algo.monster/liteproblems/1091) | Medium | Drill card — 8-directional grid BFS counting path cells |
+| 1254 | [Number of Closed Islands](https://leetcode.com/problems/number-of-closed-islands/) | [AlgoMonster #1254](https://algo.monster/liteproblems/1254) | Medium | Variant of 200 — border flood fill first, then count remaining islands |
+| 1306 | [Jump Game III](https://leetcode.com/problems/jump-game-iii/) | [AlgoMonster #1306](https://algo.monster/liteproblems/1306) | Medium | Drill card — index-state BFS/DFS over `i ± arr[i]` jumps |
+| 1971 | [Find if Path Exists in Graph](https://leetcode.com/problems/find-if-path-exists-in-graph/) | [AlgoMonster #1971](https://algo.monster/liteproblems/1971) | Easy | Drill card — undirected source-to-destination reachability |
 
 ---
 

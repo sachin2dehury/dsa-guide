@@ -24,6 +24,7 @@
 - [⬆️ From Brute Force to Optimal](#-from-brute-force-to-optimal)
 - [🎓 Ten "Name the Tool" Drills](#-ten-name-the-tool-drills)
 - [📚 References & further reading](#-references--further-reading)
+- [📇 Problem Index](#-problem-index)
 
 ---
 
@@ -925,6 +926,26 @@ narrate choices in [23 · Mock Interviews](23-mock-interview-playbook.md), and u
 **Practice**
 - [NeetCode · Practice](https://neetcode.io/practice) — filter by pattern and
   time yourself *naming the tool* before coding.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 70 | [Climbing Stairs](https://leetcode.com/problems/climbing-stairs/) | [AlgoMonster #70](https://algo.monster/liteproblems/70) | Easy | Drill 5 — counting DP (`ways[i] = ways[i−1] + ways[i−2]`) |
+| 209 | [Minimum Size Subarray Sum](https://leetcode.com/problems/minimum-size-subarray-sum/) | [AlgoMonster #209](https://algo.monster/liteproblems/209) | Medium | 🧩 Worked walkthrough — variable sliding window justified by positive weights |
+| 210 | [Course Schedule II](https://leetcode.com/problems/course-schedule-ii/) | [AlgoMonster #210](https://algo.monster/liteproblems/210) | Medium | Drill 6 — Kahn's topological sort and cycle failure check |
+| 212 | [Word Search II](https://leetcode.com/problems/word-search-ii/) | [AlgoMonster #212](https://algo.monster/liteproblems/212) | Hard | Pruning upgrade — removing exhausted trie branches during grid search |
+| 287 | [Find the Duplicate Number](https://leetcode.com/problems/find-the-duplicate-number/) | [AlgoMonster #287](https://algo.monster/liteproblems/287) | Medium | Drill 10 — Floyd's cycle detection forced by no-mutation + `O(1)` space |
+| 295 | [Find Median from Data Stream](https://leetcode.com/problems/find-median-from-data-stream/) | [AlgoMonster #295](https://algo.monster/liteproblems/295) | Hard | Drill 4 — balanced max-heap and min-heap pair for online median |
+| 340 | [Longest Substring with At Most K Distinct Characters](https://leetcode.com/problems/longest-substring-with-at-most-k-distinct-characters/) 🔒 | [AlgoMonster #340](https://algo.monster/liteproblems/340) | Medium | Drill 7 — variable sliding window with character-frequency map |
+| 347 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | [AlgoMonster #347](https://algo.monster/liteproblems/347) | Medium | Drill 3 — frequency map + size-`k` min-heap or frequency buckets |
+| 721 | [Accounts Merge](https://leetcode.com/problems/accounts-merge/) | [AlgoMonster #721](https://algo.monster/liteproblems/721) | Medium | Drill 8 — union-find over shared emails |
+| 739 | [Daily Temperatures](https://leetcode.com/problems/daily-temperatures/) | [AlgoMonster #739](https://algo.monster/liteproblems/739) | Medium | Drill 9 — monotonic non-increasing stack of unresolved day indices |
+| 1283 | [Find the Smallest Divisor Given a Threshold](https://leetcode.com/problems/find-the-smallest-divisor-given-a-threshold/) | [AlgoMonster #1283](https://algo.monster/liteproblems/1283) | Medium | Drill 2 — binary search on the answer over monotone rounded-up sums |
 
 ---
 

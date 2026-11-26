@@ -30,7 +30,8 @@
 [Backtracking → DP](#backtracking--memo--top-down-dp) ·
 [Divide & conquer](#recursion-without-backtracking-divide--conquer) ·
 [Problem set](#-problem-set--recursion--backtracking) ·
-[References](#-references--further-reading)
+[References](#-references--further-reading) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -257,7 +258,7 @@ states where no further decrease is possible.
 |-----------|------------------------|------------------|
 | `factorial(n)` | `n` | `n → n−1`, stops at 0 |
 | `reverse(text)` | `text.length` | drops by 1 each call |
-| binary search | `hi − lo` | halves each call |
+| binary search | `high − low` | halves each call |
 | merge sort | array length | halves each call |
 | Fibonacci `fib(n)` | `n` | both calls use `< n` |
 | Euclid `gcd(a,b)` | `b` | `b → a mod b < b` |
@@ -1164,8 +1165,8 @@ sort.
 
 ## 📋 Problem set — recursion & backtracking
 
-Ordered easy → hard. ⭐ = must-do. Real LeetCode numbers; title-only where I'm
-unsure.
+Ordered easy → hard. ⭐ = must-do. Every problem links to its canonical LeetCode
+statement and appears in the chapter's Problem Index.
 
 ### 🧩 Worked: 1. Subsets II (90) ⭐
 
@@ -1352,6 +1353,7 @@ fun combinationSum(candidates: IntArray, target: Int): List<List<Int>> {
 | 2 → 2 → 3 | 0 | ✔ `[2,2,3]` |
 | 2 → 3 → (3>2 break) | 2 | dead |
 | 3 → … | | no exact hit |
+| 6 → (6>1 break) | 1 | dead |
 | 7 | 0 | ✔ `[7]` |
 
 Result: `[[2,2,3],[7]]`. ✔
@@ -1821,6 +1823,45 @@ Without these three prunes it times out; with them it's fast. This is the same
 **Practice**
 - [NeetCode · Backtracking](https://neetcode.io/practice) — subsets, permutations, combination-sum and word-search.
 - [CSES · Introductory Problems](https://cses.fi/problemset/) — generate permutations and grid paths by recursion.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 17 | [Letter Combinations of a Phone Number](https://leetcode.com/problems/letter-combinations-of-a-phone-number/) | [AlgoMonster #17](https://algo.monster/liteproblems/17) | Medium | ⭐ Drill — Cartesian product of small choice sets |
+| 20 | [Valid Parentheses](https://leetcode.com/problems/valid-parentheses/) | [AlgoMonster #20](https://algo.monster/liteproblems/20) | Easy | Variant of 22 — validate with a stack, no backtracking |
+| 22 | [Generate Parentheses](https://leetcode.com/problems/generate-parentheses/) | [AlgoMonster #22](https://algo.monster/liteproblems/22) | Medium | ⭐ 🧩 Worked — validity built into the choice set (`close ≤ open`) |
+| 31 | [Next Permutation](https://leetcode.com/problems/next-permutation/) | [AlgoMonster #31](https://algo.monster/liteproblems/31) | Medium | Variant of 46 — O(n) in-place successor, not backtracking |
+| 37 | [Sudoku Solver](https://leetcode.com/problems/sudoku-solver/) | [AlgoMonster #37](https://algo.monster/liteproblems/37) | Hard | ⭐ Drill — constraint backtracking with MRV ordering |
+| 39 | [Combination Sum](https://leetcode.com/problems/combination-sum/) | [AlgoMonster #39](https://algo.monster/liteproblems/39) | Medium | ⭐ 🧩 Worked — unbounded choice backtracking with sorted-overshoot pruning |
+| 40 | [Combination Sum II](https://leetcode.com/problems/combination-sum-ii/) | [AlgoMonster #40](https://algo.monster/liteproblems/40) | Medium | Drill — same-level duplicate skip plus a target |
+| 46 | [Permutations](https://leetcode.com/problems/permutations/) | [AlgoMonster #46](https://algo.monster/liteproblems/46) | Medium | ⭐ 🧩 Worked — `used[]` permutation skeleton |
+| 47 | [Permutations II](https://leetcode.com/problems/permutations-ii/) | [AlgoMonster #47](https://algo.monster/liteproblems/47) | Medium | Shape 2 template and drill — `!used[valueIndex - 1]` duplicate rule |
+| 51 | [N-Queens](https://leetcode.com/problems/n-queens/) | [AlgoMonster #51](https://algo.monster/liteproblems/51) | Hard | ⭐ 🧩 Worked — row-by-row placement with O(1) diagonal sets |
+| 52 | [N-Queens II](https://leetcode.com/problems/n-queens-ii/) | [AlgoMonster #52](https://algo.monster/liteproblems/52) | Hard | Variant of 51 — count only, ideal for bitmasks |
+| 60 | [Permutation Sequence](https://leetcode.com/problems/permutation-sequence/) | [AlgoMonster #60](https://algo.monster/liteproblems/60) | Hard | Variant of 46 — k-th permutation via the factorial number system |
+| 77 | [Combinations](https://leetcode.com/problems/combinations/) | [AlgoMonster #77](https://algo.monster/liteproblems/77) | Medium | ⭐ Shape 3 template and drill — forward start index with a feasibility bound |
+| 78 | [Subsets](https://leetcode.com/problems/subsets/) | [AlgoMonster #78](https://algo.monster/liteproblems/78) | Medium | ⭐ Shape 1 template and drill — include/exclude and bitmask enumeration |
+| 79 | [Word Search](https://leetcode.com/problems/word-search/) | [AlgoMonster #79](https://algo.monster/liteproblems/79) | Medium | ⭐ 🧩 Worked — grid backtracking with in-place mark/restore |
+| 90 | [Subsets II](https://leetcode.com/problems/subsets-ii/) | [AlgoMonster #90](https://algo.monster/liteproblems/90) | Medium | ⭐ 🧩 Worked — sort + same-level duplicate skip |
+| 93 | [Restore IP Addresses](https://leetcode.com/problems/restore-ip-addresses/) | [AlgoMonster #93](https://algo.monster/liteproblems/93) | Medium | Drill — four bounded segments |
+| 131 | [Palindrome Partitioning](https://leetcode.com/problems/palindrome-partitioning/) | [AlgoMonster #131](https://algo.monster/liteproblems/131) | Medium | ⭐ Drill — cut-point backtracking with a palindrome table |
+| 139 | [Word Break](https://leetcode.com/problems/word-break/) | [AlgoMonster #139](https://algo.monster/liteproblems/139) | Medium | Backtracking → memo example — state is `startIndex` |
+| 200 | [Number of Islands](https://leetcode.com/problems/number-of-islands/) | [AlgoMonster #200](https://algo.monster/liteproblems/200) | Medium | Variant of 79 — flood fill with no undo |
+| 212 | [Word Search II](https://leetcode.com/problems/word-search-ii/) | [AlgoMonster #212](https://algo.monster/liteproblems/212) | Hard | ⭐ Drill — Trie-pruned grid DFS |
+| 216 | [Combination Sum III](https://leetcode.com/problems/combination-sum-iii/) | [AlgoMonster #216](https://algo.monster/liteproblems/216) | Medium | Drill — fixed-size combinations from 1–9 |
+| 241 | [Different Ways to Add Parentheses](https://leetcode.com/problems/different-ways-to-add-parentheses/) | [AlgoMonster #241](https://algo.monster/liteproblems/241) | Medium | Drill — divide and conquer at each operator |
+| 282 | [Expression Add Operators](https://leetcode.com/problems/expression-add-operators/) | [AlgoMonster #282](https://algo.monster/liteproblems/282) | Hard | Drill — carry the last operand for `×` precedence |
+| 301 | [Remove Invalid Parentheses](https://leetcode.com/problems/remove-invalid-parentheses/) | [AlgoMonster #301](https://algo.monster/liteproblems/301) | Hard | Variant of 22 — BFS / backtracking to minimum removals |
+| 473 | [Matchsticks to Square](https://leetcode.com/problems/matchsticks-to-square/) | [AlgoMonster #473](https://algo.monster/liteproblems/473) | Medium | Drill — four buckets with descending sort and symmetry pruning |
+| 518 | [Coin Change II](https://leetcode.com/problems/coin-change-ii/) | [AlgoMonster #518](https://algo.monster/liteproblems/518) | Medium | Variant of 39 — count ways with DP instead of listing |
+| 698 | [Partition to K Equal Sum Subsets](https://leetcode.com/problems/partition-to-k-equal-sum-subsets/) | [AlgoMonster #698](https://algo.monster/liteproblems/698) | Medium | ⭐ Drill — bucket filling with a `used`-bitmask memo |
+| 842 | [Split Array into Fibonacci Sequence](https://leetcode.com/problems/split-array-into-fibonacci-sequence/) | [AlgoMonster #842](https://algo.monster/liteproblems/842) | Medium | Drill — choose the first two terms; the rest are forced |
+| 932 | [Beautiful Array](https://leetcode.com/problems/beautiful-array/) | [AlgoMonster #932](https://algo.monster/liteproblems/932) | Medium | Drill — divide-and-conquer construction from odd/even halves |
 
 ---
 

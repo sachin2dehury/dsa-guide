@@ -21,7 +21,8 @@
 [Scheduling and greedy with heaps](#scheduling-and-greedy-with-heaps) ·
 [The skyline problem](#the-skyline-problem) ·
 [When not to reach for a heap](#-when-not-to-reach-for-a-heap) ·
-[Problem set](#-problem-set--heaps-and-priority-queues)
+[Problem set](#-problem-set--heaps-and-priority-queues) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -467,6 +468,11 @@ fun priorityQueueTour(frequency: Map<Int, Int>) {
 > alternative is to annotate the variable instead —
 > `val heap: PriorityQueue<Int> = PriorityQueue(reverseOrder())`.
 
+> ⚠️ **Never write `{ first, second -> first - second }` in a comparator.** `Int`
+> subtraction wraps on extreme values (for example, `Int.MIN_VALUE - 1` overflows
+> positive and flips the comparison); always use `compareValues(first, second)`,
+> `first.compareTo(second)`, or `Integer.compare(first, second)`.
+
 ```kotlin
 // Java note: `new PriorityQueue<>(Collections.reverseOrder())` for a max-heap;
 //            `(a, b) -> a.cost - b.cost` risks overflow — use Integer.compare / Comparator.comparingInt.
@@ -866,7 +872,7 @@ More greedy-heap classics:
 | [Task Scheduler](https://leetcode.com/problems/task-scheduler/) | 621 | Max-heap of remaining counts | Or the closed-form `max(tasks.size, (maxCount - 1) * (n + 1) + ties)`. |
 | [Reorganize String](https://leetcode.com/problems/reorganize-string/) | 767 | Max-heap by frequency | Repeatedly place the two most-frequent chars; feasible iff `maxFreq ≤ ⌈n/2⌉`. |
 | [Minimum Cost to Connect Sticks](https://leetcode.com/problems/minimum-cost-to-connect-sticks/) | 1167 | Min-heap of lengths | Always fuse the two shortest (Huffman-style). |
-| **IPO** | 502 | Sort by capital + max-heap by profit | Unlock affordable projects, take the most profitable. |
+| [IPO](https://leetcode.com/problems/ipo/) | 502 | Sort by capital + max-heap by profit | Unlock affordable projects, take the most profitable. |
 | [Single-Threaded CPU](https://leetcode.com/problems/single-threaded-cpu/) | 1834 | Min-heap by (duration, index) | Advance time; among available tasks pick the shortest. |
 | [Network Delay Time](https://leetcode.com/problems/network-delay-time/) | 743 | Min-heap by distance | This **is** [Dijkstra](14-graphs-advanced.md) — a bridge to weighted graphs. |
 | [Furthest Building You Can Reach](https://leetcode.com/problems/furthest-building-you-can-reach/) | 1642 | Min-heap of climbs | Spend ladders on the biggest gaps; bricks on the rest. |
@@ -1253,7 +1259,8 @@ fun mergeKLists(lists: Array<ListNode?>): ListNode? {
 - **Complexity:** `O(N log k)` time, `O(k)` space (`N` = total nodes). **Why it works:**
   each list is consumed in order, so the min of the fronts is the global min.
 - **Variant:** *Merge k sorted arrays* — identical, store `(value, arrayIdx, elemIdx)`.
-  *Divide-and-conquer* pairwise merging also hits `O(N log k)` with `O(1)` extra space.
+  *Divide-and-conquer* pairwise merging also hits `O(N log k)` with `O(1)` extra space
+  when iterative (`O(log k)` stack if recursive).
 
 ### 🧩 Worked: 5. Meeting Rooms II — LC 253 ⭐
 
@@ -1376,7 +1383,7 @@ trick is correct — enough to attempt the problem unaided, without handing you 
   cost once at build time and only `O(log n)` per change afterwards.
 - **Complexity.** `O(n log n)` time, `O(n)` space.
 
-#### 703 · Kth Largest Element in a Stream — Easy
+#### [703 · Kth Largest Element in a Stream](https://leetcode.com/problems/kth-largest-element-in-a-stream/) — Easy
 
 - **What it asks.** Support an `add(value)` call on a stream and, after each call,
   return the kth largest value seen so far.
@@ -1388,7 +1395,7 @@ trick is correct — enough to attempt the problem unaided, without handing you 
   is safe.
 - **Complexity.** `O(log k)` per `add`, `O(k)` space.
 
-#### 1337 · The K Weakest Rows in a Matrix — Easy
+#### [1337 · The K Weakest Rows in a Matrix](https://leetcode.com/problems/the-k-weakest-rows-in-a-matrix/) — Easy
 
 - **What it asks.** Given a binary matrix whose rows list soldiers (`1`) before
   civilians (`0`), return the indices of the `k` weakest rows — fewest soldiers first,
@@ -1466,7 +1473,7 @@ trick is correct — enough to attempt the problem unaided, without handing you 
   naturally and no idling is needed at all.
 - **Complexity.** `O(n)` with the closed form; the simulation is `O(n log Σ)`.
 
-#### [1167 · Minimum Cost to Connect Sticks](https://leetcode.com/problems/minimum-cost-to-connect-sticks/) — Medium
+#### [1167 · Minimum Cost to Connect Sticks](https://leetcode.com/problems/minimum-cost-to-connect-sticks/) 🔒 — Medium
 
 - **What it asks.** Repeatedly join two sticks at a cost equal to their combined
   length until one stick remains; return the minimum total cost.
@@ -1479,19 +1486,21 @@ trick is correct — enough to attempt the problem unaided, without handing you 
   combined stick in `O(log n)`.
 - **Complexity.** `O(n log n)` time, `O(n)` space.
 
-#### 373 · Find K Pairs with Smallest Sums — Medium
+#### [373 · Find K Pairs with Smallest Sums](https://leetcode.com/problems/find-k-pairs-with-smallest-sums/) — Medium
 
 - **What it asks.** Given two sorted arrays, return the `k` pairs `(a, b)` — one
   element from each — with the smallest sums.
 - **Signal.** "K smallest over a grid of combinations" that is far too large to build.
-- **Approach.** Think of the pairs as an implicit matrix, sorted along both axes. The
-  smallest unseen sum is always adjacent to one already taken, so seed a min-heap with
-  the first column and, each time you pop `(i, j)`, push only its right neighbour
-  `(i, j+1)`. That explores `O(k)` cells instead of `n·m`. Mark visited cells so a cell
-  reachable from two directions is not pushed twice.
-- **Complexity.** `O(k log k)` time, `O(k)` space.
+- **Approach.** Think of the pairs as an implicit matrix, sorted along both axes. Seed
+  a min-heap with the first column `(i, 0)` for `i in 0 until min(n, k)` and, each time
+  you pop `(i, j)`, push only its right neighbour `(i, j + 1)`. That explores `O(k)`
+  cells instead of `n·m`. Because each row only advances `j -> j + 1`, every cell has a
+  unique predecessor and can never be pushed twice — no `visited` set is needed (a
+  `visited` set is only required if seeding `(0, 0)` alone and pushing both
+  `(i + 1, j)` and `(i, j + 1)`).
+- **Complexity.** `O(k log min(n, k))` time, `O(min(n, k))` space.
 
-#### 378 · Kth Smallest Element in a Sorted Matrix ⭐ — Medium
+#### [378 · Kth Smallest Element in a Sorted Matrix](https://leetcode.com/problems/kth-smallest-element-in-a-sorted-matrix/) ⭐ — Medium
 
 - **What it asks.** Given an `n × n` matrix whose rows and columns are each sorted
   ascending, return the kth smallest value in the whole matrix.
@@ -1504,7 +1513,7 @@ trick is correct — enough to attempt the problem unaided, without handing you 
 - **Complexity.** `O(k log n)` for the heap, `O(n log R)` for the binary search over a
   value range `R`.
 
-#### 632 · Smallest Range Covering Elements from K Lists — Hard
+#### [632 · Smallest Range Covering Elements from K Lists](https://leetcode.com/problems/smallest-range-covering-elements-from-k-lists/) — Hard
 
 - **What it asks.** Given `k` sorted lists, find the smallest value range `[a, b]`
   that contains at least one element from every list.
@@ -1516,7 +1525,7 @@ trick is correct — enough to attempt the problem unaided, without handing you 
   any other would leave the low end unchanged while raising the high end.
 - **Complexity.** `O(N log k)` time, `O(k)` space.
 
-#### 502 · IPO — Hard
+#### [502 · IPO](https://leetcode.com/problems/ipo/) — Hard
 
 - **What it asks.** Given project profits, their required capital, a starting capital
   and a limit of `k` projects, return the maximum capital achievable.
@@ -1610,9 +1619,9 @@ trick is correct — enough to attempt the problem unaided, without handing you 
   [above](#-worked-4-merge-k-sorted-lists--lc-23-).
 - **Complexity.** `O(N log k)` time, `O(k)` space.
 
-**⭐ Must-do core:** 1046, 973, 767, 621, 378, 295, 23 — plus the six worked problems
-above. Together they cover all five heap shapes: top-K, two-heaps, k-way merge, greedy
-scheduling, and the sweep.
+**⭐ Must-do core:** 215, 347, 295, 23, 253; then 1046, 973, 767, 621, 378 (with worked
+218 rounding out the sweep-line + heap pattern). Together they cover all five heap
+shapes: top-K, two-heaps, k-way merge, greedy scheduling, and the sweep.
 
 ---
 
@@ -1633,6 +1642,38 @@ scheduling, and the sweep.
 
 **Practice**
 - [NeetCode · Heap / Priority Queue](https://neetcode.io/practice) — top-K, merge-K, and two-heap median patterns.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 23 | [Merge k Sorted Lists](https://leetcode.com/problems/merge-k-sorted-lists/) | [AlgoMonster #23](https://algo.monster/liteproblems/23) | Hard | ⭐ 🧩 Worked — k-way merge with a min-heap of list heads |
+| 215 | [Kth Largest Element in an Array](https://leetcode.com/problems/kth-largest-element-in-an-array/) | [AlgoMonster #215](https://algo.monster/liteproblems/215) | Medium | ⭐ 🧩 Worked — size-`k` min-heap vs quickselect |
+| 218 | [The Skyline Problem](https://leetcode.com/problems/the-skyline-problem/) | [AlgoMonster #218](https://algo.monster/liteproblems/218) | Hard | 🧩 Worked — edge-event sweep + max-heap with lazy deletion |
+| 253 | [Meeting Rooms II](https://leetcode.com/problems/meeting-rooms-ii/) 🔒 | [AlgoMonster #253](https://algo.monster/liteproblems/253) | Medium | ⭐ 🧩 Worked — sort by start + min-heap of room end times |
+| 295 | [Find Median from Data Stream](https://leetcode.com/problems/find-median-from-data-stream/) | [AlgoMonster #295](https://algo.monster/liteproblems/295) | Hard | ⭐ 🧩 Worked — balanced lower max-heap + upper min-heap |
+| 347 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | [AlgoMonster #347](https://algo.monster/liteproblems/347) | Medium | ⭐ 🧩 Worked — frequency map + size-`k` min-heap (or bucket sort) |
+| 373 | [Find K Pairs with Smallest Sums](https://leetcode.com/problems/find-k-pairs-with-smallest-sums/) | [AlgoMonster #373](https://algo.monster/liteproblems/373) | Medium | Drill card — implicit sorted matrix k-way frontier |
+| 378 | [Kth Smallest Element in a Sorted Matrix](https://leetcode.com/problems/kth-smallest-element-in-a-sorted-matrix/) | [AlgoMonster #378](https://algo.monster/liteproblems/378) | Medium | ⭐ Drill + template — 2-D row k-way merge vs value binary search |
+| 451 | [Sort Characters By Frequency](https://leetcode.com/problems/sort-characters-by-frequency/) | [AlgoMonster #451](https://algo.monster/liteproblems/451) | Medium | Drill card — max-heap by frequency (or frequency buckets) |
+| 480 | [Sliding Window Median](https://leetcode.com/problems/sliding-window-median/) | [AlgoMonster #480](https://algo.monster/liteproblems/480) | Hard | Drill + variant — two heaps + lazy deletion (or two `TreeSet`s) |
+| 502 | [IPO](https://leetcode.com/problems/ipo/) | [AlgoMonster #502](https://algo.monster/liteproblems/502) | Hard | Drill card — sort by required capital + max-heap by profit |
+| 621 | [Task Scheduler](https://leetcode.com/problems/task-scheduler/) | [AlgoMonster #621](https://algo.monster/liteproblems/621) | Medium | ⭐ Drill card — max-heap cooldown cycle simulation / math bound |
+| 632 | [Smallest Range Covering Elements from K Lists](https://leetcode.com/problems/smallest-range-covering-elements-from-k-lists/) | [AlgoMonster #632](https://algo.monster/liteproblems/632) | Hard | Drill card — k-way min-heap frontier + tracked running max |
+| 692 | [Top K Frequent Words](https://leetcode.com/problems/top-k-frequent-words/) | [AlgoMonster #692](https://algo.monster/liteproblems/692) | Medium | Drill card — size-`k` heap with reversed lexicographic tie-break |
+| 703 | [Kth Largest Element in a Stream](https://leetcode.com/problems/kth-largest-element-in-a-stream/) | [AlgoMonster #703](https://algo.monster/liteproblems/703) | Easy | Drill card — persistent size-`k` min-heap across `add` calls |
+| 743 | [Network Delay Time](https://leetcode.com/problems/network-delay-time/) | [AlgoMonster #743](https://algo.monster/liteproblems/743) | Medium | Drill card — Dijkstra min-heap frontier with lazy deletion |
+| 767 | [Reorganize String](https://leetcode.com/problems/reorganize-string/) | [AlgoMonster #767](https://algo.monster/liteproblems/767) | Medium | ⭐ Drill card — greedily interleave top two character frequencies |
+| 973 | [K Closest Points to Origin](https://leetcode.com/problems/k-closest-points-to-origin/) | [AlgoMonster #973](https://algo.monster/liteproblems/973) | Medium | ⭐ Drill card — size-`k` max-heap ordered by `x² + y²` |
+| 1046 | [Last Stone Weight](https://leetcode.com/problems/last-stone-weight/) | [AlgoMonster #1046](https://algo.monster/liteproblems/1046) | Easy | ⭐ Drill card — max-heap repeated two-heaviest smash |
+| 1167 | [Minimum Cost to Connect Sticks](https://leetcode.com/problems/minimum-cost-to-connect-sticks/) 🔒 | [AlgoMonster #1167](https://algo.monster/liteproblems/1167) | Medium | Drill card — Huffman-style min-heap merging of two shortest |
+| 1337 | [The K Weakest Rows in a Matrix](https://leetcode.com/problems/the-k-weakest-rows-in-a-matrix/) | [AlgoMonster #1337](https://algo.monster/liteproblems/1337) | Easy | Drill card — binary-search soldier count + `(strength, row)` heap |
+| 1642 | [Furthest Building You Can Reach](https://leetcode.com/problems/furthest-building-you-can-reach/) | [AlgoMonster #1642](https://algo.monster/liteproblems/1642) | Medium | Drill card — retroactive greedy min-heap of ladder climbs |
+| 1834 | [Single-Threaded CPU](https://leetcode.com/problems/single-threaded-cpu/) | [AlgoMonster #1834](https://algo.monster/liteproblems/1834) | Medium | Drill card — sort by arrival + `(duration, index)` min-heap |
 
 ---
 

@@ -25,7 +25,8 @@
 [Problem → pattern](#7-problem-to-pattern) ·
 [Every pattern in one line](#8-every-pattern-in-one-line) ·
 [The 20 most common bugs](#9-the-20-most-common-bugs) ·
-[10-minute review](#10-ten-minute-pre-interview-review)
+[10-minute review](#10-ten-minute-pre-interview-review) ·
+[Problem index](#-problem-index)
 
 ## Abbreviations used on this page
 
@@ -77,7 +78,7 @@ flowchart LR
 | Need counts, membership, complements | Hash map/set; define the key and stored value | Every processed item has the exact summary future items need. | [05](05-hashing.md) |
 | Sorted pair/triple relation | Two pointers; sort if index identity is not required | Moving one pointer permanently rejects dominated pairs. | [06](06-two-pointers-and-sliding-window.md) |
 | Contiguous range, condition changes monotonically | Sliding window; expand right, shrink left | Current window is valid after shrinking. Reject for arbitrary negative-sum behaviour. | [06](06-two-pointers-and-sliding-window.md) |
-| First/last position in sorted data | Lower/upper bound on `[lo, hi)` | Answer remains inside the interval. | [07](07-binary-search.md) |
+| First/last position in sorted data | Lower/upper bound on `[low, high)` | Answer remains inside the interval. | [07](07-binary-search.md) |
 | Minimum feasible / maximum valid numeric answer | Binary search on a monotone predicate | Feasibility changes once; prove endpoint feasibility. | [07](07-binary-search.md) |
 | Next greater/smaller or window extreme | Monotonic stack/deque; store indices | Removed candidates can never become answers later. | [09](09-stacks-and-queues.md) |
 | Fewest unweighted steps | BFS; mark when enqueued | First discovery is minimum edge count. | [13](13-graphs-fundamentals.md) |
@@ -172,7 +173,7 @@ access/search/insert/delete cleanly):
 | Structure | Build | Query | Update | Space | Use when |
 |---|---|---|---|---|---|
 | **Trie** | O(total chars) | O(L) | O(L) insert/delete | O(Σ·N) | prefix search, autocomplete, XOR |
-| **Union-Find** | O(n) | O(α(n)) find | O(α(n)) union | O(n) | dynamic connectivity, MST, grouping |
+| **Union-Find** | O(n) | O(α(n)) amortised find | O(α(n)) amortised union | O(n) | dynamic connectivity, MST, grouping |
 | **Segment tree** | O(n) | O(log n) | O(log n) point/range | O(n) | range aggregate + updates |
 | **Fenwick (BIT)** | O(n) | O(log n) prefix | O(log n) point | O(n) | prefix sums, tiny constant |
 | **Sparse table** | O(n log n) | O(1) | immutable | O(n log n) | static range min/max/gcd |
@@ -180,9 +181,10 @@ access/search/insert/delete cleanly):
 Legend: **n** = element count · **L** = key length · **Σ** = alphabet size · **N** = total
 characters stored · **α** = inverse Ackermann (≤ 4 for any realistic n).
 
-> 💡 Worst-case hashing is O(n) only under adversarial collisions; with a decent hash and
-> load factor it behaves as O(1). A balanced BST (`TreeMap`) guarantees O(log n) *worst*
-> case — reach for it when you also need order, not just presence.
+> 💡 Worst-case hashing is O(n) only under adversarial collisions (on Java 8+, `HashMap`
+> treeifies long buckets to O(log n) when keys implement `Comparable`); with a decent hash
+> and load factor it behaves as O(1). A balanced BST (`TreeMap`) guarantees O(log n) *worst*
+> case unconditionally — reach for it when you also need order, not just presence.
 
 ## 2. Algorithm complexity
 
@@ -202,7 +204,7 @@ characters stored · **α** = inverse Ackermann (≤ 4 for any realistic n).
 | Merge sort | O(n log n) | O(n log n) | O(n log n) | O(n) | stable, predictable |
 | Quicksort | O(n log n) | O(n log n) | O(n²) | O(log n) | in-place, great constant |
 | Heapsort | O(n log n) | O(n log n) | O(n log n) | O(1) | no recursion, not stable |
-| Counting sort | O(n + k) | O(n + k) | O(n + k) | O(k) | small integer range k |
+| Counting sort | O(n + k) | O(n + k) | O(n + k) | O(n + k) | small integer range k |
 | Radix sort | O(d(n + b)) | O(d(n + b)) | O(d(n + b)) | O(n + b) | d digits, base b |
 | `IntArray.sort()` (JVM) | O(n log n) | O(n log n) | O(n log n) on current OpenJDK† | O(log n) typical | delegates to the JDK primitive-array sort |
 | `List.sorted()` | O(n) | O(n log n) | O(n log n) | O(n) | TimSort, stable |
@@ -235,7 +237,7 @@ matters. Object sorting uses stable TimSort with O(n log n) worst-case time.
 |---|---|---|---|
 | BFS / DFS | O(V + E) | O(V) | traversal, shortest path in **unweighted** graph |
 | Topological sort (Kahn / DFS) | O(V + E) | O(V) | DAG ordering, cycle detection |
-| Union-Find (per op) | O(α(V)) | O(V) | connectivity, cycle in undirected |
+| Union-Find (per op) | O(α(V)) amortised | O(V) | connectivity, cycle in undirected |
 | Dijkstra (lazy binary heap) | O((V + E) log V) | O(V + E) | non-negative weights; stale heap entries may remain |
 | 0-1 BFS (deque) | O(V + E) | O(V) | weights ∈ {0, 1} |
 | Bellman–Ford | O(V·E) | O(V) | negative edges, detects negative cycles |
@@ -263,15 +265,15 @@ matters. Object sorting uses stable TimSort with O(n log n) worst-case time.
 
 ### String
 
-> Matching and palindrome algorithms: [04 · Arrays & Strings](04-arrays-and-strings.md).
-> Trie operations and trade-offs: [20 · Advanced Data Structures](20-advanced-data-structures.md).
+> Palindrome algorithms: [04 · Arrays & Strings](04-arrays-and-strings.md).
+> String matching (KMP, Z, Rabin–Karp) and tries: [20 · Advanced Data Structures](20-advanced-data-structures.md) (plus rolling hash in [05 · Hashing](05-hashing.md)).
 
 | Algorithm | Time | Space | Notes |
 |---|---|---|---|
 | Naive match | O(n·m) | O(1) | fine when m tiny |
 | KMP | O(n + m) | O(m) | prefix function |
 | Rabin–Karp | O(n + m) avg · O(n·m) worst | O(1) | rolling hash, verify hits |
-| Z-algorithm | O(n + m) | O(n) | pattern occurrences, borders |
+| Z-algorithm | O(n + m) | O(n + m) | pattern occurrences, borders |
 | Manacher | O(n) | O(n) | longest palindromic substring |
 | Trie build | O(total chars) | O(Σ·N) | prefix queries |
 
@@ -310,8 +312,8 @@ matters. Object sorting uses stable TimSort with O(n log n) worst-case time.
 machine does on the order of **10⁸ simple operations per second** inside a ~1 s limit. Treat
 it as a *class selector, not a stopwatch*:
 
-- Primitive-array arithmetic runs closer to 10⁸–10⁹/s; **boxed** collections, hashing, cache
-  misses, and `%` can cost 10× more per "operation".
+- Primitive-array arithmetic runs closer to 10⁸–10⁹/s; **boxed** collection overhead costs
+  several times more memory and cache misses, and hashing or `%` adds further per-step cost.
 - On the JVM, add JIT warm-up and GC jitter — early iterations are slower.
 - Use it to decide *O(n²) vs O(n log n)*, never to justify shipping something borderline.
 
@@ -334,7 +336,7 @@ it as a *class selector, not a stopwatch*:
 | O(n²) | 10¹² | ~3 hours → **TLE** |
 | O(2ⁿ) | > 10³⁰⁰⁰⁰⁰ | heat death of the universe |
 
-**Where the cliff sits for smaller `n`** (illustrative only: × = too slow, ⚠️ =
+**Where the cliff sits for smaller `n`** (illustrative only: ✕ = too slow, ⚠️ =
 borderline/runtime-dependent, ✅ = usually comfortable):
 
 | n | O(n) | O(n log n) | O(n²) | O(n³) |
@@ -474,11 +476,11 @@ flowchart TD
 | Intervals: merge, schedule, or cover | sort + greedy | [08](08-sorting-and-intervals.md) · [16](16-greedy.md) |
 | Prefix / autocomplete / word dictionary | trie | [20](20-advanced-data-structures.md) |
 | Palindrome (longest / count) | expand around centre · Manacher | [04](04-arrays-and-strings.md) |
-| Substring search in text | KMP · Rabin–Karp | [04](04-arrays-and-strings.md) |
+| Substring search in text | KMP · Rabin–Karp | [20](20-advanced-data-structures.md) · [05](05-hashing.md) |
 | Cycle in / middle of a linked list | fast & slow pointers | [10](10-linked-lists.md) |
 | "Single number", subset via mask, parity | bit manipulation | [18](18-bit-manipulation.md) |
 | GCD, primes, modular arithmetic | number theory | [19](19-math-and-number-theory.md) |
-| Design LRU / insert-delete-random O(1) | hash map + linked list / array | [09](09-stacks-and-queues.md) · [20](20-advanced-data-structures.md) |
+| Design LRU / insert-delete-random O(1) | hash map + linked list / array | [05](05-hashing.md) · [10](10-linked-lists.md) · [20](20-advanced-data-structures.md) |
 
 ---
 
@@ -516,24 +518,24 @@ flowchart TD
 > wrong idea.
 
 - [ ] **1. Off-by-one.** `<` vs `<=`, `n` vs `n - 1`, inclusive vs exclusive ends. State which convention you're using and stick to it.
-- [ ] **2. Binary-search mid & bounds.** Use `lo + ((hi.toLong() - lo) / 2).toInt()` for wide signed bounds; keep `[lo, hi]` vs `[lo, hi)` consistent.
+- [ ] **2. Binary-search mid & bounds.** Use `low + ((high.toLong() - low) / 2).toInt()` for wide signed bounds; keep `[low, high]` vs `[low, high)` consistent.
 - [ ] **3. Integer overflow.** `Int` sums/products wrap **silently**. Widen operands to `Long` *before* adding, subtracting, or multiplying.
 - [ ] **4. Integer division truncates toward zero.** `5 / 2 == 2`, `-5 / 2 == -2`. Round explicitly when you need a ceiling.
-- [ ] **5. Negative modulo.** For positive `m`, use `Math.floorMod(a, m)`, or `val r = a % m; if (r < 0) r + m else r`. Avoid adding `m` unconditionally because that addition can overflow.
+- [ ] **5. Negative modulo.** For positive `modulus`, use `Math.floorMod(value, modulus)`, or `val remainder = value % modulus; if (remainder < 0) remainder + modulus else remainder`. Avoid adding `modulus` unconditionally because that addition can overflow.
 - [ ] **6. Mutating while iterating.** Modifying a collection inside its own `for` loop skips elements or throws. Iterate a copy, or collect changes and apply after.
 - [ ] **7. Forgetting to mark visited.** Mark a BFS node **when you enqueue it**, not when you dequeue it, or it enters the queue many times.
 - [ ] **8. Backtracking aliasing.** `results.add(path)` stores the live list — every result ends up empty/identical. Snapshot with `ArrayList(path)`.
 - [ ] **9. Wrong or missing base case.** Recursion without a correct stopping condition overflows the stack or returns nonsense.
 - [ ] **10. Colliding memo sentinel.** If `-1` or `0` is a valid answer, don't also use it for "uncomputed" — pick a value the answer can never take.
 - [ ] **11. Shallow copy of nested structures.** `list.toList()` / `array.copyOf()` copy the outer level only; inner lists/rows are still shared.
-- [ ] **12. Shared inner rows.** `Array(n) { sharedRow }` makes n references to one row. Use `Array(n) { IntArray(m) }` so each row is fresh.
-- [ ] **13. Invalid comparator.** `a - b` overflows and returns wrong signs; an inconsistent comparator throws or mis-sorts. Prefer `compareBy { … }`.
+- [ ] **12. Shared inner rows.** `Array(rowCount) { sharedRow }` makes `rowCount` references to one row. Use `Array(rowCount) { IntArray(colCount) }` so each row is fresh.
+- [ ] **13. Invalid comparator.** `first - second` overflows and returns wrong signs; an inconsistent comparator throws or mis-sorts. Prefer `compareBy { … }`.
 - [ ] **14. Min-heap by default.** `PriorityQueue` pops the smallest. For a max-heap pass `compareByDescending { it }`.
 - [ ] **15. O(n) front removal.** `ArrayList.removeAt(0)` shifts everything. Use `ArrayDeque` for queue/stack behaviour.
 - [ ] **16. `java.util.Stack`.** Legacy and synchronised — avoid. Use `ArrayDeque` for both stack and queue.
-- [ ] **17. String building in a loop.** `s += x` is O(n) each time → O(n²). Accumulate in a `StringBuilder`.
+- [ ] **17. String building in a loop.** `text += piece` is O(n) each time → O(n²). Accumulate in a `StringBuilder`.
 - [ ] **18. `substring` in a loop.** Each call is O(length). Index into the original string instead of slicing repeatedly.
-- [ ] **19. Floating-point equality.** Never `==` two `Double`s; compare `abs(a - b) < eps`.
+- [ ] **19. Floating-point equality.** Never `==` two `Double`s; compare `abs(first - second) < epsilon`.
 - [ ] **20. Untested edge cases.** Empty input, single element, all-equal, negatives, overflow-sized `n`, and stale state left over between multiple test cases.
 
 ### Seven more that only bite in DP
@@ -544,7 +546,7 @@ flowchart TD
 - [ ] **22. A forward capacity loop reusing a 0/1 item.** Iterate capacity **downward** for 0/1 knapsack, **upward** only when items are genuinely unbounded.
 - [ ] **23. Obstacle cells left stale in a rolling grid row.** A blocked cell must be **reset to `0`** before the row is reused, not simply skipped.
 - [ ] **24. Palindromic substring vs subsequence.** Substring is contiguous and resets on a mismatch; subsequence may skip characters. They are different recurrences.
-- [ ] **25. Interval DP filled by raw index.** `dp[i][j]` depends on shorter ranges, so iterate by **increasing range length**, never by plain `i` then `j`.
+- [ ] **25. Interval DP filled by raw ascending `i`.** `dp[i][j]` depends on shorter ranges (`i+1..j` and `i..j-1`), so iterate by **increasing range length** (or `i` descending with `j` ascending) — never `i` ascending.
 - [ ] **26. Digit DP ignoring leading zeros or the range contract.** Carry a `started` flag, and write down whether the range is `[0, n]` or `[1, n]` next to the base case.
 - [ ] **27. A state machine updated in place.** Updating today's states in order makes a later state read today's value as if it were yesterday's. Snapshot the previous row, or iterate that dimension descending.
 
@@ -585,10 +587,10 @@ flowchart LR
 
 - `PriorityQueue` is a **min-heap**; max-heap = `compareByDescending { it }`.
 - Use `ArrayDeque`, **never** `java.util.Stack`.
-- Negative `%` with positive `m` → use `Math.floorMod(a, m)`.
+- Negative `%` with positive `modulus` → use `Math.floorMod(value, modulus)`.
 - Sums overflow `Int` silently → use `Long`.
 - Build strings with `StringBuilder`, not `+=`.
-- 2-D array: `Array(n) { IntArray(m) }` — never share the inner row.
+- 2-D array: `Array(rowCount) { IntArray(colCount) }` — never share the inner row.
 
 **On the whiteboard / no-autocomplete platforms:** write the smallest correct template you
 have memorised from [26 · Copy-Paste Templates](26-templates.md), name your complexity out
@@ -597,6 +599,21 @@ loud, and dry-run one small example before you claim it works.
 > 🎯 If you remember nothing else: **clarify, brute-force, state the cost, optimise to the
 > class the constraints demand, then code and test.** The pattern almost always comes from
 > the five above.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 136 | [Single Number](https://leetcode.com/problems/single-number/) | [AlgoMonster #136](https://algo.monster/liteproblems/136) | Easy | Pattern lookup (§7) — XOR cancellation for single number |
+| 146 | [LRU Cache](https://leetcode.com/problems/lru-cache/) | [AlgoMonster #146](https://algo.monster/liteproblems/146) | Medium | Abbreviations & pattern lookup (§7) — `HashMap` + doubly linked list LRU cache |
+| 209 | [Minimum Size Subarray Sum](https://leetcode.com/problems/minimum-size-subarray-sum/) | [AlgoMonster #209](https://algo.monster/liteproblems/209) | Medium | Traceable example (§6) — shortest qualifying positive-sum window |
+| 322 | [Coin Change](https://leetcode.com/problems/coin-change/) | [AlgoMonster #322](https://algo.monster/liteproblems/322) | Medium | DP complexity table (§2) — unbounded knapsack coin change in `O(amount·coins)` |
+| 380 | [Insert Delete GetRandom O(1)](https://leetcode.com/problems/insert-delete-getrandom-o1/) | [AlgoMonster #380](https://algo.monster/liteproblems/380) | Medium | Pattern lookup (§7) — `HashMap` + array swap-remove for `O(1)` insert/delete/random |
+| 901 | [Online Stock Span](https://leetcode.com/problems/online-stock-span/) | [AlgoMonster #901](https://algo.monster/liteproblems/901) | Medium | Pattern lookup (§7) — monotonic stack for online stock spans |
 
 ---
 

@@ -27,7 +27,8 @@
 [Nullability discipline](#9-nullability-discipline-in-algorithm-code) ·
 [Time-saving idioms](#10-kotlin-idioms-that-save-interview-time) ·
 [JVM performance traps](#11-jvm-performance-traps-that-cause-tle) ·
-[The one-page recall table](#12-one-page-api-recall--java-bridge)
+[The one-page recall table](#12-one-page-api-recall--java-bridge) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -1347,6 +1348,18 @@ name** if you have to switch languages.
 - [Java · PriorityQueue](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html) — the JVM heap.
 - [Java · TreeMap](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeMap.html) — sorted map with `floorKey` / `ceilingKey` for ordered queries.
 - [Java · ArrayDeque](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) — the fast stack/queue you switch to under Java.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 215 | [Kth Largest Element in an Array](https://leetcode.com/problems/kth-largest-element-in-an-array/) | [AlgoMonster #215](https://algo.monster/liteproblems/215) | Medium | §5 `largestAtRank` code — size-k min-heap |
+| 347 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | [AlgoMonster #347](https://algo.monster/liteproblems/347) | Medium | 🧩 Worked scenario (§5) — bounded heap with deterministic tie-break |
+| 729 | [My Calendar I](https://leetcode.com/problems/my-calendar-i/) | [AlgoMonster #729](https://algo.monster/liteproblems/729) | Medium | §6 `TreeMap` use case — floor/ceiling interval booking |
 
 ---
 

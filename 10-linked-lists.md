@@ -27,7 +27,8 @@
 [LRU cache](#-lru-cache--doubly-linked-list--hashmap) ·
 [Sort a list](#-sort-a-linked-list--bottom-up-merge-sort) ·
 [Problem set](#-problem-set--linked-lists) ·
-[References](#-references--further-reading)
+[References](#-references--further-reading) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -563,7 +564,8 @@ reach **O(N log k)**:
    smallest remaining head). Always poll the global minimum, then push its
    successor. The heap never exceeds `k` entries → each of `N` nodes costs O(log k).
 2. **Divide & conquer.** Pairwise-merge lists (k → k/2 → … → 1). `log k` rounds, each
-   round touches all `N` nodes → O(N log k), and **O(1)** extra space (no heap).
+   round touches all `N` nodes → O(N log k), using **O(1)** extra space when written
+   iteratively (`O(log k)` call-stack space if written recursively, no heap).
 
 ```kotlin
 class ListNode(var `val`: Int, var next: ListNode? = null)
@@ -582,7 +584,8 @@ fun mergeKLists(lists: Array<ListNode?>): ListNode? {
 }
 ```
 
-**⏱️** O(N log k) time; heap version O(k) space, D&C version O(1) extra. See
+**⏱️** O(N log k) time; heap version O(k) space, iterative D&C version O(1) extra
+space (`O(log k)` call-stack space if recursive). See
 [heaps](12-heaps-and-priority-queues.md) for the priority-queue mechanics.
 
 > 🏭 **Where this is actually used.** External sort of data larger than RAM, and
@@ -1360,8 +1363,9 @@ Order: easy → hard. ⭐ = must-do.
 | 4 | 4 | first | 1→1→2→3→4 |
 | — | 4 | attach rest | 1→1→2→3→4→4 |
 
-- **Variants:** **Merge k Sorted Lists** (23) generalises to `k` heads via a heap or
-  pairwise merge. **Sort List** (148) builds the sorted runs itself, then merges.
+- **Variants:** **Merge k Sorted Lists** (23) generalises to `k` heads via a size-`k`
+  heap or pairwise divide-and-conquer (`O(1)` extra space iteratively, `O(log k)`
+  call-stack space recursively). **Sort List** (148) builds the sorted runs itself, then merges.
   **Merge Sorted Array** (88) uses the same "smaller head" invariant on arrays.
 
 ---
@@ -1401,7 +1405,7 @@ skips `4`. Result `1→2→3→5`.
 
 🔗 **[LeetCode 146 · LRU Cache](https://leetcode.com/problems/lru-cache/)** — *Medium*
 
-**Medium–Hard · the #1 linked-list *systems* problem in big-tech loops.**
+**Medium · the #1 linked-list *systems* problem in big-tech loops.**
 
 > 🌍 **Real-world framing:** The eviction policy behind CPU caches, Redis/Memcached, and browser tabs you have not touched lately.
 
@@ -1624,14 +1628,16 @@ node before the dummy tail from **both** the list and map.
 - **Approach.** The next output is always the smallest remaining head.
   A min-heap of the `k` heads makes each of `N` nodes cost O(log k).
   Pairwise divide-and-conquer does `log k` rounds that each touch all
-  `N` nodes — same O(N log k), no heap. Naive one-by-one merge is
-  O(N·k).
-- **Complexity.** O(N log k) time.
+  `N` nodes — same O(N log k) time, using `O(1)` extra space when written
+  iteratively (`O(log k)` call-stack space if written recursively).
+  Naive one-by-one merge is O(N·k).
+- **Complexity.** O(N log k) time; O(k) space with a min-heap, or `O(1)` extra space with iterative pairwise merge (`O(log k)` stack if recursive).
 
 > ⭐ **Study order:** Reverse List → Middle & Cycle (fast/slow) → Merge Two → Remove
 > Nth → LRU Cache. That sequence walks you through **three-pointer reverse**, **fast &
-> slow**, **dummy-head splice**, **gap two-pointer**, and **node+hashmap** — the six
-> techniques every other problem in this chapter is built from.
+> slow**, **dummy-head splice**, **gap two-pointer**, and **node+hashmap**; add the
+> **two-list partition** from Partition List (86) and you have the six techniques
+> every other problem in this chapter is built from.
 
 ---
 
@@ -1648,6 +1654,47 @@ node before the dummy tail from **both** the list and map.
 **Practice**
 - [NeetCode · Linked List](https://neetcode.io/practice) — reversal, merge, cycle and deep-copy patterns.
 - [CSES · Problem Set](https://cses.fi/problemset/) — pointer-manipulation drills.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 2 | [Add Two Numbers](https://leetcode.com/problems/add-two-numbers/) | [AlgoMonster #2](https://algo.monster/liteproblems/2) | Medium | ⭐ Drill — reverse-order digit addition with carry and dummy head |
+| 19 | [Remove Nth Node From End of List](https://leetcode.com/problems/remove-nth-node-from-end-of-list/) | [AlgoMonster #19](https://algo.monster/liteproblems/19) | Medium | ⭐ 🧩 Worked — dummy head + fixed `n + 1` pointer gap |
+| 21 | [Merge Two Sorted Lists](https://leetcode.com/problems/merge-two-sorted-lists/) | [AlgoMonster #21](https://algo.monster/liteproblems/21) | Easy | ⭐ 🧩 Worked — dummy-head two-list splice |
+| 23 | [Merge k Sorted Lists](https://leetcode.com/problems/merge-k-sorted-lists/) | [AlgoMonster #23](https://algo.monster/liteproblems/23) | Hard | ⭐ Drill + template — size-k min-heap or iterative pairwise merge |
+| 24 | [Swap Nodes in Pairs](https://leetcode.com/problems/swap-nodes-in-pairs/) | [AlgoMonster #24](https://algo.monster/liteproblems/24) | Medium | Reshaping table + variant of 206 — pairwise pointer swap (`k = 2`) |
+| 25 | [Reverse Nodes in k-Group](https://leetcode.com/problems/reverse-nodes-in-k-group/) | [AlgoMonster #25](https://algo.monster/liteproblems/25) | Hard | ⭐ Drill + template — count `k` ahead, then three-pointer block reverse |
+| 61 | [Rotate List](https://leetcode.com/problems/rotate-list/) | [AlgoMonster #61](https://algo.monster/liteproblems/61) | Medium | Drill — close tail to head into a ring and cut at `len − k % len` |
+| 82 | [Remove Duplicates from Sorted List II](https://leetcode.com/problems/remove-duplicates-from-sorted-list-ii/) | [AlgoMonster #82](https://algo.monster/liteproblems/82) | Medium | Drill — dummy head splicing out entire duplicate runs |
+| 83 | [Remove Duplicates from Sorted List](https://leetcode.com/problems/remove-duplicates-from-sorted-list/) | [AlgoMonster #83](https://algo.monster/liteproblems/83) | Easy | Drill — single-pass adjacent duplicate skip |
+| 86 | [Partition List](https://leetcode.com/problems/partition-list/) | [AlgoMonster #86](https://algo.monster/liteproblems/86) | Medium | Drill + template — two dummy chains (`< x` and `≥ x`) joined cleanly |
+| 88 | [Merge Sorted Array](https://leetcode.com/problems/merge-sorted-array/) | [AlgoMonster #88](https://algo.monster/liteproblems/88) | Easy | Variant of 21 — array merge contrast |
+| 92 | [Reverse Linked List II](https://leetcode.com/problems/reverse-linked-list-ii/) | [AlgoMonster #92](https://algo.monster/liteproblems/92) | Medium | Variant of 206 — dummy head + in-place reversal on `left..right` |
+| 133 | [Clone Graph](https://leetcode.com/problems/clone-graph/) | [AlgoMonster #133](https://algo.monster/liteproblems/133) | Medium | Variant of 138 — `original → copy` map generalised to arbitrary graphs |
+| 138 | [Copy List with Random Pointer](https://leetcode.com/problems/copy-list-with-random-pointer/) | [AlgoMonster #138](https://algo.monster/liteproblems/138) | Medium | 🧩 Worked — three-pass O(1)-space node weaving |
+| 141 | [Linked List Cycle](https://leetcode.com/problems/linked-list-cycle/) | [AlgoMonster #141](https://algo.monster/liteproblems/141) | Easy | ⭐ Drill — Floyd tortoise-and-hare meeting check |
+| 142 | [Linked List Cycle II](https://leetcode.com/problems/linked-list-cycle-ii/) | [AlgoMonster #142](https://algo.monster/liteproblems/142) | Medium | ⭐ 🧩 Worked — Floyd two-phase cycle-entrance detection |
+| 143 | [Reorder List](https://leetcode.com/problems/reorder-list/) | [AlgoMonster #143](https://algo.monster/liteproblems/143) | Medium | ⭐ Drill + template — split middle, reverse second half, alternate-merge |
+| 146 | [LRU Cache](https://leetcode.com/problems/lru-cache/) | [AlgoMonster #146](https://algo.monster/liteproblems/146) | Medium | ⭐ 🧩 Worked — HashMap + doubly linked list with sentinel ends |
+| 148 | [Sort List](https://leetcode.com/problems/sort-list/) | [AlgoMonster #148](https://algo.monster/liteproblems/148) | Medium | ⭐ Drill + template — bottom-up run-doubling merge sort in O(1) space |
+| 160 | [Intersection of Two Linked Lists](https://leetcode.com/problems/intersection-of-two-linked-lists/) | [AlgoMonster #160](https://algo.monster/liteproblems/160) | Easy | ⭐ Drill + template — head-switching two-pointer length equalisation |
+| 203 | [Remove Linked List Elements](https://leetcode.com/problems/remove-linked-list-elements/) | [AlgoMonster #203](https://algo.monster/liteproblems/203) | Easy | Dummy-head template + table — uniform predecessor unlink including head |
+| 206 | [Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/) | [AlgoMonster #206](https://algo.monster/liteproblems/206) | Easy | ⭐ 🧩 Worked — three-pointer in-place link reversal |
+| 234 | [Palindrome Linked List](https://leetcode.com/problems/palindrome-linked-list/) | [AlgoMonster #234](https://algo.monster/liteproblems/234) | Easy | ⭐ Drill + template — fast/slow middle + reversed second-half comparison |
+| 237 | [Delete Node in a Linked List](https://leetcode.com/problems/delete-node-in-a-linked-list/) | [AlgoMonster #237](https://algo.monster/liteproblems/237) | Medium | Variant of 19 — overwrite value from `next` and bypass `next` |
+| 287 | [Find the Duplicate Number](https://leetcode.com/problems/find-the-duplicate-number/) | [AlgoMonster #287](https://algo.monster/liteproblems/287) | Medium | Variant of 142 — Floyd cycle entrance on implicit `i → nums[i]` chain |
+| 328 | [Odd Even Linked List](https://leetcode.com/problems/odd-even-linked-list/) | [AlgoMonster #328](https://algo.monster/liteproblems/328) | Medium | Drill — weave odd-index and even-index chains in place |
+| 430 | [Flatten a Multilevel Doubly Linked List](https://leetcode.com/problems/flatten-a-multilevel-doubly-linked-list/) | [AlgoMonster #430](https://algo.monster/liteproblems/430) | Medium | Flatten template — splice child chain between `node` and `node.next` |
+| 445 | [Add Two Numbers II](https://leetcode.com/problems/add-two-numbers-ii/) | [AlgoMonster #445](https://algo.monster/liteproblems/445) | Medium | Add-numbers template — two digit stacks + front insertion |
+| 460 | [LFU Cache](https://leetcode.com/problems/lfu-cache/) | [AlgoMonster #460](https://algo.monster/liteproblems/460) | Hard | Variant of 146 — frequency-bucketed doubly linked lists |
+| 876 | [Middle of the Linked List](https://leetcode.com/problems/middle-of-the-linked-list/) | [AlgoMonster #876](https://algo.monster/liteproblems/876) | Easy | ⭐ Drill + template — fast/slow pointer landing on second middle |
+| 1472 | [Design Browser History](https://leetcode.com/problems/design-browser-history/) | [AlgoMonster #1472](https://algo.monster/liteproblems/1472) | Medium | Variant of 146 — doubly linked history cursor without eviction |
+| 2095 | [Delete the Middle Node of a Linked List](https://leetcode.com/problems/delete-the-middle-node-of-a-linked-list/) | [AlgoMonster #2095](https://algo.monster/liteproblems/2095) | Medium | Variant of 19 — fast/slow predecessor stop + single splice |
 
 ---
 

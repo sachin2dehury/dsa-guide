@@ -400,7 +400,7 @@ reason a correct Kotlin solution still times out.
 ### ⚠ Fast input — avoid tokenising `readLine()` for large input
 
 `readLine()!!` itself is buffered, but `.split(" ").map { it.toInt() }` over `10⁶`
-numbers allocates a huge amount and is slow. Use a manual tokenizer or
+numbers allocates a huge amount and is slow. Use a manual tokeniser or
 `StreamTokenizer`.
 
 | Reader | Use when | Cost / pitfall |

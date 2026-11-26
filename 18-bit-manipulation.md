@@ -20,7 +20,8 @@
 [Arithmetic without operators](#arithmetic-without-operators) ·
 [More idioms](#more-practical-idioms) ·
 [When it matters](#where-bit-tricks-earn-their-keep) ·
-[Problem set](#-problem-set--bit-manipulation)
+[Problem set](#-problem-set--bit-manipulation) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -1737,6 +1738,40 @@ arithmetic, which between them unlock most bit questions you'll see in a loop.
 **Kotlin/JVM docs**
 - [Kotlin · Numbers](https://kotlinlang.org/docs/numbers.html) — `shl` / `shr` / `ushr` / `and` / `or` / `xor` and `Int` vs `Long` widths.
 - [Java · Integer](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Integer.html) — `bitCount`, `highestOneBit`, `numberOfTrailingZeros`.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 29 | [Divide Two Integers](https://leetcode.com/problems/divide-two-integers/) | [AlgoMonster #29](https://algo.monster/liteproblems/29) | Medium | 🧩 Worked — `Long`-widened shift-doubling binary long division with `MIN_VALUE / -1` guard |
+| 69 | [Sqrt(x)](https://leetcode.com/problems/sqrtx/) | [AlgoMonster #69](https://algo.monster/liteproblems/69) | Easy | Variant of 29 — monotonic numeric construction via binary search / bit building |
+| 78 | [Subsets](https://leetcode.com/problems/subsets/) | [AlgoMonster #78](https://algo.monster/liteproblems/78) | Medium | Bitmask-as-set example — iterate `mask` in `0 until (1 shl n)` to enumerate subsets |
+| 89 | [Gray Code](https://leetcode.com/problems/gray-code/) | [AlgoMonster #89](https://algo.monster/liteproblems/89) | Medium | Drill & section example — `i xor (i shr 1)` single-bit-change sequence |
+| 136 | [Single Number](https://leetcode.com/problems/single-number/) | [AlgoMonster #136](https://algo.monster/liteproblems/136) | Easy | ⭐ 🧩 Worked — XOR self-inverse cancellation leaving the unique value |
+| 137 | [Single Number II](https://leetcode.com/problems/single-number-ii/) | [AlgoMonster #137](https://algo.monster/liteproblems/137) | Medium | ⭐ Drill & section example — per-bit mod-3 sum or `(ones, twos)` two-bit state machine |
+| 190 | [Reverse Bits](https://leetcode.com/problems/reverse-bits/) | [AlgoMonster #190](https://algo.monster/liteproblems/190) | Easy | 🧩 Worked — 32-iteration shift-in / shift-out bit reversal (`ushr` on input) |
+| 191 | [Number of 1 Bits](https://leetcode.com/problems/number-of-1-bits/) | [AlgoMonster #191](https://algo.monster/liteproblems/191) | Easy | ⭐ Drill & idiom example — Kernighan `x and (x - 1)` set-bit loop (`O(popcount)`) |
+| 201 | [Bitwise AND of Numbers Range](https://leetcode.com/problems/bitwise-and-of-numbers-range/) | [AlgoMonster #201](https://algo.monster/liteproblems/201) | Medium | Drill & section example — common MSB prefix of `[left, right]` endpoints |
+| 231 | [Power of Two](https://leetcode.com/problems/power-of-two/) | [AlgoMonster #231](https://algo.monster/liteproblems/231) | Easy | ⭐ Drill & idiom example — `x > 0 && (x and (x - 1)) == 0` single-bit test |
+| 260 | [Single Number III](https://leetcode.com/problems/single-number-iii/) | [AlgoMonster #260](https://algo.monster/liteproblems/260) | Medium | Drill & section example — split two unique numbers using `diff and -diff` lowest set bit |
+| 268 | [Missing Number](https://leetcode.com/problems/missing-number/) | [AlgoMonster #268](https://algo.monster/liteproblems/268) | Easy | ⭐ Drill & section example — XOR indices `0..n` against array entries to isolate missing value |
+| 318 | [Maximum Product of Word Lengths](https://leetcode.com/problems/maximum-product-of-word-lengths/) | [AlgoMonster #318](https://algo.monster/liteproblems/318) | Medium | Drill & section example — 26-bit letter masks turning disjoint-alphabet check into `O(1)` `and` |
+| 326 | [Power of Three](https://leetcode.com/problems/power-of-three/) | [AlgoMonster #326](https://algo.monster/liteproblems/326) | Easy | Idiom contrast — non-power-of-two base (`3¹⁹ % x == 0`), contrasting bitmask tests |
+| 338 | [Counting Bits](https://leetcode.com/problems/counting-bits/) | [AlgoMonster #338](https://algo.monster/liteproblems/338) | Easy | ⭐ 🧩 Worked — `bits[i] = bits[i and (i - 1)] + 1` popcount DP over `0..n` |
+| 342 | [Power of Four](https://leetcode.com/problems/power-of-four/) | [AlgoMonster #342](https://algo.monster/liteproblems/342) | Easy | Drill & idiom example — power-of-two guard plus `0x55555555` even-bit-position mask |
+| 371 | [Sum of Two Integers](https://leetcode.com/problems/sum-of-two-integers/) | [AlgoMonster #371](https://algo.monster/liteproblems/371) | Medium | ⭐ 🧩 Worked — XOR partial sum plus shifted AND carry software full-adder |
+| 421 | [Maximum XOR of Two Numbers in an Array](https://leetcode.com/problems/maximum-xor-of-two-numbers-in-an-array/) | [AlgoMonster #421](https://algo.monster/liteproblems/421) | Medium | 🧩 Worked — MSB-to-LSB binary trie greedy opposite-bit walk |
+| 461 | [Hamming Distance](https://leetcode.com/problems/hamming-distance/) | [AlgoMonster #461](https://algo.monster/liteproblems/461) | Easy | Drill & section example — `(x xor y).countOneBits()` differing-bit count |
+| 477 | [Total Hamming Distance](https://leetcode.com/problems/total-hamming-distance/) | [AlgoMonster #477](https://algo.monster/liteproblems/477) | Medium | Drill & section example — per-bit column contribution `ones * (n - ones)` across pairs |
+| 1009 | [Complement of Base 10 Integer](https://leetcode.com/problems/complement-of-base-10-integer/) | [AlgoMonster #1009](https://algo.monster/liteproblems/1009) | Easy | Drill — flip active bit width via all-ones mask `(1 shl bitLen) - 1` |
+| 1310 | [XOR Queries of a Subarray](https://leetcode.com/problems/xor-queries-of-a-subarray/) | [AlgoMonster #1310](https://algo.monster/liteproblems/1310) | Medium | Drill & section example — prefix-XOR array answering subarray XOR in `O(1)` |
+| 1318 | [Minimum Flips to Make a OR b Equal to c](https://leetcode.com/problems/minimum-flips-to-make-a-or-b-equal-to-c/) | [AlgoMonster #1318](https://algo.monster/liteproblems/1318) | Medium | Drill — independent 32-column case analysis on bits of `a`, `b`, and `c` |
+| 1486 | [XOR Operation in an Array](https://leetcode.com/problems/xor-operation-in-an-array/) | [AlgoMonster #1486](https://algo.monster/liteproblems/1486) | Easy | Prefix-XOR note — `O(1)` consecutive-XOR periodicity mod 4 |
+| 1707 | [Maximum XOR With an Element From Array](https://leetcode.com/problems/maximum-xor-with-an-element-from-array/) | [AlgoMonster #1707](https://algo.monster/liteproblems/1707) | Hard | Variant of 421 — offline sort by ceiling `m` with incremental binary-trie insertion |
 
 ---
 

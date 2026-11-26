@@ -3,7 +3,7 @@
 > **Trees are recursion made visible.** Almost every tree problem is "do something
 > to the children, combine their answers, return upward" — once you can decide
 > *what each call returns*, half the interview is solved. This chapter builds that
-> instinct from traversals up to **lowest common ancestor (LCA)**, serialization,
+> instinct from traversals up to **lowest common ancestor (LCA)**, serialisation,
 > and the **binary search tree (BST)** invariant that quietly powers a dozen "hard"
 > problems.
 
@@ -17,13 +17,14 @@
 [Why inorder on a BST is sorted](#why-inorder-on-a-bst-is-sorted) ·
 [The DFS return-value pattern](#the-dfs-return-value-pattern) ·
 [Lowest common ancestor](#lowest-common-ancestor) ·
-[Serialize & deserialize](#serialize-and-deserialize) ·
+[Serialise & deserialise](#serialize-and-deserialize) ·
 [Path problems](#path-problems) ·
 [BST operations](#bst-operations) ·
 [Balanced trees](#balanced-trees-avl-and-red-black) ·
 [N-ary trees & the graph bridge](#n-ary-trees-and-the-graph-bridge) ·
 [Problem set](#-problem-set--trees-and-bsts) ·
-[References](#-references--further-reading)
+[References](#-references--further-reading) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -196,7 +197,7 @@ recursing into the two subtrees:
 preorder, you log the gallery entrance hall before touring its rooms. In postorder,
 a facility manager inspects both display wings and turns off their lights before
 locking up the central hallway. Inorder walks an exhibit arranged chronologically
-from earliest artifact to latest.
+from earliest artefact to latest.
 
 | Order | Visit sequence | Root position |
 |-------|----------------|---------------|
@@ -237,7 +238,7 @@ This table saves you in the room. Match the *goal* to the *order*.
 
 | What you need | Traversal | Why |
 |---------------|-----------|-----|
-| Copy / serialize a tree, print a directory tree | **Preorder** | You need the root before its subtrees to reconstruct top-down. |
+| Copy / serialise a tree, print a directory tree | **Preorder** | You need the root before its subtrees to reconstruct top-down. |
 | Read a **BST in sorted order**, kth smallest, validate BST | **Inorder** | On a BST, inorder = ascending (proved [below](#why-inorder-on-a-bst-is-sorted)). |
 | Delete / free a tree, compute size/height, post-order aggregation (diameter, max-path-sum) | **Postorder** | You need **children's answers before the parent's**. |
 | Shortest path in edges, level grouping, "right side view", "min depth" | **Level-order (BFS)** | Explores by distance from the root. |
@@ -579,7 +580,7 @@ fun widthOfBinaryTree(root: TreeNode?): Int {
 }
 ```
 
-> 🏭 **Where this is actually used.** Preorder copies directory trees and serializes
+> 🏭 **Where this is actually used.** Preorder copies directory trees and serialises
 ASTs; postorder computes folder disk usage (`du`) and frees heap memory in garbage
 collection; level-order BFS broadcasts packets across network hops and generates web
 crawler frontiers.
@@ -647,12 +648,12 @@ Once you internalise "inorder(BST) = sorted", these problems become one idea:
 
 | Problem | The move |
 |---------|----------|
-| **Validate BST** (98) | Inorder must be **strictly increasing** — track the previous value; any `prev >= curr` fails. |
-| **Kth smallest** (230) | Inorder and stop at the kth emitted value — no need to finish. |
+| **[Validate BST](https://leetcode.com/problems/validate-binary-search-tree/)** (98) | Inorder must be **strictly increasing** — track the previous value; any `prev >= curr` fails. |
+| **[Kth smallest](https://leetcode.com/problems/kth-smallest-element-in-a-bst/)** (230) | Inorder and stop at the kth emitted value — no need to finish. |
 | **BST → sorted list / array** | Inorder *is* the answer. |
-| **Two-sum in a BST** (653) | Inorder to a sorted array, then two-pointer; or a `HashSet` in one pass. |
-| **Recover swapped nodes** (99) | Inorder reveals exactly the one or two places where order breaks; swap those two nodes back. |
-| **Minimum absolute difference** (530 / 783) | In sorted order the min gap is between **adjacent** inorder neighbours. |
+| **[Two-sum in a BST](https://leetcode.com/problems/two-sum-iv-input-is-a-bst/)** (653) | Inorder to a sorted array, then two-pointer; or a `HashSet` in one pass. |
+| **[Recover swapped nodes](https://leetcode.com/problems/recover-binary-search-tree/)** (99) | Inorder reveals exactly the one or two places where order breaks; swap those two nodes back. |
+| **Minimum absolute difference** ([530](https://leetcode.com/problems/minimum-absolute-difference-in-bst/) / [783](https://leetcode.com/problems/minimum-distance-between-bst-nodes/)) | In sorted order the min gap is between **adjacent** inorder neighbours. |
 
 **Validate BST**, done via inorder with a running previous value:
 
@@ -942,8 +943,8 @@ DAG generalisation rather than this tree algorithm.
 
 ## Serialize and deserialize
 
-To **serialize** a tree is to encode its hierarchical structure and values into a linear
-string or byte sequence; to **deserialize** is to reconstruct the original identical tree
+To **serialise** a tree is to encode its hierarchical structure and values into a linear
+string or byte sequence; to **deserialise** is to reconstruct the original identical tree
 from that stream (LC 297). The clean, canonical solution is **preorder with explicit
 null markers**.
 
@@ -968,7 +969,7 @@ graph TD
     C --> E["5"]
 ```
 
-*Serializes (preorder) to:* `1,2,#,#,3,4,#,#,5,#,#`
+*Serialises (preorder) to:* `1,2,#,#,3,4,#,#,5,#,#`
 
 ```kotlin
 class TreeNode(var `val`: Int, var left: TreeNode? = null, var right: TreeNode? = null)
@@ -1004,7 +1005,7 @@ class Codec {
 - **⏱️ Complexity:** `O(n)` both directions; `O(n)` space for the string and the call
   stack. (The trailing empty token from the final comma is never read, because
   preorder consumes exactly `2n + 1` tokens.)
-- **Level-order also works.** BFS with `#` markers serializes and rebuilds just as
+- **Level-order also works.** BFS with `#` markers serialises and rebuilds just as
   well — you enqueue real children and skip `#`s. Preorder is usually shorter to
   write; level-order is natural if the problem is already phrased per level.
 
@@ -1065,10 +1066,10 @@ fun buildTreePost(inorder: IntArray, postorder: IntArray): TreeNode? {
 ```
 
 > 🏭 **Where this is actually used.** Network remote procedure calls (Protocol
-Buffers, gRPC, JSON APIs), browser DOM snapshot serialization for server-side
+Buffers, gRPC, JSON APIs), browser DOM snapshot serialisation for server-side
 rendering, and game state save files storing hierarchical scene graphs.
 
-> 📖 **Go deeper:** [Serialization (Wikipedia)](https://en.wikipedia.org/wiki/Serialization) ·
+> 📖 **Go deeper:** [Serialisation (Wikipedia)](https://en.wikipedia.org/wiki/Serialization) ·
 > [Tree reconstruction (GeeksforGeeks)](https://www.geeksforgeeks.org/construct-tree-from-given-inorder-and-preorder-traversal/)
 
 ---
@@ -1081,8 +1082,7 @@ prefix-sum trick).
 
 ### Root-to-leaf sums
 
-**Path Sum** (LC 112 — does *any* root-to-leaf path hit the target?) and **Path Sum
-II** (LC 113 — list them all) subtract the current value on the way down and check at
+**[Path Sum](https://leetcode.com/problems/path-sum/)** (LC 112 — does *any* root-to-leaf path hit the target?) and **[Path Sum II](https://leetcode.com/problems/path-sum-ii/)** (LC 113 — list them all) subtract the current value on the way down and check at
 the leaf:
 
 ```kotlin
@@ -1356,8 +1356,8 @@ class Node(var `val`: Int) {
 **Preorder and postorder** generalise directly, and BFS is unchanged except you
 enqueue the whole `children` list. N-ary **inorder is not canonical**: with more than
 two children, there is no single agreed place to emit the root unless the problem
-defines a convention. Canonical LeetCode: N-ary Preorder (589), Postorder (590),
-Level Order (429), Maximum Depth (559).
+defines a convention. Canonical LeetCode: [N-ary Preorder](https://leetcode.com/problems/n-ary-tree-preorder-traversal/) (589), [Postorder](https://leetcode.com/problems/n-ary-tree-postorder-traversal/) (590),
+[Level Order](https://leetcode.com/problems/n-ary-tree-level-order-traversal/) (429), [Maximum Depth](https://leetcode.com/problems/maximum-depth-of-n-ary-tree/) (559).
 
 Use this concrete tree:
 
@@ -1430,7 +1430,7 @@ Here is the bridge to the next chapters. **A tree is just a special graph:**
 
 - A tree with `n` nodes is **connected**, **acyclic**, and has exactly **`n − 1` edges**.
 - Any **two** of {connected, acyclic, exactly `n − 1` edges} imply the third. This is
-  precisely the argument behind *Graph Valid Tree* (LC 261).
+  precisely the argument behind *[Graph Valid Tree](https://leetcode.com/problems/graph-valid-tree/)* (LC 261) 🔒.
 - A **rooted** tree is an undirected tree where you pick a root and orient every edge
   away from it — which is why tree DFS never needs a "visited" set (there is only one
   path between any two nodes, so you can never revisit). **General graphs can have
@@ -1457,7 +1457,7 @@ can go wrong?*
 | **BST validation**<br>`O(n)` time, `O(h)` space | Verify every key respects all ancestors | Carry open `(minAllowed, maxAllowed)` bounds or require strictly increasing inorder | `[2,1,3]` → true | Local parent-child checks miss ancestor violations; use `Long` bounds |
 | **Postorder aggregation**<br>`O(n)` time, `O(h)` space | Height, diameter, max path, balance | Get child returns; update through-node answer; return one extendable value | Leaf returns 1 for diameter | Global answer and returned value often have different shapes |
 | **LCA**<br>`O(h)` BST, `O(n)` generic | Deepest shared ancestor | BST: follow value side; generic tree: bubble non-null finds upward | Opposite root sides → root | Generic solution assumes both nodes exist |
-| **Serialize / deserialize**<br>`O(n)` time, `O(n)` space | Round-trip values **and shape** | Preorder value/null tokens; rebuild by consuming one subtree at a time | `1,#,#` ↔ one node | Values alone are ambiguous; malformed input needs validation |
+| **Serialise / deserialise**<br>`O(n)` time, `O(n)` space | Round-trip values **and shape** | Preorder value/null tokens; rebuild by consuming one subtree at a time | `1,#,#` ↔ one node | Values alone are ambiguous; malformed input needs validation |
 | **Rebuild from traversals**<br>`O(n)` time, `O(n)` space (inorder index map + recursion stack) | Construct tree from orders | Root comes from preorder/postorder; index map splits inorder; recurse | Pre `[2,1,3]`, in `[1,2,3]` | Requires unique values unless duplicate positions are handled explicitly |
 | **Root-to-leaf DFS**<br>`O(n)` time, `O(h)` space | Test or collect root-to-leaf paths | Carry sum/path downward; accept only when both children are null | `1→2`, target 3 → true | A null child is not a leaf; backtrack mutable path lists |
 | **Prefix sums on path**<br>`O(n)` time, `O(n)` worst-case map entries (`O(h)` active path) | Count any downward path summing to target | Lookup `curr-target`; add current prefix; recurse; undo on return | `5→3`, target 8 → one | Missing the backtrack undo mixes sibling branches |
@@ -1534,7 +1534,7 @@ fun isValidBST(root: TreeNode?): Boolean {
 - **Complexity:** `O(n)` time, `O(h)` space. **Why it works:** the interval is the
   *tightest* constraint any ancestor imposes; satisfying it everywhere is exactly the
   BST property.
-- **Variants:** return the largest valid BST subtree (LC 333); *Recover BST* (99)
+- **Variants:** return the largest valid BST subtree ([Largest BST Subtree](https://leetcode.com/problems/largest-bst-subtree/), LC 333 🔒); *[Recover BST](https://leetcode.com/problems/recover-binary-search-tree/)* (99)
   swaps the fix — find the two out-of-order nodes via inorder and swap them back.
 
 ### 🧩 Worked: 2. Kth Smallest Element in a BST — LC 230 ⭐
@@ -1729,13 +1729,13 @@ values.
 
 - **Restate:** implement `serialize(tree) -> String` and `deserialize(String) -> tree`
   that round-trip any binary tree.
-- **Example / expected output:** `[1,2,3,null,null,4,5]` serializes as
-  `1,2,#,#,3,4,#,#,5,#,#`; deserializing that string reconstructs the same shape and
+- **Example / expected output:** `[1,2,3,null,null,4,5]` serialises as
+  `1,2,#,#,3,4,#,#,5,#,#`; deserialising that string reconstructs the same shape and
   values.
 - **Extracted contract:** arbitrary shape and integer values are allowed; the encoded
   format may be custom but must round-trip null and non-null trees in `O(n)`.
 - **Extracted clues:** "encode a tree to a string and back", design `Codec`.
-- **Brute force / trap:** serializing inorder only — **irreversible**, because inorder
+- **Brute force / trap:** serialising inorder only — **irreversible**, because inorder
   loses the root position (see [why](#serialize-and-deserialize)).
 - **Key insight:** **preorder + explicit null markers** captures values *and* shape,
   and preorder is self-terminating on rebuild.
@@ -1770,16 +1770,16 @@ class Codec {
 }
 ```
 
-- **Code walkthrough:** serialization emits root, then left and right, writing `#`
-  for each missing slot. Deserialization consumes the same stream: `#` returns null;
+- **Code walkthrough:** serialisation emits root, then left and right, writing `#`
+  for each missing slot. Deserialisation consumes the same stream: `#` returns null;
   a value creates a node, then recursively fills its left and right fields.
-- **Dry run:** tree `[1, 2, 3, null, null, 4, 5]` serializes to
-  `1,2,#,#,3,4,#,#,5,#,#`. Deserialization reads `1` (root), recurses left → `2`, whose
+- **Dry run:** tree `[1, 2, 3, null, null, 4, 5]` serialises to
+  `1,2,#,#,3,4,#,#,5,#,#`. Deserialisation reads `1` (root), recurses left → `2`, whose
   two children are `#,#`, back up to `1`'s right → `3`, etc. — reproducing the tree
   exactly.
 - **Complexity:** `O(n)` time and space each way.
-- **Variants:** *Serialize a BST* (449) needs no null markers — bounds let you rebuild
-  from preorder alone, so the string is shorter. *Serialize an N-ary tree* (428) also
+- **Variants:** *[Serialize and Deserialize BST](https://leetcode.com/problems/serialize-and-deserialize-bst/)* (449) needs no null markers — bounds let you rebuild
+  from preorder alone, so the string is shorter. *[Serialize and Deserialize N-ary Tree](https://leetcode.com/problems/serialize-and-deserialize-n-ary-tree/)* (428) 🔒 also
   encodes each node's **child count**.
 
 ### 🧩 Worked: 6. Path Sum III — LC 437 ⭐
@@ -2178,7 +2178,7 @@ attempt the problem without being handed the code.
   `serialize`'s DFS returns after emitting one node (or a `#`) plus both children.
   `deserialize`'s `build()` consumes one token and returns one subtree: `#` →
   null, else a node whose left and right are the next two `build()` results. See
-  [Serialize and deserialize](#serialize-and-deserialize).
+  [Serialise and deserialise](#serialize-and-deserialize).
 - **Complexity.** `O(n)` time and space each way.
 
 #### [987 · Vertical Order Traversal of a Binary Tree](https://leetcode.com/problems/vertical-order-traversal-of-a-binary-tree/) — Hard
@@ -2196,6 +2196,8 @@ attempt the problem without being handed the code.
 through-versus-return path pattern, which between them unlock most tree questions
 you will see in a loop.
 
+---
+
 ## 📚 References & further reading
 
 **Deep dives**
@@ -2209,8 +2211,62 @@ you will see in a loop.
 - [USFCA · Binary search tree](https://www.cs.usfca.edu/~galles/visualization/BST.html) — single-step traversals and deletions.
 
 **Practice**
-- [NeetCode · Trees](https://neetcode.io/practice) — DFS/BFS, BST validation, LCA and serialization.
+- [NeetCode · Trees](https://neetcode.io/practice) — DFS/BFS, BST validation, LCA and serialisation.
 - [USACO Guide · Introduction to trees](https://usaco.guide/silver/intro-tree) — rooting, subtree sizes, and traversal problems.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 98 | [Validate Binary Search Tree](https://leetcode.com/problems/validate-binary-search-tree/) | [AlgoMonster #98](https://algo.monster/liteproblems/98) | Medium | ⭐ 🧩 Worked — inherited open-interval range bounds |
+| 99 | [Recover Binary Search Tree](https://leetcode.com/problems/recover-binary-search-tree/) | [AlgoMonster #99](https://algo.monster/liteproblems/99) | Medium | Drill card — locate swapped inorder inversions |
+| 100 | [Same Tree](https://leetcode.com/problems/same-tree/) | [AlgoMonster #100](https://algo.monster/liteproblems/100) | Easy | Drill card — lockstep recursive equality |
+| 101 | [Symmetric Tree](https://leetcode.com/problems/symmetric-tree/) | [AlgoMonster #101](https://algo.monster/liteproblems/101) | Easy | ⭐ Drill card — crossed mirror recursion |
+| 102 | [Binary Tree Level Order Traversal](https://leetcode.com/problems/binary-tree-level-order-traversal/) | [AlgoMonster #102](https://algo.monster/liteproblems/102) | Medium | ⭐ Drill card — BFS queue with level-size snapshot |
+| 103 | [Binary Tree Zigzag Level Order Traversal](https://leetcode.com/problems/binary-tree-zigzag-level-order-traversal/) | [AlgoMonster #103](https://algo.monster/liteproblems/103) | Medium | Drill card — BFS alternating level direction |
+| 104 | [Maximum Depth of Binary Tree](https://leetcode.com/problems/maximum-depth-of-binary-tree/) | [AlgoMonster #104](https://algo.monster/liteproblems/104) | Easy | ⭐ Drill card — postorder `1 + max(left, right)` |
+| 105 | [Construct Binary Tree from Preorder and Inorder Traversal](https://leetcode.com/problems/construct-binary-tree-from-preorder-and-inorder-traversal/) | [AlgoMonster #105](https://algo.monster/liteproblems/105) | Medium | ⭐ Drill + template — preorder root + inorder index-map split |
+| 106 | [Construct Binary Tree from Inorder and Postorder Traversal](https://leetcode.com/problems/construct-binary-tree-from-inorder-and-postorder-traversal/) | [AlgoMonster #106](https://algo.monster/liteproblems/106) | Medium | Drill + template — postorder from back, build right before left |
+| 108 | [Convert Sorted Array to Binary Search Tree](https://leetcode.com/problems/convert-sorted-array-to-binary-search-tree/) | [AlgoMonster #108](https://algo.monster/liteproblems/108) | Easy | Drill card — midpoint root divide-and-conquer |
+| 110 | [Balanced Binary Tree](https://leetcode.com/problems/balanced-binary-tree/) | [AlgoMonster #110](https://algo.monster/liteproblems/110) | Easy | ⭐ Drill + template — postorder height with `-1` failure sentinel |
+| 111 | [Minimum Depth of Binary Tree](https://leetcode.com/problems/minimum-depth-of-binary-tree/) | [AlgoMonster #111](https://algo.monster/liteproblems/111) | Easy | Drill card — BFS stops at first true leaf |
+| 112 | [Path Sum](https://leetcode.com/problems/path-sum/) | [AlgoMonster #112](https://algo.monster/liteproblems/112) | Easy | ⭐ Drill + template — root-to-leaf remaining sum |
+| 113 | [Path Sum II](https://leetcode.com/problems/path-sum-ii/) | [AlgoMonster #113](https://algo.monster/liteproblems/113) | Medium | Root-to-leaf variant — collect all matching paths with backtracking |
+| 114 | [Flatten Binary Tree to Linked List](https://leetcode.com/problems/flatten-binary-tree-to-linked-list/) | [AlgoMonster #114](https://algo.monster/liteproblems/114) | Medium | Drill card — in-place right-spine rewiring / Morris thread |
+| 116 | [Populating Next Right Pointers in Each Node](https://leetcode.com/problems/populating-next-right-pointers-in-each-node/) | [AlgoMonster #116](https://algo.monster/liteproblems/116) | Medium | Drill card — wire level `next` pointers on a perfect tree |
+| 117 | [Populating Next Right Pointers in Each Node II](https://leetcode.com/problems/populating-next-right-pointers-in-each-node-ii/) | [AlgoMonster #117](https://algo.monster/liteproblems/117) | Medium | Drill card — `O(1)`-space level walk on an arbitrary binary tree |
+| 124 | [Binary Tree Maximum Path Sum](https://leetcode.com/problems/binary-tree-maximum-path-sum/) | [AlgoMonster #124](https://algo.monster/liteproblems/124) | Hard | ⭐ 🧩 Worked — through-node fork vs single-branch return gain |
+| 129 | [Sum Root to Leaf Numbers](https://leetcode.com/problems/sum-root-to-leaf-numbers/) | [AlgoMonster #129](https://algo.monster/liteproblems/129) | Medium | Drill card — carry `cur * 10 + val` down to leaves |
+| 199 | [Binary Tree Right Side View](https://leetcode.com/problems/binary-tree-right-side-view/) | [AlgoMonster #199](https://algo.monster/liteproblems/199) | Medium | ⭐ Drill card — last node per BFS level (or right-first DFS) |
+| 222 | [Count Complete Tree Nodes](https://leetcode.com/problems/count-complete-tree-nodes/) | [AlgoMonster #222](https://algo.monster/liteproblems/222) | Medium | Drill card — `O(log² n)` left/right spine height comparison |
+| 226 | [Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/) | [AlgoMonster #226](https://algo.monster/liteproblems/226) | Easy | ⭐ Drill card — swap child pointers recursively |
+| 230 | [Kth Smallest Element in a BST](https://leetcode.com/problems/kth-smallest-element-in-a-bst/) | [AlgoMonster #230](https://algo.monster/liteproblems/230) | Medium | ⭐ 🧩 Worked — iterative BST inorder with early stop |
+| 235 | [Lowest Common Ancestor of a Binary Search Tree](https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/) | [AlgoMonster #235](https://algo.monster/liteproblems/235) | Medium | ⭐ Drill + template — `O(h)` BST value-split walk |
+| 236 | [Lowest Common Ancestor of a Binary Tree](https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/) | [AlgoMonster #236](https://algo.monster/liteproblems/236) | Medium | ⭐ 🧩 Worked — postorder target bubble-up |
+| 261 | [Graph Valid Tree](https://leetcode.com/problems/graph-valid-tree/) 🔒 | [AlgoMonster #261](https://algo.monster/liteproblems/261) | Medium | Graph bridge — connected + `n − 1` edges |
+| 297 | [Serialize and Deserialize Binary Tree](https://leetcode.com/problems/serialize-and-deserialize-binary-tree/) | [AlgoMonster #297](https://algo.monster/liteproblems/297) | Hard | ⭐ 🧩 Worked — preorder stream with explicit `#` null markers |
+| 333 | [Largest BST Subtree](https://leetcode.com/problems/largest-bst-subtree/) 🔒 | [AlgoMonster #333](https://algo.monster/liteproblems/333) | Medium | Variant of 98 — bottom-up `(isBST, min, max, size)` summary |
+| 337 | [House Robber III](https://leetcode.com/problems/house-robber-iii/) | [AlgoMonster #337](https://algo.monster/liteproblems/337) | Medium | Drill card — `(rob, skip)` state-pair DFS return |
+| 428 | [Serialize and Deserialize N-ary Tree](https://leetcode.com/problems/serialize-and-deserialize-n-ary-tree/) 🔒 | [AlgoMonster #428](https://algo.monster/liteproblems/428) | Hard | Variant of 297 — encode each node's child count |
+| 429 | [N-ary Tree Level Order Traversal](https://leetcode.com/problems/n-ary-tree-level-order-traversal/) | [AlgoMonster #429](https://algo.monster/liteproblems/429) | Medium | N-ary template — BFS over `children` lists |
+| 437 | [Path Sum III](https://leetcode.com/problems/path-sum-iii/) | [AlgoMonster #437](https://algo.monster/liteproblems/437) | Medium | ⭐ 🧩 Worked — prefix-sum frequency map on root-to-node path |
+| 449 | [Serialize and Deserialize BST](https://leetcode.com/problems/serialize-and-deserialize-bst/) | [AlgoMonster #449](https://algo.monster/liteproblems/449) | Medium | Variant of 297 — preorder without null markers via BST bounds |
+| 450 | [Delete Node in a BST](https://leetcode.com/problems/delete-node-in-a-bst/) | [AlgoMonster #450](https://algo.monster/liteproblems/450) | Medium | Drill + template — 0/1/2-child cases via inorder successor |
+| 530 | [Minimum Absolute Difference in BST](https://leetcode.com/problems/minimum-absolute-difference-in-bst/) | [AlgoMonster #530](https://algo.monster/liteproblems/530) | Easy | BST-inorder table — minimum gap between adjacent inorder keys |
+| 543 | [Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree/) | [AlgoMonster #543](https://algo.monster/liteproblems/543) | Easy | ⭐ Drill + template — `leftHeight + rightHeight` edges through node |
+| 559 | [Maximum Depth of N-ary Tree](https://leetcode.com/problems/maximum-depth-of-n-ary-tree/) | [AlgoMonster #559](https://algo.monster/liteproblems/559) | Easy | N-ary variant — `1 + max` across `children` |
+| 589 | [N-ary Tree Preorder Traversal](https://leetcode.com/problems/n-ary-tree-preorder-traversal/) | [AlgoMonster #589](https://algo.monster/liteproblems/589) | Easy | N-ary template — emit root before iterating `children` |
+| 590 | [N-ary Tree Postorder Traversal](https://leetcode.com/problems/n-ary-tree-postorder-traversal/) | [AlgoMonster #590](https://algo.monster/liteproblems/590) | Easy | N-ary template — iterate `children` before emitting root |
+| 653 | [Two Sum IV - Input is a BST](https://leetcode.com/problems/two-sum-iv-input-is-a-bst/) | [AlgoMonster #653](https://algo.monster/liteproblems/653) | Easy | BST-inorder table — sorted inorder two-pointer or `HashSet` |
+| 662 | [Maximum Width of Binary Tree](https://leetcode.com/problems/maximum-width-of-binary-tree/) | [AlgoMonster #662](https://algo.monster/liteproblems/662) | Medium | Drill + template — BFS with per-level normalised `Long` heap indices |
+| 783 | [Minimum Distance Between BST Nodes](https://leetcode.com/problems/minimum-distance-between-bst-nodes/) | [AlgoMonster #783](https://algo.monster/liteproblems/783) | Easy | BST-inorder table — adjacent inorder gap (paired with 530) |
+| 863 | [All Nodes Distance K in Binary Tree](https://leetcode.com/problems/all-nodes-distance-k-in-binary-tree/) | [AlgoMonster #863](https://algo.monster/liteproblems/863) | Medium | Drill card — parent map + `k`-layer undirected BFS |
+| 987 | [Vertical Order Traversal of a Binary Tree](https://leetcode.com/problems/vertical-order-traversal-of-a-binary-tree/) | [AlgoMonster #987](https://algo.monster/liteproblems/987) | Hard | Drill card — collect and sort `(col, row, val)` triples |
+| 1448 | [Count Good Nodes in Binary Tree](https://leetcode.com/problems/count-good-nodes-in-binary-tree/) | [AlgoMonster #1448](https://algo.monster/liteproblems/1448) | Medium | Drill + template — preorder carrying ancestor `maxSoFar` |
 
 ---
 

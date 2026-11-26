@@ -19,7 +19,8 @@
 [Monotonic stack](#-the-monotonic-stack--the-centrepiece) ·
 [Monotonic deque](#-the-monotonic-deque--sliding-window-maximum) ·
 [Recursion & the call stack](#-the-call-stack--recursion-as-an-explicit-stack) ·
-[Problem set](#-problem-set--stacks-queues--monotonic-structures)
+[Problem set](#-problem-set--stacks-queues--monotonic-structures) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -550,8 +551,8 @@ For `1-(2-3)`, the expected answer is `2`:
 | [Asteroid Collision](https://leetcode.com/problems/asteroid-collision/) | 735 | Positive pushes; a negative collides with positive tops until it dies/survives |
 | [Remove K Digits](https://leetcode.com/problems/remove-k-digits/) | 402 | **Monotonic** stack: pop larger preceding digits while `k > 0` (greedy) |
 | [Valid Parenthesis String](https://leetcode.com/problems/valid-parenthesis-string/) | 678 | Track a **range** `[minOpen, maxOpen]` of possible open counts with `*` as wildcard |
-| Min Add to Make Parens Valid | 921 | Count unmatched openers/closers |
-| Remove All Adjacent Duplicates | 1047 | Push; if top equals current, pop instead |
+| [Minimum Add to Make Parentheses Valid](https://leetcode.com/problems/minimum-add-to-make-parentheses-valid/) | 921 | Count unmatched openers/closers |
+| [Remove All Adjacent Duplicates In String](https://leetcode.com/problems/remove-all-adjacent-duplicates-in-string/) | 1047 | Push; if top equals current, pop instead |
 
 > 🏭 **Where this is actually used.** Editors, linters and parsers track delimiter pairs
 with a stack, which is how an unbalanced bracket is reported at the point it goes wrong.
@@ -695,7 +696,7 @@ drains every waiting bar.
 // LC 84 — Largest Rectangle in Histogram
 fun largestRectangleArea(heights: IntArray): Int {
     val length = heights.size
-    val stack = ArrayDeque<Int>()               // indices, heights increasing
+    val stack = ArrayDeque<Int>()               // indices, heights non-decreasing
     var best = 0
     for (index in 0..length) {                  // index == length is the height-0 sentinel
         val currentHeight = if (index < length) heights[index] else 0
@@ -1126,8 +1127,8 @@ popped at most once.
   elements with a monotonic stack, then maps queries with a hash table), **Next
   Greater Element II** (503: scans a virtual `2n` range modulo `n` to find next
   greater elements in a circular array), **Online Stock Span** (901: computes
-  previous greater element on push by popping smaller elements and accumulating
-  their span weights).
+    the previous strictly greater element on push by popping smaller-or-equal
+    elements and accumulating their span weights).
 
 ---
 
@@ -1164,8 +1165,10 @@ popped at most once.
 | sentinel 0 | remaining bars | to the array end | no larger result |
 
 When a shorter bar arrives, the popped bar has just found its first shorter
-boundary on the right; the new stack top gives its first shorter boundary on the
-left. That is why its maximum width becomes known exactly at pop time. Max area = `10 ✓`.
+boundary on the right; the new stack top gives its left boundary (a shorter bar,
+or an equal bar whose own later pop covers the full plateau). That guarantees the
+full width of every maximal rectangle is captured when the leftmost bar of its
+minimum-height plateau pops. Max area = `10 ✓`.
 
 - **Variants:** **Maximal Rectangle** (85: accumulates consecutive 1s down each
   column and applies LC 84 row-by-row), **Maximal Square** (221: finds the largest
@@ -1207,7 +1210,7 @@ left. That is why its maximum width becomes known exactly at pop time. Max area 
 
 🔗 **[LeetCode 232 · Implement Queue using Stacks](https://leetcode.com/problems/implement-queue-using-stacks/)** — *Easy*
 
-**Easy–Medium · the amortised-analysis teaching problem.**
+**Easy · the amortised-analysis teaching problem.**
 
 > 🌍 **Real-world framing:** Asymmetric hardware interface — routing streaming sensor data
 > through two LIFO hardware registers without allocating external queue RAM.
@@ -1291,7 +1294,7 @@ the correct FIFO order. Waiting until `outStack` is empty is what gives amortise
 
 - **What it asks.** Given an absolute Unix-style file path string, transform it into its simplified, canonical path.
 - **Signal.** Path resolution with directory traversal tokens `.` and `..`.
-- **Approach.** Split the path by `/` into directory segments. An empty token or `.` represents the current directory and changes nothing. A `..` represents moving up one directory level, which undoes the most recent directory choice—modeled by popping the stack if non-empty. Any valid directory name pushes onto the stack. Finally, join the surviving directory names with `/` prefixed by a root `/`.
+- **Approach.** Split the path by `/` into directory segments. An empty token or `.` represents the current directory and changes nothing. A `..` represents moving up one directory level, which undoes the most recent directory choice—modelled by popping the stack if non-empty. Any valid directory name pushes onto the stack. Finally, join the surviving directory names with `/` prefixed by a root `/`.
 - **Complexity.** `O(n)` time, `O(n)` space where `n` is the path length.
 
 #### [402 · Remove K Digits](https://leetcode.com/problems/remove-k-digits/) ⭐ — Medium
@@ -1373,6 +1376,51 @@ the correct FIFO order. Waiting until `outStack` is empty is what gives amortise
 **Kotlin/JVM docs**
 - [Kotlin · ArrayDeque](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-array-deque/) — one type for stack, queue and deque (`addLast` / `removeLast` / `removeFirst`).
 - [Java · ArrayDeque](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html) — why it beats `Stack` and `LinkedList` on the JVM.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 20 | [Valid Parentheses](https://leetcode.com/problems/valid-parentheses/) | [AlgoMonster #20](https://algo.monster/liteproblems/20) | Easy | ⭐ 🧩 Worked — stack bracket matching |
+| 32 | [Longest Valid Parentheses](https://leetcode.com/problems/longest-valid-parentheses/) | [AlgoMonster #32](https://algo.monster/liteproblems/32) | Hard | Variant of 20 — index stack measuring longest valid substring |
+| 42 | [Trapping Rain Water](https://leetcode.com/problems/trapping-rain-water/) | [AlgoMonster #42](https://algo.monster/liteproblems/42) | Hard | ⭐ 🧩 Worked pattern + drill — horizontal water layers via decreasing index stack |
+| 71 | [Simplify Path](https://leetcode.com/problems/simplify-path/) | [AlgoMonster #71](https://algo.monster/liteproblems/71) | Medium | Drill — directory-segment stack (`..` pops) |
+| 84 | [Largest Rectangle in Histogram](https://leetcode.com/problems/largest-rectangle-in-histogram/) | [AlgoMonster #84](https://algo.monster/liteproblems/84) | Hard | ⭐ 🧩 Worked — non-decreasing height stack + sentinel flush |
+| 85 | [Maximal Rectangle](https://leetcode.com/problems/maximal-rectangle/) | [AlgoMonster #85](https://algo.monster/liteproblems/85) | Hard | Drill — row-by-row histogram heights into LC 84 |
+| 150 | [Evaluate Reverse Polish Notation](https://leetcode.com/problems/evaluate-reverse-polish-notation/) | [AlgoMonster #150](https://algo.monster/liteproblems/150) | Medium | ⭐ Drill + template — postfix operand stack |
+| 155 | [Min Stack](https://leetcode.com/problems/min-stack/) | [AlgoMonster #155](https://algo.monster/liteproblems/155) | Medium | ⭐ 🧩 Worked — paired `(value, runningMin)` stack in O(1) |
+| 221 | [Maximal Square](https://leetcode.com/problems/maximal-square/) | [AlgoMonster #221](https://algo.monster/liteproblems/221) | Medium | Variant of 84 — 2D DP contrast when side lengths must match |
+| 224 | [Basic Calculator](https://leetcode.com/problems/basic-calculator/) | [AlgoMonster #224](https://algo.monster/liteproblems/224) | Hard | Drill + walkthrough — `(result, sign)` context stack on parentheses |
+| 225 | [Implement Stack using Queues](https://leetcode.com/problems/implement-stack-using-queues/) | [AlgoMonster #225](https://algo.monster/liteproblems/225) | Easy | Stack↔Queue template + variant — single-queue O(n) push rotation |
+| 227 | [Basic Calculator II](https://leetcode.com/problems/basic-calculator-ii/) | [AlgoMonster #227](https://algo.monster/liteproblems/227) | Medium | ⭐ Drill + template — signed-term stack applying `*` and `/` immediately |
+| 232 | [Implement Queue using Stacks](https://leetcode.com/problems/implement-queue-using-stacks/) | [AlgoMonster #232](https://algo.monster/liteproblems/232) | Easy | 🧩 Worked — lazy `inStack` → `outStack` transfer in amortised O(1) |
+| 239 | [Sliding Window Maximum](https://leetcode.com/problems/sliding-window-maximum/) | [AlgoMonster #239](https://algo.monster/liteproblems/239) | Hard | ⭐ 🧩 Worked — decreasing index deque in O(n) |
+| 301 | [Remove Invalid Parentheses](https://leetcode.com/problems/remove-invalid-parentheses/) | [AlgoMonster #301](https://algo.monster/liteproblems/301) | Hard | Variant of 20 — BFS / backtracking for minimal bracket removals |
+| 394 | [Decode String](https://leetcode.com/problems/decode-string/) | [AlgoMonster #394](https://algo.monster/liteproblems/394) | Medium | ⭐ Drill — count + prefix-string stacks for nested `k[...]` scopes |
+| 402 | [Remove K Digits](https://leetcode.com/problems/remove-k-digits/) | [AlgoMonster #402](https://algo.monster/liteproblems/402) | Medium | ⭐ Drill — greedy monotonic increasing digit stack |
+| 496 | [Next Greater Element I](https://leetcode.com/problems/next-greater-element-i/) | [AlgoMonster #496](https://algo.monster/liteproblems/496) | Easy | ⭐ Drill — decreasing stack precomputation + query HashMap |
+| 503 | [Next Greater Element II](https://leetcode.com/problems/next-greater-element-ii/) | [AlgoMonster #503](https://algo.monster/liteproblems/503) | Medium | Drill — decreasing index stack over a `2n` circular scan |
+| 622 | [Design Circular Queue](https://leetcode.com/problems/design-circular-queue/) | [AlgoMonster #622](https://algo.monster/liteproblems/622) | Medium | Queue template + variant — fixed-array ring buffer with explicit `size` |
+| 636 | [Exclusive Time of Functions](https://leetcode.com/problems/exclusive-time-of-functions/) | [AlgoMonster #636](https://algo.monster/liteproblems/636) | Medium | Drill — active call-ID stack crediting exclusive time deltas |
+| 641 | [Design Circular Deque](https://leetcode.com/problems/design-circular-deque/) | [AlgoMonster #641](https://algo.monster/liteproblems/641) | Medium | Variant of 232 — double-ended operations on a circular buffer |
+| 678 | [Valid Parenthesis String](https://leetcode.com/problems/valid-parenthesis-string/) | [AlgoMonster #678](https://algo.monster/liteproblems/678) | Medium | Classic-stack table — `[minOpen, maxOpen]` interval tracking with `*` |
+| 716 | [Max Stack](https://leetcode.com/problems/max-stack/) 🔒 | [AlgoMonster #716](https://algo.monster/liteproblems/716) | Hard | Variant of 155 — `popMax` needs balanced tree or lazy heaps |
+| 735 | [Asteroid Collision](https://leetcode.com/problems/asteroid-collision/) | [AlgoMonster #735](https://algo.monster/liteproblems/735) | Medium | Drill — right-moving stack colliding against incoming negatives |
+| 739 | [Daily Temperatures](https://leetcode.com/problems/daily-temperatures/) | [AlgoMonster #739](https://algo.monster/liteproblems/739) | Medium | ⭐ 🧩 Worked — decreasing index stack recording wait distances |
+| 772 | [Basic Calculator III](https://leetcode.com/problems/basic-calculator-iii/) 🔒 | [AlgoMonster #772](https://algo.monster/liteproblems/772) | Hard | Calculator table — precedence term stack + recursive/parenthesis frames |
+| 844 | [Backspace String Compare](https://leetcode.com/problems/backspace-string-compare/) | [AlgoMonster #844](https://algo.monster/liteproblems/844) | Easy | Drill — character stack popping on `#` (or reverse two-pointer) |
+| 862 | [Shortest Subarray with Sum at Least K](https://leetcode.com/problems/shortest-subarray-with-sum-at-least-k/) | [AlgoMonster #862](https://algo.monster/liteproblems/862) | Hard | Variant of 239 — monotonic increasing deque over prefix sums |
+| 901 | [Online Stock Span](https://leetcode.com/problems/online-stock-span/) | [AlgoMonster #901](https://algo.monster/liteproblems/901) | Medium | Variant of 739 — previous strictly greater via `(price, span)` stack |
+| 907 | [Sum of Subarray Minimums](https://leetcode.com/problems/sum-of-subarray-minimums/) | [AlgoMonster #907](https://algo.monster/liteproblems/907) | Medium | 🧩 Worked pattern + drill — asymmetric `<` / `<=` monotonic boundary contribution |
+| 921 | [Minimum Add to Make Parentheses Valid](https://leetcode.com/problems/minimum-add-to-make-parentheses-valid/) | [AlgoMonster #921](https://algo.monster/liteproblems/921) | Medium | Classic-stack table + variant of 20 — count unmatched openers and closers |
+| 1047 | [Remove All Adjacent Duplicates In String](https://leetcode.com/problems/remove-all-adjacent-duplicates-in-string/) | [AlgoMonster #1047](https://algo.monster/liteproblems/1047) | Easy | Classic-stack table — push character, or pop when equal to stack top |
+| 1425 | [Constrained Subsequence Sum](https://leetcode.com/problems/constrained-subsequence-sum/) | [AlgoMonster #1425](https://algo.monster/liteproblems/1425) | Hard | Variant of 239 — monotonic deque over DP states within window `k` |
+| 1696 | [Jump Game VI](https://leetcode.com/problems/jump-game-vi/) | [AlgoMonster #1696](https://algo.monster/liteproblems/1696) | Medium | Variant of 239 — sliding-window maximum over reachable DP scores |
+| 2104 | [Sum of Subarray Ranges](https://leetcode.com/problems/sum-of-subarray-ranges/) | [AlgoMonster #2104](https://algo.monster/liteproblems/2104) | Medium | Variant of 907 — subarray max-contribution sum minus min-contribution sum |
 
 ---
 

@@ -31,7 +31,8 @@
 [Eulerian paths](#eulerian-paths-and-circuits) ·
 [Topological-order DP](#topological-order-dp--the-bridge-to-dp) ·
 [Max-flow / min-cut](#max-flow-min-cut-and-bipartite-matching) ·
-[Problem set](#-problem-set--advanced-graphs)
+[Problem set](#-problem-set--advanced-graphs) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -79,7 +80,7 @@ may stop.
 | **DAG, any weights** | **Topological-order DP** | O(V+E) | Process vertices in topo order; each is final when reached. Also gives **longest** path (which is NP-hard on a general graph). |
 | **Minimise the *maximum* edge on the path** (minimax / bottleneck) | **Dijkstra with `max` relaxation** or **union-find + sort** | O((V+E) log V) | Replace `dist[from] + weight` with `max(dist[from], weight)`; `max` is monotonic so the greedy invariant still holds. |
 | **Maximise a *product* of edge factors in [0,1]** (probabilities) | **Dijkstra (max-heap)** | O((V+E) log V) | Factors ≤ 1 make the product non-increasing along a path — same monotonicity Dijkstra needs. |
-| **Cheapest path with ≤ k stops (`k+1` edges)** | **Bellman–Ford by layers** or **state-augmented Dijkstra `(node, stops)`** | O((k+1)·E) | Plain Dijkstra is *wrong* here — see [state augmentation](#variant-cheapest-flights-within-k-stops-the-state-augmentation-lesson). |
+| **Cheapest path with ≤ k stops (`k+1` edges)** | **Bellman–Ford by layers** or **state-augmented Dijkstra `(node, stops)`** | O((k+1)·(V+E)) layered BF · O((k+1)·E log((k+1)V)) augmented Dijkstra | Plain Dijkstra is *wrong* here — see [state augmentation](#variant-cheapest-flights-within-k-stops-the-state-augmentation-lesson). |
 
 💡 **The one-sentence heuristic:** *non-negative weights → Dijkstra; negative
 weights → Bellman–Ford; all-pairs and small → Floyd–Warshall; a DAG → topo-order
@@ -358,7 +359,9 @@ This is the **idiomatic Dijkstra on the JVM** — write it this way in the inter
 
 - **Time O((V + E) log V).** Each vertex is settled once; each edge triggers at
   most one push. The heap holds ≤ E entries, each push/pop is O(log E) = O(log V),
-  giving O(E log V); plus O(V log V) for the pops → **O((V+E) log V)**.
+  giving O(E log V); plus O(V log V) for the pops → **O((V+E) log V)**. The
+  `log E = O(log V)` step assumes a simple graph (`E ≤ V²`); with unbounded
+  parallel edges (a multigraph), state the bound as **O((V+E) log E)**.
 - **Space O(V + E)** for the graph and `dist`, plus O(E) worst case for the heap.
 - ⚠️ **Overflow:** `dist[vertex] + weight` can overflow `Int` if weights are large.
   Use `Long` distances when weights or path lengths can exceed ~2·10⁹.
@@ -2204,12 +2207,12 @@ algorithms without repeating their full sections.
 
 ## 📋 Problem set — advanced graphs
 
-Ordered roughly easy → hard. ⭐ = must-do (heavy big-tech overlap). Numbers are
-real LeetCode IDs; where I'm not certain of a number I give the title only.
+Ordered roughly easy → hard. ⭐ = must-do (heavy big-tech overlap). Every problem
+links to its canonical LeetCode statement and appears in the chapter's Problem Index.
 
 ### 🧩 Worked: 1. Number of Provinces (547) ⭐
 
-🔗 **[LeetCode 547 · Number of Provinces](https://leetcode.com/problems/number-of-provinces/)** — *Easy–Medium · The cleanest Union-Find warm-up; teaches "count components".*
+🔗 **[LeetCode 547 · Number of Provinces](https://leetcode.com/problems/number-of-provinces/)** — *Medium · The cleanest Union-Find warm-up; teaches "count components".*
 
 > 🌍 **Real-world framing:** Counting how many separate road networks exist on a map where some towns are directly linked.
 
@@ -2381,7 +2384,7 @@ max = 2 → **2**. ✔
 - **Constraint clues & legality:** "At most `maxStops` stops" adds an edge-count
   dimension: `node` alone is not a complete state. Layered Bellman–Ford is legal
   even with arbitrary prices, provided no useful path exceeds `maxStops + 1` edges.
-  Target: **O((k+1)E)** time and O(V) space.
+  Target: **O((k+1)·(V + E))** time and O(V) space.
 - **The trigger:** shortest path **with a bound on the number of edges**. The bound
   is the tell that plain Dijkstra is unsafe.
 - **Brute force:** DFS all paths of length `maxStops + 1` or shorter → exponential.
@@ -2739,7 +2742,7 @@ problem before looking at the chapter template it points to.
   Finally bucket every email by `find(email)` and sort within each bucket.
 - **Complexity.** `O(N·α(N))` for the unions plus the sort.
 
-#### [261 · Graph Valid Tree](https://leetcode.com/problems/graph-valid-tree/) ⭐ — Medium
+#### [261 · Graph Valid Tree](https://leetcode.com/problems/graph-valid-tree/) 🔒 ⭐ — Medium
 
 - **What it asks.** Given `n` nodes and a list of undirected edges, return whether
   they form a tree.
@@ -2767,7 +2770,7 @@ problem before looking at the chapter template it points to.
 - **Watch out.** The order is load-bearing — a `!=` tested before all the unions
   are done can pass spuriously.
 
-#### [1135 · Connecting Cities With Minimum Cost](https://leetcode.com/problems/connecting-cities-with-minimum-cost/) — Medium
+#### [1135 · Connecting Cities With Minimum Cost](https://leetcode.com/problems/connecting-cities-with-minimum-cost/) 🔒 — Medium
 
 - **What it asks.** Given cities and a list of weighted connection options, return
   the minimum total cost to connect every city, or report that it is impossible.
@@ -2781,7 +2784,7 @@ problem before looking at the chapter template it points to.
   `V−1` edges are accepted, some city was never reachable.
 - **Complexity.** `O(E log E)`, dominated by the sort.
 
-#### 1168 · Optimize Water Distribution in a Village — Hard
+#### [1168 · Optimize Water Distribution in a Village](https://leetcode.com/problems/optimize-water-distribution-in-a-village/) 🔒 — Hard
 
 - **What it asks.** Each house can either have a well dug at its own cost or be
   linked by a pipe to another house at a pipe cost. Supply every house for the
@@ -2795,7 +2798,7 @@ problem before looking at the chapter template it points to.
   `houses + node 0`. Run Kruskal or Prim unchanged.
 - **Complexity.** `O(E log E)`.
 
-#### 1489 · Find Critical and Pseudo-Critical Edges in MST — Hard
+#### [1489 · Find Critical and Pseudo-Critical Edges in Minimum Spanning Tree](https://leetcode.com/problems/find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree/) — Hard
 
 - **What it asks.** Classify each edge of a weighted undirected graph as
   *critical* (present in every MST), *pseudo-critical* (present in some MST but
@@ -2896,7 +2899,7 @@ problem before looking at the chapter template it points to.
   its `L` buckets.
 - **Complexity.** `O(N·L²)` for `N` words of length `L`.
 
-#### [505 · The Maze II](https://leetcode.com/problems/the-maze-ii/) — Medium
+#### [505 · The Maze II](https://leetcode.com/problems/the-maze-ii/) 🔒 — Medium
 
 - **What it asks.** A ball rolls in a chosen direction until it hits a wall.
   Return the fewest cells travelled from start to destination.
@@ -2909,7 +2912,7 @@ problem before looking at the chapter template it points to.
   `dist[stop] = min(dist[stop], dist[node] + rollLength)`.
 - **Complexity.** `O((V+E) log V)`.
 
-#### 1334 · City With the Smallest Number of Neighbors at a Threshold Distance — Medium
+#### [1334 · Find the City With the Smallest Number of Neighbors at a Threshold Distance](https://leetcode.com/problems/find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance/) — Medium
 
 - **What it asks.** Given a weighted undirected graph and a distance threshold,
   return the city with the fewest other cities reachable within that threshold.
@@ -2940,7 +2943,7 @@ problem before looking at the chapter template it points to.
   cables in total.
 - **Complexity.** `O(E·α)` time, `O(V)` space.
 
-#### 947 · Most Stones Removed with Same Row or Column — Medium
+#### [947 · Most Stones Removed with Same Row or Column](https://leetcode.com/problems/most-stones-removed-with-same-row-or-column/) — Medium
 
 - **What it asks.** Stones sit on a grid; you may remove a stone if another stone
   shares its row or its column. Return the largest number you can remove.
@@ -2994,6 +2997,48 @@ already fully worked above, **787 Cheapest Flights Within K Stops** and
 **Practice**
 - [CSES · Graph Algorithms](https://cses.fi/problemset/) — shortest-path, MST, and SCC tasks with tight limits.
 - [USACO Guide · Shortest paths (Gold)](https://usaco.guide/gold/shortest-paths) — a structured path from Dijkstra to negative weights.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 127 | [Word Ladder](https://leetcode.com/problems/word-ladder/) | [AlgoMonster #127](https://algo.monster/liteproblems/127) | Hard | ⭐ Drill — unweighted shortest path via BFS over wildcard buckets |
+| 207 | [Course Schedule](https://leetcode.com/problems/course-schedule/) | [AlgoMonster #207](https://algo.monster/liteproblems/207) | Medium | ⭐ Drill — Kahn's algorithm cycle detection on a dependency DAG |
+| 210 | [Course Schedule II](https://leetcode.com/problems/course-schedule-ii/) | [AlgoMonster #210](https://algo.monster/liteproblems/210) | Medium | ⭐ Drill — topological order is the answer |
+| 261 | [Graph Valid Tree](https://leetcode.com/problems/graph-valid-tree/) 🔒 | [AlgoMonster #261](https://algo.monster/liteproblems/261) | Medium | ⭐ Drill — `n−1` edges plus no failed Union-Find `union` |
+| 310 | [Minimum Height Trees](https://leetcode.com/problems/minimum-height-trees/) | [AlgoMonster #310](https://algo.monster/liteproblems/310) | Medium | Drill — leaf peeling to the tree centre |
+| 323 | [Number of Connected Components in an Undirected Graph](https://leetcode.com/problems/number-of-connected-components-in-an-undirected-graph/) 🔒 | [AlgoMonster #323](https://algo.monster/liteproblems/323) | Medium | Union-Find table / variant — `n − successful unions` |
+| 329 | [Longest Increasing Path in a Matrix](https://leetcode.com/problems/longest-increasing-path-in-a-matrix/) | [AlgoMonster #329](https://algo.monster/liteproblems/329) | Hard | Topological-order DP example — longest path on an implicit DAG |
+| 332 | [Reconstruct Itinerary](https://leetcode.com/problems/reconstruct-itinerary/) | [AlgoMonster #332](https://algo.monster/liteproblems/332) | Hard | Eulerian-path template and drill — Hierholzer with min-heaps |
+| 399 | [Evaluate Division](https://leetcode.com/problems/evaluate-division/) | [AlgoMonster #399](https://algo.monster/liteproblems/399) | Medium | ⭐ Drill — product of ratios along a path / weighted Union-Find |
+| 505 | [The Maze II](https://leetcode.com/problems/the-maze-ii/) 🔒 | [AlgoMonster #505](https://algo.monster/liteproblems/505) | Medium | Drill — Dijkstra over stopping points with roll-length weights |
+| 547 | [Number of Provinces](https://leetcode.com/problems/number-of-provinces/) | [AlgoMonster #547](https://algo.monster/liteproblems/547) | Medium | ⭐ 🧩 Worked — Union-Find component counting |
+| 684 | [Redundant Connection](https://leetcode.com/problems/redundant-connection/) | [AlgoMonster #684](https://algo.monster/liteproblems/684) | Medium | ⭐ Drill — first failed `union` closes the cycle |
+| 721 | [Accounts Merge](https://leetcode.com/problems/accounts-merge/) | [AlgoMonster #721](https://algo.monster/liteproblems/721) | Medium | ⭐ Drill — Union-Find over shared emails |
+| 743 | [Network Delay Time](https://leetcode.com/problems/network-delay-time/) | [AlgoMonster #743](https://algo.monster/liteproblems/743) | Medium | ⭐ 🧩 Worked — single-source Dijkstra, answer is the max distance |
+| 778 | [Swim in Rising Water](https://leetcode.com/problems/swim-in-rising-water/) | [AlgoMonster #778](https://algo.monster/liteproblems/778) | Hard | ⭐ Drill — minimax path via `max`-relaxation Dijkstra or Union-Find |
+| 787 | [Cheapest Flights Within K Stops](https://leetcode.com/problems/cheapest-flights-within-k-stops/) | [AlgoMonster #787](https://algo.monster/liteproblems/787) | Medium | ⭐ 🧩 Worked — layered Bellman–Ford / state augmentation |
+| 815 | [Bus Routes](https://leetcode.com/problems/bus-routes/) | [AlgoMonster #815](https://algo.monster/liteproblems/815) | Hard | Drill — BFS with routes as vertices |
+| 947 | [Most Stones Removed with Same Row or Column](https://leetcode.com/problems/most-stones-removed-with-same-row-or-column/) | [AlgoMonster #947](https://algo.monster/liteproblems/947) | Medium | Drill — `n − components` via Union-Find |
+| 990 | [Satisfiability of Equality Equations](https://leetcode.com/problems/satisfiability-of-equality-equations/) | [AlgoMonster #990](https://algo.monster/liteproblems/990) | Medium | Drill — union equalities, then check inequalities |
+| 1102 | [Path With Maximum Minimum Value](https://leetcode.com/problems/path-with-maximum-minimum-value/) 🔒 | [AlgoMonster #1102](https://algo.monster/liteproblems/1102) | Medium | Variant of 1631 — maximin path with a max-heap |
+| 1135 | [Connecting Cities With Minimum Cost](https://leetcode.com/problems/connecting-cities-with-minimum-cost/) 🔒 | [AlgoMonster #1135](https://algo.monster/liteproblems/1135) | Medium | Drill — plain Kruskal on a sparse edge list |
+| 1136 | [Parallel Courses](https://leetcode.com/problems/parallel-courses/) 🔒 | [AlgoMonster #1136](https://algo.monster/liteproblems/1136) | Medium | Topological-order DP example — longest path = semesters |
+| 1168 | [Optimize Water Distribution in a Village](https://leetcode.com/problems/optimize-water-distribution-in-a-village/) 🔒 | [AlgoMonster #1168](https://algo.monster/liteproblems/1168) | Hard | Drill — virtual-node trick, then MST |
+| 1192 | [Critical Connections in a Network](https://leetcode.com/problems/critical-connections-in-a-network/) | [AlgoMonster #1192](https://algo.monster/liteproblems/1192) | Hard | ⭐ 🧩 Worked — Tarjan low-link bridges with parent-edge IDs |
+| 1319 | [Number of Operations to Make Network Connected](https://leetcode.com/problems/number-of-operations-to-make-network-connected/) | [AlgoMonster #1319](https://algo.monster/liteproblems/1319) | Medium | Drill — `components − 1` spare-cable count |
+| 1334 | [Find the City With the Smallest Number of Neighbors at a Threshold Distance](https://leetcode.com/problems/find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance/) | [AlgoMonster #1334](https://algo.monster/liteproblems/1334) | Medium | Drill — Floyd–Warshall all-pairs, then threshold count |
+| 1368 | [Minimum Cost to Make at Least One Valid Path in a Grid](https://leetcode.com/problems/minimum-cost-to-make-at-least-one-valid-path-in-a-grid/) | [AlgoMonster #1368](https://algo.monster/liteproblems/1368) | Hard | 0-1 BFS recognition example |
+| 1489 | [Find Critical and Pseudo-Critical Edges in Minimum Spanning Tree](https://leetcode.com/problems/find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree/) | [AlgoMonster #1489](https://algo.monster/liteproblems/1489) | Hard | Drill — forbid / force each edge and re-run Kruskal |
+| 1514 | [Path with Maximum Probability](https://leetcode.com/problems/path-with-maximum-probability/) | [AlgoMonster #1514](https://algo.monster/liteproblems/1514) | Medium | ⭐ Drill + template — max-product Dijkstra with a max-heap |
+| 1584 | [Min Cost to Connect All Points](https://leetcode.com/problems/min-cost-to-connect-all-points/) | [AlgoMonster #1584](https://algo.monster/liteproblems/1584) | Medium | ⭐ 🧩 Worked — array Prim O(V²) on a dense implicit graph |
+| 1631 | [Path With Minimum Effort](https://leetcode.com/problems/path-with-minimum-effort/) | [AlgoMonster #1631](https://algo.monster/liteproblems/1631) | Medium | ⭐ 🧩 Worked — minimax Dijkstra with `max` relaxation |
+| 1928 | [Minimum Cost to Reach Destination in Time](https://leetcode.com/problems/minimum-cost-to-reach-destination-in-time/) | [AlgoMonster #1928](https://algo.monster/liteproblems/1928) | Hard | Variant of 787 — resource budget folded into the state |
+| 2290 | [Minimum Obstacle Removal to Reach Corner](https://leetcode.com/problems/minimum-obstacle-removal-to-reach-corner/) | [AlgoMonster #2290](https://algo.monster/liteproblems/2290) | Hard | 0-1 BFS recognition example |
 
 ---
 

@@ -22,7 +22,8 @@
 [Intervals](#-intervals--a-first-class-topic) ·
 [Sweep line](#-sweep-line--event-based-counting) ·
 [Problem set](#-problem-set--sorting--intervals) ·
-[References](#-references--further-reading)
+[References](#-references--further-reading) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -1209,7 +1210,7 @@ task, not a normal numeric or alphabetical sort; the objective determines the or
 - **Complexity.** Expected O(n) time with hashing and buckets, O(n) space;
   heap selection costs O(u log k) after counting `u` distinct values.
 
-#### [1122 · Relative Sort Array](https://leetcode.com/problems/relative-sort-array/) — Medium
+#### [1122 · Relative Sort Array](https://leetcode.com/problems/relative-sort-array/) — Easy
 
 - **What it asks.** Order one array by a supplied priority order, then put unlisted
   values at the end in ascending order.
@@ -1692,7 +1693,7 @@ Order: easy → hard. ⭐ = must-do (high frequency in big-tech loops).
 
 🔗 **[LeetCode 56 · Merge Intervals](https://leetcode.com/problems/merge-intervals/)** — *Medium*
 
-**Easy–Medium · the canonical "sort by start" problem — everything else is a variant.**
+**Medium · the canonical "sort by start" problem — everything else is a variant.**
 
 > 🌍 **Real-world framing:** Collapse overlapping calendar bookings into busy blocks.
 
@@ -1975,7 +1976,7 @@ Use these cards as drills: state the input and output before reading the approac
   once the second array is exhausted.
 - **Complexity.** O(m+n) time, O(1) extra space.
 
-#### [252 · Meeting Rooms I](https://leetcode.com/problems/meeting-rooms/) — Easy
+#### [252 · Meeting Rooms I](https://leetcode.com/problems/meeting-rooms/) 🔒 — Easy
 
 - **What it asks.** Decide whether one person can attend every meeting.
 - **Signal.** You need to detect any clash, not count rooms or discard meetings.
@@ -1995,6 +1996,18 @@ Use these cards as drills: state the input and output before reading the approac
   Every value left behind is in the correct group, and the unclassified middle
   shrinks. No ordering within either group is required.
 - **Complexity.** O(n) time because both pointers move only inward, O(1) space.
+
+#### [1122 · Relative Sort Array](https://leetcode.com/problems/relative-sort-array/) — Easy
+
+- **What it asks.** Follow a supplied value-priority list, with unlisted values
+  appended in numeric order.
+- **Signal.** Some values have explicit ranks while others use the default order.
+- **Approach.** Build a rank map and compare in two stages: listed before unlisted,
+  then rank for two listed values or numeric value for two unlisted ones.
+  Duplicates naturally stay within their value's group. This directly expresses
+  the required order without mixing two unrelated ranges into one magic number.
+- **Complexity.** O(n log n + r) time, O(n + r) space including sort workspace,
+  where `r` is the priority-list length.
 
 #### [57 · Insert Interval](https://leetcode.com/problems/insert-interval/) ⭐ — Medium
 
@@ -2042,18 +2055,6 @@ Use these cards as drills: state the input and output before reading the approac
 - **Complexity.** O(n) time and O(n) space with buckets; sorting adds O(u log u)
   for `u` distinct characters.
 
-#### [1122 · Relative Sort Array](https://leetcode.com/problems/relative-sort-array/) — Medium
-
-- **What it asks.** Follow a supplied value-priority list, with unlisted values
-  appended in numeric order.
-- **Signal.** Some values have explicit ranks while others use the default order.
-- **Approach.** Build a rank map and compare in two stages: listed before unlisted,
-  then rank for two listed values or numeric value for two unlisted ones.
-  Duplicates naturally stay within their value's group. This directly expresses
-  the required order without mixing two unrelated ranges into one magic number.
-- **Complexity.** O(n log n + r) time, O(n + r) space including sort workspace,
-  where `r` is the priority-list length.
-
 #### [406 · Queue Reconstruction by Height](https://leetcode.com/problems/queue-reconstruction-by-height/) — Medium
 
 - **What it asks.** Reconstruct each person's position from their height and count
@@ -2066,7 +2067,7 @@ Use these cards as drills: state the input and output before reading the approac
   valid when it is used.
 - **Complexity.** O(n²) time because insertion shifts a list suffix, O(n) space.
 
-#### 452 · Minimum Arrows to Burst Balloons ⭐ — Medium
+#### [452 · Minimum Number of Arrows to Burst Balloons](https://leetcode.com/problems/minimum-number-of-arrows-to-burst-balloons/) ⭐ — Medium
 
 - **What it asks.** Choose the fewest arrow positions that hit every balloon interval.
 - **Signal.** One point can cover several overlapping closed intervals.
@@ -2088,7 +2089,7 @@ Use these cards as drills: state the input and output before reading the approac
 - **Complexity.** O(n + R) time, O(R) space for a stop range of size `R`.
 - **Watch out.** Drop-offs free seats before pickups at the same stop.
 
-#### [164 · Maximum Gap](https://leetcode.com/problems/maximum-gap/) — Hard
+#### [164 · Maximum Gap](https://leetcode.com/problems/maximum-gap/) — Medium
 
 - **What it asks.** Find the largest gap between neighbours in sorted order,
   without paying for a full comparison sort.
@@ -2152,6 +2153,47 @@ Use these cards as drills: state the input and output before reading the approac
 
 **Practice**
 - [NeetCode · Intervals](https://neetcode.io/practice) — the merge / insert / erase-interval pattern set.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 56 | [Merge Intervals](https://leetcode.com/problems/merge-intervals/) | [AlgoMonster #56](https://algo.monster/liteproblems/56) | Medium | ⭐ 🧩 Worked — sort by start and extend running block |
+| 57 | [Insert Interval](https://leetcode.com/problems/insert-interval/) | [AlgoMonster #57](https://algo.monster/liteproblems/57) | Medium | ⭐ Drill + template — three-phase splice into disjoint sorted intervals |
+| 75 | [Sort Colors](https://leetcode.com/problems/sort-colors/) | [AlgoMonster #75](https://algo.monster/liteproblems/75) | Medium | ⭐ 🧩 Worked — one-pass three-way Dutch National Flag partition |
+| 88 | [Merge Sorted Array](https://leetcode.com/problems/merge-sorted-array/) | [AlgoMonster #88](https://algo.monster/liteproblems/88) | Easy | ⭐ Drill — backwards three-pointer merge into tail buffer |
+| 164 | [Maximum Gap](https://leetcode.com/problems/maximum-gap/) | [AlgoMonster #164](https://algo.monster/liteproblems/164) | Medium | Drill — pigeonhole value buckets comparing adjacent min/max |
+| 179 | [Largest Number](https://leetcode.com/problems/largest-number/) | [AlgoMonster #179](https://algo.monster/liteproblems/179) | Medium | ⭐ Drill + template — transitive string-concatenation comparator |
+| 215 | [Kth Largest Element in an Array](https://leetcode.com/problems/kth-largest-element-in-an-array/) | [AlgoMonster #215](https://algo.monster/liteproblems/215) | Medium | ⭐ 🧩 Worked — quickselect three-way partition in expected O(n) |
+| 218 | [The Skyline Problem](https://leetcode.com/problems/the-skyline-problem/) | [AlgoMonster #218](https://algo.monster/liteproblems/218) | Hard | Drill — building-edge sweep line with active-height max-heap |
+| 252 | [Meeting Rooms](https://leetcode.com/problems/meeting-rooms/) 🔒 | [AlgoMonster #252](https://algo.monster/liteproblems/252) | Easy | Drill — sort by start and check adjacent overlap |
+| 253 | [Meeting Rooms II](https://leetcode.com/problems/meeting-rooms-ii/) 🔒 | [AlgoMonster #253](https://algo.monster/liteproblems/253) | Medium | ⭐ 🧩 Worked — min-heap / sweep line |
+| 274 | [H-Index](https://leetcode.com/problems/h-index/) | [AlgoMonster #274](https://algo.monster/liteproblems/274) | Medium | Custom-sort drill — descending citation prefix threshold |
+| 315 | [Count of Smaller Numbers After Self](https://leetcode.com/problems/count-of-smaller-numbers-after-self/) | [AlgoMonster #315](https://algo.monster/liteproblems/315) | Hard | 🧩 Worked — merge sort on indices counting right-half jumps |
+| 324 | [Wiggle Sort II](https://leetcode.com/problems/wiggle-sort-ii/) | [AlgoMonster #324](https://algo.monster/liteproblems/324) | Medium | Custom-sort drill + variant — reversed-half interleave or median virtual-index partition |
+| 327 | [Count of Range Sum](https://leetcode.com/problems/count-of-range-sum/) | [AlgoMonster #327](https://algo.monster/liteproblems/327) | Hard | Variant of 315 — merge sort over prefix sums with two moving bounds |
+| 347 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | [AlgoMonster #347](https://algo.monster/liteproblems/347) | Medium | ⭐ Drill — frequency map + count buckets |
+| 406 | [Queue Reconstruction by Height](https://leetcode.com/problems/queue-reconstruction-by-height/) | [AlgoMonster #406](https://algo.monster/liteproblems/406) | Medium | Drill — sort height descending, then insert at index k |
+| 435 | [Non-overlapping Intervals](https://leetcode.com/problems/non-overlapping-intervals/) | [AlgoMonster #435](https://algo.monster/liteproblems/435) | Medium | ⭐ 🧩 Worked — sort by end greedy activity selection |
+| 451 | [Sort Characters By Frequency](https://leetcode.com/problems/sort-characters-by-frequency/) | [AlgoMonster #451](https://algo.monster/liteproblems/451) | Medium | Drill — character counts + descending frequency buckets |
+| 452 | [Minimum Number of Arrows to Burst Balloons](https://leetcode.com/problems/minimum-number-of-arrows-to-burst-balloons/) | [AlgoMonster #452](https://algo.monster/liteproblems/452) | Medium | ⭐ Drill — sort by end, new arrow only on strict gap |
+| 493 | [Reverse Pairs](https://leetcode.com/problems/reverse-pairs/) | [AlgoMonster #493](https://algo.monster/liteproblems/493) | Hard | Drill — merge-sort two-pointer count before merging |
+| 646 | [Maximum Length of Pair Chain](https://leetcode.com/problems/maximum-length-of-pair-chain/) | [AlgoMonster #646](https://algo.monster/liteproblems/646) | Medium | Variant of 435 — earliest-end greedy with strict gap |
+| 703 | [Kth Largest Element in a Stream](https://leetcode.com/problems/kth-largest-element-in-a-stream/) | [AlgoMonster #703](https://algo.monster/liteproblems/703) | Easy | Variant of 215 — streaming size-k min-heap |
+| 729 | [My Calendar I](https://leetcode.com/problems/my-calendar-i/) | [AlgoMonster #729](https://algo.monster/liteproblems/729) | Medium | Variant of 253 — online booking overlap rejection |
+| 731 | [My Calendar II](https://leetcode.com/problems/my-calendar-ii/) | [AlgoMonster #731](https://algo.monster/liteproblems/731) | Medium | Variant of 253 — online booking rejecting triple overlaps |
+| 732 | [My Calendar III](https://leetcode.com/problems/my-calendar-iii/) | [AlgoMonster #732](https://algo.monster/liteproblems/732) | Hard | Variant of 253 — online booking reporting peak k-overlap |
+| 759 | [Employee Free Time](https://leetcode.com/problems/employee-free-time/) 🔒 | [AlgoMonster #759](https://algo.monster/liteproblems/759) | Hard | Intervals template — flatten, sort by start, and collect gaps between merged busy blocks |
+| 905 | [Sort Array By Parity](https://leetcode.com/problems/sort-array-by-parity/) | [AlgoMonster #905](https://algo.monster/liteproblems/905) | Easy | Drill — inward two-pointer parity partition |
+| 973 | [K Closest Points to Origin](https://leetcode.com/problems/k-closest-points-to-origin/) | [AlgoMonster #973](https://algo.monster/liteproblems/973) | Medium | Variant of 215 — quickselect by squared Euclidean distance |
+| 986 | [Interval List Intersections](https://leetcode.com/problems/interval-list-intersections/) | [AlgoMonster #986](https://algo.monster/liteproblems/986) | Medium | Intervals template — two-pointer scan advancing the earlier-ending interval |
+| 1094 | [Car Pooling](https://leetcode.com/problems/car-pooling/) | [AlgoMonster #1094](https://algo.monster/liteproblems/1094) | Medium | Drill + template — passenger difference array over stops |
+| 1122 | [Relative Sort Array](https://leetcode.com/problems/relative-sort-array/) | [AlgoMonster #1122](https://algo.monster/liteproblems/1122) | Easy | Drill — two-stage rank-map comparator |
+| 1288 | [Remove Covered Intervals](https://leetcode.com/problems/remove-covered-intervals/) | [AlgoMonster #1288](https://algo.monster/liteproblems/1288) | Medium | Variant of 56 — sort start ascending, end descending, track max end |
 
 ---
 

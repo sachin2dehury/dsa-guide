@@ -33,7 +33,8 @@
 [Kotlin specifics](#-kotlin-specifics-for-dp) ·
 [Debugging checklist](#-a-dp-debugging-checklist) ·
 [Problem set](#-problem-set--dynamic-programming) ·
-[References](#-references--further-reading)
+[References](#-references--further-reading) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -723,8 +724,9 @@ counting "levels" — a breadth-first-search (BFS) flavoured greedy.
 
 ### Maximum Subarray / Kadane (LC 53)
 
-**Restate.** Find the contiguous subarray with the largest sum. *Kadane* is Jay
-Kadane, who published this one-pass scan in 1984.
+**Restate.** Find the contiguous subarray with the largest sum. *Kadane* is the
+statistician Joseph "Jay" Kadane, who devised this one-pass scan; Jon Bentley
+popularised it in his 1984 *Programming Pearls* column.
 
 ### 🧠 Why it works — deriving Kadane as DP
 
@@ -1339,7 +1341,7 @@ recurrence, and tile-based games score grid paths the same way.
 **Shape.** Two strings/arrays, state `table[prefixA][prefixB]` = an answer about
 **prefix `prefixA` of `first`** and **prefix `prefixB` of `second`**. The transition
 compares `first[prefixA - 1]` vs `second[prefixB - 1]` and either matches (consume
-both) or edits (consume one). ⚠️ Convention that removes 90% of off-by-one bugs:
+both) or edits (consume one). ⚠️ Convention that removes most off-by-one bugs:
 **the two indices are *prefix lengths*, not positions — `table[prefixA][prefixB]`
 uses the *first `prefixA`* characters of `first` and the *first `prefixB`* of
 `second`, with `table[0][*]`/`table[*][0]` the empty-prefix base row/column.** Then
@@ -1868,19 +1870,22 @@ Printer*). When "first move" tangles the subproblems, try **"last move"**.
   between positions `i` and `j`; cutting at `k` first costs `(pos[j]-pos[i])` plus
   the two sub-ranges. Same open-interval shape as Burst Balloons. `O(m³)` in the
   number of cuts.
-- **Strange Printer (LC 664).** `dp[i][j]` = min prints for `s[i..j]`; if
-  `s[k]==s[i]` you can "extend" the first print to cover `k`, merging cost:
-  `dp[i][j] = min(dp[i][k-1] + dp[k+1][j])` over matching `k`. `O(n³)`.
+- **Strange Printer (LC 664).** `dp[i][j]` = min prints for `s[i..j]` (`dp[i][i] = 1`). Either
+  `s[i]` gets its own print (`1 + dp[i+1][j]`), or the print that lays down
+  `s[i]` also lays down some later `s[k]==s[i]`, so `s[i]` rides along for free:
+  `dp[i][j] = min(1 + dp[i+1][j], min over i<k≤j with s[k]==s[i] of dp[i+1][k-1] + dp[k][j])`,
+  treating an empty range (`i + 1 > k - 1`, e.g. via a guard or `(n+1)`-sized table) as `0`. `O(n³)`.
 - **Remove Boxes (LC 546)** *(mention)* — needs a **third** state dimension `k` =
   "number of extra boxes equal to the right boundary colour `boxes[j]` already
   attached immediately to the right of `j`", giving
   `dp[i][j][k]`. A notorious `O(n⁴)` hard; recognise that the extra dimension
   carries context the 2-D range cannot.
-- **Stone Game family (LC 877, 1140, ...).** Two players alternately take stones
-  from the ends; `dp[i][j]` = the best *score difference* (current player minus
-  opponent) achievable on `[i..j]`: `dp[i][j] = max(a[i] - dp[i+1][j], a[j] -
-  dp[i][j-1])`. The "difference" trick turns a two-player game into one clean
-  range DP; player 1 wins iff `dp[0][n-1] > 0`.
+- **Stone Game (LC 877) / Predict the Winner (LC 486).** Two players alternately
+  take stones from the ends; `dp[i][j]` = the best *score difference* (current
+  player minus opponent) achievable on `[i..j]`, with base case `dp[i][i] = a[i]`:
+  `dp[i][j] = max(a[i] - dp[i+1][j], a[j] - dp[i][j-1])`. The "difference" trick
+  turns a two-player game into one clean range DP; player 1 wins iff `dp[0][n-1] > 0`
+  (`>= 0` in LC 486, where a tie counts as a win for player 1).
 
 ### Interval DP recap
 
@@ -2751,8 +2756,9 @@ Kotlin details that bite in interviews and on the JVM:
   `Array<Int>`/`List<Int>` **box** every element. In tight DP always use the
   primitive arrays. Returning `Pair<Int,Int>` boxes twice per call — for very hot
   tree DP, return an `IntArray(2)` or encode two ints into a `Long`.
-- **Deep recursion → `StackOverflowError`.** The JVM default stack overflows around
-  a **few thousand** frames. Top-down DP on a chain of `n = 10⁵` (e.g. a degenerate
+- **Deep recursion → `StackOverflowError`.** The JVM default thread stack holds
+  only **thousands to low tens of thousands** of frames (the limit depends on
+  frame size and `-Xss`). Top-down DP on a chain of `n = 10⁵` (e.g. a degenerate
   linked-list-shaped input) will crash. Fixes: convert to **bottom-up**, or raise
   the stack by running the work on a `Thread(null, { ... }, "dp", stackSize)` with a
   bigger stack. Mention this trade-off — it is a real gotcha the table form avoids.
@@ -2779,7 +2785,7 @@ fun solve(first: Int, second: Int): Int =
 
 ## 📝 A DP debugging checklist
 
-When a DP is wrong, run this list **in order** — it catches ~all interview bugs:
+When a DP is wrong, run this list **in order** — it catches the common interview bugs:
 
 1. **Print the table.** For 1-D/2-D, dump `dp` and eyeball it against a hand-worked
    tiny input. Most bugs are visible instantly.
@@ -3104,19 +3110,6 @@ close the page, then derive the recurrence yourself before coding.
 - **Complexity.** `O(n)` time, `O(1)` space.
 - **Watch out.** Reading `dp[n-1]` is the standard wrong answer here.
 
-#### [198 · House Robber](https://leetcode.com/problems/house-robber/) ⭐ — Easy→Medium
-
-- **What it asks.** Given money in each house along a street, return the most you
-  can take without robbing two adjacent houses.
-- **Signal.** "No two adjacent" over a fixed linear order.
-- **Approach.** At house `i` there are exactly two futures. Skip it and the answer
-  is whatever the rest of the street gives; take it and you must jump the
-  neighbour, so you add `nums[i]` to the answer two houses along. Nothing else
-  about the past can change those futures, which is why one index is a sufficient
-  state: `dp[i] = max(dp[i-1], nums[i] + dp[i-2])`. Derived in full as the running
-  example of [Top-down vs bottom-up](#top-down-vs-bottom-up-one-problem-four-forms).
-- **Complexity.** `O(n)` time, `O(1)` space.
-
 #### [121 · Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/) ⭐ — Easy
 
 - **What it asks.** Given daily prices, buy on one day and sell on a strictly later
@@ -3159,6 +3152,19 @@ close the page, then derive the recurrence yourself before coding.
 - **Complexity.** `O(n)` time, `O(1)` space.
 
 **Medium**
+
+#### [198 · House Robber](https://leetcode.com/problems/house-robber/) ⭐ — Medium
+
+- **What it asks.** Given money in each house along a street, return the most you
+  can take without robbing two adjacent houses.
+- **Signal.** "No two adjacent" over a fixed linear order.
+- **Approach.** At house `i` there are exactly two futures. Skip it and the answer
+  is whatever the rest of the street gives; take it and you must jump the
+  neighbour, so you add `nums[i]` to the answer two houses along. Nothing else
+  about the past can change those futures, which is why one index is a sufficient
+  state: `dp[i] = max(dp[i-1], nums[i] + dp[i-2])`. Derived in full as the running
+  example of [Top-down vs bottom-up](#top-down-vs-bottom-up-one-problem-four-forms).
+- **Complexity.** `O(n)` time, `O(1)` space.
 
 #### [322 · Coin Change](https://leetcode.com/problems/coin-change/) ⭐ — Medium
 
@@ -3212,7 +3218,7 @@ close the page, then derive the recurrence yourself before coding.
   overwriting is safe and `tails.size` is the answer. Fully worked above.
 - **Complexity.** `O(n²)` naive, `O(n log n)` with binary search.
 
-#### 673 · Number of Longest Increasing Subsequences — Medium
+#### [673 · Number of Longest Increasing Subsequence](https://leetcode.com/problems/number-of-longest-increasing-subsequence/) — Medium
 
 - **What it asks.** Return how many of the increasing subsequences are of maximum
   length.
@@ -3359,7 +3365,7 @@ close the page, then derive the recurrence yourself before coding.
   [Family 5](#-expand-around-centre--same-idea-less-memory).
 - **Complexity.** `O(n²)` time, `O(1)` space with centre expansion.
 
-#### 516 · Longest Palindromic Subsequence — Medium
+#### [516 · Longest Palindromic Subsequence](https://leetcode.com/problems/longest-palindromic-subsequence/) — Medium
 
 - **What it asks.** Return the length of the longest palindromic **subsequence**
   (order preserved, gaps allowed).
@@ -3385,7 +3391,7 @@ close the page, then derive the recurrence yourself before coding.
   the better. Taught in [Family 4](#longest-common-subsequence-lc-1143--the-archetype).
 - **Complexity.** `O(nm)` time, `O(min(n,m))` space if you only need the length.
 
-#### 718 · Maximum Length of Repeated Subarray — Medium
+#### [718 · Maximum Length of Repeated Subarray](https://leetcode.com/problems/maximum-length-of-repeated-subarray/) — Medium
 
 - **What it asks.** Return the length of the longest subarray (contiguous) that
   appears in both input arrays.
@@ -3449,7 +3455,7 @@ close the page, then derive the recurrence yourself before coding.
 - **Complexity.** `O(mn)` time, `O(n)` space rolled.
 - **Watch out.** The answer is `side²`, not `side`.
 
-#### 309 · Best Time to Buy and Sell Stock with Cooldown ⭐ — Medium
+#### [309 · Best Time to Buy and Sell Stock with Cooldown](https://leetcode.com/problems/best-time-to-buy-and-sell-stock-with-cooldown/) ⭐ — Medium
 
 - **What it asks.** Unlimited transactions, but the day after any sale is a forced
   rest day. Maximise the profit.
@@ -3463,7 +3469,7 @@ close the page, then derive the recurrence yourself before coding.
 - **Watch out.** Reading `cash[i-1]` silently re-permits sell-then-buy on
   consecutive days.
 
-#### 714 · Best Time to Buy and Sell Stock with Transaction Fee — Medium
+#### [714 · Best Time to Buy and Sell Stock with Transaction Fee](https://leetcode.com/problems/best-time-to-buy-and-sell-stock-with-transaction-fee/) — Medium
 
 - **What it asks.** Unlimited transactions, each completed trade charged a fixed
   `fee`. Maximise the profit.
@@ -3490,9 +3496,7 @@ close the page, then derive the recurrence yourself before coding.
 - **Watch out.** `n = 2` and `n = 3` are forced splits (`1+1`, `1+2`) and give
   products smaller than `n` itself.
 
-**Hard**
-
-#### [72 · Edit Distance](https://leetcode.com/problems/edit-distance/) ⭐ — Hard
+#### [72 · Edit Distance](https://leetcode.com/problems/edit-distance/) ⭐ — Medium
 
 - **What it asks.** Return the fewest single-character inserts, deletes and
   replacements that turn one string into another.
@@ -3502,6 +3506,36 @@ close the page, then derive the recurrence yourself before coding.
   replace shortens both, delete shortens the first, insert shortens the second —
   so you pay `1` and take the cheapest of three. Fully worked above.
 - **Complexity.** `O(nm)` time, `O(m)` space rolled.
+
+#### [97 · Interleaving String](https://leetcode.com/problems/interleaving-string/) — Medium
+
+- **What it asks.** Decide whether `c` can be formed by interleaving `a` and `b`
+  while preserving the internal order of each.
+- **Signal.** Two sources merged into one output with order preserved.
+- **Approach.** The positions are not independent: after consuming `i` characters
+  of `a` and `j` of `b` you have necessarily produced `i + j` characters of `c`, so
+  two indices determine the third and the state stays 2-D. The last character of
+  `c` came from `a` or from `b`, so step back from whichever side actually matches
+  it — and if neither matches, this state is unreachable.
+- **Complexity.** `O(nm)` time, `O(m)` space rolled.
+- **Watch out.** If `a.length + b.length != c.length` the answer is `false`
+  immediately.
+
+#### [698 · Partition to K Equal Sum Subsets](https://leetcode.com/problems/partition-to-k-equal-sum-subsets/) — Medium
+
+- **What it asks.** Decide whether an array can be split into `k` groups of equal
+  sum.
+- **Signal.** "Which items are used" with a small `n` — the bitmask fingerprint.
+- **Approach.** Each group must sum to `total/k`, so fill the groups one element at
+  a time, in order, and never start a new group before the current one is full.
+  Then the only thing the future needs to know is **which elements are already
+  used** and **how full the current group is** — and the second is redundant,
+  because it equals the sum of the used elements modulo the target. That collapses
+  the state to a single mask.
+- **Complexity.** `O(2ⁿ·n)` time; backtracking with pruning is often faster in
+  practice.
+
+**Hard**
 
 #### [10 · Regular Expression Matching](https://leetcode.com/problems/regular-expression-matching/) ⭐ — Hard
 
@@ -3515,7 +3549,7 @@ close the page, then derive the recurrence yourself before coding.
   when `x` matches the current text character. The second branch reads
   `dp[i-1][j]`, staying on the same `*`, and that is what lets one `x*` swallow a
   whole run; the vanish branch is the only exit. Taught in
-  [Family 4](#-why-one-more-copy-stays-on-dpi-1j-same-j).
+  [Family 4](#-why-one-more-copy-stays-on-matchestextend---1patternend-dpi-1j-same-j).
 - **Complexity.** `O(nm)` time and space.
 - **Watch out.** Warm up `dp[0][j]` first, or patterns like `"a*b*"` fail to match
   the empty string.
@@ -3547,20 +3581,6 @@ close the page, then derive the recurrence yourself before coding.
 - **Watch out.** Sweep the rolled row **right to left** so `dp[j-1]` is still the
   previous row.
 
-#### [97 · Interleaving String](https://leetcode.com/problems/interleaving-string/) — Hard
-
-- **What it asks.** Decide whether `c` can be formed by interleaving `a` and `b`
-  while preserving the internal order of each.
-- **Signal.** Two sources merged into one output with order preserved.
-- **Approach.** The positions are not independent: after consuming `i` characters
-  of `a` and `j` of `b` you have necessarily produced `i + j` characters of `c`, so
-  two indices determine the third and the state stays 2-D. The last character of
-  `c` came from `a` or from `b`, so step back from whichever side actually matches
-  it — and if neither matches, this state is unreachable.
-- **Complexity.** `O(nm)` time, `O(m)` space rolled.
-- **Watch out.** If `a.length + b.length != c.length` the answer is `false`
-  immediately.
-
 #### [132 · Palindrome Partitioning II](https://leetcode.com/problems/palindrome-partitioning-ii/) — Hard
 
 - **What it asks.** Return the minimum number of cuts so that every piece of the
@@ -3589,7 +3609,7 @@ close the page, then derive the recurrence yourself before coding.
   [Family 6](#burst-balloons-lc-312--think-about-which-balloon-bursts-last).
 - **Complexity.** `O(n³)` time, `O(n²)` space.
 
-#### 1547 · Minimum Cost to Cut a Stick — Hard
+#### [1547 · Minimum Cost to Cut a Stick](https://leetcode.com/problems/minimum-cost-to-cut-a-stick/) — Hard
 
 - **What it asks.** Given a stick of length `n` and the positions at which it must
   be cut, return the minimum total cost, where each cut costs the length of the
@@ -3609,14 +3629,16 @@ close the page, then derive the recurrence yourself before coding.
   whatever is there; return the fewest turns needed to print the target string.
 - **Signal.** Overlapping paint operations on a range — later prints can cover
   earlier ones.
-- **Approach.** Start by printing `s[i]` across the whole range `[i..j]`; that
-  costs one turn and leaves the rest to be overprinted. Whenever some later
-  position `k` carries the same character as `s[i]`, that first print can be
-  *extended* to cover `k` for free, which merges the two sub-ranges around `k` and
-  removes one turn: `dp[i][j] = min(dp[i][k-1] + dp[k+1][j])` over matching `k`.
+- **Approach.** Focus on `s[i]`. Either it gets a print of its own — one turn
+  plus `dp[i+1][j]` for the rest — or the single print that lays down `s[i]` also
+  lays down some later `s[k] == s[i]`, so `s[i]` costs nothing extra. In that
+  case the gap `s[i+1..k-1]` is overprinted independently and the print continues
+  as part of `s[k..j]`:
+  `dp[i][j] = min(1 + dp[i+1][j], min over matching k of dp[i+1][k-1] + dp[k][j])`,
+  with an empty gap costing `0`.
 - **Complexity.** `O(n³)` time, `O(n²)` space.
 
-#### 123 · Best Time to Buy and Sell Stock III — Hard
+#### [123 · Best Time to Buy and Sell Stock III](https://leetcode.com/problems/best-time-to-buy-and-sell-stock-iii/) — Hard
 
 - **What it asks.** Maximise profit with **at most two** transactions, holding at
   most one share at a time.
@@ -3628,7 +3650,7 @@ close the page, then derive the recurrence yourself before coding.
   each `transaction`.
 - **Complexity.** `O(n)` time, `O(1)` space (six scalars).
 
-#### 188 · Best Time to Buy and Sell Stock IV ⭐ — Hard
+#### [188 · Best Time to Buy and Sell Stock IV](https://leetcode.com/problems/best-time-to-buy-and-sell-stock-iv/) ⭐ — Hard
 
 - **What it asks.** The same question for a general `k`.
 - **Signal.** The same budget, now unbounded in size relative to the prices.
@@ -3701,7 +3723,7 @@ close the page, then derive the recurrence yourself before coding.
   some unknown floor, return the minimum number of drops that identifies it in the
   worst case.
 - **Signal.** A minimax question — you choose drops, an adversary chooses outcomes.
-- **Approach.** Asking "how few moves for `n` floors" gives an awkward `O(n²)`
+- **Approach.** Asking "how few moves for `n` floors" gives an awkward `O(k·n²)`
   recurrence. Invert the question: let `dp[k][m]` be the **most floors** you can
   distinguish with `k` eggs and `m` drops. One drop partitions those floors into
   the ones below it, resolved with `k-1` eggs and `m-1` drops if the egg breaks,
@@ -3709,20 +3731,6 @@ close the page, then derive the recurrence yourself before coding.
   floor you dropped from: `dp[k][m] = dp[k-1][m-1] + dp[k][m-1] + 1`. Increase `m`
   until it reaches `n`.
 - **Complexity.** `O(kn)` time in this formulation.
-
-#### [698 · Partition to K Equal Sum Subsets](https://leetcode.com/problems/partition-to-k-equal-sum-subsets/) — Medium→Hard
-
-- **What it asks.** Decide whether an array can be split into `k` groups of equal
-  sum.
-- **Signal.** "Which items are used" with a small `n` — the bitmask fingerprint.
-- **Approach.** Each group must sum to `total/k`, so fill the groups one element at
-  a time, in order, and never start a new group before the current one is full.
-  Then the only thing the future needs to know is **which elements are already
-  used** and **how full the current group is** — and the second is redundant,
-  because it equals the sum of the used elements modulo the target. That collapses
-  the state to a single mask.
-- **Complexity.** `O(2ⁿ·n)` time; backtracking with pruning is often faster in
-  practice.
 
 #### [847 · Shortest Path Visiting All Nodes](https://leetcode.com/problems/shortest-path-visiting-all-nodes/) — Hard
 
@@ -3808,6 +3816,94 @@ space if pushed. That pipeline — not memorised solutions — is what passes th
 - [MIT 6.006 · DP lectures](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/) — Erik Demaine's "five easy steps" framing.
 
 ---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 5 | [Longest Palindromic Substring](https://leetcode.com/problems/longest-palindromic-substring/) | [AlgoMonster #5](https://algo.monster/liteproblems/5) | Medium | ⭐ Drill & Family 5 example — palindrome substring range DP vs expand-around-centre |
+| 10 | [Regular Expression Matching](https://leetcode.com/problems/regular-expression-matching/) | [AlgoMonster #10](https://algo.monster/liteproblems/10) | Hard | ⭐ Drill & Family 4 example — two-sequence DP splitting `*` into zero-use and consume-one branches |
+| 44 | [Wildcard Matching](https://leetcode.com/problems/wildcard-matching/) | [AlgoMonster #44](https://algo.monster/liteproblems/44) | Hard | Drill & Family 4 variant — wildcard `*` transitions over prefix pairs |
+| 45 | [Jump Game II](https://leetcode.com/problems/jump-game-ii/) | [AlgoMonster #45](https://algo.monster/liteproblems/45) | Medium | Greedy-beats-DP contrast — frontier greedy `O(n)` vs `O(n²)` jump DP |
+| 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | [AlgoMonster #53](https://algo.monster/liteproblems/53) | Medium | ⭐ Drill & Family 1 example — one-variable linear rolling DP (Kadane) |
+| 55 | [Jump Game](https://leetcode.com/problems/jump-game/) | [AlgoMonster #55](https://algo.monster/liteproblems/55) | Medium | Family 1 DP-vs-greedy contrast — reachability where `O(n)` greedy dominates `O(n²)` DP |
+| 62 | [Unique Paths](https://leetcode.com/problems/unique-paths/) | [AlgoMonster #62](https://algo.monster/liteproblems/62) | Medium | ⭐ Drill & Family 3 example — 2-D grid path counting with `O(n)` rolling row |
+| 63 | [Unique Paths II](https://leetcode.com/problems/unique-paths-ii/) | [AlgoMonster #63](https://algo.monster/liteproblems/63) | Medium | 🧩 Worked — 2-D obstacle-grid path counting zeroing blocked cells |
+| 64 | [Minimum Path Sum](https://leetcode.com/problems/minimum-path-sum/) | [AlgoMonster #64](https://algo.monster/liteproblems/64) | Medium | ⭐ Drill & Family 3 example — forward 2-D grid minimum path sum |
+| 70 | [Climbing Stairs](https://leetcode.com/problems/climbing-stairs/) | [AlgoMonster #70](https://algo.monster/liteproblems/70) | Easy | ⭐ 🧩 Worked — canonical 2-variable linear Fibonacci-style recurrence |
+| 72 | [Edit Distance](https://leetcode.com/problems/edit-distance/) | [AlgoMonster #72](https://algo.monster/liteproblems/72) | Medium | ⭐ 🧩 Worked — two-string edit distance over insert, delete, and replace |
+| 85 | [Maximal Rectangle](https://leetcode.com/problems/maximal-rectangle/) | [AlgoMonster #85](https://algo.monster/liteproblems/85) | Hard | Family 3 variant — row-by-row histogram heights reduced to largest rectangle |
+| 91 | [Decode Ways](https://leetcode.com/problems/decode-ways/) | [AlgoMonster #91](https://algo.monster/liteproblems/91) | Medium | ⭐ Drill & Family 1 example — 1- and 2-digit prefix decoding ways with `'0'` guards |
+| 96 | [Unique Binary Search Trees](https://leetcode.com/problems/unique-binary-search-trees/) | [AlgoMonster #96](https://algo.monster/liteproblems/96) | Medium | Drill — Catalan split-by-root structural DP count |
+| 97 | [Interleaving String](https://leetcode.com/problems/interleaving-string/) | [AlgoMonster #97](https://algo.monster/liteproblems/97) | Medium | Drill & Family 4 variant — 2-D prefix reachability matching interleaved characters |
+| 115 | [Distinct Subsequences](https://leetcode.com/problems/distinct-subsequences/) | [AlgoMonster #115](https://algo.monster/liteproblems/115) | Hard | Drill & Family 4 variant — count target occurrences as subsequences of source |
+| 120 | [Triangle](https://leetcode.com/problems/triangle/) | [AlgoMonster #120](https://algo.monster/liteproblems/120) | Medium | Family 3 variant — bottom-up triangular grid minimum path sum |
+| 121 | [Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/) | [AlgoMonster #121](https://algo.monster/liteproblems/121) | Easy | ⭐ Drill & Family 10 example — one-transaction stock state machine (`buy` resets from `0`) |
+| 122 | [Best Time to Buy and Sell Stock II](https://leetcode.com/problems/best-time-to-buy-and-sell-stock-ii/) | [AlgoMonster #122](https://algo.monster/liteproblems/122) | Medium | Family 10 base machine — unlimited-transaction `hold`/`cash` state machine |
+| 123 | [Best Time to Buy and Sell Stock III](https://leetcode.com/problems/best-time-to-buy-and-sell-stock-iii/) | [AlgoMonster #123](https://algo.monster/liteproblems/123) | Hard | Drill & Family 10 example — stock state machine with transaction budget `k = 2` |
+| 124 | [Binary Tree Maximum Path Sum](https://leetcode.com/problems/binary-tree-maximum-path-sum/) | [AlgoMonster #124](https://algo.monster/liteproblems/124) | Hard | Family 8 variant — post-order downward gain updating global split-path maximum |
+| 131 | [Palindrome Partitioning](https://leetcode.com/problems/palindrome-partitioning/) | [AlgoMonster #131](https://algo.monster/liteproblems/131) | Medium | Family 5 contrast — enumerate all palindromic cuts via backtracking + palindrome table |
+| 132 | [Palindrome Partitioning II](https://leetcode.com/problems/palindrome-partitioning-ii/) | [AlgoMonster #132](https://algo.monster/liteproblems/132) | Hard | Drill & Family 5 example — minimum palindrome cuts combining range table and prefix DP |
+| 139 | [Word Break](https://leetcode.com/problems/word-break/) | [AlgoMonster #139](https://algo.monster/liteproblems/139) | Medium | ⭐ Drill & Family 1 example — boolean prefix segmentation over dictionary words |
+| 140 | [Word Break II](https://leetcode.com/problems/word-break-ii/) | [AlgoMonster #140](https://algo.monster/liteproblems/140) | Hard | Family 1 variant — memoised DFS reconstructing all valid word segmentations |
+| 152 | [Maximum Product Subarray](https://leetcode.com/problems/maximum-product-subarray/) | [AlgoMonster #152](https://algo.monster/liteproblems/152) | Medium | ⭐ 🧩 Worked — linear DP tracking both max and min product for sign flips |
+| 161 | [One Edit Distance](https://leetcode.com/problems/one-edit-distance/) 🔒 | [AlgoMonster #161](https://algo.monster/liteproblems/161) | Medium | Variant of 72 — linear single-edit check without the full `O(nm)` table |
+| 174 | [Dungeon Game](https://leetcode.com/problems/dungeon-game/) | [AlgoMonster #174](https://algo.monster/liteproblems/174) | Hard | ⭐ Drill & Family 3 example — reverse bottom-right-to-top-left health threshold DP |
+| 188 | [Best Time to Buy and Sell Stock IV](https://leetcode.com/problems/best-time-to-buy-and-sell-stock-iv/) | [AlgoMonster #188](https://algo.monster/liteproblems/188) | Hard | ⭐ Drill & Family 10 example — general `k`-transaction stock DP (`O(nk)` with `k ≥ n/2` shortcut) |
+| 198 | [House Robber](https://leetcode.com/problems/house-robber/) | [AlgoMonster #198](https://algo.monster/liteproblems/198) | Medium | ⭐ Drill & 5-step recipe archetype — non-adjacent selection from recursion to `O(1)` space |
+| 213 | [House Robber II](https://leetcode.com/problems/house-robber-ii/) | [AlgoMonster #213](https://algo.monster/liteproblems/213) | Medium | Drill & Family 1 example — circular House Robber via two linear passes (`0..n-2` and `1..n-1`) |
+| 221 | [Maximal Square](https://leetcode.com/problems/maximal-square/) | [AlgoMonster #221](https://algo.monster/liteproblems/221) | Medium | ⭐ Drill & Family 3 example — largest all-`1` square side via `1 + min(up, left, diag)` |
+| 279 | [Perfect Squares](https://leetcode.com/problems/perfect-squares/) | [AlgoMonster #279](https://algo.monster/liteproblems/279) | Medium | Drill & Variant of 322 — unbounded minimum-coin DP over square denominations |
+| 300 | [Longest Increasing Subsequence](https://leetcode.com/problems/longest-increasing-subsequence/) | [AlgoMonster #300](https://algo.monster/liteproblems/300) | Medium | ⭐ 🧩 Worked — `O(n²)` prefix DP and `O(n log n)` patience-sorting `tails` array |
+| 309 | [Best Time to Buy and Sell Stock with Cooldown](https://leetcode.com/problems/best-time-to-buy-and-sell-stock-with-cooldown/) | [AlgoMonster #309](https://algo.monster/liteproblems/309) | Medium | ⭐ Drill & Family 10 example — stock state machine with 1-day post-sale cooldown |
+| 312 | [Burst Balloons](https://leetcode.com/problems/burst-balloons/) | [AlgoMonster #312](https://algo.monster/liteproblems/312) | Hard | ⭐ 🧩 Worked in Family 6 + drill — open-interval DP choosing which balloon bursts *last* |
+| 322 | [Coin Change](https://leetcode.com/problems/coin-change/) | [AlgoMonster #322](https://algo.monster/liteproblems/322) | Medium | ⭐ 🧩 Worked — unbounded minimum-coin knapsack over target amounts |
+| 337 | [House Robber III](https://leetcode.com/problems/house-robber-iii/) | [AlgoMonster #337](https://algo.monster/liteproblems/337) | Medium | Drill & Family 8 example — post-order `(robThis, skipThis)` pair per subtree |
+| 343 | [Integer Break](https://leetcode.com/problems/integer-break/) | [AlgoMonster #343](https://algo.monster/liteproblems/343) | Medium | Drill — integer split product maximisation |
+| 354 | [Russian Doll Envelopes](https://leetcode.com/problems/russian-doll-envelopes/) | [AlgoMonster #354](https://algo.monster/liteproblems/354) | Hard | ⭐ Drill & Family 1 example — sort `(width ↑, height ↓)` to reduce 2-D nesting to LIS |
+| 377 | [Combination Sum IV](https://leetcode.com/problems/combination-sum-iv/) | [AlgoMonster #377](https://algo.monster/liteproblems/377) | Medium | Drill & Family 2 loop-order contrast — outer-amount loop counts ordered permutations |
+| 416 | [Partition Equal Subset Sum](https://leetcode.com/problems/partition-equal-subset-sum/) | [AlgoMonster #416](https://algo.monster/liteproblems/416) | Medium | ⭐ Drill & Family 2 example — 0/1 subset-sum feasibility sweeping capacity downward |
+| 474 | [Ones and Zeroes](https://leetcode.com/problems/ones-and-zeroes/) | [AlgoMonster #474](https://algo.monster/liteproblems/474) | Medium | Family 2 example — 0/1 knapsack with 2-D `(zeros, ones)` capacity swept downward |
+| 486 | [Predict the Winner](https://leetcode.com/problems/predict-the-winner/) | [AlgoMonster #486](https://algo.monster/liteproblems/486) | Medium | Family 6 game-DP example — minimax score-difference DP over subarray ends |
+| 494 | [Target Sum](https://leetcode.com/problems/target-sum/) | [AlgoMonster #494](https://algo.monster/liteproblems/494) | Medium | Drill & Family 2 example — algebraic `(total + target) / 2` reduction to 0/1 subset count |
+| 509 | [Fibonacci Number](https://leetcode.com/problems/fibonacci-number/) | [AlgoMonster #509](https://algo.monster/liteproblems/509) | Easy | Drill & Variant of 70 — base two-variable linear recurrence |
+| 516 | [Longest Palindromic Subsequence](https://leetcode.com/problems/longest-palindromic-subsequence/) | [AlgoMonster #516](https://algo.monster/liteproblems/516) | Medium | Drill & Family 5 example — longest palindromic subsequence via interval DP or `LCS(s, rev)` |
+| 518 | [Coin Change II](https://leetcode.com/problems/coin-change-ii/) | [AlgoMonster #518](https://algo.monster/liteproblems/518) | Medium | ⭐ Drill & Family 2 example — outer-coin loop counts unordered coin combinations |
+| 543 | [Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree/) | [AlgoMonster #543](https://algo.monster/liteproblems/543) | Easy | Family 8 example — post-order subtree height updating global `left + right` diameter |
+| 546 | [Remove Boxes](https://leetcode.com/problems/remove-boxes/) | [AlgoMonster #546](https://algo.monster/liteproblems/546) | Hard | Drill & Family 6 mention — interval DP augmented with trailing-equal-boxes count `k` |
+| 583 | [Delete Operation for Two Strings](https://leetcode.com/problems/delete-operation-for-two-strings/) | [AlgoMonster #583](https://algo.monster/liteproblems/583) | Medium | Family 4 variant — minimum two-string deletions via `n + m − 2·LCS` |
+| 600 | [Non-negative Integers without Consecutive Ones](https://leetcode.com/problems/non-negative-integers-without-consecutive-ones/) | [AlgoMonster #600](https://algo.monster/liteproblems/600) | Hard | Family 9 example — binary digit DP forbidding adjacent `1` bits under `tight` |
+| 646 | [Maximum Length of Pair Chain](https://leetcode.com/problems/maximum-length-of-pair-chain/) | [AlgoMonster #646](https://algo.monster/liteproblems/646) | Medium | Variant of 300 — chain-extension DP (also solvable greedily by right endpoint) |
+| 664 | [Strange Printer](https://leetcode.com/problems/strange-printer/) | [AlgoMonster #664](https://algo.monster/liteproblems/664) | Hard | Drill & Family 6 example — interval DP merging turns when `s[k] == s[i]` |
+| 673 | [Number of Longest Increasing Subsequence](https://leetcode.com/problems/number-of-longest-increasing-subsequence/) | [AlgoMonster #673](https://algo.monster/liteproblems/673) | Medium | Drill & Family 1 example — carry `(length, count)` pairs alongside `O(n²)` LIS |
+| 698 | [Partition to K Equal Sum Subsets](https://leetcode.com/problems/partition-to-k-equal-sum-subsets/) | [AlgoMonster #698](https://algo.monster/liteproblems/698) | Medium | Drill & Family 7 example — `dp[mask]` running-bucket remainder over `2ⁿ` subsets |
+| 713 | [Subarray Product Less Than K](https://leetcode.com/problems/subarray-product-less-than-k/) | [AlgoMonster #713](https://algo.monster/liteproblems/713) | Medium | Variant contrast of 152 — positive-array sliding window rather than DP |
+| 714 | [Best Time to Buy and Sell Stock with Transaction Fee](https://leetcode.com/problems/best-time-to-buy-and-sell-stock-with-transaction-fee/) | [AlgoMonster #714](https://algo.monster/liteproblems/714) | Medium | Drill & Family 10 example — stock state machine subtracting `fee` on each sale |
+| 718 | [Maximum Length of Repeated Subarray](https://leetcode.com/problems/maximum-length-of-repeated-subarray/) | [AlgoMonster #718](https://algo.monster/liteproblems/718) | Medium | Drill & Family 4 example — common-suffix DP resetting to `0` on mismatch |
+| 741 | [Cherry Pickup](https://leetcode.com/problems/cherry-pickup/) | [AlgoMonster #741](https://algo.monster/liteproblems/741) | Hard | Drill & Family 3 example — two simultaneous walkers sharing step `t` (`(t, r1, r2)` state) |
+| 746 | [Min Cost Climbing Stairs](https://leetcode.com/problems/min-cost-climbing-stairs/) | [AlgoMonster #746](https://algo.monster/liteproblems/746) | Easy | Drill & Family 1 variant — minimum-cost 1/2-step climb with two rolling variables |
+| 847 | [Shortest Path Visiting All Nodes](https://leetcode.com/problems/shortest-path-visiting-all-nodes/) | [AlgoMonster #847](https://algo.monster/liteproblems/847) | Hard | Drill & Family 7 example — unweighted BFS over `(node, visitedMask)` states |
+| 877 | [Stone Game](https://leetcode.com/problems/stone-game/) | [AlgoMonster #877](https://algo.monster/liteproblems/877) | Medium | Family 6 game-DP example — interval score-difference DP over stone piles |
+| 887 | [Super Egg Drop](https://leetcode.com/problems/super-egg-drop/) | [AlgoMonster #887](https://algo.monster/liteproblems/887) | Hard | Drill — state-flipped DP: maximum floors testable with `k` eggs and `m` moves |
+| 902 | [Numbers At Most N Given Digit Set](https://leetcode.com/problems/numbers-at-most-n-given-digit-set/) | [AlgoMonster #902](https://algo.monster/liteproblems/902) | Hard | Family 9 example — digit DP counting `≤ N` values from an allowed digit set |
+| 931 | [Minimum Falling Path Sum](https://leetcode.com/problems/minimum-falling-path-sum/) | [AlgoMonster #931](https://algo.monster/liteproblems/931) | Medium | Drill & Family 3 variant — grid minimum path sum with 3 downward-diagonal transitions |
+| 943 | [Find the Shortest Superstring](https://leetcode.com/problems/find-the-shortest-superstring/) | [AlgoMonster #943](https://algo.monster/liteproblems/943) | Hard | Drill & Family 7 example — TSP-style `(mask, lastWord)` overlap maximisation + reconstruction |
+| 968 | [Binary Tree Cameras](https://leetcode.com/problems/binary-tree-cameras/) | [AlgoMonster #968](https://algo.monster/liteproblems/968) | Hard | Drill & Family 8 example — 3-state `{uncovered, covered, camera}` post-order tree DP |
+| 1012 | [Numbers With Repeated Digits](https://leetcode.com/problems/numbers-with-repeated-digits/) | [AlgoMonster #1012](https://algo.monster/liteproblems/1012) | Hard | Family 9 example — digit DP with `usedDigits` bitmask and leading-zero `started` flag |
+| 1048 | [Longest String Chain](https://leetcode.com/problems/longest-string-chain/) | [AlgoMonster #1048](https://algo.monster/liteproblems/1048) | Medium | Variant of 300 — predecessor-deletion DAG longest path sorted by word length |
+| 1049 | [Last Stone Weight II](https://leetcode.com/problems/last-stone-weight-ii/) | [AlgoMonster #1049](https://algo.monster/liteproblems/1049) | Medium | Drill & Family 2 variant — 0/1 subset sum minimising `total − 2·P` stone difference |
+| 1066 | [Campus Bikes II](https://leetcode.com/problems/campus-bikes-ii/) 🔒 | [AlgoMonster #1066](https://algo.monster/liteproblems/1066) | Medium | Family 7 mention — minimum-cost worker-to-bike assignment via bitmask DP |
+| 1092 | [Shortest Common Supersequence](https://leetcode.com/problems/shortest-common-supersequence/) | [AlgoMonster #1092](https://algo.monster/liteproblems/1092) | Hard | Family 4 variant — reconstruct shortest common supersequence from the LCS table |
+| 1137 | [N-th Tribonacci Number](https://leetcode.com/problems/n-th-tribonacci-number/) | [AlgoMonster #1137](https://algo.monster/liteproblems/1137) | Easy | Variant of 70 / 509 — three-variable rolling linear recurrence |
+| 1143 | [Longest Common Subsequence](https://leetcode.com/problems/longest-common-subsequence/) | [AlgoMonster #1143](https://algo.monster/liteproblems/1143) | Medium | ⭐ Drill & Family 4 archetype — two-prefix longest common subsequence table |
+| 1463 | [Cherry Pickup II](https://leetcode.com/problems/cherry-pickup-ii/) | [AlgoMonster #1463](https://algo.monster/liteproblems/1463) | Hard | Family 3 example — two robots sharing row `row` with `3 × 3 = 9` joint moves |
+| 1547 | [Minimum Cost to Cut a Stick](https://leetcode.com/problems/minimum-cost-to-cut-a-stick/) | [AlgoMonster #1547](https://algo.monster/liteproblems/1547) | Hard | Drill & Family 6 example — open-interval cut ordering after sorting endpoints |
+| 2719 | [Count of Integers](https://leetcode.com/problems/count-of-integers/) | [AlgoMonster #2719](https://algo.monster/liteproblems/2719) | Hard | Family 9 example — range digit DP `f(R) − f(L − 1)` with digit-sum bounds |
+
+---
+
 ### Navigation
 
 | ← Prev | Home | Next → |

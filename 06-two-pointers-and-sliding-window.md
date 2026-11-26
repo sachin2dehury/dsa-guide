@@ -21,7 +21,8 @@
 [Amortised analysis](#-amortised-analysis-why-a-nested-while-is-still-on) ·
 [Choosing the right sweep](#two-pointers-vs-sliding-window-vs-prefix-sum) ·
 [Problem set](#-problem-set--two-pointers--sliding-window) ·
-[References](#-references--further-reading)
+[References](#-references--further-reading) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -379,7 +380,7 @@ the in-place write requirement.
 `10 → 20 → 30 → 40 → 50`. The trace below belongs to this code:
 
 ```kotlin
-// Fast/slow at 2× speed: find the middle node of a list in one pass.
+// Fast/slow at 2× speed: find the middle node of a list in one pass (LC 876).
 class ListNode(val value: Int) { var next: ListNode? = null }
 
 fun middleNode(head: ListNode?): ListNode? {
@@ -426,7 +427,7 @@ a moving boundary.
 problem; off-by-one in "return length" (`slow + 1` vs `slow`).
 
 **🎤 How interviewers probe it.** *"Find the middle in one pass?"* → fast/slow.
-*"Detect and locate a cycle's start?"* → Floyd's, then reset one pointer to head
+*"Detect and locate a cycle's start?"* (LC 142) → Floyd's, then reset one pointer to head
 (see [linked lists](10-linked-lists.md#detect-a-cycle--and-prove-where-it-starts)).
 
 > 🏭 **Where this is actually used.** Log deduplication pipelines compact a sorted
@@ -1114,7 +1115,7 @@ merge sort", "combine k sorted lists" (heap generalisation, see
 duplicates: LC 350 keeps multiplicity (advance both on tie), LC 349 wants unique
 (skip dups). One array exhausted before the other.
 
-**🎤 How interviewers probe it.** *"Merge k sorted lists?"* → min-heap of heads, O(N
+**🎤 How interviewers probe it.** *"Merge k sorted lists?"* (LC 23) → min-heap of heads, O(N
 log k). *"Intersection preserving counts?"* → advance both on equal (LC 350);
 unsorted → hashmap of counts.
 
@@ -1629,21 +1630,6 @@ correct monotone window; the subtraction isolates exactly-k.
 Each card gives you the idea, not the code. Read the **Approach** until you could
 explain *why* it is correct to someone else, then go and write it yourself.
 
-#### 167 · Two Sum II — Input Array Is Sorted ⭐ — Easy
-
-- **What it asks.** Given an array sorted in non-decreasing order and a target,
-  return the 1-based indices of the two values that sum to the target.
-- **Signal.** "Sorted" plus "pair with a target sum" — the loudest two-pointer signal
-  in the whole chapter.
-- **Approach.** Put `left` at the smallest value and `right` at the largest. If the sum is
-  too small, `numbers[right]` was already the **largest** partner available for `numbers[left]`, so
-  `numbers[left]` can never work and `left` moves right. If the sum is too big, `numbers[left]` was the
-  smallest partner for `numbers[right]`, so `right` moves left. Each move deletes only pairs that
-  were provably impossible, so the answer is never skipped. Full derivation in
-  [converging from both ends](#converging-from-both-ends-of-a-sorted-array).
-- **Complexity.** O(n) time, O(1) space.
-- **Watch out.** The problem is 1-based; return `left + 1` and `right + 1`.
-
 #### [125 · Valid Palindrome](https://leetcode.com/problems/valid-palindrome/) ⭐ — Easy
 
 - **What it asks.** Given a string, decide whether it reads the same forwards and
@@ -1707,6 +1693,21 @@ explain *why* it is correct to someone else, then go and write it yourself.
 - **Complexity.** O(m + n) time, O(1) extra space.
 - **Watch out.** Loop on `j >= 0` (is `second` done?), not on both, or you will do
   needless work shuffling `first` onto itself.
+
+#### [167 · Two Sum II — Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/) ⭐ — Medium
+
+- **What it asks.** Given an array sorted in non-decreasing order and a target,
+  return the 1-based indices of the two values that sum to the target.
+- **Signal.** "Sorted" plus "pair with a target sum" — the loudest two-pointer signal
+  in the whole chapter.
+- **Approach.** Put `left` at the smallest value and `right` at the largest. If the sum is
+  too small, `numbers[right]` was already the **largest** partner available for `numbers[left]`, so
+  `numbers[left]` can never work and `left` moves right. If the sum is too big, `numbers[left]` was the
+  smallest partner for `numbers[right]`, so `right` moves left. Each move deletes only pairs that
+  were provably impossible, so the answer is never skipped. Full derivation in
+  [converging from both ends](#converging-from-both-ends-of-a-sorted-array).
+- **Complexity.** O(n) time, O(1) space.
+- **Watch out.** The problem is 1-based; return `left + 1` and `right + 1`.
 
 #### [15 · 3Sum](https://leetcode.com/problems/3sum/) ⭐ — Medium
 
@@ -1832,7 +1833,7 @@ explain *why* it is correct to someone else, then go and write it yourself.
 - **Watch out.** Guard `atMost` against a negative `k` so the `k = 0` case does not
   misbehave, and remember counting uses `result += right − left + 1`, not a maximum.
 
-#### 862 · Shortest Subarray with Sum at Least K — Hard
+#### [862 · Shortest Subarray with Sum at Least K](https://leetcode.com/problems/shortest-subarray-with-sum-at-least-k/) — Hard
 
 - **What it asks.** Given an array that **may contain negative values**, return the
   length of the shortest contiguous subarray whose sum is at least `K`, or `-1`.
@@ -1872,6 +1873,48 @@ explain *why* it is correct to someone else, then go and write it yourself.
 **Practice**
 - [NeetCode · Two Pointers + Sliding Window](https://neetcode.io/practice) — both patterns split out and mapped to LeetCode.
 - [CSES · Sorting and Searching](https://cses.fi/problemset/) — a section dense with two-pointer/window tasks.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 3 | [Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/) | [AlgoMonster #3](https://algo.monster/liteproblems/3) | Medium | ⭐ 🧩 Worked + drill — variable window with last-seen index map |
+| 11 | [Container With Most Water](https://leetcode.com/problems/container-with-most-water/) | [AlgoMonster #11](https://algo.monster/liteproblems/11) | Medium | ⭐ 🧩 Worked + code example — opposite-end pointers, move shorter wall |
+| 15 | [3Sum](https://leetcode.com/problems/3sum/) | [AlgoMonster #15](https://algo.monster/liteproblems/15) | Medium | ⭐ 🧩 Worked + drill — sort + outer anchor + deduplicated two-pointer sweep |
+| 16 | [3Sum Closest](https://leetcode.com/problems/3sum-closest/) | [AlgoMonster #16](https://algo.monster/liteproblems/16) | Medium | Variant of 15 — track minimum `abs(sum − target)` while sweeping |
+| 18 | [4Sum](https://leetcode.com/problems/4sum/) | [AlgoMonster #18](https://algo.monster/liteproblems/18) | Medium | Variant of 15 — add one outer loop before the two-pointer sweep |
+| 23 | [Merge k Sorted Lists](https://leetcode.com/problems/merge-k-sorted-lists/) | [AlgoMonster #23](https://algo.monster/liteproblems/23) | Hard | Merge probe — k-way merge via a min-heap of list heads |
+| 26 | [Remove Duplicates from Sorted Array](https://leetcode.com/problems/remove-duplicates-from-sorted-array/) | [AlgoMonster #26](https://algo.monster/liteproblems/26) | Easy | ⭐ Drill + code example — slow/fast in-place sorted deduplication |
+| 42 | [Trapping Rain Water](https://leetcode.com/problems/trapping-rain-water/) | [AlgoMonster #42](https://algo.monster/liteproblems/42) | Hard | ⭐ 🧩 Worked + code example — two-pointer `leftMax`/`rightMax` water trap |
+| 75 | [Sort Colors](https://leetcode.com/problems/sort-colors/) | [AlgoMonster #75](https://algo.monster/liteproblems/75) | Medium | ⭐ Drill — three-way partition (`low`/`middle`/`high`) in one pass |
+| 76 | [Minimum Window Substring](https://leetcode.com/problems/minimum-window-substring/) | [AlgoMonster #76](https://algo.monster/liteproblems/76) | Hard | ⭐ 🧩 Worked + drill — variable window with `have == need` frequency counts |
+| 88 | [Merge Sorted Array](https://leetcode.com/problems/merge-sorted-array/) | [AlgoMonster #88](https://algo.monster/liteproblems/88) | Easy | ⭐ Drill + code example — merge from the back into the first array's buffer |
+| 125 | [Valid Palindrome](https://leetcode.com/problems/valid-palindrome/) | [AlgoMonster #125](https://algo.monster/liteproblems/125) | Easy | ⭐ Drill — converging pointers skipping non-alphanumerics |
+| 142 | [Linked List Cycle II](https://leetcode.com/problems/linked-list-cycle-ii/) | [AlgoMonster #142](https://algo.monster/liteproblems/142) | Medium | Fast/slow probe — Floyd's cycle detection + entry-point reset |
+| 159 | [Longest Substring with At Most Two Distinct Characters](https://leetcode.com/problems/longest-substring-with-at-most-two-distinct-characters/) 🔒 | [AlgoMonster #159](https://algo.monster/liteproblems/159) | Medium | Variant of 3 — variable window with at most two distinct characters |
+| 167 | [Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/) | [AlgoMonster #167](https://algo.monster/liteproblems/167) | Medium | ⭐ Drill + code example — canonical sorted two-sum sweep |
+| 209 | [Minimum Size Subarray Sum](https://leetcode.com/problems/minimum-size-subarray-sum/) | [AlgoMonster #209](https://algo.monster/liteproblems/209) | Medium | ⭐ Drill — shortest valid window over positive numbers |
+| 239 | [Sliding Window Maximum](https://leetcode.com/problems/sliding-window-maximum/) | [AlgoMonster #239](https://algo.monster/liteproblems/239) | Hard | Fixed-window contrast — requires a monotonic deque, not running sum |
+| 259 | [3Sum Smaller](https://leetcode.com/problems/3sum-smaller/) 🔒 | [AlgoMonster #259](https://algo.monster/liteproblems/259) | Medium | Variant of 15 — count whole pointer ranges where `sum < target` |
+| 283 | [Move Zeroes](https://leetcode.com/problems/move-zeroes/) | [AlgoMonster #283](https://algo.monster/liteproblems/283) | Easy | ⭐ Drill — slow/fast compaction preserving non-zero order |
+| 340 | [Longest Substring with At Most K Distinct Characters](https://leetcode.com/problems/longest-substring-with-at-most-k-distinct-characters/) 🔒 | [AlgoMonster #340](https://algo.monster/liteproblems/340) | Medium | Code example + variant of 3 — frequency map capped at `k` distinct |
+| 349 | [Intersection of Two Arrays](https://leetcode.com/problems/intersection-of-two-arrays/) | [AlgoMonster #349](https://algo.monster/liteproblems/349) | Easy | Merge/intersection contrast — unique intersection of two arrays |
+| 350 | [Intersection of Two Arrays II](https://leetcode.com/problems/intersection-of-two-arrays-ii/) | [AlgoMonster #350](https://algo.monster/liteproblems/350) | Easy | Code example — sorted two-pointer intersection preserving multiplicity |
+| 407 | [Trapping Rain Water II](https://leetcode.com/problems/trapping-rain-water-ii/) | [AlgoMonster #407](https://algo.monster/liteproblems/407) | Hard | Variant of 42 — 2D boundary min-heap generalisation |
+| 424 | [Longest Repeating Character Replacement](https://leetcode.com/problems/longest-repeating-character-replacement/) | [AlgoMonster #424](https://algo.monster/liteproblems/424) | Medium | Drill — variable window using `windowLen − maxFreq ≤ k` |
+| 438 | [Find All Anagrams in a String](https://leetcode.com/problems/find-all-anagrams-in-a-string/) | [AlgoMonster #438](https://algo.monster/liteproblems/438) | Medium | Drill — fixed-length window with 26-letter count match |
+| 560 | [Subarray Sum Equals K](https://leetcode.com/problems/subarray-sum-equals-k/) | [AlgoMonster #560](https://algo.monster/liteproblems/560) | Medium | Monotonicity counterexample — negatives require prefix sum + hashmap |
+| 567 | [Permutation in String](https://leetcode.com/problems/permutation-in-string/) | [AlgoMonster #567](https://algo.monster/liteproblems/567) | Medium | Variant of 438 — fixed pattern-length permutation window |
+| 713 | [Subarray Product Less Than K](https://leetcode.com/problems/subarray-product-less-than-k/) | [AlgoMonster #713](https://algo.monster/liteproblems/713) | Medium | Monotonicity table — variable window on products of integers `≥ 1` |
+| 727 | [Minimum Window Subsequence](https://leetcode.com/problems/minimum-window-subsequence/) 🔒 | [AlgoMonster #727](https://algo.monster/liteproblems/727) | Hard | Variant of 76 — order-sensitive window requiring DP / two-pointer hybrid |
+| 862 | [Shortest Subarray with Sum at Least K](https://leetcode.com/problems/shortest-subarray-with-sum-at-least-k/) | [AlgoMonster #862](https://algo.monster/liteproblems/862) | Hard | Drill + monotonicity trap — prefix sums + monotonic deque under negatives |
+| 876 | [Middle of the Linked List](https://leetcode.com/problems/middle-of-the-linked-list/) | [AlgoMonster #876](https://algo.monster/liteproblems/876) | Easy | Code example — fast/slow (`2×`/`1×`) middle-node finder |
+| 992 | [Subarrays with K Different Integers](https://leetcode.com/problems/subarrays-with-k-different-integers/) | [AlgoMonster #992](https://algo.monster/liteproblems/992) | Hard | ⭐ 🧩 Worked + drill — `atMost(k) − atMost(k − 1)` exact-count reduction |
+| 1248 | [Count Number of Nice Subarrays](https://leetcode.com/problems/count-number-of-nice-subarrays/) | [AlgoMonster #1248](https://algo.monster/liteproblems/1248) | Medium | Variant of 992 — map odd/even to `1`/`0`, then `atMost(k) − atMost(k − 1)` |
 
 ---
 

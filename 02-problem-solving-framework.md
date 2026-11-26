@@ -25,7 +25,8 @@
 [Full worked example](#the-framework-end-to-end-on-a-real-problem) ·
 [Second example](#second-example-when-the-first-idea-is-wrong) ·
 [How interviewers probe](#-how-interviewers-probe-the-framework-itself) ·
-[One-page summary](#the-one-page-summary)
+[One-page summary](#the-one-page-summary) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -691,7 +692,7 @@ removed at most once, so the inner while loop is amortised O(1). O(k) space for 
 deque, plus the O(n − k + 1) output which is required."*
 
 > 📖 **Go deeper:** [09 · Monotonic deque](09-stacks-and-queues.md#-the-monotonic-deque--sliding-window-maximum) ·
-> [Kotlin · ArrayDeque](https://kotlinlang.org/api/latest/jvm/stdlib/) ·
+> [Kotlin · ArrayDeque](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-array-deque/) ·
 > [03 · Amortised analysis](03-complexity-analysis.md#6-amortised-analysis)
 
 ---
@@ -864,6 +865,21 @@ and we do log(range size) of them. O(1) extra space."*
 | **A**rgue correctness | *"This is safe because …"* | The invariant + buy-in |
 | **R**ealise | *"I'll write a helper for …"* | Clean, complete code |
 | **V**erify | *"Let me trace an example…"* | Dry-run table + edge cases + complexity |
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 1 | [Two Sum](https://leetcode.com/problems/two-sum/) | [AlgoMonster #1](https://algo.monster/liteproblems/1) | Easy | Correctness example — `seen`-map invariant, look up before inserting |
+| 239 | [Sliding Window Maximum](https://leetcode.com/problems/sliding-window-maximum/) | [AlgoMonster #239](https://algo.monster/liteproblems/239) | Hard | 🧩 Worked — full CLEAR loop, monotonic deque |
+| 340 | [Longest Substring with At Most K Distinct Characters](https://leetcode.com/problems/longest-substring-with-at-most-k-distinct-characters/) 🔒 | [AlgoMonster #340](https://algo.monster/liteproblems/340) | Medium | Code example — bad vs good naming, `"eceba"` dry run |
+| 1011 | [Capacity To Ship Packages Within D Days](https://leetcode.com/problems/capacity-to-ship-packages-within-d-days/) | [AlgoMonster #1011](https://algo.monster/liteproblems/1011) | Medium | 🧩 Worked — rejected first idea, binary search on the answer |
+
+---
 
 ➡️ Next: **[03 · Complexity Analysis](03-complexity-analysis.md)** — the language you
 need to make Steps 2, 3 and 6 precise.

@@ -37,7 +37,8 @@
 [Strings](#15-string-algorithms) ·
 [Math](#16-math) ·
 [Design](#17-design-templates) ·
-[References](#-references--further-reading)
+[References](#-references--further-reading) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -226,7 +227,7 @@ the last column for the full what/when/why, proof, worked examples, pitfalls, an
 | 4 | [Monotonic stack/deque](#4-monotonic-stack-and-deque) | [Monotonic stack](#monotonic-stack) · [Monotonic deque](#monotonic-deque-for-sliding-window-maximum) | [09 · Stacks, Queues & Monotonic Structures](09-stacks-and-queues.md) |
 | 5 | [Sorting toolkit](#5-sorting-toolkit) | [Comparators](#custom-comparators) · [Dutch flag](#dutch-national-flag) · [Quickselect](#quickselect) · [Inversions](#merge-sort-with-inversion-count) | [08 · Sorting & Intervals](08-sorting-and-intervals.md) |
 | 6 | [Linked lists](#6-linked-lists) | [Node + dummy](#node-and-dummy-head) · [Reverse](#reverse-a-linked-list) · [Fast/slow](#fast-and-slow-pointers) · [Merge two](#merge-two-sorted-lists) | [10 · Linked Lists](10-linked-lists.md) |
-| 7 | [Trees](#7-trees) | [Node](#tree-node) · [DFS](#recursive-dfs-traversals) · [Iterative inorder](#iterative-inorder) · [BFS](#level-order-bfs) · [Morris](#morris-inorder) · [Lowest common ancestor (LCA)](#lowest-common-ancestor) · [Serialize](#serialize-and-deserialize) | [11 · Trees & binary search trees (BST)](11-trees-and-bst.md) |
+| 7 | [Trees](#7-trees) | [Node](#tree-node) · [DFS](#recursive-dfs-traversals) · [Iterative inorder](#iterative-inorder) · [BFS](#level-order-bfs) · [Morris](#morris-inorder) · [Lowest common ancestor (LCA)](#lowest-common-ancestor) · [Serialise](#serialize-and-deserialize) | [11 · Trees & binary search trees (BST)](11-trees-and-bst.md) |
 | 8 | [Heaps](#8-heaps) | [Top-k](#top-k-with-a-heap) · [Median](#two-heap-running-median) · [K-way merge](#k-way-merge) | [12 · Heaps & Priority Queues](12-heaps-and-priority-queues.md) |
 | 9 | [Graphs](#9-graphs) | [Adjacency list](#build-an-adjacency-list) · [BFS path](#bfs-shortest-path) · [Multi-source](#multi-source-bfs) · [DFS](#dfs-recursive-and-iterative) · [Grid](#grid-traversal) · [Topo Kahn](#topological-sort-with-kahn) · [Topo DFS](#topological-sort-with-dfs) · [Cycle directed](#cycle-detection-in-a-directed-graph) · [Cycle undirected](#cycle-detection-in-an-undirected-graph) · [Dijkstra](#dijkstra) · [0-1 BFS](#0-1-bfs) · [Bellman-Ford](#bellman-ford) · [Floyd-Warshall](#floyd-warshall) · [Kruskal](#kruskal) · [Prim](#prim) · [Bipartite](#bipartite-check) | [13 · Fundamentals](13-graphs-fundamentals.md) · [14 · Advanced](14-graphs-advanced.md) |
 | 10 | [Union-Find](#10-union-find) | [Path compression + union by size](#union-find-with-path-compression-and-union-by-size) | [20 · Advanced Data Structures](20-advanced-data-structures.md) |
@@ -3104,6 +3105,81 @@ fun main() {
 
 **Verify against a judge**
 - [CSES Problem Set](https://cses.fi/problemset/) — paste a template, solve the matching problem, confirm it is correct.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 3 | [Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/) | [AlgoMonster #3](https://algo.monster/liteproblems/3) | Medium | Template (§2 Variable sliding window) — `longestUniqueSubstring` with last-seen map |
+| 5 | [Longest Palindromic Substring](https://leetcode.com/problems/longest-palindromic-substring/) | [AlgoMonster #5](https://algo.monster/liteproblems/5) | Medium | Template (§15 Manacher & Expand around centre) — `longestPalindrome` in `O(n)` |
+| 11 | [Container With Most Water](https://leetcode.com/problems/container-with-most-water/) | [AlgoMonster #11](https://algo.monster/liteproblems/11) | Medium | Use-when cue (§2 Opposite ends) — converging two pointers |
+| 21 | [Merge Two Sorted Lists](https://leetcode.com/problems/merge-two-sorted-lists/) | [AlgoMonster #21](https://algo.monster/liteproblems/21) | Easy | Template (§6 Merge two sorted lists) — `mergeTwoLists` with dummy head |
+| 23 | [Merge k Sorted Lists](https://leetcode.com/problems/merge-k-sorted-lists/) | [AlgoMonster #23](https://algo.monster/liteproblems/23) | Hard | Use-when cue (§8 K-way merge) — min-heap over `k` sorted frontier heads |
+| 25 | [Reverse Nodes in k-Group](https://leetcode.com/problems/reverse-nodes-in-k-group/) | [AlgoMonster #25](https://algo.monster/liteproblems/25) | Hard | Use-when cue (§6 Reverse a linked list) — core pointer-reversal building block for `k`-group reversal |
+| 26 | [Remove Duplicates from Sorted Array](https://leetcode.com/problems/remove-duplicates-from-sorted-array/) | [AlgoMonster #26](https://algo.monster/liteproblems/26) | Easy | Template (§2 Same direction) — `removeDuplicates` in-place compaction |
+| 27 | [Remove Element](https://leetcode.com/problems/remove-element/) | [AlgoMonster #27](https://algo.monster/liteproblems/27) | Easy | Use-when cue (§2 Same direction) — read/write pointer in-place filter |
+| 28 | [Find the Index of the First Occurrence in a String](https://leetcode.com/problems/find-the-index-of-the-first-occurrence-in-a-string/) | [AlgoMonster #28](https://algo.monster/liteproblems/28) | Easy | Adaptation note (§15 KMP) — first-match `strStr` vs all-occurrences KMP search |
+| 34 | [Find First and Last Position of Element in Sorted Array](https://leetcode.com/problems/find-first-and-last-position-of-element-in-sorted-array/) | [AlgoMonster #34](https://algo.monster/liteproblems/34) | Medium | 🧩 Worked adaptation — `firstAndLast` combining `lowerBound` and `upperBound` |
+| 46 | [Permutations](https://leetcode.com/problems/permutations/) | [AlgoMonster #46](https://algo.monster/liteproblems/46) | Medium | Template (§11 Permutations) — `permutations` with `used` boolean array |
+| 51 | [N-Queens](https://leetcode.com/problems/n-queens/) | [AlgoMonster #51](https://algo.monster/liteproblems/51) | Hard | Template (§11 N-Queens) — column, diagonal, and anti-diagonal constraint arrays |
+| 52 | [N-Queens II](https://leetcode.com/problems/n-queens-ii/) | [AlgoMonster #52](https://algo.monster/liteproblems/52) | Hard | Template (§11 N-Queens) — `countQueenPlacements` counting valid `n`-queen boards |
+| 70 | [Climbing Stairs](https://leetcode.com/problems/climbing-stairs/) | [AlgoMonster #70](https://algo.monster/liteproblems/70) | Easy | Use-when cue (§12 1-D tabulation) — rolling two-variable recurrence |
+| 72 | [Edit Distance](https://leetcode.com/problems/edit-distance/) | [AlgoMonster #72](https://algo.monster/liteproblems/72) | Medium | Template (§12 Edit distance) — `editDistance` 2-D DP table |
+| 75 | [Sort Colors](https://leetcode.com/problems/sort-colors/) | [AlgoMonster #75](https://algo.monster/liteproblems/75) | Medium | Template (§5 Dutch national flag) — `sortColors` 3-way partition in one pass |
+| 76 | [Minimum Window Substring](https://leetcode.com/problems/minimum-window-substring/) | [AlgoMonster #76](https://algo.monster/liteproblems/76) | Hard | Use-when cue (§2 Variable sliding window) — grow-then-shrink valid window |
+| 77 | [Combinations](https://leetcode.com/problems/combinations/) | [AlgoMonster #77](https://algo.monster/liteproblems/77) | Medium | Template (§11 Combinations) — `combinations` with remaining-items pruning |
+| 78 | [Subsets](https://leetcode.com/problems/subsets/) | [AlgoMonster #78](https://algo.monster/liteproblems/78) | Medium | Template (§11 Subsets) — `subsets` power-set backtracking with `ArrayList(path)` snapshot |
+| 79 | [Word Search](https://leetcode.com/problems/word-search/) | [AlgoMonster #79](https://algo.monster/liteproblems/79) | Medium | Template (§11 Grid word search) — `wordSearch` DFS with `visited` undo |
+| 84 | [Largest Rectangle in Histogram](https://leetcode.com/problems/largest-rectangle-in-histogram/) | [AlgoMonster #84](https://algo.monster/liteproblems/84) | Hard | Use-when cue (§4 Monotonic stack) — nearest smaller boundaries for histogram rectangles |
+| 90 | [Subsets II](https://leetcode.com/problems/subsets-ii/) | [AlgoMonster #90](https://algo.monster/liteproblems/90) | Medium | Template (§11 Duplicate skipping) — `subsetsWithDuplicates` sorting + sibling skip |
+| 94 | [Binary Tree Inorder Traversal](https://leetcode.com/problems/binary-tree-inorder-traversal/) | [AlgoMonster #94](https://algo.monster/liteproblems/94) | Easy | Template (§7 Iterative & Morris inorder) — `inorderIterative` and `O(1)`-space `morrisInorder` |
+| 102 | [Binary Tree Level Order Traversal](https://leetcode.com/problems/binary-tree-level-order-traversal/) | [AlgoMonster #102](https://algo.monster/liteproblems/102) | Medium | Template (§7 Level-order BFS) — `levelOrder` freezing queue width per depth |
+| 103 | [Binary Tree Zigzag Level Order Traversal](https://leetcode.com/problems/binary-tree-zigzag-level-order-traversal/) | [AlgoMonster #103](https://algo.monster/liteproblems/103) | Medium | Use-when cue (§7 Level-order BFS) — depth-grouped zig-zag traversal |
+| 111 | [Minimum Depth of Binary Tree](https://leetcode.com/problems/minimum-depth-of-binary-tree/) | [AlgoMonster #111](https://algo.monster/liteproblems/111) | Easy | Use-when cue (§7 Level-order BFS) — shortest root-to-leaf depth by BFS |
+| 125 | [Valid Palindrome](https://leetcode.com/problems/valid-palindrome/) | [AlgoMonster #125](https://algo.monster/liteproblems/125) | Easy | Use-when cue (§2 Opposite ends) — symmetric two-pointer palindrome scan |
+| 141 | [Linked List Cycle](https://leetcode.com/problems/linked-list-cycle/) | [AlgoMonster #141](https://algo.monster/liteproblems/141) | Easy | Template (§6 Fast and slow pointers) — `hasCycle` Floyd tortoise-and-hare |
+| 142 | [Linked List Cycle II](https://leetcode.com/problems/linked-list-cycle-ii/) | [AlgoMonster #142](https://algo.monster/liteproblems/142) | Medium | Use-when cue (§6 Fast and slow pointers) — cycle entry detection |
+| 146 | [LRU Cache](https://leetcode.com/problems/lru-cache/) | [AlgoMonster #146](https://algo.monster/liteproblems/146) | Medium | Template (§17 Design) — `LeastRecentlyUsedCache` (`LinkedHashMap`) and `LeastRecentlyUsedCacheManual` |
+| 167 | [Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/) | [AlgoMonster #167](https://algo.monster/liteproblems/167) | Medium | Template (§2 Opposite ends) — `twoSumSorted` converging pointers |
+| 198 | [House Robber](https://leetcode.com/problems/house-robber/) | [AlgoMonster #198](https://algo.monster/liteproblems/198) | Medium | Template (§12 1-D tabulation) — `maximumNonAdjacentSum` in `O(1)` space |
+| 199 | [Binary Tree Right Side View](https://leetcode.com/problems/binary-tree-right-side-view/) | [AlgoMonster #199](https://algo.monster/liteproblems/199) | Medium | Use-when cue (§7 Level-order BFS) — recording the last node per level |
+| 200 | [Number of Islands](https://leetcode.com/problems/number-of-islands/) | [AlgoMonster #200](https://algo.monster/liteproblems/200) | Medium | Template (§9 Grid traversal) — `countIslands` 4-directional flood-fill |
+| 206 | [Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/) | [AlgoMonster #206](https://algo.monster/liteproblems/206) | Easy | Template (§6 Reverse a linked list) — `reverseList` iterative pointer reversal |
+| 208 | [Implement Trie (Prefix Tree)](https://leetcode.com/problems/implement-trie-prefix-tree/) | [AlgoMonster #208](https://algo.monster/liteproblems/208) | Medium | Template (§13 Prefix trie) — `Trie` (`insert`, `search`, `startsWith`) |
+| 215 | [Kth Largest Element in an Array](https://leetcode.com/problems/kth-largest-element-in-an-array/) | [AlgoMonster #215](https://algo.monster/liteproblems/215) | Medium | Template (§5 Quickselect & §8 Top-k) — 3-way partition `quickselect` / bounded min-heap |
+| 234 | [Palindrome Linked List](https://leetcode.com/problems/palindrome-linked-list/) | [AlgoMonster #234](https://algo.monster/liteproblems/234) | Easy | Use-when cue (§6 Reverse a linked list) — reverse second half to check palindrome list |
+| 235 | [Lowest Common Ancestor of a Binary Search Tree](https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/) | [AlgoMonster #235](https://algo.monster/liteproblems/235) | Medium | Adaptation note (§7 Lowest common ancestor) — `O(h)` value-guided walk in a BST |
+| 236 | [Lowest Common Ancestor of a Binary Tree](https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/) | [AlgoMonster #236](https://algo.monster/liteproblems/236) | Medium | Template (§7 Lowest common ancestor) — `lowestCommonAncestor` in a general binary tree |
+| 239 | [Sliding Window Maximum](https://leetcode.com/problems/sliding-window-maximum/) | [AlgoMonster #239](https://algo.monster/liteproblems/239) | Hard | Template (§4 Monotonic deque) — `slidingWindowMaximums` in `O(n)` |
+| 283 | [Move Zeroes](https://leetcode.com/problems/move-zeroes/) | [AlgoMonster #283](https://algo.monster/liteproblems/283) | Easy | Use-when cue (§2 Same direction) — read/write pointer compaction |
+| 286 | [Walls and Gates](https://leetcode.com/problems/walls-and-gates/) 🔒 | [AlgoMonster #286](https://algo.monster/liteproblems/286) | Medium | Use-when cue (§9 Multi-source BFS) — simultaneous wavefront from all gates |
+| 295 | [Find Median from Data Stream](https://leetcode.com/problems/find-median-from-data-stream/) | [AlgoMonster #295](https://algo.monster/liteproblems/295) | Hard | Template (§8 Two-heap running median) — `MedianFinder` balanced max/min heaps |
+| 297 | [Serialize and Deserialize Binary Tree](https://leetcode.com/problems/serialize-and-deserialize-binary-tree/) | [AlgoMonster #297](https://algo.monster/liteproblems/297) | Hard | Template (§7 Serialize and deserialize) — `Codec` preorder with `#` null markers |
+| 300 | [Longest Increasing Subsequence](https://leetcode.com/problems/longest-increasing-subsequence/) | [AlgoMonster #300](https://algo.monster/liteproblems/300) | Medium | Template (§12 Longest increasing subsequence) — `longestIncreasingSubsequenceLength` in `O(n log n)` |
+| 312 | [Burst Balloons](https://leetcode.com/problems/burst-balloons/) | [AlgoMonster #312](https://algo.monster/liteproblems/312) | Hard | Use-when cue (§12 Interval DP) — `minimumIntervalCost` over open `(left, right)` boundaries |
+| 315 | [Count of Smaller Numbers After Self](https://leetcode.com/problems/count-of-smaller-numbers-after-self/) | [AlgoMonster #315](https://algo.monster/liteproblems/315) | Hard | Use-when cue (§5 Merge sort with inversion count) — `countInversions` divide-and-conquer |
+| 322 | [Coin Change](https://leetcode.com/problems/coin-change/) | [AlgoMonster #322](https://algo.monster/liteproblems/322) | Medium | Template (§12 Coin change) — `coinChange` bottom-up unbounded DP |
+| 380 | [Insert Delete GetRandom O(1)](https://leetcode.com/problems/insert-delete-getrandom-o1/) | [AlgoMonster #380](https://algo.monster/liteproblems/380) | Medium | Template (§17 RandomizedSet) — `RandomizedSet` (`ArrayList` + index `HashMap` swap-remove) |
+| 421 | [Maximum XOR of Two Numbers in an Array](https://leetcode.com/problems/maximum-xor-of-two-numbers-in-an-array/) | [AlgoMonster #421](https://algo.monster/liteproblems/421) | Medium | Template (§13 Binary trie) — `MaximumExclusiveOrTrie` greedy opposite-bit walk |
+| 509 | [Fibonacci Number](https://leetcode.com/problems/fibonacci-number/) | [AlgoMonster #509](https://algo.monster/liteproblems/509) | Easy | Use-when cue (§12 1-D tabulation) — two-state rolling recurrence |
+| 518 | [Coin Change II](https://leetcode.com/problems/coin-change-ii/) | [AlgoMonster #518](https://algo.monster/liteproblems/518) | Medium | Use-when cue (§12 Unbounded knapsack) — ascending-capacity loop for coin combinations |
+| 542 | [01 Matrix](https://leetcode.com/problems/01-matrix/) | [AlgoMonster #542](https://algo.monster/liteproblems/542) | Medium | Use-when cue (§9 Multi-source BFS) — `multiSourceBreadthFirstSearch` nearest-zero distances |
+| 632 | [Smallest Range Covering Elements from K Lists](https://leetcode.com/problems/smallest-range-covering-elements-from-k-lists/) | [AlgoMonster #632](https://algo.monster/liteproblems/632) | Hard | Use-when cue (§8 K-way merge) — heap tracking one frontier element per sorted list |
+| 637 | [Average of Levels in Binary Tree](https://leetcode.com/problems/average-of-levels-in-binary-tree/) | [AlgoMonster #637](https://algo.monster/liteproblems/637) | Easy | Use-when cue (§7 Level-order BFS) — per-depth aggregation |
+| 647 | [Palindromic Substrings](https://leetcode.com/problems/palindromic-substrings/) | [AlgoMonster #647](https://algo.monster/liteproblems/647) | Medium | Template (§15 Expand around centre) — `countPalindromes` over odd and even centres |
+| 721 | [Accounts Merge](https://leetcode.com/problems/accounts-merge/) | [AlgoMonster #721](https://algo.monster/liteproblems/721) | Medium | Use-when cue (§10 Union-Find) — `UnionFind` component merging for accounts |
+| 739 | [Daily Temperatures](https://leetcode.com/problems/daily-temperatures/) | [AlgoMonster #739](https://algo.monster/liteproblems/739) | Medium | Template (§4 Monotonic stack) — `nextGreaterRight` resolving waiting cooler days |
+| 785 | [Is Graph Bipartite?](https://leetcode.com/problems/is-graph-bipartite/) | [AlgoMonster #785](https://algo.monster/liteproblems/785) | Medium | Template (§9 Bipartite check) — `isBipartite` two-colouring BFS |
+| 876 | [Middle of the Linked List](https://leetcode.com/problems/middle-of-the-linked-list/) | [AlgoMonster #876](https://algo.monster/liteproblems/876) | Easy | Template (§6 Fast and slow pointers) — `middleNode` returning second middle on even length |
+| 901 | [Online Stock Span](https://leetcode.com/problems/online-stock-span/) | [AlgoMonster #901](https://algo.monster/liteproblems/901) | Medium | Use-when cue (§4 Monotonic stack) — previous-greater monotonic stack for stock spans |
+| 992 | [Subarrays with K Different Integers](https://leetcode.com/problems/subarrays-with-k-different-integers/) | [AlgoMonster #992](https://algo.monster/liteproblems/992) | Hard | Template (§2 At most k to exactly k) — `countSubarraysWithDistinctCount` difference trick |
+| 994 | [Rotting Oranges](https://leetcode.com/problems/rotting-oranges/) | [AlgoMonster #994](https://algo.monster/liteproblems/994) | Medium | Template (§9 Multi-source BFS) — `multiSourceBreadthFirstSearch` wavefront distance |
+| 1092 | [Shortest Common Supersequence](https://leetcode.com/problems/shortest-common-supersequence/) | [AlgoMonster #1092](https://algo.monster/liteproblems/1092) | Hard | Use-when cue (§12 Longest common subsequence) — supersequence built on LCS DP |
+| 1143 | [Longest Common Subsequence](https://leetcode.com/problems/longest-common-subsequence/) | [AlgoMonster #1143](https://algo.monster/liteproblems/1143) | Medium | Template (§12 Longest common subsequence) — `longestCommonSubsequence` 2-D DP |
 
 ---
 

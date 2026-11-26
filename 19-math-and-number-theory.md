@@ -20,7 +20,8 @@
 [Fast numeric algorithms](#fast-numeric-algorithms) ·
 [Geometry](#geometry-that-actually-appears) ·
 [Numerical care](#numerical-care) ·
-[Problem set](#-problem-set--math--number-theory)
+[Problem set](#-problem-set--math--number-theory) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -343,7 +344,7 @@ workhorse behind modular inverses (below) and integer puzzles.
 // returns Triple(greatestCommonDivisor, firstCoefficient, secondCoefficient)
 fun extGcd(first: Long, second: Long): Triple<Long, Long, Long> {
     require(first >= 0L && second >= 0L) {
-        "this compact version accepts non-negative inputs; normalize signs first"
+        "this compact version accepts non-negative inputs; normalise signs first"
     }
     if (second == 0L) return Triple(first, 1L, 0L) // first*1 + second*0 == first
     val (greatestCommonDivisor, coefficientForSecond, coefficientForRemainder) = extGcd(second, first % second)
@@ -2453,6 +2454,43 @@ divisions or floating-point rounding.
 
 **Practice**
 - [CSES · Mathematics](https://cses.fi/problemset/) — the standard number-theory problem set.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 7 | [Reverse Integer](https://leetcode.com/problems/reverse-integer/) | [AlgoMonster #7](https://algo.monster/liteproblems/7) | Medium | ⭐ 🧩 Worked — pre-multiply `Int.MAX_VALUE / 10` and last-digit overflow guard |
+| 8 | [String to Integer (atoi)](https://leetcode.com/problems/string-to-integer-atoi/) | [AlgoMonster #8](https://algo.monster/liteproblems/8) | Medium | Overflow section & Variant of 7 — signed string parsing clamping at 32-bit bounds |
+| 9 | [Palindrome Number](https://leetcode.com/problems/palindrome-number/) | [AlgoMonster #9](https://algo.monster/liteproblems/9) | Easy | ⭐ Drill & digit section — reverse only the lower half of digits to avoid overflow |
+| 12 | [Integer to Roman](https://leetcode.com/problems/integer-to-roman/) | [AlgoMonster #12](https://algo.monster/liteproblems/12) | Medium | Digit section — greedy subtraction over the 13 value/subtractive-pair Roman tokens |
+| 13 | [Roman to Integer](https://leetcode.com/problems/roman-to-integer/) | [AlgoMonster #13](https://algo.monster/liteproblems/13) | Easy | ⭐ Drill & digit section — left-to-right scan subtracting symbols smaller than their right neighbour |
+| 43 | [Multiply Strings](https://leetcode.com/problems/multiply-strings/) | [AlgoMonster #43](https://algo.monster/liteproblems/43) | Medium | Drill — grade-school digit-array multiplication placing `d1 * d2` at `i + j` and `i + j + 1` |
+| 50 | [Pow(x, n)](https://leetcode.com/problems/powx-n/) | [AlgoMonster #50](https://algo.monster/liteproblems/50) | Medium | ⭐ 🧩 Worked — `O(log n)` binary exponentiation widening `n` to `Long` for `Int.MIN_VALUE` |
+| 69 | [Sqrt(x)](https://leetcode.com/problems/sqrtx/) | [AlgoMonster #69](https://algo.monster/liteproblems/69) | Easy | ⭐ Drill & fast-numeric section — integer square root via binary search or Newton iteration |
+| 96 | [Unique Binary Search Trees](https://leetcode.com/problems/unique-binary-search-trees/) | [AlgoMonster #96](https://algo.monster/liteproblems/96) | Medium | Drill & combinatorics section — Catalan number recurrence / closed form counting BST shapes |
+| 149 | [Max Points on a Line](https://leetcode.com/problems/max-points-on-a-line/) | [AlgoMonster #149](https://algo.monster/liteproblems/149) | Hard | 🧩 Worked — exact collinearity via GCD-reduced `(dy, dx)` canonical slope pairs |
+| 166 | [Fraction to Recurring Decimal](https://leetcode.com/problems/fraction-to-recurring-decimal/) | [AlgoMonster #166](https://algo.monster/liteproblems/166) | Medium | Drill — long division tracking `remainder → position` map to parenthesise repeating cycles |
+| 168 | [Excel Sheet Column Title](https://leetcode.com/problems/excel-sheet-column-title/) | [AlgoMonster #168](https://algo.monster/liteproblems/168) | Easy | 🧩 Worked — bijective base-26 (`1..26` with no zero) using `(n - 1) % 26` shift |
+| 171 | [Excel Sheet Column Number](https://leetcode.com/problems/excel-sheet-column-number/) | [AlgoMonster #171](https://algo.monster/liteproblems/171) | Easy | Digit section & Variant of 168 — positional base-26 evaluation `acc * 26 + (ch - 'A' + 1)` |
+| 172 | [Factorial Trailing Zeroes](https://leetcode.com/problems/factorial-trailing-zeroes/) | [AlgoMonster #172](https://algo.monster/liteproblems/172) | Medium | Drill — Legendre's formula counting factors of `5` (`n/5 + n/25 + …`) in `n!` |
+| 202 | [Happy Number](https://leetcode.com/problems/happy-number/) | [AlgoMonster #202](https://algo.monster/liteproblems/202) | Easy | ⭐ Drill — digit-square cycle detection via Floyd's tortoise-and-hare or seen set |
+| 204 | [Count Primes](https://leetcode.com/problems/count-primes/) | [AlgoMonster #204](https://algo.monster/liteproblems/204) | Medium | ⭐ 🧩 Worked — Sieve of Eratosthenes starting composite crossings at `p * p` |
+| 258 | [Add Digits](https://leetcode.com/problems/add-digits/) | [AlgoMonster #258](https://algo.monster/liteproblems/258) | Easy | Digit section — `O(1)` digital root `1 + (n - 1) % 9` from mod-9 congruence |
+| 264 | [Ugly Number II](https://leetcode.com/problems/ugly-number-ii/) | [AlgoMonster #264](https://algo.monster/liteproblems/264) | Medium | ⭐ Drill — three-pointer (`×2, ×3, ×5`) merge generating `2ᵃ3ᵇ5ᶜ` in sorted order |
+| 279 | [Perfect Squares](https://leetcode.com/problems/perfect-squares/) | [AlgoMonster #279](https://algo.monster/liteproblems/279) | Medium | Drill — Lagrange's four-square / Legendre's three-square `O(√n)` classification |
+| 365 | [Water and Jug Problem](https://leetcode.com/problems/water-and-jug-problem/) | [AlgoMonster #365](https://algo.monster/liteproblems/365) | Medium | Drill & Bézout section — `target <= x + y` and `target % gcd(x, y) == 0` reachability |
+| 372 | [Super Pow](https://leetcode.com/problems/super-pow/) | [AlgoMonster #372](https://algo.monster/liteproblems/372) | Medium | Variant of 50 — modular binary exponentiation over an array-encoded exponent |
+| 382 | [Linked List Random Node](https://leetcode.com/problems/linked-list-random-node/) | [AlgoMonster #382](https://algo.monster/liteproblems/382) | Medium | Variant of 528 — reservoir sampling keeping item `i` with probability `1 / i` |
+| 384 | [Shuffle an Array](https://leetcode.com/problems/shuffle-an-array/) | [AlgoMonster #384](https://algo.monster/liteproblems/384) | Medium | Probability section & Variant of 528 — unbiased Fisher–Yates swap in `[0..i]` |
+| 470 | [Implement Rand10() Using Rand7()](https://leetcode.com/problems/implement-rand10-using-rand7/) | [AlgoMonster #470](https://algo.monster/liteproblems/470) | Medium | Drill & probability section — rejection sampling `49` two-roll outcomes down to `[0..39]` |
+| 528 | [Random Pick with Weight](https://leetcode.com/problems/random-pick-with-weight/) | [AlgoMonster #528](https://algo.monster/liteproblems/528) | Medium | ⭐ 🧩 Worked — cumulative-weight prefix sums queried with binary search |
+| 587 | [Erect the Fence](https://leetcode.com/problems/erect-the-fence/) | [AlgoMonster #587](https://algo.monster/liteproblems/587) | Hard | Geometry section & Variant of 149 — Andrew's monotone-chain convex hull keeping collinear boundary points |
+| 973 | [K Closest Points to Origin](https://leetcode.com/problems/k-closest-points-to-origin/) | [AlgoMonster #973](https://algo.monster/liteproblems/973) | Medium | ⭐ Drill & geometry section — compare squared Euclidean distances `x² + y²` without `sqrt` |
+| 1071 | [Greatest Common Divisor of Strings](https://leetcode.com/problems/greatest-common-divisor-of-strings/) | [AlgoMonster #1071](https://algo.monster/liteproblems/1071) | Easy | Drill — string periodicity check `s + t == t + s` plus `gcd(s.length, t.length)` prefix |
 
 ---
 

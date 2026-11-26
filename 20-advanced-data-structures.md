@@ -19,6 +19,7 @@
 - [🗺️ What to Learn, in What Order, for Which Company](#-what-to-learn-in-what-order-for-which-company)
 - [📋 Problem Set — Advanced Data Structures](#-problem-set--advanced-data-structures)
 - [📚 References & Further Reading](#-references--further-reading)
+- [📇 Problem Index](#-problem-index)
 
 Each section moves from the problem and stored state to legal use, costs,
 alternatives, and failure modes; implementation topics add a diagram and Kotlin
@@ -555,7 +556,7 @@ only the tree's shape did. That is why reads make later reads cheaper.
 - **Recursive `find` stack overflow** — a pathological chain plus recursion blows the stack; use iterative halving.
 - **Off-by-one on grid problems** — mapping `(r, c)` to `r * cols + c`; get the width right.
 - **Counting components wrong** — decrement only on a *successful* union (`rootA != rootB`).
-- **Union without rank/size** — degrades to `O(n)` chains; both heuristics matter for the bound.
+- **Skipping union by rank/size or path compression** — naive union without rank/size or compression degrades a single `find` to `O(n)`; path compression alone gives `O(log n)` amortised; combining path compression with union by rank/size gives `O(α(n))` amortised.
 
 **🎤 How interviewers probe it.**
 
@@ -1882,6 +1883,8 @@ fun zFunction(text: String): IntArray {
 }
 ```
 
+Every successful character match inside the `while` loop advances the Z-box right boundary `right`, which never decreases and never exceeds `length` (`n`), giving `O(1)` amortised work per index and `O(n)` worst-case time overall.
+
 ### 🔤 Rabin–Karp — rolling hash
 
 **In one line.** Hash the pattern and every length-`m` window of the text with a **rolling hash** so each window's hash updates in `O(1)`; compare hashes, verify on collision.
@@ -2353,7 +2356,7 @@ Result: `countSmaller(nums) == [2,1,1,0]`. ✓
 - **Sample / expected output.** For `[3,10,5,25,2,8]`, return `28`, achieved by `5 XOR 25`.
 - **Constraints and clues.** Inputs are non-negative integers; the fixed machine-word width makes a trie query a constant number of bit steps. XOR value is decided lexicographically from the most significant bit.
 - **Trigger.** *"Maximum XOR of a pair"* → **binary trie** with a greedy bit-walk (or the hash-prefix trick).
-- **Brute force first.** All pairs: `O(n²)`. For `n` up to 2·10⁴ that's 4·10⁸ — borderline TLE and clearly the thing to beat.
+- **Brute force first.** All pairs: `O(n²)`. For `n` up to 2·10⁵ that's ~2·10¹⁰ pairs — guaranteed TLE and clearly the thing to beat.
 - **Key insight.** Insert every number's 32-bit path into a binary trie; for each number, greedily walk toward the **opposite** bit at each level to maximise the XOR. Higher bits dominate, so greedy is optimal.
 - **Competing algorithms.** The prefix-set method builds the answer from high bit to low bit using the test `prefix XOR candidate` and uses `O(n)` auxiliary space without trie nodes; it is often shorter but less reusable for bounded/offline queries. All-pairs comparison is simpler but quadratic.
 - **Correctness idea.** At bit `b`, obtaining XOR bit `1` contributes `2^b`, which exceeds the maximum contribution of all lower bits combined. Therefore, whenever an opposite-bit branch exists, every optimal partner must prefer it over a same-bit branch; if it does not exist, the same-bit branch is forced.
@@ -2383,7 +2386,7 @@ Result: `findMaximumXOR(nums) == 28`. ✓
 **Variants.**
 
 - **Maximum XOR With an Element From Array (LC 1707)** — each query adds a ceiling `m`, so you cannot query a trie holding everything. Sort queries and values by `m`, insert values only as the ceiling grows, and answer offline.
-- **Count pairs with XOR in a range** — swap the greedy for a counting descent: store a subtree size on each node and, at each bit, add the whole subtree that is already guaranteed to fall below the bound instead of walking into it.
+- **Count Pairs With XOR in a Range (LC 1803)** — swap the greedy for a counting descent: store a subtree size on each node and, at each bit, add the whole subtree that is already guaranteed to fall below the bound instead of walking into it.
 - **Maximum Genetic Difference Query (LC 1938)** — the candidate set is a root-to-node path rather than a flat array, so you insert on the way down a DFS and *remove* on the way back up, keeping the trie equal to the current path.
 
 ### 📋 The rest — recognise the trigger, then drill
@@ -2391,7 +2394,7 @@ Result: `findMaximumXOR(nums) == 28`. ✓
 Each card states the question, the phrase that should trigger the structure, and **why**
 the trick is correct — enough to attempt the problem unaided, not enough to copy.
 
-#### 211 · Add and Search Word ⭐ — Medium
+#### [211 · Design Add and Search Words Data Structure](https://leetcode.com/problems/design-add-and-search-words-data-structure/) ⭐ — Medium
 
 - **What it asks.** Support `addWord(word)` and `search(word)`, where a `.` in the searched word matches any single letter.
 - **Signal.** A word dictionary queried with a pattern rather than a literal — membership, not prefix counting.
@@ -2450,14 +2453,14 @@ the trick is correct — enough to attempt the problem unaided, not enough to co
 - **Approach.** Sharing an email is an equivalence relation — reflexive, symmetric, transitive — which is exactly what DSU represents. Treat each email as a node, union every email in an account with that account's first email, and keep an `email → name` map on the side. Grouping emails by root then yields the merged accounts directly, because two accounts land in the same class precisely when some chain of shared emails connects them.
 - **Complexity.** `O(N·K·α)` plus the per-group sort.
 
-#### 990 · Satisfiability of Equality Equations — Medium
+#### [990 · Satisfiability of Equality Equations](https://leetcode.com/problems/satisfiability-of-equality-equations/) — Medium
 
 - **What it asks.** Given equations `a==b` and `a!=b` over single-letter variables, decide whether all of them can hold simultaneously. (Concretely: a set of "these two records are the same person" and "these two are definitely different people" claims — can they all be true at once?)
 - **Signal.** Equality constraints that may contradict each other.
 - **Approach.** Equality is transitive, so the two kinds of equation must be handled in **two ordered passes**. First union every `==` pair, which builds exactly the equivalence classes the equalities force. Then test every `!=` pair: if both sides share a root, equality has been forced and the inequality is impossible. The order matters — an inequality cannot be judged until every equality is known, because a later `==` could still merge the two sides.
 - **Complexity.** `O(n·α(n))`.
 
-#### [305 · Number of Islands II](https://leetcode.com/problems/number-of-islands-ii/) — Hard
+#### [305 · Number of Islands II](https://leetcode.com/problems/number-of-islands-ii/) 🔒 — Hard
 
 - **What it asks.** Land cells are added one at a time to an all-water grid; after each addition, report the current island count.
 - **Signal.** Connectivity that only **grows**, queried after every change.
@@ -2500,7 +2503,7 @@ the trick is correct — enough to attempt the problem unaided, not enough to co
 - **Approach.** The overlap depth at any instant is the running total of `+1` at each booking's start and `−1` at each booking's end, so store those deltas in a `TreeMap` keyed by time. Tentatively add the new booking's two deltas, sweep the map in key order accumulating the running sum, and undo the deltas if the sum ever reaches 3. Sorted key order is exactly what turns the map into a prefix sum over time.
 - **Complexity.** `O(n)` per booking over the stored deltas.
 
-#### [220 · Contains Duplicate III](https://leetcode.com/problems/contains-duplicate-iii/) — Medium
+#### [220 · Contains Duplicate III](https://leetcode.com/problems/contains-duplicate-iii/) — Hard
 
 - **What it asks.** Decide whether two distinct indices exist that are within `k` of each other and whose values differ by at most `t`.
 - **Signal.** Closeness on **two** axes at once — index *and* value.
@@ -2512,7 +2515,7 @@ the trick is correct — enough to attempt the problem unaided, not enough to co
 
 - **What it asks.** Support adding a numeric range, testing whether a range is fully covered, and removing a range from the tracked set. (Concretely: tracking which minutes of a day are already booked, and answering "is this whole slot busy?")
 - **Signal.** Interval bookkeeping where all three operations are required.
-- **Approach.** Store only **disjoint merged** intervals in a `TreeMap<start, end>`, maintaining the invariant that no two stored intervals touch or overlap. Every operation then reduces to locating neighbours with `floorKey`/`ceilingKey` and rewriting a constant number of entries: `addRange` absorbs everything it touches into one entry, `queryRange` succeeds only if a *single* stored interval already spans the request, and `removeRange` splits at most one interval into two. The invariant is what makes the single-interval test sufficient.
+- **Approach.** Store only **disjoint merged** intervals in a `TreeMap<start, end>`, maintaining the invariant that no two stored intervals touch or overlap. Locate overlapping neighbours via `floorEntry`/`ceilingEntry`: each operation deletes any fully covered intervals (amortised `O(log n)` because each inserted interval is deleted at most once) and trims or splits at most two boundary intervals (`addRange` merges everything it touches into one entry, `queryRange` succeeds only if a *single* stored interval already spans the request, and `removeRange` can split one enclosing interval into two pieces or trim up to two partially overlapping boundary intervals). The disjoint-merged invariant is what makes the single-interval test sufficient.
 - **Complexity.** `O(log n)` amortised per operation.
 
 #### [1483 · Kth Ancestor of a Tree Node](https://leetcode.com/problems/kth-ancestor-of-a-tree-node/) — Hard
@@ -2523,7 +2526,7 @@ the trick is correct — enough to attempt the problem unaided, not enough to co
 - **Complexity.** Build `O(n log n)`, query `O(log n)`, space `O(n log n)`.
 - **Watch out.** Propagate `-1` the moment a jump falls off the root, or a later lookup indexes with a negative node.
 
-#### 28 · Implement strStr() ⭐ — Easy
+#### [28 · Find the Index of the First Occurrence in a String](https://leetcode.com/problems/find-the-index-of-the-first-occurrence-in-a-string/) ⭐ — Easy
 
 - **What it asks.** Return the index of the first occurrence of `needle` in `haystack`, or `-1` when it does not occur.
 - **Signal.** Plain substring search where the interviewer wants the algorithm rather than `indexOf`.
@@ -2567,6 +2570,66 @@ Accounts Merge, Evaluate Division, My Calendar I, and Implement strStr().
 
 **Reference**
 - [Bloom filter (Wikipedia)](https://en.wikipedia.org/wiki/Bloom_filter) — the probabilistic membership structure and its false-positive math.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 28 | [Find the Index of the First Occurrence in a String](https://leetcode.com/problems/find-the-index-of-the-first-occurrence-in-a-string/) | [AlgoMonster #28](https://algo.monster/liteproblems/28) | Easy | ⭐ Drill & KMP section — linear-time substring search via the KMP `prefixTable` |
+| 146 | [LRU Cache](https://leetcode.com/problems/lru-cache/) | [AlgoMonster #146](https://algo.monster/liteproblems/146) | Medium | ⭐ 🧩 Worked — `HashMap` + sentinel doubly linked list for `O(1)` LRU `get`/`put` |
+| 208 | [Implement Trie (Prefix Tree)](https://leetcode.com/problems/implement-trie-prefix-tree/) | [AlgoMonster #208](https://algo.monster/liteproblems/208) | Medium | ⭐ 🧩 Worked — 26-way prefix trie supporting `insert`, `search`, and `startsWith` |
+| 211 | [Design Add and Search Words Data Structure](https://leetcode.com/problems/design-add-and-search-words-data-structure/) | [AlgoMonster #211](https://algo.monster/liteproblems/211) | Medium | ⭐ Drill & Trie variant — DFS branching across all non-null children on `.` wildcards |
+| 212 | [Word Search II](https://leetcode.com/problems/word-search-ii/) | [AlgoMonster #212](https://algo.monster/liteproblems/212) | Hard | ⭐ Drill & Trie variant — shared dictionary trie pruning a single 4-directional grid DFS |
+| 214 | [Shortest Palindrome](https://leetcode.com/problems/shortest-palindrome/) | [AlgoMonster #214](https://algo.monster/liteproblems/214) | Hard | KMP disguised problem — prefix function on `s + "#" + reverse(s)` for longest palindromic prefix |
+| 220 | [Contains Duplicate III](https://leetcode.com/problems/contains-duplicate-iii/) | [AlgoMonster #220](https://algo.monster/liteproblems/220) | Hard | Drill & ordered-JVM section — sliding `TreeSet<Long>` window queried with `ceiling(v - t)` |
+| 236 | [Lowest Common Ancestor of a Binary Tree](https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/) | [AlgoMonster #236](https://algo.monster/liteproblems/236) | Medium | Binary-lifting contrast — repeated LCA / ancestor queries upgraded to `O(log n)` jumps |
+| 261 | [Graph Valid Tree](https://leetcode.com/problems/graph-valid-tree/) 🔒 | [AlgoMonster #261](https://algo.monster/liteproblems/261) | Medium | Variant of 547 — `n - 1` edge check plus Union-Find confirming zero redundant unions |
+| 305 | [Number of Islands II](https://leetcode.com/problems/number-of-islands-ii/) 🔒 | [AlgoMonster #305](https://algo.monster/liteproblems/305) | Hard | Drill & DSU application — online island count as land cells arrive incrementally |
+| 307 | [Range Sum Query - Mutable](https://leetcode.com/problems/range-sum-query-mutable/) | [AlgoMonster #307](https://algo.monster/liteproblems/307) | Medium | ⭐ 🧩 Worked — mutable range-sum queries and point updates via segment tree or Fenwick tree |
+| 308 | [Range Sum Query 2D - Mutable](https://leetcode.com/problems/range-sum-query-2d-mutable/) 🔒 | [AlgoMonster #308](https://algo.monster/liteproblems/308) | Medium | Fenwick section & Variant of 307 — 2-D nested Fenwick tree in `O(log m · log n)` per update/query |
+| 315 | [Count of Smaller Numbers After Self](https://leetcode.com/problems/count-of-smaller-numbers-after-self/) | [AlgoMonster #315](https://algo.monster/liteproblems/315) | Hard | ⭐ 🧩 Worked — coordinate compression + right-to-left Fenwick frequency sweep |
+| 323 | [Number of Connected Components in an Undirected Graph](https://leetcode.com/problems/number-of-connected-components-in-an-undirected-graph/) 🔒 | [AlgoMonster #323](https://algo.monster/liteproblems/323) | Medium | Variant of 547 — Union-Find component counting over an explicit edge list in `O(E · α(n))` |
+| 327 | [Count of Range Sum](https://leetcode.com/problems/count-of-range-sum/) | [AlgoMonster #327](https://algo.monster/liteproblems/327) | Hard | Variant of 315 — Fenwick prefix-count sweep over coordinate-compressed prefix sums |
+| 352 | [Data Stream as Disjoint Intervals](https://leetcode.com/problems/data-stream-as-disjoint-intervals/) | [AlgoMonster #352](https://algo.monster/liteproblems/352) | Hard | Ordered-JVM application — `TreeMap<start, end>` merging adjacent disjoint intervals on stream inserts |
+| 399 | [Evaluate Division](https://leetcode.com/problems/evaluate-division/) | [AlgoMonster #399](https://algo.monster/liteproblems/399) | Medium | ⭐ Drill & weighted DSU section — path-compressed ratio weights `value(x) / value(root)` |
+| 421 | [Maximum XOR of Two Numbers in an Array](https://leetcode.com/problems/maximum-xor-of-two-numbers-in-an-array/) | [AlgoMonster #421](https://algo.monster/liteproblems/421) | Medium | ⭐ 🧩 Worked — 32-level binary trie greedily walking opposite bits from MSB to LSB |
+| 459 | [Repeated Substring Pattern](https://leetcode.com/problems/repeated-substring-pattern/) | [AlgoMonster #459](https://algo.monster/liteproblems/459) | Easy | KMP disguised problem — string periodicity check `n % (n - prefixTable.last()) == 0` |
+| 460 | [LFU Cache](https://leetcode.com/problems/lfu-cache/) | [AlgoMonster #460](https://algo.monster/liteproblems/460) | Hard | Drill & LFU section — `O(1)` frequency buckets of `LinkedHashSet`s with a `minFreq` pointer |
+| 493 | [Reverse Pairs](https://leetcode.com/problems/reverse-pairs/) | [AlgoMonster #493](https://algo.monster/liteproblems/493) | Hard | Variant of 315 — Fenwick inversion sweep compressing both `nums[i]` and `2L * nums[i]` |
+| 547 | [Number of Provinces](https://leetcode.com/problems/number-of-provinces/) | [AlgoMonster #547](https://algo.monster/liteproblems/547) | Medium | ⭐ 🧩 Worked — canonical Union-Find connected-component count over an adjacency matrix |
+| 642 | [Design Search Autocomplete System](https://leetcode.com/problems/design-search-autocomplete-system/) 🔒 | [AlgoMonster #642](https://algo.monster/liteproblems/642) | Hard | Trie variant — terminal hotness counts combined with top-3 completion lookup |
+| 648 | [Replace Words](https://leetcode.com/problems/replace-words/) | [AlgoMonster #648](https://algo.monster/liteproblems/648) | Medium | Drill & Trie variant — stop at the first terminal root encountered along each word's descent |
+| 677 | [Map Sum Pairs](https://leetcode.com/problems/map-sum-pairs/) | [AlgoMonster #677](https://algo.monster/liteproblems/677) | Medium | Drill & Trie variant — store prefix value sums on every node using `newVal - oldVal` deltas |
+| 684 | [Redundant Connection](https://leetcode.com/problems/redundant-connection/) | [AlgoMonster #684](https://algo.monster/liteproblems/684) | Medium | ⭐ Drill & DSU application — first undirected edge whose `union` returns `false` closes the cycle |
+| 685 | [Redundant Connection II](https://leetcode.com/problems/redundant-connection-ii/) | [AlgoMonster #685](https://algo.monster/liteproblems/685) | Hard | Drill & DSU application — two-candidate incoming-edge case analysis + DSU cycle check |
+| 699 | [Falling Squares](https://leetcode.com/problems/falling-squares/) | [AlgoMonster #699](https://algo.monster/liteproblems/699) | Hard | Segment-tree stretch mention — range-max query + range-assign update over compressed coordinates |
+| 715 | [Range Module](https://leetcode.com/problems/range-module/) | [AlgoMonster #715](https://algo.monster/liteproblems/715) | Hard | Drill — `TreeMap` of disjoint merged intervals deleting covered spans and trimming/splitting ends |
+| 720 | [Longest Word in Dictionary](https://leetcode.com/problems/longest-word-in-dictionary/) | [AlgoMonster #720](https://algo.monster/liteproblems/720) | Medium | Drill & Trie variant — traverse only `isEnd` trie edges to find the deepest buildable word |
+| 721 | [Accounts Merge](https://leetcode.com/problems/accounts-merge/) | [AlgoMonster #721](https://algo.monster/liteproblems/721) | Medium | ⭐ Drill & DSU application — union emails within each account to form equivalence classes |
+| 729 | [My Calendar I](https://leetcode.com/problems/my-calendar-i/) | [AlgoMonster #729](https://algo.monster/liteproblems/729) | Medium | ⭐ Drill & ordered-JVM section — `TreeMap` `floorKey`/`ceilingKey` neighbour overlap check |
+| 731 | [My Calendar II](https://leetcode.com/problems/my-calendar-ii/) | [AlgoMonster #731](https://algo.monster/liteproblems/731) | Medium | Drill & ordered-JVM section — `TreeMap` `+1`/`-1` boundary sweep rejecting depth `3` |
+| 732 | [My Calendar III](https://leetcode.com/problems/my-calendar-iii/) | [AlgoMonster #732](https://algo.monster/liteproblems/732) | Hard | Ordered-JVM section & Variant of 307 — `TreeMap` boundary-delta sweep tracking max active overlap |
+| 778 | [Swim in Rising Water](https://leetcode.com/problems/swim-in-rising-water/) | [AlgoMonster #778](https://algo.monster/liteproblems/778) | Hard | Drill & DSU application — sort cells by elevation and union until corners connect |
+| 855 | [Exam Room](https://leetcode.com/problems/exam-room/) | [AlgoMonster #855](https://algo.monster/liteproblems/855) | Medium | Ordered-JVM application — `TreeSet` of occupied seats scanning adjacent gaps in `seat()` |
+| 886 | [Possible Bipartition](https://leetcode.com/problems/possible-bipartition/) | [AlgoMonster #886](https://algo.monster/liteproblems/886) | Medium | Weighted DSU application — parity-2 Union-Find detecting odd-cycle conflicts |
+| 947 | [Most Stones Removed with Same Row or Column](https://leetcode.com/problems/most-stones-removed-with-same-row-or-column/) | [AlgoMonster #947](https://algo.monster/liteproblems/947) | Medium | DSU application — union stones sharing row or column; removable count is `stones - components` |
+| 990 | [Satisfiability of Equality Equations](https://leetcode.com/problems/satisfiability-of-equality-equations/) | [AlgoMonster #990](https://algo.monster/liteproblems/990) | Medium | Drill & DSU application — two-pass equivalence check (`==` unions first, then `!=` queries) |
+| 1044 | [Longest Duplicate Substring](https://leetcode.com/problems/longest-duplicate-substring/) | [AlgoMonster #1044](https://algo.monster/liteproblems/1044) | Hard | Rabin–Karp application — binary search duplicate length + rolling-hash collision check |
+| 1101 | [The Earliest Moment When Everyone Become Friends](https://leetcode.com/problems/the-earliest-moment-when-everyone-become-friends/) 🔒 | [AlgoMonster #1101](https://algo.monster/liteproblems/1101) | Medium | DSU application — sort friendship logs by timestamp and union until `components == 1` |
+| 1135 | [Connecting Cities With Minimum Cost](https://leetcode.com/problems/connecting-cities-with-minimum-cost/) 🔒 | [AlgoMonster #1135](https://algo.monster/liteproblems/1135) | Medium | DSU / Kruskal application — sort edges by cost and union distinct components for MST |
+| 1206 | [Design Skiplist](https://leetcode.com/problems/design-skiplist/) | [AlgoMonster #1206](https://algo.monster/liteproblems/1206) | Hard | Drill & skip-list section — multi-level sorted linked lists with randomised promotion |
+| 1392 | [Longest Happy Prefix](https://leetcode.com/problems/longest-happy-prefix/) | [AlgoMonster #1392](https://algo.monster/liteproblems/1392) | Hard | KMP disguised problem — longest proper prefix-suffix read directly from `prefixTable.last()` |
+| 1483 | [Kth Ancestor of a Tree Node](https://leetcode.com/problems/kth-ancestor-of-a-tree-node/) | [AlgoMonster #1483](https://algo.monster/liteproblems/1483) | Hard | Drill & binary-lifting section — `ancestor[level][node]` power-of-two jump table |
+| 1584 | [Min Cost to Connect All Points](https://leetcode.com/problems/min-cost-to-connect-all-points/) | [AlgoMonster #1584](https://algo.monster/liteproblems/1584) | Medium | DSU / Kruskal application — MST over point pairs using Union-Find cycle rejection |
+| 1649 | [Create Sorted Array through Instructions](https://leetcode.com/problems/create-sorted-array-through-instructions/) | [AlgoMonster #1649](https://algo.monster/liteproblems/1649) | Hard | Variant of 315 — two Fenwick queries (`smaller` and `larger`) per online insertion |
+| 1707 | [Maximum XOR With an Element From Array](https://leetcode.com/problems/maximum-xor-with-an-element-from-array/) | [AlgoMonster #1707](https://algo.monster/liteproblems/1707) | Hard | Variant of 421 — offline sort queries and array by ceiling `m` before binary-trie queries |
+| 1803 | [Count Pairs With XOR in a Range](https://leetcode.com/problems/count-pairs-with-xor-in-a-range/) | [AlgoMonster #1803](https://algo.monster/liteproblems/1803) | Hard | Variant of 421 — binary-trie counting descent storing subtree sizes |
+| 1804 | [Implement Trie II (Prefix Tree)](https://leetcode.com/problems/implement-trie-ii-prefix-tree/) 🔒 | [AlgoMonster #1804](https://algo.monster/liteproblems/1804) | Medium | Variant of 208 — `passCount` and `endCount` per trie node for exact and prefix counts |
+| 1938 | [Maximum Genetic Difference Query](https://leetcode.com/problems/maximum-genetic-difference-query/) | [AlgoMonster #1938](https://algo.monster/liteproblems/1938) | Hard | Variant of 421 — DFS with binary-trie insert on entry and delete on exit along root paths |
 
 ---
 

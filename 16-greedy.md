@@ -26,7 +26,8 @@
 [Task scheduler](#task-scheduler) · [More greedy families](#more-greedy-families-compact) ·
 [Heap / binary-search combos](#greedy--heap-and-greedy--binary-search-combos) ·
 [The interview script](#the-interview-script-for-greedy) ·
-[Problem set](#-problem-set--greedy) · [References](#-references--further-reading)
+[Problem set](#-problem-set--greedy) · [References](#-references--further-reading) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -1443,7 +1444,7 @@ already holding.
 
 ## 📋 Problem set — greedy
 
-Ordered easy → hard. ⭐ = must-do. Real LeetCode numbers; title-only where unsure.
+Ordered easy → hard. ⭐ = must-do. Every problem links to its canonical LeetCode statement and appears in the chapter's Problem Index.
 
 ### 🧩 Worked: 1. Assign Cookies (455) ⭐
 
@@ -1799,7 +1800,7 @@ Task Scheduler (621) is [worked above](#-worked-5-task-scheduler-621-).
 - **Complexity.** O(n log n) time.
 - **Watch out.** Use the problem's endpoint convention to decide overlap.
 
-#### 452 · Minimum Arrows to Burst Balloons ⭐ — Medium
+#### [452 · Minimum Number of Arrows to Burst Balloons](https://leetcode.com/problems/minimum-number-of-arrows-to-burst-balloons/) ⭐ — Medium
 
 - **What it asks.** Given balloon intervals, find the fewest arrow positions
   that hit every interval.
@@ -1812,7 +1813,7 @@ Task Scheduler (621) is [worked above](#-worked-5-task-scheduler-621-).
 - **Complexity.** O(n log n) time.
 - **Watch out.** Equality still shares the arrow.
 
-#### [253 · Meeting Rooms II](https://leetcode.com/problems/meeting-rooms-ii/) ⭐ — Medium
+#### [253 · Meeting Rooms II](https://leetcode.com/problems/meeting-rooms-ii/) 🔒 ⭐ — Medium
 
 - **What it asks.** Given meeting intervals, find the minimum number of rooms
   needed to hold them all.
@@ -1825,7 +1826,7 @@ Task Scheduler (621) is [worked above](#-worked-5-task-scheduler-621-).
 - **Complexity.** O(n log n) time.
 - **Watch out.** For the chapter's `[start,end)` convention, process equal ends first.
 
-#### 135 · Candy ⭐ — Hard
+#### [135 · Candy](https://leetcode.com/problems/candy/) ⭐ — Hard
 
 - **What it asks.** Given children's ratings, minimise candies while giving each
   child at least one and more than any strictly lower-rated neighbour.
@@ -1914,7 +1915,7 @@ Task Scheduler (621) is [worked above](#-worked-5-task-scheduler-621-).
   swapping their cities preserves quotas and cannot increase cost.
 - **Complexity.** O(n log n) time.
 
-#### 122 · Best Time to Buy/Sell Stock II ⭐ — Medium
+#### [122 · Best Time to Buy and Sell Stock II](https://leetcode.com/problems/best-time-to-buy-and-sell-stock-ii/) ⭐ — Medium
 
 - **What it asks.** Given daily stock prices, maximise profit with unlimited
   transactions.
@@ -1951,7 +1952,7 @@ Task Scheduler (621) is [worked above](#-worked-5-task-scheduler-621-).
   preserve length until a direction flip lets you add another element.
 - **Complexity.** O(n) time.
 
-#### [1167 · Minimum Cost to Connect Sticks](https://leetcode.com/problems/minimum-cost-to-connect-sticks/) — Medium
+#### [1167 · Minimum Cost to Connect Sticks](https://leetcode.com/problems/minimum-cost-to-connect-sticks/) 🔒 — Medium
 
 - **What it asks.** Connect sticks with minimum total cost when joining two
   costs their combined length.
@@ -1963,7 +1964,7 @@ Task Scheduler (621) is [worked above](#-worked-5-task-scheduler-621-).
   them by their sum, and solve the same smaller problem.
 - **Complexity.** O(n log n) time.
 
-#### 502 · IPO — Hard
+#### [502 · IPO](https://leetcode.com/problems/ipo/) — Hard
 
 - **What it asks.** Given project profits and required capital, maximise capital
   using the allowed number of projects.
@@ -2024,6 +2025,51 @@ can't prove the greedy, the DP framing in
 **Practice**
 - [NeetCode · Greedy](https://neetcode.io/practice) — jump-game, gas-station, and interval greedy patterns.
 - [CSES · Sorting and Searching](https://cses.fi/problemset/) — many "sort, then greedily pick" tasks.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 45 | [Jump Game II](https://leetcode.com/problems/jump-game-ii/) | [AlgoMonster #45](https://algo.monster/liteproblems/45) | Medium | ⭐ 🧩 Worked — implicit BFS-layer frontier greedy for minimum jumps |
+| 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | [AlgoMonster #53](https://algo.monster/liteproblems/53) | Medium | ⭐ Drill — Kadane reset-negative-prefix pass on the greedy/DP boundary |
+| 55 | [Jump Game](https://leetcode.com/problems/jump-game/) | [AlgoMonster #55](https://algo.monster/liteproblems/55) | Medium | ⭐ Drill & section example — monotone farthest-reachable frontier |
+| 56 | [Merge Intervals](https://leetcode.com/problems/merge-intervals/) | [AlgoMonster #56](https://algo.monster/liteproblems/56) | Medium | ⭐ Drill — sort intervals by start time and merge overlapping spans |
+| 122 | [Best Time to Buy and Sell Stock II](https://leetcode.com/problems/best-time-to-buy-and-sell-stock-ii/) | [AlgoMonster #122](https://algo.monster/liteproblems/122) | Medium | ⭐ Drill — sum positive adjacent price deltas on the greedy/DP boundary |
+| 134 | [Gas Station](https://leetcode.com/problems/gas-station/) | [AlgoMonster #134](https://algo.monster/liteproblems/134) | Medium | ⭐ 🧩 Worked — circular net-surplus invariant and running-tank restart |
+| 135 | [Candy](https://leetcode.com/problems/candy/) | [AlgoMonster #135](https://algo.monster/liteproblems/135) | Hard | ⭐ Drill & section example — left-to-right and right-to-left neighbour sweeps |
+| 253 | [Meeting Rooms II](https://leetcode.com/problems/meeting-rooms-ii/) 🔒 | [AlgoMonster #253](https://algo.monster/liteproblems/253) | Medium | ⭐ Drill & sweep example — peak room occupancy via end-time min-heap or two-pointer sweep |
+| 322 | [Coin Change](https://leetcode.com/problems/coin-change/) | [AlgoMonster #322](https://algo.monster/liteproblems/322) | Medium | Counterexample — `{1, 3, 4}` for amount `6` disproves largest-coin greedy and motivates DP |
+| 358 | [Rearrange String k Distance Apart](https://leetcode.com/problems/rearrange-string-k-distance-apart/) 🔒 | [AlgoMonster #358](https://algo.monster/liteproblems/358) | Hard | Variant of 621 — max-heap plus `k`-step cooldown queue to emit a spaced string |
+| 376 | [Wiggle Subsequence](https://leetcode.com/problems/wiggle-subsequence/) | [AlgoMonster #376](https://algo.monster/liteproblems/376) | Medium | Drill — count sign-alternating extrema by extending monotone runs |
+| 402 | [Remove K Digits](https://leetcode.com/problems/remove-k-digits/) | [AlgoMonster #402](https://algo.monster/liteproblems/402) | Medium | ⭐ Drill & section example — monotonic-stack digit deletion from left to right |
+| 406 | [Queue Reconstruction by Height](https://leetcode.com/problems/queue-reconstruction-by-height/) | [AlgoMonster #406](https://algo.monster/liteproblems/406) | Medium | ⭐ Drill & section example — sort `(height ↓, k ↑)` then insert at index `k` |
+| 410 | [Split Array Largest Sum](https://leetcode.com/problems/split-array-largest-sum/) | [AlgoMonster #410](https://algo.monster/liteproblems/410) | Hard | Greedy + binary search example — greedy partition verifier inside binary search on max sum |
+| 435 | [Non-overlapping Intervals](https://leetcode.com/problems/non-overlapping-intervals/) | [AlgoMonster #435](https://algo.monster/liteproblems/435) | Medium | ⭐ 🧩 Worked — earliest-finish exchange argument for minimum interval removals |
+| 452 | [Minimum Number of Arrows to Burst Balloons](https://leetcode.com/problems/minimum-number-of-arrows-to-burst-balloons/) | [AlgoMonster #452](https://algo.monster/liteproblems/452) | Medium | ⭐ Drill & sweep example — sort closed balloon intervals by right endpoint to place arrows |
+| 455 | [Assign Cookies](https://leetcode.com/problems/assign-cookies/) | [AlgoMonster #455](https://algo.monster/liteproblems/455) | Easy | ⭐ 🧩 Worked — sort both arrays and match smallest sufficient cookie |
+| 502 | [IPO](https://leetcode.com/problems/ipo/) | [AlgoMonster #502](https://algo.monster/liteproblems/502) | Hard | Drill & greedy + heap example — sort by required capital, max-heap of affordable profits |
+| 621 | [Task Scheduler](https://leetcode.com/problems/task-scheduler/) | [AlgoMonster #621](https://algo.monster/liteproblems/621) | Medium | ⭐ 🧩 Worked — max-frequency frame formula and heap-cooldown simulation |
+| 763 | [Partition Labels](https://leetcode.com/problems/partition-labels/) | [AlgoMonster #763](https://algo.monster/liteproblems/763) | Medium | ⭐ 🧩 Worked — extend cut boundary to each character's last occurrence |
+| 767 | [Reorganize String](https://leetcode.com/problems/reorganize-string/) | [AlgoMonster #767](https://algo.monster/liteproblems/767) | Medium | ⭐ Drill — max-heap placement holding back the immediately previous character |
+| 846 | [Hand of Straights](https://leetcode.com/problems/hand-of-straights/) | [AlgoMonster #846](https://algo.monster/liteproblems/846) | Medium | Drill & section example — smallest remaining card forces each consecutive group |
+| 857 | [Minimum Cost to Hire K Workers](https://leetcode.com/problems/minimum-cost-to-hire-k-workers/) | [AlgoMonster #857](https://algo.monster/liteproblems/857) | Hard | Greedy + heap example — sort by wage/quality ratio with a max-heap of `k` smallest qualities |
+| 860 | [Lemonade Change](https://leetcode.com/problems/lemonade-change/) | [AlgoMonster #860](https://algo.monster/liteproblems/860) | Easy | ⭐ Drill — spend `$10` before `$5` bills when making change for `$20` |
+| 870 | [Advantage Shuffle](https://leetcode.com/problems/advantage-shuffle/) | [AlgoMonster #870](https://algo.monster/liteproblems/870) | Medium | Drill — beat each target with the smallest winning card or sacrifice the smallest loser |
+| 875 | [Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/) | [AlgoMonster #875](https://algo.monster/liteproblems/875) | Medium | Greedy + binary search example — monotone eating-speed check inside binary search |
+| 881 | [Boats to Save People](https://leetcode.com/problems/boats-to-save-people/) | [AlgoMonster #881](https://algo.monster/liteproblems/881) | Medium | ⭐ Drill & section example — sort weights and pair heaviest with lightest via two pointers |
+| 1011 | [Capacity To Ship Packages Within D Days](https://leetcode.com/problems/capacity-to-ship-packages-within-d-days/) | [AlgoMonster #1011](https://algo.monster/liteproblems/1011) | Medium | Greedy + binary search example — ordered day-packing verifier inside capacity binary search |
+| 1024 | [Video Stitching](https://leetcode.com/problems/video-stitching/) | [AlgoMonster #1024](https://algo.monster/liteproblems/1024) | Medium | Variant of 45 — greedy interval-coverage extension per jump |
+| 1029 | [Two City Scheduling](https://leetcode.com/problems/two-city-scheduling/) | [AlgoMonster #1029](https://algo.monster/liteproblems/1029) | Medium | Drill — sort by `costA − costB` saving to fill equal city quotas |
+| 1054 | [Distant Barcodes](https://leetcode.com/problems/distant-barcodes/) | [AlgoMonster #1054](https://algo.monster/liteproblems/1054) | Medium | Variant of 621 / 767 — frequency-ordered placement so adjacent barcodes differ |
+| 1167 | [Minimum Cost to Connect Sticks](https://leetcode.com/problems/minimum-cost-to-connect-sticks/) 🔒 | [AlgoMonster #1167](https://algo.monster/liteproblems/1167) | Medium | Drill — Huffman min-heap repeatedly merging the two shortest sticks |
+| 1306 | [Jump Game III](https://leetcode.com/problems/jump-game-iii/) | [AlgoMonster #1306](https://algo.monster/liteproblems/1306) | Medium | Variant of 45 / 55 — non-contiguous index jumps requiring explicit BFS rather than frontier greedy |
+| 1345 | [Jump Game IV](https://leetcode.com/problems/jump-game-iv/) | [AlgoMonster #1345](https://algo.monster/liteproblems/1345) | Hard | Variant of 45 / 55 — value-portal graph requiring BFS layers rather than greedy |
+| 1482 | [Minimum Number of Days to Make m Bouquets](https://leetcode.com/problems/minimum-number-of-days-to-make-m-bouquets/) | [AlgoMonster #1482](https://algo.monster/liteproblems/1482) | Medium | Greedy + binary search example — adjacent-bloom counting verifier inside day binary search |
+| 1653 | [Minimum Deletions to Make String Balanced](https://leetcode.com/problems/minimum-deletions-to-make-string-balanced/) | [AlgoMonster #1653](https://algo.monster/liteproblems/1653) | Medium | Drill & section example — single-pass state compressing `b`-count vs deletion optimum |
 
 ---
 

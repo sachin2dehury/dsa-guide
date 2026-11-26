@@ -1,7 +1,7 @@
 # 04 · Arrays & Strings
 
 > **Arrays are the substrate everything else is built on.** Memory and pointer idioms
-> unlock ~40% of an interview loop: "move zeroes" warm-ups to "median of two sorted
+> show up across a large share of interview loops: "move zeroes" warm-ups to "median of two sorted
 > arrays" closers. Learn *why* tricks work; rebuild them under pressure rather
 > than recall templates.
 
@@ -16,7 +16,8 @@
 [Cyclic sort & index-as-hash](#cyclic-sort-and-the-index-as-hash-trick) ·
 [Integer overflow](#-integer-overflow-and-the-int-vs-long-decision) ·
 [Problem set](#-problem-set--arrays--strings) ·
-[References](#-references--further-reading)
+[References](#-references--further-reading) ·
+[Problem index](#-problem-index)
 
 ## Question decoding
 
@@ -70,7 +71,7 @@ Two consequences fall straight out of this:
 
   A linear scan can therefore be much faster than a linked-list walk of the same
   length even though both are O(n): fewer cache misses can improve the constant
-  factor by 10–100×. **Interviewers love this**: "both are O(n), so why is the
+  factor by an order of magnitude or more. **Interviewers love this**: "both are O(n), so why is the
   array faster?" The answer is *spatial locality*.
 
 ```mermaid
@@ -523,17 +524,17 @@ flowchart TD
 
 | Step | Effect |
 |------|--------|
-| reverse `[0, size)` | brings the last `rotation` to the front, but internally backwards |
-| reverse `[0, rotation)` | fixes the order of the moved-to-front block |
-| reverse `[rotation, size)` | fixes the order of the pushed-back block |
+| reverse `[0, size)` | brings the last `shift` to the front, but internally backwards |
+| reverse `[0, shift)` | fixes the order of the moved-to-front block |
+| reverse `[shift, size)` | fixes the order of the pushed-back block |
 
 **Numbered steps:**
 
 1. Return immediately for an empty array.
 2. Normalise `rotation` into `0 until size`; the code calls this amount `shift`.
 3. Reverse the whole array.
-4. Reverse the first `rotation` elements.
-5. Reverse the remaining `size-rotation` elements.
+4. Reverse the first `shift` elements.
+5. Reverse the remaining `size - shift` elements.
 
 The copy-to-new-array alternative is easier to derive and has the same O(n) time,
 but it uses O(n) extra space. The
@@ -1896,7 +1897,7 @@ rightProduct=12`; `result[1]=1·12=12, rightProduct=24`; `result[0]=1·24=24`. A
 is exactly (left product)×(right product), computed by two directional sweeps.
 
 **Variants.**
-- If division were allowed, count zeroes first: two make every output zero;
+- If division were allowed, count zeroes first: two or more make every output zero;
   with one, only its position gets the product of the non-zero values. With none,
   divide the total product by each element.
 - Sum-except-self → `total − numbers[index]` removes exactly the unwanted term.
@@ -2307,6 +2308,56 @@ starting at index 0.
 **Practice**
 - [NeetCode · Arrays & Hashing](https://neetcode.io/practice) — the canonical warm-up set mapped to LeetCode.
 - [CSES · Introductory Problems](https://cses.fi/problemset/) — clean array/string drills with no gimmicks.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 1 | [Two Sum](https://leetcode.com/problems/two-sum/) | [AlgoMonster #1](https://algo.monster/liteproblems/1) | Easy | ⭐ 🧩 Worked — one-pass complement map |
+| 4 | [Median of Two Sorted Arrays](https://leetcode.com/problems/median-of-two-sorted-arrays/) | [AlgoMonster #4](https://algo.monster/liteproblems/4) | Hard | Intro closer — median of two sorted arrays benchmark |
+| 5 | [Longest Palindromic Substring](https://leetcode.com/problems/longest-palindromic-substring/) | [AlgoMonster #5](https://algo.monster/liteproblems/5) | Medium | Code example — expand-around-centre palindromic substring |
+| 15 | [3Sum](https://leetcode.com/problems/3sum/) | [AlgoMonster #15](https://algo.monster/liteproblems/15) | Medium | Variant of Two Sum — fix one value, two-pointer the rest |
+| 18 | [4Sum](https://leetcode.com/problems/4sum/) | [AlgoMonster #18](https://algo.monster/liteproblems/18) | Medium | Variant of Two Sum — fix two values, two-pointer the rest |
+| 26 | [Remove Duplicates from Sorted Array](https://leetcode.com/problems/remove-duplicates-from-sorted-array/) | [AlgoMonster #26](https://algo.monster/liteproblems/26) | Easy | ⭐ Drill + code example — write-pointer deduplication on sorted input |
+| 41 | [First Missing Positive](https://leetcode.com/problems/first-missing-positive/) | [AlgoMonster #41](https://algo.monster/liteproblems/41) | Hard | Drill — cyclic sort ignoring out-of-range values |
+| 48 | [Rotate Image](https://leetcode.com/problems/rotate-image/) | [AlgoMonster #48](https://algo.monster/liteproblems/48) | Medium | ⭐ 🧩 Worked + code example — transpose then reverse rows in place |
+| 49 | [Group Anagrams](https://leetcode.com/problems/group-anagrams/) | [AlgoMonster #49](https://algo.monster/liteproblems/49) | Medium | ⭐ Drill — 26-slot character-count key grouping |
+| 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | [AlgoMonster #53](https://algo.monster/liteproblems/53) | Medium | ⭐ 🧩 Worked + code example — Kadane's rolling subarray sum |
+| 54 | [Spiral Matrix](https://leetcode.com/problems/spiral-matrix/) | [AlgoMonster #54](https://algo.monster/liteproblems/54) | Medium | Code example — four-wall shrinking boundary walk |
+| 73 | [Set Matrix Zeroes](https://leetcode.com/problems/set-matrix-zeroes/) | [AlgoMonster #73](https://algo.monster/liteproblems/73) | Medium | Drill — first row and column as in-place zero markers |
+| 75 | [Sort Colors](https://leetcode.com/problems/sort-colors/) | [AlgoMonster #75](https://algo.monster/liteproblems/75) | Medium | ⭐ Drill — Dutch national flag three-way partition |
+| 80 | [Remove Duplicates from Sorted Array II](https://leetcode.com/problems/remove-duplicates-from-sorted-array-ii/) | [AlgoMonster #80](https://algo.monster/liteproblems/80) | Medium | Variant of 26 — write-pointer keeping at most two copies |
+| 88 | [Merge Sorted Array](https://leetcode.com/problems/merge-sorted-array/) | [AlgoMonster #88](https://algo.monster/liteproblems/88) | Easy | ⭐ Drill — three-pointer merge from the back |
+| 121 | [Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/) | [AlgoMonster #121](https://algo.monster/liteproblems/121) | Easy | ⭐ 🧩 Worked — running minimum buy price |
+| 122 | [Best Time to Buy and Sell Stock II](https://leetcode.com/problems/best-time-to-buy-and-sell-stock-ii/) | [AlgoMonster #122](https://algo.monster/liteproblems/122) | Medium | Variant of 121 — sum every positive day-to-day gain |
+| 125 | [Valid Palindrome](https://leetcode.com/problems/valid-palindrome/) | [AlgoMonster #125](https://algo.monster/liteproblems/125) | Easy | ⭐ Drill + code example — two-pointer alphanumeric palindrome check |
+| 152 | [Maximum Product Subarray](https://leetcode.com/problems/maximum-product-subarray/) | [AlgoMonster #152](https://algo.monster/liteproblems/152) | Medium | ⭐ Drill + Kadane contrast — track both min and max running products |
+| 167 | [Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/) | [AlgoMonster #167](https://algo.monster/liteproblems/167) | Medium | Variant of Two Sum — opposite-end pointers on sorted input |
+| 188 | [Best Time to Buy and Sell Stock IV](https://leetcode.com/problems/best-time-to-buy-and-sell-stock-iv/) | [AlgoMonster #188](https://algo.monster/liteproblems/188) | Hard | Variant of 121 — DP with a transaction-count budget |
+| 189 | [Rotate Array](https://leetcode.com/problems/rotate-array/) | [AlgoMonster #189](https://algo.monster/liteproblems/189) | Medium | ⭐ Drill + code example — three-reversal in-place rotation |
+| 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | [AlgoMonster #217](https://algo.monster/liteproblems/217) | Easy | ⭐ Drill — hash-set duplicate check |
+| 238 | [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | [AlgoMonster #238](https://algo.monster/liteproblems/238) | Medium | ⭐ 🧩 Worked — prefix products times rolling suffix product |
+| 242 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | [AlgoMonster #242](https://algo.monster/liteproblems/242) | Easy | ⭐ Drill + code example — 26-slot frequency array |
+| 268 | [Missing Number](https://leetcode.com/problems/missing-number/) | [AlgoMonster #268](https://algo.monster/liteproblems/268) | Easy | Index-as-hash family — missing value in `[0, n]` |
+| 271 | [Encode and Decode Strings](https://leetcode.com/problems/encode-and-decode-strings/) 🔒 | [AlgoMonster #271](https://algo.monster/liteproblems/271) | Medium | Code example — length-prefix framing |
+| 283 | [Move Zeroes](https://leetcode.com/problems/move-zeroes/) | [AlgoMonster #283](https://algo.monster/liteproblems/283) | Easy | ⭐ Drill + code example — stable write-pointer compaction + zero-fill |
+| 287 | [Find the Duplicate Number](https://leetcode.com/problems/find-the-duplicate-number/) | [AlgoMonster #287](https://algo.monster/liteproblems/287) | Medium | ⭐ Drill — Floyd's cycle finding on `index → numbers[index]` |
+| 304 | [Range Sum Query 2D - Immutable](https://leetcode.com/problems/range-sum-query-2d-immutable/) | [AlgoMonster #304](https://algo.monster/liteproblems/304) | Medium | Code example — `(R+1)×(C+1)` 2D prefix-sum table |
+| 309 | [Best Time to Buy and Sell Stock with Cooldown](https://leetcode.com/problems/best-time-to-buy-and-sell-stock-with-cooldown/) | [AlgoMonster #309](https://algo.monster/liteproblems/309) | Medium | Variant of 121 — state machine with post-sell cooldown |
+| 325 | [Maximum Size Subarray Sum Equals k](https://leetcode.com/problems/maximum-size-subarray-sum-equals-k/) 🔒 | [AlgoMonster #325](https://algo.monster/liteproblems/325) | Medium | Variant of 560 — store earliest prefix index for longest subarray |
+| 370 | [Range Addition](https://leetcode.com/problems/range-addition/) 🔒 | [AlgoMonster #370](https://algo.monster/liteproblems/370) | Medium | Difference-array trio — batch range additions in O(1) each |
+| 442 | [Find All Duplicates in an Array](https://leetcode.com/problems/find-all-duplicates-in-an-array/) | [AlgoMonster #442](https://algo.monster/liteproblems/442) | Medium | Index-as-hash family — sign-marking to collect all duplicates |
+| 448 | [Find All Numbers Disappeared in an Array](https://leetcode.com/problems/find-all-numbers-disappeared-in-an-array/) | [AlgoMonster #448](https://algo.monster/liteproblems/448) | Easy | ⭐ Drill + code example — cyclic sort / sign-marking for missing `1..n` |
+| 525 | [Contiguous Array](https://leetcode.com/problems/contiguous-array/) | [AlgoMonster #525](https://algo.monster/liteproblems/525) | Medium | Variant of 560 — map `0 → −1` for balanced `0`/`1` prefix sums |
+| 560 | [Subarray Sum Equals K](https://leetcode.com/problems/subarray-sum-equals-k/) | [AlgoMonster #560](https://algo.monster/liteproblems/560) | Medium | ⭐ 🧩 Worked + code example — prefix sum + frequency map |
+| 918 | [Maximum Sum Circular Subarray](https://leetcode.com/problems/maximum-sum-circular-subarray/) | [AlgoMonster #918](https://algo.monster/liteproblems/918) | Medium | Variant of 53 — `max(maxSubarray, total − minSubarray)` |
+| 974 | [Subarray Sums Divisible by K](https://leetcode.com/problems/subarray-sums-divisible-by-k/) | [AlgoMonster #974](https://algo.monster/liteproblems/974) | Medium | Variant of 560 — prefix remainders modulo `k` |
+| 1094 | [Car Pooling](https://leetcode.com/problems/car-pooling/) | [AlgoMonster #1094](https://algo.monster/liteproblems/1094) | Medium | Difference-array trio — passenger capacity sweep |
+| 1109 | [Corporate Flight Bookings](https://leetcode.com/problems/corporate-flight-bookings/) | [AlgoMonster #1109](https://algo.monster/liteproblems/1109) | Medium | Difference-array trio + code example — flight-seat range updates |
 
 ---
 

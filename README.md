@@ -123,7 +123,7 @@ pointer moves, expected output, complexity, and pitfalls—follow the
 | 08 | [Sorting & Intervals](08-sorting-and-intervals.md) | The Ω(n log n) lower bound · merge/quick/heap/counting/radix · quickselect · stability & comparators · **interval families** · sweep line |
 | 09 | [Stacks, Queues & Monotonic Structures](09-stacks-and-queues.md) | Stack/queue/deque mechanics · min-stack · expression parsing · **monotonic stack** (next greater, histogram) · **monotonic deque** |
 | 10 | [Linked Lists](10-linked-lists.md) | Dummy heads · reversal (iterative & k-groups) · **Floyd's cycle detection proved** · merging · palindrome in O(1) space · least-recently-used (LRU) cache |
-| 11 | [Trees & BSTs](11-trees-and-bst.md) | All traversals incl. iterative & Morris · why inorder on a BST is sorted · **the DFS return-value design pattern** · lowest common ancestor (LCA) · serialize · BST ops & balancing |
+| 11 | [Trees & BSTs](11-trees-and-bst.md) | All traversals incl. iterative & Morris · why inorder on a BST is sorted · **the DFS return-value design pattern** · lowest common ancestor (LCA) · serialise · BST ops & balancing |
 | 12 | [Heaps & Priority Queues](12-heaps-and-priority-queues.md) | Implicit array heap · sift up/down · **why heapify is O(n)** · top-K · two-heaps median · k-way merge · skyline |
 
 ### Part 2 — Graphs
@@ -155,7 +155,7 @@ pointer moves, expected output, complexity, and pitfalls—follow the
 | 25 | [The Kotlin Interview Toolkit](25-kotlin-toolkit.md) | Every API you need · `IntArray` vs `Array<Int>` · `ArrayDeque` not `Stack` · `PriorityQueue` comparators · `TreeMap` methods · **negative modulo**, bitwise operator names, boxing traps |
 | 26 | [Copy-Paste Templates](26-templates.md) | Correct, commented Kotlin templates for every technique in the guide, each with "use when" and complexity |
 | 27 | [Cheatsheet](27-cheatsheet.md) | Complexity tables for every structure & algorithm · n → allowed complexity · math identities · the 20 most common bugs · a 10-minute pre-interview review |
-| 28 | [Resources & Master Problem Index](28-resources-and-links.md) | ⭐ Curated platforms, references, visualisers, courses and books — plus **every one of the 322 problems in this guide**, linked, with difficulty and the chapter that teaches it |
+| 28 | [Resources & Master Problem Index](28-resources-and-links.md) | ⭐ Curated platforms, references, visualisers, courses and books — plus **every one of the 489 problems in this guide**, linked to LeetCode and AlgoMonster side by side, with difficulty and the chapters that reference it |
 
 ---
 
@@ -173,7 +173,7 @@ the weekly steps, problem sets, review schedule, and exit checkpoints.
 | **4 weeks out** | [02](02-problem-solving-framework.md) + [03](03-complexity-analysis.md) → [21](21-pattern-recognition.md) twice → the ⭐ problems in [22](22-study-plan-and-problem-sets.md) → [23](23-mock-interview-playbook.md) + mocks |
 | **Fine at mediums, dying on hards** | Use [21 · Pattern Recognition](21-pattern-recognition.md) and your [solve log](22-study-plan-and-problem-sets.md) to identify the gap. Prioritise [17 · DP](17-dynamic-programming.md); add [14 · Advanced Graphs](14-graphs-advanced.md) or specialist [20 · Advanced DS](20-advanced-data-structures.md) only when your targets require them. |
 | **Interviewing tomorrow** | [27 · Cheatsheet](27-cheatsheet.md) → [26 · Templates](26-templates.md) → [23 · Playbook](23-mock-interview-playbook.md). Then sleep. |
-| **Looking for problems to solve** | [28 · Master Problem Index](28-resources-and-links.md) — all 322 problems, linked, filterable by chapter and difficulty |
+| **Looking for problems to solve** | [28 · Master Problem Index](28-resources-and-links.md) — all 489 problems with LeetCode and AlgoMonster links side by side, filterable by chapter and difficulty |
 | **Doing contests / OAs** | [24 · Competitive Programming](24-competitive-programming.md) + [25 · Kotlin Toolkit](25-kotlin-toolkit.md) fast-IO section |
 | **Staring at a problem, no idea** | [21 · Pattern Recognition](21-pattern-recognition.md), then the stuck protocol in [02](02-problem-solving-framework.md#the-stuck-protocol) |
 
@@ -270,6 +270,7 @@ to look:
 | 🐛 **Bugs & edge cases** | The specific mistakes people make here |
 | 🎤 **How interviewers probe it** | The realistic follow-ups, with answers |
 | 📋 **Problem set** | 12 or more problems; broad chapters have larger sets. Several are fully worked (brute force → insight → code → dry run → variants), and the rest are drill cards giving what the problem asks, the signal that identifies it, why the approach works, and Complexity. **Watch out** is optional and appears only where there is a real trap |
+| 📇 **Problem index** | Every problem referenced anywhere in that chapter, sorted by number, with its LeetCode statement and [AlgoMonster](https://algo.monster/) walkthrough side by side |
 
 ---
 
@@ -318,6 +319,7 @@ pitfalls live in [00 · How to Use This Guide](00-how-to-use-this-guide.md),
 ## 📖 External references worth your time
 
 - **LeetCode** — <https://leetcode.com> (study plans + company tags)
+- **AlgoMonster** — <https://algo.monster> (pattern decision flowchart + structured per-problem walkthroughs)
 - **NeetCode** — <https://neetcode.io> (the 150 / 250 roadmaps)
 - **Codeforces** — <https://codeforces.com> · **AtCoder** — <https://atcoder.jp>
 - **CP-Algorithms** — <https://cp-algorithms.com> (the best free algorithm reference)

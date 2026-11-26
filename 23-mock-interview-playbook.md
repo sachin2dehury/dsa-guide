@@ -35,7 +35,8 @@
 [Remote specifics](#10-remote-and-virtual-specifics) ·
 [Failure modes](#11-failure-modes-and-their-fixes) ·
 [24 hours before](#12-the-24-hours-before-and-the-day-of) ·
-[References](#-references--further-reading)
+[References](#-references--further-reading) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -905,7 +906,7 @@ Result):
 ```mermaid
 flowchart LR
     S["Situation<br/>(context)"] --> T["Task<br/>(your role)"] --> A["Action<br/>(what YOU did)"] --> R["Result<br/>(quantified)"]
-    A -. "80% of your airtime<br/>lives here" .-> A
+    A -. "most of your airtime<br/>lives here" .-> A
 ```
 
 > 💡 **Say "I", not "we".** The interviewer is scoring *your* contribution. "We
@@ -1152,6 +1153,19 @@ optional accelerator: contests, speed, and the topic ladder beyond interview DSA
 - [Tech Interview Handbook · behavioural](https://www.techinterviewhandbook.org/behavioral-interview/) — STAR structuring for the stories interviewers score.
 - [STAR method (Wikipedia)](https://en.wikipedia.org/wiki/Situation,_task,_action,_result) — the situation-task-action-result frame in one page.
 - [Amazon Leadership Principles](https://www.amazon.jobs/content/en/our-workplace/leadership-principles) — the rubric Amazon behavioural rounds map to almost verbatim.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 3 | [Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/) | [AlgoMonster #3](https://algo.monster/liteproblems/3) | Medium | Dry-run & debugging example (§5–§6) — window trace on `"abcabcbb"` and left-pointer clamp on `"abba"` |
+| 200 | [Number of Islands](https://leetcode.com/problems/number-of-islands/) | [AlgoMonster #200](https://algo.monster/liteproblems/200) | Medium | Code-quality comparison (§4) — cryptic vs readable grid flood-fill |
+| 209 | [Minimum Size Subarray Sum](https://leetcode.com/problems/minimum-size-subarray-sum/) | [AlgoMonster #209](https://algo.monster/liteproblems/209) | Medium | 45-minute mock walkthrough (§1) — question decode, buy-in, and shrinking-window trace |
+| 704 | [Binary Search](https://leetcode.com/problems/binary-search/) | [AlgoMonster #704](https://algo.monster/liteproblems/704) | Easy | Loop-invariant narration (§5) — inclusive `[low, high]` trace on `[1, 3, 5, 7]` |
 
 ---
 

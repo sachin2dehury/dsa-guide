@@ -24,7 +24,8 @@
 [Milestones & self-assessment](#6-milestones-and-self-assessment) ·
 [Plateau troubleshooting](#7-plateau-troubleshooting) ·
 [Timed practice & mock cadence](#8-timed-practice-and-mock-cadence) ·
-[References & further reading](#-references--further-reading)
+[References & further reading](#-references--further-reading) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -585,9 +586,11 @@ to the chapter that teaches the pattern. Columns tell you *why each problem earn
 its place* — you are not collecting problems, you are collecting the distinct
 idea each one teaches.
 
-**⭐ marks roughly 70 must-dos in the current table.** If you can only do a subset, do the
-stars: they cover the highest-frequency shapes in real loops. Use real LeetCode
-numbers to find them; where you are unsure of a number, search the title.
+**⭐ marks 70 must-dos among the 147 rows below.** If you can only do a subset, do the
+stars: they cover the highest-frequency shapes in real loops. Every row links to
+its LeetCode statement; 🔒 marks a LeetCode Premium problem. The
+[Problem Index](#-problem-index) at the end lists all of them by number with an
+AlgoMonster walkthrough beside each.
 
 ### Learner contract for every list entry
 
@@ -598,11 +601,9 @@ statement for constraints rather than inferring them from a title.
 
 For **every** selected row:
 
-1. **Retrieve the maintained statement.** Follow the row's link. If the title is
-   unlinked, search LeetCode by the exact number and title (for example,
-   `167 Two Sum II`). Premium-only problems may require an account; if
-   unavailable, choose another row teaching the same pattern rather than using
-   an unreliable copied prompt.
+1. **Retrieve the maintained statement.** Follow the row's link. Premium-only
+   problems (🔒) may require an account; if unavailable, choose another row
+   teaching the same pattern rather than using an unreliable copied prompt.
 2. **Read all tabs that define the contract.** Capture the input/output,
    constraints, examples, return-order rules, mutation permissions, and whether
    the answer is guaranteed to exist. Do not open hints/editorial yet.
@@ -674,7 +675,7 @@ the linked teaching chapter for the full invariant and template.
 | 49. [Group Anagrams](https://leetcode.com/problems/group-anagrams/) ⭐ | Medium | hash by signature | Teaches: sorting letters or counting them gives anagrams the same grouping key |
 | 347. [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | Medium | bucket / heap | Teaches: group equal frequencies into buckets and read highest counts first instead of sorting every item |
 | 238. [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) ⭐ | Medium | prefix/suffix | Teaches: multiply the products before and after each position; two passes exclude the current item without division |
-| 271. [Encode and Decode Strings](https://leetcode.com/problems/encode-and-decode-strings/) | Medium | length-prefix | Teaches: storing each string's length makes its boundary unambiguous |
+| 271. [Encode and Decode Strings](https://leetcode.com/problems/encode-and-decode-strings/) 🔒 | Medium | length-prefix | Teaches: storing each string's length makes its boundary unambiguous |
 | 128. [Longest Consecutive Sequence](https://leetcode.com/problems/longest-consecutive-sequence/) ⭐ | Medium | hash set | Teaches: start only where no predecessor exists, so each run is walked once; expected O(n) without sorting |
 
 ### Two Pointers → [06](06-two-pointers-and-sliding-window.md)
@@ -682,8 +683,8 @@ the linked teaching chapter for the full invariant and template.
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
 | 125. [Valid Palindrome](https://leetcode.com/problems/valid-palindrome/) ⭐ | Easy | converging pointers | Teaches: compare matching ends, then narrow to the unchecked middle |
-| 167. Two Sum II | Medium | converging on sorted | Teaches: a sum too small moves the left pointer; too large moves the right |
-| 15. 3Sum ⭐ | Medium | sort + two-ptr | Teaches: fixing one value leaves a sorted pair search; skipping equal choices avoids repeated triples |
+| 167. [Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/) | Medium | converging on sorted | Teaches: a sum too small moves the left pointer; too large moves the right |
+| 15. [3Sum](https://leetcode.com/problems/3sum/) ⭐ | Medium | sort + two-ptr | Teaches: fixing one value leaves a sorted pair search; skipping equal choices avoids repeated triples |
 | 11. [Container With Most Water](https://leetcode.com/problems/container-with-most-water/) ⭐ | Medium | greedy two-ptr | Teaches: keeping the shorter wall while reducing width cannot improve the area |
 | 42. [Trapping Rain Water](https://leetcode.com/problems/trapping-rain-water/) ⭐ | Hard | two-ptr / stack | Teaches: water above a bar reaches the lower of its two enclosing maxima, minus the bar's height |
 
@@ -692,7 +693,7 @@ the linked teaching chapter for the full invariant and template.
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
 | 121. [Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/) ⭐ | Easy | running min | Teaches: compare each sale price with the cheapest earlier purchase |
-| 3. Longest Substring Without Repeating ⭐ | Medium | variable window | Teaches: shrink past a repeated character to restore a duplicate-free window |
+| 3. [Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/) ⭐ | Medium | variable window | Teaches: shrink past a repeated character to restore a duplicate-free window |
 | 424. [Longest Repeating Character Replacement](https://leetcode.com/problems/longest-repeating-character-replacement/) | Medium | window + count | Teaches: window length minus its most frequent count is the number of replacements needed |
 | 567. [Permutation in String](https://leetcode.com/problems/permutation-in-string/) | Medium | fixed window | Teaches: a permutation has the same length and character counts, so compare counts in a fixed-size window |
 | 76. [Minimum Window Substring](https://leetcode.com/problems/minimum-window-substring/) ⭐ | Hard | variable window | Teaches: expand until counts cover the target, then shrink while coverage survives |
@@ -737,7 +738,7 @@ random inputs: one expensive deque update is paid for by earlier insertions.
 | 21. [Merge Two Sorted Lists](https://leetcode.com/problems/merge-two-sorted-lists/) ⭐ | Easy | dummy node | Teaches: a dummy head makes appending the first node work like every later append |
 | 141. [Linked List Cycle](https://leetcode.com/problems/linked-list-cycle/) ⭐ | Easy | fast/slow | Teaches: inside a cycle, the faster pointer gains one position per step until they meet |
 | 143. [Reorder List](https://leetcode.com/problems/reorder-list/) | Medium | find mid + reverse | Teaches: find the middle, reverse the second half, then weave the halves together |
-| 19. Remove Nth Node From End | Medium | two-ptr gap | Teaches: a fixed gap turns the leading pointer reaching the end into a from-end position for the follower |
+| 19. [Remove Nth Node From End of List](https://leetcode.com/problems/remove-nth-node-from-end-of-list/) | Medium | two-ptr gap | Teaches: a fixed gap turns the leading pointer reaching the end into a from-end position for the follower |
 | 138. [Copy List With Random Pointer](https://leetcode.com/problems/copy-list-with-random-pointer/) | Medium | hash / interleave | Teaches: map original nodes to copies so cross-references point to copies, not originals |
 | 2. [Add Two Numbers](https://leetcode.com/problems/add-two-numbers/) | Medium | carry sim | Digit arithmetic with a carry |
 | 287. [Find the Duplicate Number](https://leetcode.com/problems/find-the-duplicate-number/) | Medium | Floyd on array | Teaches: under the statement's value-range guarantee, values act as next indices and expose a cycle |
@@ -754,18 +755,18 @@ random inputs: one expensive deque update is paid for by earlier insertions.
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
 | 226. [Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/) ⭐ | Easy | recursion | Teaches: swap children at each node; recursive calls handle the same task below |
-| 104. Maximum Depth ⭐ | Easy | DFS depth | Teaches: an empty tree has depth zero; a node adds one to its deeper child's depth |
+| 104. [Maximum Depth of Binary Tree](https://leetcode.com/problems/maximum-depth-of-binary-tree/) ⭐ | Easy | DFS depth | Teaches: an empty tree has depth zero; a node adds one to its deeper child's depth |
 | 543. [Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree/) | Easy | DFS returns info | Teaches: return one branch's height while combining both branches for the best diameter |
 | 110. [Balanced Binary Tree](https://leetcode.com/problems/balanced-binary-tree/) | Easy | DFS + early exit | Teaches: return height and balance information together instead of recomputing subtree heights |
 | 100. [Same Tree](https://leetcode.com/problems/same-tree/) | Easy | parallel DFS | Teaches: compare both node values and corresponding child shapes, including missing children |
 | 572. [Subtree of Another Tree](https://leetcode.com/problems/subtree-of-another-tree/) | Easy | DFS + match | Teaches: visit candidate roots and reuse whole-tree comparison at each |
-| 235. Lowest Common Ancestor of a BST | Medium | BST walk | Teaches: descend while both targets lie on one side; their split identifies the ancestor |
+| 235. [Lowest Common Ancestor of a Binary Search Tree](https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/) | Medium | BST walk | Teaches: descend while both targets lie on one side; their split identifies the ancestor |
 | 102. [Binary Tree Level Order Traversal](https://leetcode.com/problems/binary-tree-level-order-traversal/) ⭐ | Medium | BFS by level | Teaches: process the current queue size before visiting the next level |
 | 199. [Binary Tree Right Side View](https://leetcode.com/problems/binary-tree-right-side-view/) | Medium | BFS last-in-level | BFS variant — the level's last node |
-| 1448. Count Good Nodes | Medium | DFS + carry max | Teaches: carry the path's maximum down so each node can be checked against its ancestors |
+| 1448. [Count Good Nodes in Binary Tree](https://leetcode.com/problems/count-good-nodes-in-binary-tree/) | Medium | DFS + carry max | Teaches: carry the path's maximum down so each node can be checked against its ancestors |
 | 98. [Validate Binary Search Tree](https://leetcode.com/problems/validate-binary-search-tree/) ⭐ | Medium | DFS + bounds | Teaches: inherited bounds enforce every ancestor's ordering, not just the parent's |
-| 230. Kth Smallest in a BST | Medium | inorder | Inorder of a BST is sorted |
-| 105. Construct Tree from Preorder+Inorder ⭐ | Medium | recursion + index | Teaches: preorder selects the root; its inorder position splits the subtrees |
+| 230. [Kth Smallest Element in a BST](https://leetcode.com/problems/kth-smallest-element-in-a-bst/) | Medium | inorder | Inorder of a BST is sorted |
+| 105. [Construct Binary Tree from Preorder and Inorder Traversal](https://leetcode.com/problems/construct-binary-tree-from-preorder-and-inorder-traversal/) ⭐ | Medium | recursion + index | Teaches: preorder selects the root; its inorder position splits the subtrees |
 | 124. [Binary Tree Maximum Path Sum](https://leetcode.com/problems/binary-tree-maximum-path-sum/) ⭐ | Hard | DFS returns/updates | Teaches: return one extendable branch but consider both positive branches for a complete path |
 | 297. [Serialize and Deserialize Binary Tree](https://leetcode.com/problems/serialize-and-deserialize-binary-tree/) ⭐ | Hard | DFS/BFS encode | Teaches: record missing children as well as values so decoding recovers the same shape |
 
@@ -773,15 +774,15 @@ random inputs: one expensive deque update is paid for by earlier insertions.
 
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
-| 208. Implement Trie ⭐ | Medium | trie build | Teaches: shared character paths reuse prefixes; an end marker distinguishes a word from a prefix |
-| 211. Add and Search Words (`.` wildcard) | Medium | trie + DFS | Wildcard search branches the trie walk |
+| 208. [Implement Trie (Prefix Tree)](https://leetcode.com/problems/implement-trie-prefix-tree/) ⭐ | Medium | trie build | Teaches: shared character paths reuse prefixes; an end marker distinguishes a word from a prefix |
+| 211. [Design Add and Search Words Data Structure](https://leetcode.com/problems/design-add-and-search-words-data-structure/) (`.` wildcard) | Medium | trie + DFS | Wildcard search branches the trie walk |
 | 212. [Word Search II](https://leetcode.com/problems/word-search-ii/) ⭐ | Hard | trie + grid DFS | Teaches: stop a grid search when its prefix is absent from the trie |
 
 ### Heaps & Priority Queues → [12](12-heaps-and-priority-queues.md)
 
 | Problem | Diff | Pattern | Why it earns its place |
 |---------|------|---------|------------------------|
-| 703. Kth Largest in a Stream | Easy | size-K min-heap | Teaches: among the largest K values seen, the smallest is the Kth largest |
+| 703. [Kth Largest Element in a Stream](https://leetcode.com/problems/kth-largest-element-in-a-stream/) | Easy | size-K min-heap | Teaches: among the largest K values seen, the smallest is the Kth largest |
 | 1046. [Last Stone Weight](https://leetcode.com/problems/last-stone-weight/) | Easy | max-heap simulation | Teaches: repeated maximum extraction handles changing values without re-sorting the whole collection |
 | 973. [K Closest Points to Origin](https://leetcode.com/problems/k-closest-points-to-origin/) | Medium | size-K heap | Top-K by a computed key |
 | 215. [Kth Largest Element in an Array](https://leetcode.com/problems/kth-largest-element-in-an-array/) ⭐ | Medium | heap / quickselect | Teaches: keep K candidates with a heap, or partition away ranks that cannot contain the answer |
@@ -819,8 +820,8 @@ random inputs: one expensive deque update is paid for by earlier insertions.
 | 994. [Rotting Oranges](https://leetcode.com/problems/rotting-oranges/) ⭐ | Medium | multi-source BFS | BFS "time" = wavefront distance |
 | 207. [Course Schedule](https://leetcode.com/problems/course-schedule/) ⭐ | Medium | cycle detect / topo | A cycle in the directed prerequisite graph makes ordering impossible |
 | 210. [Course Schedule II](https://leetcode.com/problems/course-schedule-ii/) | Medium | topological sort | Teaches: recording prerequisite-free removals constructs an order rather than only testing feasibility |
-| 261. [Graph Valid Tree](https://leetcode.com/problems/graph-valid-tree/) | Medium | union-find / DFS | Tree = connected + `n−1` edges, no cycle |
-| 323. Connected Components | Medium | union-find | Teaches: begin with one component per vertex; merging two different components reduces the count |
+| 261. [Graph Valid Tree](https://leetcode.com/problems/graph-valid-tree/) 🔒 | Medium | union-find / DFS | Tree = connected + `n−1` edges, no cycle |
+| 323. [Number of Connected Components in an Undirected Graph](https://leetcode.com/problems/number-of-connected-components-in-an-undirected-graph/) 🔒 | Medium | union-find | Teaches: begin with one component per vertex; merging two different components reduces the count |
 | 684. [Redundant Connection](https://leetcode.com/problems/redundant-connection/) | Medium | union-find | Teaches: an edge whose endpoints already share a component closes a cycle |
 | 127. [Word Ladder](https://leetcode.com/problems/word-ladder/) ⭐ | Hard | BFS shortest | Implicit graph; BFS = fewest steps |
 
@@ -833,7 +834,7 @@ random inputs: one expensive deque update is paid for by earlier insertions.
 | 787. [Cheapest Flights Within K Stops](https://leetcode.com/problems/cheapest-flights-within-k-stops/) ⭐ | Medium | bounded Bellman–Ford / layered search | Teaches: track edges used as well as price so a cheaper route does not silently exceed the stop limit |
 | 332. [Reconstruct Itinerary](https://leetcode.com/problems/reconstruct-itinerary/) | Hard | Hierholzer | Teaches: splice walks over unused edges into a route using every edge once |
 | 778. [Swim in Rising Water](https://leetcode.com/problems/swim-in-rising-water/) | Hard | Dijkstra / BS+DFS | Teaches: a path's cost is its highest cell elevation, not the sum of its steps |
-| 269. [Alien Dictionary](https://leetcode.com/problems/alien-dictionary/) ⭐ | Hard | topological sort | Teaches: derive character-order dependencies from word comparisons before ordering the characters |
+| 269. [Alien Dictionary](https://leetcode.com/problems/alien-dictionary/) 🔒 ⭐ | Hard | topological sort | Teaches: derive character-order dependencies from word comparisons before ordering the characters |
 
 > 📖 **Go deeper:** [Backtracking and undo](15-recursion-and-backtracking.md) ·
 > [Graph traversal](13-graphs-fundamentals.md) ·
@@ -862,11 +863,11 @@ random inputs: one expensive deque update is paid for by earlier insertions.
 |---------|------|---------|------------------------|
 | 62. [Unique Paths](https://leetcode.com/problems/unique-paths/) ⭐ | Medium | grid DP | Teaches: every path into a cell arrives from above or the left, so add those counts |
 | 1143. [Longest Common Subsequence](https://leetcode.com/problems/longest-common-subsequence/) ⭐ | Medium | 2-D string DP | Teaches: matching characters extend both prefixes; otherwise compare skipping from either sequence |
-| 309. Best Time to Buy/Sell with Cooldown | Medium | state machine DP | Teaches: track holding, selling and resting separately so a sale cannot permit an immediate forbidden buy |
+| 309. [Best Time to Buy and Sell Stock with Cooldown](https://leetcode.com/problems/best-time-to-buy-and-sell-stock-with-cooldown/) | Medium | state machine DP | Teaches: track holding, selling and resting separately so a sale cannot permit an immediate forbidden buy |
 | 518. [Coin Change II](https://leetcode.com/problems/coin-change-ii/) | Medium | count knapsack | Teaches: processing coins outside amounts counts combinations without counting each ordering again |
 | 494. [Target Sum](https://leetcode.com/problems/target-sum/) | Medium | subset-sum DP | Teaches: positive and negative groups have a fixed difference, reducing sign choices to a subset-sum count |
 | 97. [Interleaving String](https://leetcode.com/problems/interleaving-string/) | Medium | 2-D grid DP | Teaches: track both consumed prefixes; the next target character must come from one source's next character |
-| 72. [Edit Distance](https://leetcode.com/problems/edit-distance/) ⭐ | Hard | 2-D string DP | Teaches: insertion, deletion and replacement consume different prefixes; choose the cheapest valid transition |
+| 72. [Edit Distance](https://leetcode.com/problems/edit-distance/) ⭐ | Medium | 2-D string DP | Teaches: insertion, deletion and replacement consume different prefixes; choose the cheapest valid transition |
 | 329. [Longest Increasing Path in a Matrix](https://leetcode.com/problems/longest-increasing-path-in-a-matrix/) | Hard | DFS + memoisation | Teaches: strictly increasing moves cannot cycle, so cache the best path starting at each cell |
 | 115. [Distinct Subsequences](https://leetcode.com/problems/distinct-subsequences/) | Hard | counting DP | Teaches: add ways that skip a source character to ways that use it when it matches |
 | 312. [Burst Balloons](https://leetcode.com/problems/burst-balloons/) | Hard | interval DP | Teaches: choosing the last balloon keeps its neighbours fixed and separates the two smaller intervals |
@@ -881,7 +882,7 @@ random inputs: one expensive deque update is paid for by earlier insertions.
 | 45. [Jump Game II](https://leetcode.com/problems/jump-game-ii/) | Medium | BFS-like greedy | Teaches: finish the current reachable range before spending another jump to reach the next range |
 | 134. [Gas Station](https://leetcode.com/problems/gas-station/) | Medium | greedy + proof | Teaches: a failed running balance rules out the candidate segment; a non-negative total makes a full circuit possible |
 | 846. [Hand of Straights](https://leetcode.com/problems/hand-of-straights/) | Medium | greedy + counts | Teaches: the smallest remaining card must start a run because no smaller card is left |
-| 1899. Merge Triplets to Form Target | Medium | greedy filter | Teaches: reject triplets exceeding any target coordinate so only compatible candidates are combined |
+| 1899. [Merge Triplets to Form Target Triplet](https://leetcode.com/problems/merge-triplets-to-form-target-triplet/) | Medium | greedy filter | Teaches: reject triplets exceeding any target coordinate so only compatible candidates are combined |
 | 763. [Partition Labels](https://leetcode.com/problems/partition-labels/) ⭐ | Medium | last-occurrence | Teaches: include every seen character's last occurrence so none crosses a partition boundary |
 | 678. [Valid Parenthesis String](https://leetcode.com/problems/valid-parenthesis-string/) | Medium | range greedy | Teaches: flexible symbols create several possible open counts; retain the feasible minimum and maximum |
 
@@ -896,8 +897,8 @@ random inputs: one expensive deque update is paid for by earlier insertions.
 | 57. [Insert Interval](https://leetcode.com/problems/insert-interval/) ⭐ | Medium | merge scan | Insert then merge in one pass |
 | 56. [Merge Intervals](https://leetcode.com/problems/merge-intervals/) ⭐ | Medium | sort + merge | Teaches: sorting by start lets one active interval absorb the next overlapping interval |
 | 435. [Non-overlapping Intervals](https://leetcode.com/problems/non-overlapping-intervals/) | Medium | greedy by end | Teaches: keeping the earliest-ending compatible interval leaves the most room for later ones |
-| 252. [Meeting Rooms](https://leetcode.com/problems/meeting-rooms/) | Easy | sort + check | Teaches: sorting by start makes conflicting bookings detectable between neighbours |
-| 253. [Meeting Rooms II](https://leetcode.com/problems/meeting-rooms-ii/) ⭐ | Medium | sweep / heap | Teaches: simultaneous meetings need separate rooms; count the peak overlap |
+| 252. [Meeting Rooms](https://leetcode.com/problems/meeting-rooms/) 🔒 | Easy | sort + check | Teaches: sorting by start makes conflicting bookings detectable between neighbours |
+| 253. [Meeting Rooms II](https://leetcode.com/problems/meeting-rooms-ii/) 🔒 ⭐ | Medium | sweep / heap | Teaches: simultaneous meetings need separate rooms; count the peak overlap |
 | 1851. [Minimum Interval to Include Each Query](https://leetcode.com/problems/minimum-interval-to-include-each-query/) | Hard | sort + heap | Teaches: process queries in sorted order, add eligible intervals and discard expired heap candidates |
 
 ### Bit Manipulation → [18](18-bit-manipulation.md)
@@ -1120,6 +1121,162 @@ convert all this preparation into a hire in the 45 minutes that count.
 **Learning science**
 - [Anki](https://apps.ankiweb.net/) — spaced-repetition tool for the solve-log flashcards recommended here.
 - *Make It Stick* (Brown, Roediger & McDaniel) — the retrieval-practice and spacing evidence base, in plain English.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 1 | [Two Sum](https://leetcode.com/problems/two-sum/) | [AlgoMonster #1](https://algo.monster/liteproblems/1) | Easy | ⭐ 🧩 Worked solve-log + Core set (Arrays & Hashing) — hash complement |
+| 2 | [Add Two Numbers](https://leetcode.com/problems/add-two-numbers/) | [AlgoMonster #2](https://algo.monster/liteproblems/2) | Medium | Core set (Linked Lists) — carry sim |
+| 3 | [Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/) | [AlgoMonster #3](https://algo.monster/liteproblems/3) | Medium | ⭐ Core set (Sliding Window) — variable window |
+| 4 | [Median of Two Sorted Arrays](https://leetcode.com/problems/median-of-two-sorted-arrays/) | [AlgoMonster #4](https://algo.monster/liteproblems/4) | Hard | Core set (Binary Search) — partition BS |
+| 5 | [Longest Palindromic Substring](https://leetcode.com/problems/longest-palindromic-substring/) | [AlgoMonster #5](https://algo.monster/liteproblems/5) | Medium | ⭐ Core set (1-D Dynamic Programming) — expand / DP |
+| 7 | [Reverse Integer](https://leetcode.com/problems/reverse-integer/) | [AlgoMonster #7](https://algo.monster/liteproblems/7) | Medium | Core set (Bit Manipulation) — overflow check |
+| 10 | [Regular Expression Matching](https://leetcode.com/problems/regular-expression-matching/) | [AlgoMonster #10](https://algo.monster/liteproblems/10) | Hard | Core set (2-D Dynamic Programming) — 2-D DP |
+| 11 | [Container With Most Water](https://leetcode.com/problems/container-with-most-water/) | [AlgoMonster #11](https://algo.monster/liteproblems/11) | Medium | ⭐ Core set (Two Pointers) — greedy two-ptr |
+| 15 | [3Sum](https://leetcode.com/problems/3sum/) | [AlgoMonster #15](https://algo.monster/liteproblems/15) | Medium | ⭐ Core set (Two Pointers) — sort + two-ptr |
+| 17 | [Letter Combinations of a Phone Number](https://leetcode.com/problems/letter-combinations-of-a-phone-number/) | [AlgoMonster #17](https://algo.monster/liteproblems/17) | Medium | ⭐ Core set (Backtracking) — choice-set product |
+| 19 | [Remove Nth Node From End of List](https://leetcode.com/problems/remove-nth-node-from-end-of-list/) | [AlgoMonster #19](https://algo.monster/liteproblems/19) | Medium | Core set (Linked Lists) — two-ptr gap |
+| 20 | [Valid Parentheses](https://leetcode.com/problems/valid-parentheses/) | [AlgoMonster #20](https://algo.monster/liteproblems/20) | Easy | ⭐ Core set (Stacks) — stack matching |
+| 21 | [Merge Two Sorted Lists](https://leetcode.com/problems/merge-two-sorted-lists/) | [AlgoMonster #21](https://algo.monster/liteproblems/21) | Easy | ⭐ Core set (Linked Lists) — dummy node |
+| 22 | [Generate Parentheses](https://leetcode.com/problems/generate-parentheses/) | [AlgoMonster #22](https://algo.monster/liteproblems/22) | Medium | Core set (Stacks) — backtracking |
+| 23 | [Merge k Sorted Lists](https://leetcode.com/problems/merge-k-sorted-lists/) | [AlgoMonster #23](https://algo.monster/liteproblems/23) | Hard | ⭐ Core set (Linked Lists) — heap / divide |
+| 25 | [Reverse Nodes in k-Group](https://leetcode.com/problems/reverse-nodes-in-k-group/) | [AlgoMonster #25](https://algo.monster/liteproblems/25) | Hard | Core set (Linked Lists) — reverse in blocks |
+| 33 | [Search in Rotated Sorted Array](https://leetcode.com/problems/search-in-rotated-sorted-array/) | [AlgoMonster #33](https://algo.monster/liteproblems/33) | Medium | ⭐ Core set (Binary Search) — BS on rotation |
+| 39 | [Combination Sum](https://leetcode.com/problems/combination-sum/) | [AlgoMonster #39](https://algo.monster/liteproblems/39) | Medium | ⭐ Core set (Backtracking) — reuse-allowed |
+| 40 | [Combination Sum II](https://leetcode.com/problems/combination-sum-ii/) | [AlgoMonster #40](https://algo.monster/liteproblems/40) | Medium | Core set (Backtracking) — deduplication + no reuse |
+| 42 | [Trapping Rain Water](https://leetcode.com/problems/trapping-rain-water/) | [AlgoMonster #42](https://algo.monster/liteproblems/42) | Hard | ⭐ Core set (Two Pointers) — two-ptr / stack |
+| 43 | [Multiply Strings](https://leetcode.com/problems/multiply-strings/) | [AlgoMonster #43](https://algo.monster/liteproblems/43) | Medium | Core set (Math & Geometry) — grade-school mul |
+| 45 | [Jump Game II](https://leetcode.com/problems/jump-game-ii/) | [AlgoMonster #45](https://algo.monster/liteproblems/45) | Medium | Core set (Greedy) — BFS-like greedy |
+| 46 | [Permutations](https://leetcode.com/problems/permutations/) | [AlgoMonster #46](https://algo.monster/liteproblems/46) | Medium | ⭐ Core set (Backtracking) — used-set |
+| 48 | [Rotate Image](https://leetcode.com/problems/rotate-image/) | [AlgoMonster #48](https://algo.monster/liteproblems/48) | Medium | ⭐ Core set (Math & Geometry) — in-place transform |
+| 49 | [Group Anagrams](https://leetcode.com/problems/group-anagrams/) | [AlgoMonster #49](https://algo.monster/liteproblems/49) | Medium | ⭐ Core set (Arrays & Hashing) — hash by signature |
+| 50 | [Pow(x, n)](https://leetcode.com/problems/powx-n/) | [AlgoMonster #50](https://algo.monster/liteproblems/50) | Medium | Core set (Math & Geometry) — fast exponentiation |
+| 51 | [N-Queens](https://leetcode.com/problems/n-queens/) | [AlgoMonster #51](https://algo.monster/liteproblems/51) | Hard | Core set (Backtracking) — constraint backtracking |
+| 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | [AlgoMonster #53](https://algo.monster/liteproblems/53) | Medium | ⭐ Core set (Greedy) — Kadane |
+| 54 | [Spiral Matrix](https://leetcode.com/problems/spiral-matrix/) | [AlgoMonster #54](https://algo.monster/liteproblems/54) | Medium | ⭐ Core set (Math & Geometry) — boundary shrink |
+| 55 | [Jump Game](https://leetcode.com/problems/jump-game/) | [AlgoMonster #55](https://algo.monster/liteproblems/55) | Medium | ⭐ Core set (Greedy) — furthest reach |
+| 56 | [Merge Intervals](https://leetcode.com/problems/merge-intervals/) | [AlgoMonster #56](https://algo.monster/liteproblems/56) | Medium | ⭐ Core set (Intervals) — sort + merge |
+| 57 | [Insert Interval](https://leetcode.com/problems/insert-interval/) | [AlgoMonster #57](https://algo.monster/liteproblems/57) | Medium | ⭐ Core set (Intervals) — merge scan |
+| 62 | [Unique Paths](https://leetcode.com/problems/unique-paths/) | [AlgoMonster #62](https://algo.monster/liteproblems/62) | Medium | ⭐ Core set (2-D Dynamic Programming) — grid DP |
+| 66 | [Plus One](https://leetcode.com/problems/plus-one/) | [AlgoMonster #66](https://algo.monster/liteproblems/66) | Easy | Core set (Math & Geometry) — carry sim |
+| 70 | [Climbing Stairs](https://leetcode.com/problems/climbing-stairs/) | [AlgoMonster #70](https://algo.monster/liteproblems/70) | Easy | ⭐ Core set (1-D Dynamic Programming) — Fibonacci-style DP |
+| 72 | [Edit Distance](https://leetcode.com/problems/edit-distance/) | [AlgoMonster #72](https://algo.monster/liteproblems/72) | Medium | ⭐ Core set (2-D Dynamic Programming) — 2-D string DP |
+| 73 | [Set Matrix Zeroes](https://leetcode.com/problems/set-matrix-zeroes/) | [AlgoMonster #73](https://algo.monster/liteproblems/73) | Medium | Core set (Math & Geometry) — in-place markers |
+| 74 | [Search a 2D Matrix](https://leetcode.com/problems/search-a-2d-matrix/) | [AlgoMonster #74](https://algo.monster/liteproblems/74) | Medium | Core set (Binary Search) — flattened binary search (BS) |
+| 76 | [Minimum Window Substring](https://leetcode.com/problems/minimum-window-substring/) | [AlgoMonster #76](https://algo.monster/liteproblems/76) | Hard | ⭐ Core set (Sliding Window) — variable window |
+| 78 | [Subsets](https://leetcode.com/problems/subsets/) | [AlgoMonster #78](https://algo.monster/liteproblems/78) | Medium | ⭐ Core set (Backtracking) — include/exclude |
+| 79 | [Word Search](https://leetcode.com/problems/word-search/) | [AlgoMonster #79](https://algo.monster/liteproblems/79) | Medium | ⭐ Core set (Backtracking) — grid backtracking |
+| 84 | [Largest Rectangle in Histogram](https://leetcode.com/problems/largest-rectangle-in-histogram/) | [AlgoMonster #84](https://algo.monster/liteproblems/84) | Hard | ⭐ Core set (Stacks) — monotonic stack |
+| 90 | [Subsets II](https://leetcode.com/problems/subsets-ii/) | [AlgoMonster #90](https://algo.monster/liteproblems/90) | Medium | Core set (Backtracking) — deduplication |
+| 91 | [Decode Ways](https://leetcode.com/problems/decode-ways/) | [AlgoMonster #91](https://algo.monster/liteproblems/91) | Medium | ⭐ Core set (1-D Dynamic Programming) — constrained DP |
+| 97 | [Interleaving String](https://leetcode.com/problems/interleaving-string/) | [AlgoMonster #97](https://algo.monster/liteproblems/97) | Medium | Core set (2-D Dynamic Programming) — 2-D grid DP |
+| 98 | [Validate Binary Search Tree](https://leetcode.com/problems/validate-binary-search-tree/) | [AlgoMonster #98](https://algo.monster/liteproblems/98) | Medium | ⭐ Core set (Trees & BST) — DFS + bounds |
+| 100 | [Same Tree](https://leetcode.com/problems/same-tree/) | [AlgoMonster #100](https://algo.monster/liteproblems/100) | Easy | Core set (Trees & BST) — parallel DFS |
+| 102 | [Binary Tree Level Order Traversal](https://leetcode.com/problems/binary-tree-level-order-traversal/) | [AlgoMonster #102](https://algo.monster/liteproblems/102) | Medium | ⭐ Core set (Trees & BST) — BFS by level |
+| 104 | [Maximum Depth of Binary Tree](https://leetcode.com/problems/maximum-depth-of-binary-tree/) | [AlgoMonster #104](https://algo.monster/liteproblems/104) | Easy | ⭐ Core set (Trees & BST) — DFS depth |
+| 105 | [Construct Binary Tree from Preorder and Inorder Traversal](https://leetcode.com/problems/construct-binary-tree-from-preorder-and-inorder-traversal/) | [AlgoMonster #105](https://algo.monster/liteproblems/105) | Medium | ⭐ Core set (Trees & BST) — recursion + index |
+| 110 | [Balanced Binary Tree](https://leetcode.com/problems/balanced-binary-tree/) | [AlgoMonster #110](https://algo.monster/liteproblems/110) | Easy | Core set (Trees & BST) — DFS + early exit |
+| 115 | [Distinct Subsequences](https://leetcode.com/problems/distinct-subsequences/) | [AlgoMonster #115](https://algo.monster/liteproblems/115) | Hard | Core set (2-D Dynamic Programming) — counting DP |
+| 121 | [Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/) | [AlgoMonster #121](https://algo.monster/liteproblems/121) | Easy | ⭐ Core set (Sliding Window) — running min |
+| 124 | [Binary Tree Maximum Path Sum](https://leetcode.com/problems/binary-tree-maximum-path-sum/) | [AlgoMonster #124](https://algo.monster/liteproblems/124) | Hard | ⭐ Core set (Trees & BST) — DFS returns/updates |
+| 125 | [Valid Palindrome](https://leetcode.com/problems/valid-palindrome/) | [AlgoMonster #125](https://algo.monster/liteproblems/125) | Easy | ⭐ Core set (Two Pointers) — converging pointers |
+| 127 | [Word Ladder](https://leetcode.com/problems/word-ladder/) | [AlgoMonster #127](https://algo.monster/liteproblems/127) | Hard | ⭐ Core set (Graphs) — BFS shortest |
+| 128 | [Longest Consecutive Sequence](https://leetcode.com/problems/longest-consecutive-sequence/) | [AlgoMonster #128](https://algo.monster/liteproblems/128) | Medium | ⭐ Core set (Arrays & Hashing) — hash set |
+| 130 | [Surrounded Regions](https://leetcode.com/problems/surrounded-regions/) | [AlgoMonster #130](https://algo.monster/liteproblems/130) | Medium | Core set (Graphs) — border DFS |
+| 131 | [Palindrome Partitioning](https://leetcode.com/problems/palindrome-partitioning/) | [AlgoMonster #131](https://algo.monster/liteproblems/131) | Medium | Core set (Backtracking) — partition + check |
+| 133 | [Clone Graph](https://leetcode.com/problems/clone-graph/) | [AlgoMonster #133](https://algo.monster/liteproblems/133) | Medium | ⭐ Core set (Graphs) — DFS/BFS + map |
+| 134 | [Gas Station](https://leetcode.com/problems/gas-station/) | [AlgoMonster #134](https://algo.monster/liteproblems/134) | Medium | Core set (Greedy) — greedy + proof |
+| 136 | [Single Number](https://leetcode.com/problems/single-number/) | [AlgoMonster #136](https://algo.monster/liteproblems/136) | Easy | ⭐ Core set (Bit Manipulation) — exclusive OR (XOR) cancellation |
+| 138 | [Copy List with Random Pointer](https://leetcode.com/problems/copy-list-with-random-pointer/) | [AlgoMonster #138](https://algo.monster/liteproblems/138) | Medium | Core set (Linked Lists) — hash / interleave |
+| 139 | [Word Break](https://leetcode.com/problems/word-break/) | [AlgoMonster #139](https://algo.monster/liteproblems/139) | Medium | ⭐ Core set (1-D Dynamic Programming) — DP over splits |
+| 141 | [Linked List Cycle](https://leetcode.com/problems/linked-list-cycle/) | [AlgoMonster #141](https://algo.monster/liteproblems/141) | Easy | ⭐ Core set (Linked Lists) — fast/slow |
+| 143 | [Reorder List](https://leetcode.com/problems/reorder-list/) | [AlgoMonster #143](https://algo.monster/liteproblems/143) | Medium | Core set (Linked Lists) — find mid + reverse |
+| 146 | [LRU Cache](https://leetcode.com/problems/lru-cache/) | [AlgoMonster #146](https://algo.monster/liteproblems/146) | Medium | ⭐ Core set (Linked Lists) — hash + doubly linked list |
+| 150 | [Evaluate Reverse Polish Notation](https://leetcode.com/problems/evaluate-reverse-polish-notation/) | [AlgoMonster #150](https://algo.monster/liteproblems/150) | Medium | Core set (Stacks) — evaluation stack |
+| 152 | [Maximum Product Subarray](https://leetcode.com/problems/maximum-product-subarray/) | [AlgoMonster #152](https://algo.monster/liteproblems/152) | Medium | Core set (1-D Dynamic Programming) — track min+max |
+| 153 | [Find Minimum in Rotated Sorted Array](https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/) | [AlgoMonster #153](https://algo.monster/liteproblems/153) | Medium | ⭐ Core set (Binary Search) — BS on rotation |
+| 155 | [Min Stack](https://leetcode.com/problems/min-stack/) | [AlgoMonster #155](https://algo.monster/liteproblems/155) | Medium | Core set (Stacks) — stack + auxiliary state |
+| 167 | [Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/) | [AlgoMonster #167](https://algo.monster/liteproblems/167) | Medium | Core set (Two Pointers) — converging on sorted |
+| 190 | [Reverse Bits](https://leetcode.com/problems/reverse-bits/) | [AlgoMonster #190](https://algo.monster/liteproblems/190) | Easy | Core set (Bit Manipulation) — bit shifting |
+| 191 | [Number of 1 Bits](https://leetcode.com/problems/number-of-1-bits/) | [AlgoMonster #191](https://algo.monster/liteproblems/191) | Easy | Core set (Bit Manipulation) — `n and (n - 1)` |
+| 198 | [House Robber](https://leetcode.com/problems/house-robber/) | [AlgoMonster #198](https://algo.monster/liteproblems/198) | Medium | ⭐ Core set (1-D Dynamic Programming) — take/skip |
+| 199 | [Binary Tree Right Side View](https://leetcode.com/problems/binary-tree-right-side-view/) | [AlgoMonster #199](https://algo.monster/liteproblems/199) | Medium | Core set (Trees & BST) — BFS last-in-level |
+| 200 | [Number of Islands](https://leetcode.com/problems/number-of-islands/) | [AlgoMonster #200](https://algo.monster/liteproblems/200) | Medium | ⭐ Core set (Graphs) — grid flood-fill |
+| 202 | [Happy Number](https://leetcode.com/problems/happy-number/) | [AlgoMonster #202](https://algo.monster/liteproblems/202) | Easy | Core set (Math & Geometry) — cycle detection |
+| 206 | [Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/) | [AlgoMonster #206](https://algo.monster/liteproblems/206) | Easy | ⭐ Core set (Linked Lists) — pointer reversal |
+| 207 | [Course Schedule](https://leetcode.com/problems/course-schedule/) | [AlgoMonster #207](https://algo.monster/liteproblems/207) | Medium | ⭐ 🧩 Worked solve-log + Core set (Graphs) — cycle detect / topo |
+| 208 | [Implement Trie (Prefix Tree)](https://leetcode.com/problems/implement-trie-prefix-tree/) | [AlgoMonster #208](https://algo.monster/liteproblems/208) | Medium | ⭐ Core set (Tries) — trie build |
+| 210 | [Course Schedule II](https://leetcode.com/problems/course-schedule-ii/) | [AlgoMonster #210](https://algo.monster/liteproblems/210) | Medium | Core set (Graphs) — topological sort |
+| 211 | [Design Add and Search Words Data Structure](https://leetcode.com/problems/design-add-and-search-words-data-structure/) | [AlgoMonster #211](https://algo.monster/liteproblems/211) | Medium | Core set (Tries) — trie + DFS |
+| 212 | [Word Search II](https://leetcode.com/problems/word-search-ii/) | [AlgoMonster #212](https://algo.monster/liteproblems/212) | Hard | ⭐ Core set (Tries) — trie + grid DFS |
+| 213 | [House Robber II](https://leetcode.com/problems/house-robber-ii/) | [AlgoMonster #213](https://algo.monster/liteproblems/213) | Medium | Core set (1-D Dynamic Programming) — circular DP |
+| 215 | [Kth Largest Element in an Array](https://leetcode.com/problems/kth-largest-element-in-an-array/) | [AlgoMonster #215](https://algo.monster/liteproblems/215) | Medium | ⭐ Core set (Heaps & Priority Queues) — heap / quickselect |
+| 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | [AlgoMonster #217](https://algo.monster/liteproblems/217) | Easy | Core set (Arrays & Hashing) — hash set |
+| 226 | [Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/) | [AlgoMonster #226](https://algo.monster/liteproblems/226) | Easy | ⭐ Core set (Trees & BST) — recursion |
+| 230 | [Kth Smallest Element in a BST](https://leetcode.com/problems/kth-smallest-element-in-a-bst/) | [AlgoMonster #230](https://algo.monster/liteproblems/230) | Medium | Core set (Trees & BST) — inorder |
+| 235 | [Lowest Common Ancestor of a Binary Search Tree](https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/) | [AlgoMonster #235](https://algo.monster/liteproblems/235) | Medium | Core set (Trees & BST) — BST walk |
+| 238 | [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | [AlgoMonster #238](https://algo.monster/liteproblems/238) | Medium | ⭐ Core set (Arrays & Hashing) — prefix/suffix |
+| 239 | [Sliding Window Maximum](https://leetcode.com/problems/sliding-window-maximum/) | [AlgoMonster #239](https://algo.monster/liteproblems/239) | Hard | Core set (Sliding Window) — monotonic deque |
+| 242 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | [AlgoMonster #242](https://algo.monster/liteproblems/242) | Easy | ⭐ Core set (Arrays & Hashing) — frequency count |
+| 252 | [Meeting Rooms](https://leetcode.com/problems/meeting-rooms/) 🔒 | [AlgoMonster #252](https://algo.monster/liteproblems/252) | Easy | Core set (Intervals) — sort + check |
+| 253 | [Meeting Rooms II](https://leetcode.com/problems/meeting-rooms-ii/) 🔒 | [AlgoMonster #253](https://algo.monster/liteproblems/253) | Medium | ⭐ Core set (Intervals) — sweep / heap |
+| 261 | [Graph Valid Tree](https://leetcode.com/problems/graph-valid-tree/) 🔒 | [AlgoMonster #261](https://algo.monster/liteproblems/261) | Medium | Core set (Graphs) — union-find / DFS |
+| 268 | [Missing Number](https://leetcode.com/problems/missing-number/) | [AlgoMonster #268](https://algo.monster/liteproblems/268) | Easy | ⭐ Core set (Bit Manipulation) — XOR / sum |
+| 269 | [Alien Dictionary](https://leetcode.com/problems/alien-dictionary/) 🔒 | [AlgoMonster #269](https://algo.monster/liteproblems/269) | Hard | ⭐ Core set (Advanced Graphs) — topological sort |
+| 271 | [Encode and Decode Strings](https://leetcode.com/problems/encode-and-decode-strings/) 🔒 | [AlgoMonster #271](https://algo.monster/liteproblems/271) | Medium | Core set (Arrays & Hashing) — length-prefix |
+| 287 | [Find the Duplicate Number](https://leetcode.com/problems/find-the-duplicate-number/) | [AlgoMonster #287](https://algo.monster/liteproblems/287) | Medium | Core set (Linked Lists) — Floyd on array |
+| 295 | [Find Median from Data Stream](https://leetcode.com/problems/find-median-from-data-stream/) | [AlgoMonster #295](https://algo.monster/liteproblems/295) | Hard | ⭐ Core set (Heaps & Priority Queues) — two heaps |
+| 297 | [Serialize and Deserialize Binary Tree](https://leetcode.com/problems/serialize-and-deserialize-binary-tree/) | [AlgoMonster #297](https://algo.monster/liteproblems/297) | Hard | ⭐ Core set (Trees & BST) — DFS/BFS encode |
+| 300 | [Longest Increasing Subsequence](https://leetcode.com/problems/longest-increasing-subsequence/) | [AlgoMonster #300](https://algo.monster/liteproblems/300) | Medium | ⭐ Core set (1-D Dynamic Programming) — DP / smallest tails |
+| 309 | [Best Time to Buy and Sell Stock with Cooldown](https://leetcode.com/problems/best-time-to-buy-and-sell-stock-with-cooldown/) | [AlgoMonster #309](https://algo.monster/liteproblems/309) | Medium | Core set (2-D Dynamic Programming) — state machine DP |
+| 312 | [Burst Balloons](https://leetcode.com/problems/burst-balloons/) | [AlgoMonster #312](https://algo.monster/liteproblems/312) | Hard | Core set (2-D Dynamic Programming) — interval DP |
+| 322 | [Coin Change](https://leetcode.com/problems/coin-change/) | [AlgoMonster #322](https://algo.monster/liteproblems/322) | Medium | ⭐ Core set (1-D Dynamic Programming) — unbounded knapsack |
+| 323 | [Number of Connected Components in an Undirected Graph](https://leetcode.com/problems/number-of-connected-components-in-an-undirected-graph/) 🔒 | [AlgoMonster #323](https://algo.monster/liteproblems/323) | Medium | Core set (Graphs) — union-find |
+| 329 | [Longest Increasing Path in a Matrix](https://leetcode.com/problems/longest-increasing-path-in-a-matrix/) | [AlgoMonster #329](https://algo.monster/liteproblems/329) | Hard | Core set (2-D Dynamic Programming) — DFS + memoisation |
+| 332 | [Reconstruct Itinerary](https://leetcode.com/problems/reconstruct-itinerary/) | [AlgoMonster #332](https://algo.monster/liteproblems/332) | Hard | Core set (Advanced Graphs) — Hierholzer |
+| 338 | [Counting Bits](https://leetcode.com/problems/counting-bits/) | [AlgoMonster #338](https://algo.monster/liteproblems/338) | Easy | ⭐ Core set (Bit Manipulation) — DP on bits |
+| 347 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | [AlgoMonster #347](https://algo.monster/liteproblems/347) | Medium | Core set (Arrays & Hashing) — bucket / heap |
+| 355 | [Design Twitter](https://leetcode.com/problems/design-twitter/) | [AlgoMonster #355](https://algo.monster/liteproblems/355) | Medium | Core set (Heaps & Priority Queues) — heap merge |
+| 371 | [Sum of Two Integers](https://leetcode.com/problems/sum-of-two-integers/) | [AlgoMonster #371](https://algo.monster/liteproblems/371) | Medium | Core set (Bit Manipulation) — add without + |
+| 416 | [Partition Equal Subset Sum](https://leetcode.com/problems/partition-equal-subset-sum/) | [AlgoMonster #416](https://algo.monster/liteproblems/416) | Medium | Core set (1-D Dynamic Programming) — 0/1 knapsack |
+| 417 | [Pacific Atlantic Water Flow](https://leetcode.com/problems/pacific-atlantic-water-flow/) | [AlgoMonster #417](https://algo.monster/liteproblems/417) | Medium | ⭐ Core set (Graphs) — multi-source reverse |
+| 424 | [Longest Repeating Character Replacement](https://leetcode.com/problems/longest-repeating-character-replacement/) | [AlgoMonster #424](https://algo.monster/liteproblems/424) | Medium | Core set (Sliding Window) — window + count |
+| 435 | [Non-overlapping Intervals](https://leetcode.com/problems/non-overlapping-intervals/) | [AlgoMonster #435](https://algo.monster/liteproblems/435) | Medium | Core set (Intervals) — greedy by end |
+| 494 | [Target Sum](https://leetcode.com/problems/target-sum/) | [AlgoMonster #494](https://algo.monster/liteproblems/494) | Medium | Core set (2-D Dynamic Programming) — subset-sum DP |
+| 518 | [Coin Change II](https://leetcode.com/problems/coin-change-ii/) | [AlgoMonster #518](https://algo.monster/liteproblems/518) | Medium | Core set (2-D Dynamic Programming) — count knapsack |
+| 543 | [Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree/) | [AlgoMonster #543](https://algo.monster/liteproblems/543) | Easy | Core set (Trees & BST) — DFS returns info |
+| 567 | [Permutation in String](https://leetcode.com/problems/permutation-in-string/) | [AlgoMonster #567](https://algo.monster/liteproblems/567) | Medium | Core set (Sliding Window) — fixed window |
+| 572 | [Subtree of Another Tree](https://leetcode.com/problems/subtree-of-another-tree/) | [AlgoMonster #572](https://algo.monster/liteproblems/572) | Easy | Core set (Trees & BST) — DFS + match |
+| 621 | [Task Scheduler](https://leetcode.com/problems/task-scheduler/) | [AlgoMonster #621](https://algo.monster/liteproblems/621) | Medium | Core set (Heaps & Priority Queues) — greedy + heap |
+| 647 | [Palindromic Substrings](https://leetcode.com/problems/palindromic-substrings/) | [AlgoMonster #647](https://algo.monster/liteproblems/647) | Medium | Core set (1-D Dynamic Programming) — expand-centre |
+| 678 | [Valid Parenthesis String](https://leetcode.com/problems/valid-parenthesis-string/) | [AlgoMonster #678](https://algo.monster/liteproblems/678) | Medium | Core set (Greedy) — range greedy |
+| 684 | [Redundant Connection](https://leetcode.com/problems/redundant-connection/) | [AlgoMonster #684](https://algo.monster/liteproblems/684) | Medium | Core set (Graphs) — union-find |
+| 695 | [Max Area of Island](https://leetcode.com/problems/max-area-of-island/) | [AlgoMonster #695](https://algo.monster/liteproblems/695) | Medium | Core set (Graphs) — flood-fill + count |
+| 703 | [Kth Largest Element in a Stream](https://leetcode.com/problems/kth-largest-element-in-a-stream/) | [AlgoMonster #703](https://algo.monster/liteproblems/703) | Easy | Core set (Heaps & Priority Queues) — size-K min-heap |
+| 704 | [Binary Search](https://leetcode.com/problems/binary-search/) | [AlgoMonster #704](https://algo.monster/liteproblems/704) | Easy | ⭐ Core set (Binary Search) — classic |
+| 739 | [Daily Temperatures](https://leetcode.com/problems/daily-temperatures/) | [AlgoMonster #739](https://algo.monster/liteproblems/739) | Medium | ⭐ Core set (Stacks) — monotonic stack |
+| 743 | [Network Delay Time](https://leetcode.com/problems/network-delay-time/) | [AlgoMonster #743](https://algo.monster/liteproblems/743) | Medium | ⭐ Core set (Advanced Graphs) — Dijkstra |
+| 746 | [Min Cost Climbing Stairs](https://leetcode.com/problems/min-cost-climbing-stairs/) | [AlgoMonster #746](https://algo.monster/liteproblems/746) | Easy | Core set (1-D Dynamic Programming) — DP over steps |
+| 763 | [Partition Labels](https://leetcode.com/problems/partition-labels/) | [AlgoMonster #763](https://algo.monster/liteproblems/763) | Medium | ⭐ Core set (Greedy) — last-occurrence |
+| 778 | [Swim in Rising Water](https://leetcode.com/problems/swim-in-rising-water/) | [AlgoMonster #778](https://algo.monster/liteproblems/778) | Hard | Core set (Advanced Graphs) — Dijkstra / BS+DFS |
+| 787 | [Cheapest Flights Within K Stops](https://leetcode.com/problems/cheapest-flights-within-k-stops/) | [AlgoMonster #787](https://algo.monster/liteproblems/787) | Medium | ⭐ Core set (Advanced Graphs) — bounded Bellman–Ford / layered search |
+| 846 | [Hand of Straights](https://leetcode.com/problems/hand-of-straights/) | [AlgoMonster #846](https://algo.monster/liteproblems/846) | Medium | Core set (Greedy) — greedy + counts |
+| 853 | [Car Fleet](https://leetcode.com/problems/car-fleet/) | [AlgoMonster #853](https://algo.monster/liteproblems/853) | Medium | Core set (Stacks) — monotonic + sort |
+| 875 | [Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/) | [AlgoMonster #875](https://algo.monster/liteproblems/875) | Medium | ⭐ Core set (Binary Search) — BS on answer |
+| 973 | [K Closest Points to Origin](https://leetcode.com/problems/k-closest-points-to-origin/) | [AlgoMonster #973](https://algo.monster/liteproblems/973) | Medium | Core set (Heaps & Priority Queues) — size-K heap |
+| 981 | [Time Based Key-Value Store](https://leetcode.com/problems/time-based-key-value-store/) | [AlgoMonster #981](https://algo.monster/liteproblems/981) | Medium | Core set (Binary Search) — BS on time |
+| 994 | [Rotting Oranges](https://leetcode.com/problems/rotting-oranges/) | [AlgoMonster #994](https://algo.monster/liteproblems/994) | Medium | ⭐ Core set (Graphs) — multi-source BFS |
+| 1046 | [Last Stone Weight](https://leetcode.com/problems/last-stone-weight/) | [AlgoMonster #1046](https://algo.monster/liteproblems/1046) | Easy | Core set (Heaps & Priority Queues) — max-heap simulation |
+| 1143 | [Longest Common Subsequence](https://leetcode.com/problems/longest-common-subsequence/) | [AlgoMonster #1143](https://algo.monster/liteproblems/1143) | Medium | ⭐ Core set (2-D Dynamic Programming) — 2-D string DP |
+| 1448 | [Count Good Nodes in Binary Tree](https://leetcode.com/problems/count-good-nodes-in-binary-tree/) | [AlgoMonster #1448](https://algo.monster/liteproblems/1448) | Medium | Core set (Trees & BST) — DFS + carry max |
+| 1584 | [Min Cost to Connect All Points](https://leetcode.com/problems/min-cost-to-connect-all-points/) | [AlgoMonster #1584](https://algo.monster/liteproblems/1584) | Medium | Core set (Advanced Graphs) — MST (Prim) |
+| 1851 | [Minimum Interval to Include Each Query](https://leetcode.com/problems/minimum-interval-to-include-each-query/) | [AlgoMonster #1851](https://algo.monster/liteproblems/1851) | Hard | Core set (Intervals) — sort + heap |
+| 1899 | [Merge Triplets to Form Target Triplet](https://leetcode.com/problems/merge-triplets-to-form-target-triplet/) | [AlgoMonster #1899](https://algo.monster/liteproblems/1899) | Medium | Core set (Greedy) — greedy filter |
 
 ---
 

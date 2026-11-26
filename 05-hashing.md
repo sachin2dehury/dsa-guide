@@ -16,7 +16,8 @@
 [HashMap vs sort vs count array](#hashmap-vs-sorting-vs-count-arrays) ·
 [Rolling hash](#rolling-hash--rabin-karp) ·
 [When hashing is wrong](#-when-hashing-is-the-wrong-answer) ·
-[Problem set](#-problem-set--hashing)
+[Problem set](#-problem-set--hashing) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -311,7 +312,7 @@ alternatives when the ranges are small:
 | 2D primitive array | ✅ | fastest | dense `0..n` indices |
 
 **⏱️ Complexity.** `hashCode`/`equals` on a `data class` is O(fields); on a `String`
-it's O(length) (cached after first computation). Composite-key map ops are O(1)
+it's O(length) (`String.hashCode` is cached after its first computation; `equals` is not). Composite-key map ops are O(1)
 average *plus* the per-key hashing/allocation constant.
 
 **🎯 How to recognise it.** "Memoise on two indices", "visited set of coordinates",
@@ -784,7 +785,7 @@ equality". Rolling hash also underlies **binary-search-on-length + hashing** for
 - *"Longest duplicate substring?"* → binary search on length + rolling-hash set
   (LC 1044).
 
-> 🏭 **Where this is actually used.** The `rsync` file synchronization algorithm (computes rolling checksums over blocks to transfer only modified segments across networks), duplicate-content detection in search engines, and content-defined chunking in deduplicating storage systems (BorgBackup, restic).
+> 🏭 **Where this is actually used.** The `rsync` file synchronisation algorithm (computes rolling checksums over blocks to transfer only modified segments across networks), duplicate-content detection in search engines, and content-defined chunking in deduplicating storage systems (BorgBackup, restic).
 > 📖 **Go deeper:** [Rolling hash (Wikipedia)](https://en.wikipedia.org/wiki/Rolling_hash) · [String hashing (CP-Algorithms)](https://cp-algorithms.com/string/string-hashing.html)
 
 ---
@@ -1222,7 +1223,7 @@ Key 2 successfully evicted; correct cache values returned. ✓
 a node directly. The doubly linked list removes a node, adds it at the front, or
 removes the tail without scanning.
 
-**Variants.** Least Frequently Used (LFU) Cache (LC 460): evicts the key with the lowest access count (breaking ties by least recently used), requiring frequency buckets paired with doubly linked lists and a `minFreq` pointer in O(1). Time-To-Live (TTL) Cache: entries expire after a duration; requires combining the hash map with a priority queue or doubly linked list ordered by expiration timestamp. Thread-Safe LRU: concurrent access requires synchronized blocks or segmented read/write locks (e.g. Guava's `LocalCache` or Caffeine).
+**Variants.** Least Frequently Used (LFU) Cache (LC 460): evicts the key with the lowest access count (breaking ties by least recently used), requiring frequency buckets paired with doubly linked lists and a `minFreq` pointer in O(1). Time-To-Live (TTL) Cache: entries expire after a duration; requires combining the hash map with a priority queue or doubly linked list ordered by expiration timestamp. Thread-Safe LRU: concurrent access requires `synchronized` blocks or segmented read/write locks (e.g. Guava's `LocalCache` or Caffeine).
 
 ---
 
@@ -1348,7 +1349,7 @@ hash with no collisions (exact encoding), so each window is processed in O(1).
 - **What it asks.** Given an array of strings, group all anagrams together into sublists.
 - **Signal.** "Group equivalent items together" based on character multiset equality.
 - **Approach.** Construct a canonical key for each string that is identical for all its
-  anagrams. Count character frequencies into an `IntArray(26)` and serialize to a delimiter-separated
+  anagrams. Count character frequencies into an `IntArray(26)` and serialise to a delimiter-separated
   string `count.joinToString(",")` (or sort the characters in `O(k log k)`). Append each string
   into a `HashMap<String, MutableList<String>>` using `groups.getOrPut(key) { mutableListOf() }.add(s)`.
   See [Worked Problem 1](#-worked-1-group-anagrams-) for the full walkthrough.
@@ -1495,6 +1496,40 @@ hash with no collisions (exact encoding), so each window is processed in O(1).
 
 **Practice**
 - [NeetCode · Arrays & Hashing](https://neetcode.io/practice) — the hashing-pattern problem set.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 1 | [Two Sum](https://leetcode.com/problems/two-sum/) | [AlgoMonster #1](https://algo.monster/liteproblems/1) | Easy | ⭐ Drill + idiom trace — value-to-index complement map |
+| 3 | [Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/) | [AlgoMonster #3](https://algo.monster/liteproblems/3) | Medium | ⭐ Drill — last-seen index map inside a sliding window |
+| 18 | [4Sum](https://leetcode.com/problems/4sum/) | [AlgoMonster #18](https://algo.monster/liteproblems/18) | Medium | Variant of 4Sum II — single array needs sort + two pointers |
+| 30 | [Substring with Concatenation of All Words](https://leetcode.com/problems/substring-with-concatenation-of-all-words/) | [AlgoMonster #30](https://algo.monster/liteproblems/30) | Hard | Variant of Repeated DNA — word-sized window + frequency map |
+| 49 | [Group Anagrams](https://leetcode.com/problems/group-anagrams/) | [AlgoMonster #49](https://algo.monster/liteproblems/49) | Medium | ⭐ 🧩 Worked — canonical-key grouping |
+| 128 | [Longest Consecutive Sequence](https://leetcode.com/problems/longest-consecutive-sequence/) | [AlgoMonster #128](https://algo.monster/liteproblems/128) | Medium | ⭐ 🧩 Worked — hash-set run starts in O(n) |
+| 146 | [LRU Cache](https://leetcode.com/problems/lru-cache/) | [AlgoMonster #146](https://algo.monster/liteproblems/146) | Medium | ⭐ 🧩 Worked — HashMap + doubly linked list |
+| 187 | [Repeated DNA Sequences](https://leetcode.com/problems/repeated-dna-sequences/) | [AlgoMonster #187](https://algo.monster/liteproblems/187) | Medium | ⭐ 🧩 Worked — exact 20-bit rolling code |
+| 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | [AlgoMonster #217](https://algo.monster/liteproblems/217) | Easy | ⭐ Drill + idiom — seen-set |
+| 242 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | [AlgoMonster #242](https://algo.monster/liteproblems/242) | Easy | ⭐ Drill — 26-slot count array |
+| 249 | [Group Shifted Strings](https://leetcode.com/problems/group-shifted-strings/) 🔒 | [AlgoMonster #249](https://algo.monster/liteproblems/249) | Medium | Variant of Group Anagrams — step-difference key |
+| 298 | [Binary Tree Longest Consecutive Sequence](https://leetcode.com/problems/binary-tree-longest-consecutive-sequence/) 🔒 | [AlgoMonster #298](https://algo.monster/liteproblems/298) | Medium | Variant of Longest Consecutive Sequence — DFS on a tree path |
+| 347 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | [AlgoMonster #347](https://algo.monster/liteproblems/347) | Medium | ⭐ 🧩 Worked — frequency map + bucket sort |
+| 380 | [Insert Delete GetRandom O(1)](https://leetcode.com/problems/insert-delete-getrandom-o1/) | [AlgoMonster #380](https://algo.monster/liteproblems/380) | Medium | ⭐ Drill — HashMap + array swap-remove |
+| 387 | [First Unique Character in a String](https://leetcode.com/problems/first-unique-character-in-a-string/) | [AlgoMonster #387](https://algo.monster/liteproblems/387) | Easy | ⭐ Drill — two-pass frequency count |
+| 438 | [Find All Anagrams in a String](https://leetcode.com/problems/find-all-anagrams-in-a-string/) | [AlgoMonster #438](https://algo.monster/liteproblems/438) | Medium | Variant of Group Anagrams — fixed window of counts |
+| 454 | [4Sum II](https://leetcode.com/problems/4sum-ii/) | [AlgoMonster #454](https://algo.monster/liteproblems/454) | Medium | ⭐ 🧩 Worked — meet-in-the-middle pair-sum map |
+| 460 | [LFU Cache](https://leetcode.com/problems/lfu-cache/) | [AlgoMonster #460](https://algo.monster/liteproblems/460) | Hard | Drill + LRU variant — frequency buckets + `minFreq` |
+| 560 | [Subarray Sum Equals K](https://leetcode.com/problems/subarray-sum-equals-k/) | [AlgoMonster #560](https://algo.monster/liteproblems/560) | Medium | ⭐ Drill + idiom trace — prefix sum + hashmap |
+| 692 | [Top K Frequent Words](https://leetcode.com/problems/top-k-frequent-words/) | [AlgoMonster #692](https://algo.monster/liteproblems/692) | Medium | Variant of Top K — tie-break by word in a size-k heap |
+| 703 | [Kth Largest Element in a Stream](https://leetcode.com/problems/kth-largest-element-in-a-stream/) | [AlgoMonster #703](https://algo.monster/liteproblems/703) | Easy | Variant of Top K — streaming size-k min-heap |
+| 706 | [Design HashMap](https://leetcode.com/problems/design-hashmap/) | [AlgoMonster #706](https://algo.monster/liteproblems/706) | Easy | Drill — buckets + separate chaining from scratch |
+| 1004 | [Max Consecutive Ones III](https://leetcode.com/problems/max-consecutive-ones-iii/) | [AlgoMonster #1004](https://algo.monster/liteproblems/1004) | Medium | Variant of Longest Consecutive Sequence — contiguous window instead |
+| 1044 | [Longest Duplicate Substring](https://leetcode.com/problems/longest-duplicate-substring/) | [AlgoMonster #1044](https://algo.monster/liteproblems/1044) | Hard | Rolling hash + binary search on length |
+| 1755 | [Closest Subsequence Sum](https://leetcode.com/problems/closest-subsequence-sum/) | [AlgoMonster #1755](https://algo.monster/liteproblems/1755) | Hard | Variant of 4Sum II — meet-in-the-middle on subset sums |
 
 ---
 

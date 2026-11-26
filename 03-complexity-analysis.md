@@ -26,7 +26,8 @@
 [Mistakes](#10-the-mistakes-that-cost-points) ·
 [Drills](#11-drills) ·
 [How interviewers probe](#-how-interviewers-probe-complexity) ·
-[References](#-references--further-reading)
+[References](#-references--further-reading) ·
+[Problem index](#-problem-index)
 
 ---
 
@@ -621,7 +622,7 @@ Starting from capacity 1, inserting `n` elements triggers copies of the old
 capacities `1, 2, 4, 8, …`, each strictly smaller than `n`. The total copy work is:
 
 ```text
-1 + 2 + 4 + 8 + … + largest old capacity < n  <  2n
+1 + 2 + 4 + … + c  =  2c − 1  <  2n      (c = largest old capacity, and c < n)
 ```
 
 That's a geometric series, so **total work for n appends is O(n)**, giving
@@ -750,6 +751,7 @@ in-progress function call must return to, along with its parameters and locals. 
 *frame* per live call. Recursion allocates frames just as surely as
 `mutableListOf()` allocates a list — you simply never see the allocation written
 down, which is exactly why people forget to count it.
+
 ```kotlin
 class TreeNode(val value: Int, var left: TreeNode? = null, var right: TreeNode? = null)
 
@@ -909,9 +911,9 @@ fun rangeSums(a: IntArray, queries: Array<IntArray>): LongArray {
         prefix[i + 1] = prefix[i] + a[i]
     }
 
-    return LongArray(queries.size) { qi ->
-        val l = queries[qi][0]
-        val r = queries[qi][1]
+    return LongArray(queries.size) { queryIndex ->
+        val l = queries[queryIndex][0]
+        val r = queries[queryIndex][1]
         prefix[r + 1] - prefix[l]
     }
 }
@@ -1051,7 +1053,7 @@ the node before it · L = key length · Σ = alphabet size · N = number of keys
 > ⚠️ **Mistake 9 deserves emphasis.** Big-O deliberately hides constants, and on
 > LeetCode/Codeforces those constants sometimes decide a **time limit exceeded
 > (TLE)** verdict. A `HashMap<Int, Int>`
-> boxes every key and value and can be 5–20× slower than an `IntArray` of the same
+> boxes every key and value and can be several times slower than an `IntArray` of the same
 > asymptotic complexity. When an interviewer asks *"would this pass?"*, the answer
 > may be about constants, not asymptotics — and noticing that is a senior signal.
 
@@ -1218,6 +1220,21 @@ decision engine first.
 
 **Quick reference**
 - [Big-O Cheat Sheet](https://www.bigocheatsheet.com/) — one-glance table of time/space for every structure in this guide.
+
+---
+
+## 📇 Problem Index
+
+Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+| # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
+|---:|---|---|---|---|
+| 1 | [Two Sum](https://leetcode.com/problems/two-sum/) | [AlgoMonster #1](https://algo.monster/liteproblems/1) | Easy | Drill D — one-pass hash-set complement check, average vs worst case |
+| 49 | [Group Anagrams](https://leetcode.com/problems/group-anagrams/) | [AlgoMonster #49](https://algo.monster/liteproblems/49) | Medium | Drill H — hidden `O(L log L)` sort inside the grouping key |
+| 51 | [N-Queens](https://leetcode.com/problems/n-queens/) | [AlgoMonster #51](https://algo.monster/liteproblems/51) | Hard | Backtracking complexity — `O(n!)` pruned upper bound |
+| 200 | [Number of Islands](https://leetcode.com/problems/number-of-islands/) | [AlgoMonster #200](https://algo.monster/liteproblems/200) | Medium | Drill G — flood fill is `Θ(R·C)` total, not per cell |
+| 232 | [Implement Queue using Stacks](https://leetcode.com/problems/implement-queue-using-stacks/) | [AlgoMonster #232](https://algo.monster/liteproblems/232) | Easy | Amortised analysis — accounting-method proof for the two-stack queue |
+| 303 | [Range Sum Query - Immutable](https://leetcode.com/problems/range-sum-query-immutable/) | [AlgoMonster #303](https://algo.monster/liteproblems/303) | Easy | 🧩 Worked — constraint decode, prefix sums in `O(n + q)` |
 
 ---
 
