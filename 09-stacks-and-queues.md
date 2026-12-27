@@ -60,7 +60,9 @@ The pattern to recognise is *unfinished business where the most recent must be f
   thread-safety you don't need on a single thread.
 - **It iterates in the *wrong* order.** Iterating a `Stack` (or `Vector`) yields
   elements **bottom-to-top** (insertion order), which is the opposite of what "walk
-  the stack" implies. This causes real, subtle bugs.
+  the stack" implies. This causes real, subtle bugs. (Kotlin's `ArrayDeque` with the
+  top at the end, version A below, iterates bottom-to-top as well. To walk it from the
+  top, use `stack.asReversed()`. Version B iterates from the top.)
 
 Use one of these instead:
 
@@ -257,7 +259,7 @@ The reverse is less pretty. Pouring one queue into another does not reverse anyt
 queue (front first): 2 1     push 3 -> 2 1 3 -> move 2 -> 1 3 2 -> move 1 -> 3 2 1
 ```
 
-The front is now always the newest, so pop is O(1) and push is O(n). (You can shift the cost to pop instead, but the known solutions all have one O(n) operation.)
+The front is now always the newest, so pop is O(1) and push is O(n). (You can shift the cost to pop instead, but every simple solution has one O(n) operation.)
 
 ```kotlin
 // LC 225 — Implement Stack using Queues (push-heavy: O(n) push, O(1) pop)
@@ -274,8 +276,9 @@ class MyStack {
 ```
 
 > 🏭 **Where this is actually used.** Persistent collections in functional languages use
-Okasaki's banker's queue — two singly-linked stacks — for amortised constant-time FIFO;
-Clojure's `PersistentQueue` is built on a front/rear pair of this kind.
+a front list and a rear list in the same way for amortised constant-time FIFO. (Okasaki's
+*banker's queue* evaluates the reversal lazily, so that the bound still holds when an old version is reused.)
+Clojure's `PersistentQueue` is also built from a front part and a rear part.
 
 > 📖 **Go deeper:** [Queue using Stacks (LC 232)](https://leetcode.com/problems/implement-queue-using-stacks/) · [Stack using Queues (LC 225)](https://leetcode.com/problems/implement-stack-using-queues/) · [Amortised analysis](06-two-pointers-and-sliding-window.md#-amortised-analysis-why-a-nested-while-is-still-on)
 
