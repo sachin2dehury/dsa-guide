@@ -903,8 +903,8 @@ fun isValidBST(root: TreeNode?): Boolean {
 > ⚠️ The `<=` (not `<`) matters: a valid BST has **no duplicate** keys by the strict
 > definition, so equal adjacent values are invalid. And use `Long` for `prev` — a
 > node holding `Int.MIN_VALUE` would spuriously fail against an `Int` sentinel.
-> The *bounds* method (pass `(min, max)` down) is the common alternative and avoids
-> the sentinel entirely — shown in the [problem set](#-problem-set--trees-and-bsts).
+> The *bounds* method (pass `(min, max)` down) is the common alternative, and needs
+> `Long` limits for the same reason — shown in the [problem set](#-problem-set--trees-and-bsts).
 
 ### BST vs generic binary tree
 
@@ -967,10 +967,10 @@ document one policy, such as "equal keys go right," in every operation.
 
 ### Delete — the three cases (LC 450)
 
-Deletion is the interesting one because a deleted node may have children that need
-re-homing. Three cases:
+A deleted node may have children that need a new parent. There are three cases: no child, one child, or two.
+With no child, just remove the node. With one child, that child moves up into its place.
 
-The third case is the interesting one. Delete 8 from the tree below. Two subtrees would be left without a top. Which key could take the place of 8? It must be larger than everything on the left and smaller than everything else on the right. The next key in sorted order fits: the smallest on the right, found by going right once and then left as far as possible.
+Two children are harder. Delete 8 from the tree below. Two subtrees would be left without a top. Which key could take the place of 8? It must be larger than everything on the left and smaller than everything else on the right. The next key in sorted order fits: the smallest on the right, found by going right once and then left as far as possible.
 
 ```text
 delete 8:  the next key is 10     copy 10 over 8          remove the old 10
@@ -1277,7 +1277,8 @@ class Codec {
 > element is the root, so structure is lost — many trees share one inorder sequence.
 > You need a *second* traversal that pins the root: **preorder** (root is first) or
 > **postorder** (root is last). Given distinct values, `preorder + inorder` or
-> `postorder + inorder` reconstruct the tree **uniquely**.
+> `postorder + inorder` reconstruct the tree **uniquely**. Preorder and postorder together
+> are *not* enough: a 1 with left child 2 and a 1 with right child 2 both give `1, 2` and `2, 1`.
 
 **Build from preorder + inorder** (LC 105). Do one by hand. Preorder is `3, 9, 20, 15, 7` and inorder is `9, 3, 15, 20, 7`.
 
