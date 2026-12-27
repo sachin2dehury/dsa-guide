@@ -1244,7 +1244,7 @@ memorise them here.
 | Structure | Access | Search | Insert | Delete |
 |---|---|---|---|---|
 | Array | O(1) | O(n) | O(n) | O(n) |
-| Dynamic array | O(1) | O(n) | O(1)* at the end, O(n) elsewhere | O(n) |
+| Dynamic array | O(1) | O(n) | O(1)* at the end, O(n) elsewhere | O(1) at the end, O(n) elsewhere |
 | Singly linked list | O(n) | O(n) | O(1)† | O(1)¶ |
 | Doubly linked list | O(n) | O(n) | O(1)† | O(1)† |
 | Stack / Deque | O(1) ends | O(n) | O(1)* | O(1)* |

@@ -750,7 +750,7 @@ Example: `numbers = [1,3,-1,-3,5,3,6,7]`, `windowSize = 3` → `[3,3,5,5,6,7]`.
 > *"The waste is obvious: consecutive windows overlap in windowSize − 1 elements, and I
 > rescan all of them. I need the max of a set that changes by one insertion and one
 > deletion per step."*
->
+
 Before choosing a structure, look at which values could still matter. Take the window
 `1, 3, -1`. The `1` arrived before the `3` and is smaller. Every later window that still
 contains the `1` also contains the `3`, because the `3` leaves later. So the `1` is never
@@ -1017,8 +1017,8 @@ The saving grows with the range: a range of a million capacities needs about 20.
 
 **Edge cases:** `days = 1` → `low` converges to `sum` ✅. `days ≥ n` → converges to
 `max(weights)` ✅. Single package ✅. **Overflow:** `sum` of 5×10⁴ packages of weight
-500 is 2.5×10⁷, comfortably inside `Int` — but *"if weights could be up to 10⁹ I'd
-use `Long` for the sum"* is worth saying.
+500 is 2.5×10⁷, so `Int` would be enough for those limits. The code uses `Long` so that it stays
+correct if weights can reach 10⁹; say which limits you assumed.
 
 **Complexity:** *"O(n log(sum − max + 1)) time — each check is O(n), and the number of
 checks is how many times the range can be halved, which is what `log` means. O(1) extra space."*

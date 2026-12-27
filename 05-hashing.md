@@ -297,7 +297,7 @@ fun demoLostKey() {
     val names = HashMap<List<Int>, String>()
     names[key] = "first"
     key.add(3)                       // the key's hash code has changed
-    println(names[key])              // almost certainly null: looks in another bucket
+    println(names[key])              // null: the stored hash no longer matches the key's
     println(names[listOf(1, 2)])     // null: right bucket, but the stored key is no longer equal
     println(names.size)              // 1: the entry is still there
 }
@@ -406,7 +406,7 @@ average *plus* the per-key hashing/allocation constant.
   `data class`; discuss the allocation trade-off.
 - *"Is `IntArray` a valid HashMap key?"* → no, identity semantics; wrap or encode.
 
-> 🏭 **Where this is actually used.** Content-addressed storage (Git commit SHAs and IPFS content identifiers), distributed caches where hash keys route requests across cluster nodes, and database primary key indexing.
+> 🏭 **Where this is actually used.** Content-addressed storage (Git commit SHAs and IPFS content identifiers), distributed caches where hash keys route requests across cluster nodes, and the hash indexes and hash joins of databases, which need equal keys to produce equal hashes.
 > 📖 **Go deeper:** [Sedgewick · Hash tables](https://algs4.cs.princeton.edu/34hash/) · [Kotlin · Data classes](https://kotlinlang.org/docs/data-classes.html)
 
 ---

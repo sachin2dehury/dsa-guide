@@ -369,8 +369,8 @@ problem; off-by-one in "return length" (`slow + 1` vs `slow`).
 > 🏭 **Where this is actually used.** Log deduplication pipelines compact a sorted
 run of records in place exactly like `removeDuplicates`, and garbage collectors use
 the same write-pointer sweep when compacting a heap region. Floyd's cycle detection
-is used to spot loops in linked structures such as symbolic-link chains and
-pseudorandom-number sequences.
+is used to check linked structures for loops and to find where a pseudorandom-number
+sequence starts to repeat.
 
 > 📖 **Go deeper:** [The write-pointer idiom](04-arrays-and-strings.md#the-write-pointer-stable-partition-idiom) ·
 > [Detect a cycle — and prove where it starts](10-linked-lists.md#detect-a-cycle--and-prove-where-it-starts)
@@ -726,8 +726,8 @@ of the ten runs, only `[2,1,3]` and the whole array are over 5. To count runs wi
 
 > 🏭 **Where this is actually used.** A sliding-window rate limiter is precisely this
 loop: requests enter at `right`, requests older than the window are evicted at
-`left`, and the "constraint" is the request cap. TCP's congestion window and
-streaming systems' watermarking both grow and shrink a live interval the same way.
+`left`, and the "constraint" is the request cap. TCP's sender keeps a similar interval of
+bytes in flight: new data enters at the right, and acknowledged data leaves at the left.
 
 > 📖 **Go deeper:** [Two pointers (USACO Guide)](https://usaco.guide/silver/two-pointers) ·
 > [The monotonicity requirement](#the-monotonicity-requirement-the-crux) ·

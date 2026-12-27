@@ -174,7 +174,8 @@ argue it is safe, code, test. The next section gives those parts their names.*
 ## 1. The real skill being tested
 
 A coding interview at Google, Meta, Amazon, Microsoft, Apple or any serious product
-company is **not meant to be a memory test**, and a well-chosen problem is one you have not seen. What is being measured is narrower and more specific:
+company is **not meant to be a memory test**: nobody needs to recite the answer to a famous title such as *Trapping Rain
+Water*, and a well-chosen problem is one you have not seen. What is being measured is narrower and more specific:
 
 > **Can you take a problem you have never seen, decompose it, recognise which known
 > tool applies, justify that the tool is *correct* for this problem, implement it

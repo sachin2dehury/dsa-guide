@@ -60,9 +60,10 @@ A software-engineering process may draw from these components:
 | **Behavioural / values** | Past evidence, collaboration, decisions — questions about how you have actually worked, not about code | Competencies or values named in recruiter material |
 | **Domain / deep-dive** | Mobile, machine learning (ML), security, language, or another specialty | Topics and depth for this exact role |
 
-**How long it takes.** Google says roughly 6–8 weeks is typical
-([How we hire](https://www.google.com/about/careers/applications/how-we-hire/)); Meta
-says about 2–3 months ([hiring process](https://www.metacareers.com/hiring-process/)).
+**How long it takes.** Google says roughly 6–8 weeks is typical once interviews for a role have started
+([How we hire](https://www.google.com/about/careers/applications/how-we-hire/)). Meta gives no
+figure: it says timelines vary with the role and with everyone's availability, and that your recruiter can
+tell you what to expect ([hiring process](https://www.metacareers.com/hiring-process/)).
 Both were read on 27 December 2026. Two practical consequences: apply to the companies
 you care about within a few weeks of each other if you want offers to overlap, and do not
 wait until you feel ready before applying to a process that takes two months.
@@ -308,7 +309,7 @@ in the other's style would be a mistake, so confirm the rule before every interv
 ### 🔵 Google
 
 Google's [How we hire](https://www.google.com/about/careers/applications/how-we-hire/)
-page, read on 27 December 2026, says the process typically takes 6–8 weeks. It can include
+page, read on 27 December 2026, says the process typically takes 6–8 weeks once interviews for a role have started. It can include
 a workstyle questionnaire (the Google Hiring Assessment), a coding exercise, one or two
 recruiter conversations, sometimes project work, and then a panel of interviews by video
 or in person. Every candidate for a role is assessed with the same rubrics, questions are
@@ -324,12 +325,13 @@ beginning instead of patching the first solution.
 
 ### 🔷 Meta
 
-Meta describes a recruiter conversation, an initial screen, and then a full loop, taking
-about 2–3 months in all. Its
+Meta describes a recruiter conversation, an initial interview, and then a series of further interviews. Its
 [hiring-process page](https://www.metacareers.com/hiring-process/), read on 27 December
 2026, says that many technical interviews now include an AI assistant inside the CoderPad
 editor, that candidates are expected to use it, that no outside AI tools are allowed, and
-that the AI-native coding interview supports Kotlin among other languages. It advises being
+that the AI coding interview supports Kotlin among other languages. Design interviews also run in CoderPad,
+with diagrams written as Mermaid text. The page says elsewhere that the assistant is part of *select* roles, so
+ask whether yours is one. It advises being
 comfortable reading, debugging and building on existing code. Candidates get role-specific
 material and a practice session in their Career Profile.
 
@@ -568,7 +570,7 @@ flowchart TD
    [03 · Complexity Analysis](03-complexity-analysis.md).
 
 > 📖 **Go deeper:** [22 · the solve log](22-study-plan-and-problem-sets.md#2-the-solve-log) ·
-> [interviewing.io](https://interviewing.io/) · [Pramp](https://www.pramp.com/)
+> [interviewing.io](https://interviewing.io/) · [Pramp](https://www.pramp.com/) (its sessions now run on Aced Practice)
 
 **The company-specific overlay:**
 
