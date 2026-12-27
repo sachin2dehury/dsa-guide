@@ -1,21 +1,30 @@
 # 21 · Pattern Recognition — Reading a Problem and Knowing the Tool
 
-> This is the guide's decision engine. Every other chapter teaches you a tool;
-> this one teaches you **which tool the problem is secretly asking for.**
-> If you only re-read one chapter before an interview, make it this one.
+> Every other chapter teaches a tool and then gives you problems for it. In an interview nobody
+> tells you which chapter the problem is from. This chapter is about the minutes between reading
+> a problem and choosing a method.
 
-> 🧠 **Reframe:** Pattern recognition is not a flash of intuition or keyword bingo—it
-> is **constraint elimination**. The size of `n` sets your time budget, structural
-> words (`contiguous`, `sorted`, `prerequisites`) shortlist 2–3 candidate tools, and
-> checking each tool's precondition (monotonicity, positivity, non-negative weights)
-> leaves the one legal choice.
+You have probably met this already: you finish the chapter on heaps, solve six heap problems,
+and feel at home. A week later the same kind of problem turns up without its label, and nothing
+comes to mind. The knowledge is there; what is missing is the way to it. That way can be
+practised, and it is less mysterious than it looks. The size of the input rules out most
+methods. A few words in the statement (*contiguous*, *sorted*, *prerequisites*) suggest two or
+three of the rest. Then you check what each of them needs, and usually one is left.
 
-**Where this fits:** This is the central routing hub connecting [02 · The Problem-Solving Framework](02-problem-solving-framework.md) and [03 · Complexity Analysis](03-complexity-analysis.md) to all 17 technique chapters (`04`–`20`). Re-read it before starting mixed practice in [22 · Study Plan & Problem Sets](22-study-plan-and-problem-sets.md).
+**What you need:** the technique chapters 04–20, at least their first readings. The tables name
+tools from all of them.
+
+**First reading:** the walkthrough, the five problems thought through aloud, the constraint
+table, and the drills. **Come back for** the keyword tables, the flowcharts, the conditions and
+the look-alikes while you practise mixed problems from
+[22 · Study Plan](22-study-plan-and-problem-sets.md). They are for looking things up, not for
+learning by heart.
 
 **In this chapter:**
 
 - [🧭 The Thesis](#-the-thesis)
 - [🧪 Raw Prompt → Algorithm Walkthrough](#-raw-prompt--algorithm-walkthrough)
+- [🗣️ Five problems, thought through aloud](#-five-problems-thought-through-aloud)
 - [📏 The Constraint Table](#-the-constraint-table)
 - [🔑 The Keyword → Tool Table](#-the-keyword--tool-table)
 - [🗺️ Decision Flowcharts](#-decision-flowcharts)
@@ -44,10 +53,6 @@ argument. This is learnable, not a memory test.
 - **Recognising the tool removes much of the uncertainty.** Once you know "this is
   a binary-search-on-the-answer problem," the implementation becomes far more
   mechanical—but legality, boundaries, and verification still decide correctness.
-
-Start with the worked decision, then use the constraint and keyword tables to
-generate candidates. The reverse map checks legality; the pairs, upgrades and
-drills practise choosing between survivors.
 
 > 💡 **How to train this:** record a signal **and why it mattered**. "`n` was 20,
 > so subset states might fit [dynamic programming (DP)](17-dynamic-programming.md)."
@@ -171,39 +176,366 @@ most expensive single step.
 > `target=5` records length 3, removes 1, and stops at sum 4; it misses `[5]`.
 > The decisive signal was **positive weights**, not merely “subarray”.
 
-### Named-tool translation for beginners
-
-This is a **synthesis chapter**, so it does not repeat every implementation.
-When a surname or short label appears, first translate it into the plain action
-below, then follow the teaching link for the invariant, template, and edge
-cases.
-
-[Breadth-first search (BFS)](13-graphs-fundamentals.md#breadth-first-search-bfs)
-explores one distance layer at a time; **depth-first search (DFS)** follows a
-branch before returning. Both are taught in [13 · Graphs](13-graphs-fundamentals.md).
-
-| Name used here | Plain-language meaning | Use / failure check | Teaching chapter |
-|---|---|---|---|
-| **Kadane's algorithm** | Keep the best sum ending here; a negative prefix only makes any extension worse, so start afresh | Maximum-sum **contiguous** range; not a subsequence algorithm | [04 · Arrays](04-arrays-and-strings.md#kadanes-algorithm) |
-| **Cyclic sort / index marking** | Place or mark each value in its matching slot; a collision or unmarked slot reveals a duplicate or gap | Legal only when values map safely into a known index range; mutation rules matter | [04 · Arrays](04-arrays-and-strings.md#cyclic-sort-and-the-index-as-hash-trick) |
-| **Quickselect** | Partition around pivots until the wanted rank lands in place | One in-memory rank; expected `O(n)`, worst `O(n²)`, usually mutates input | [08 · Sorting](08-sorting-and-intervals.md#-quickselect--the-k-th-order-statistic-in-on) |
-| **Floyd's cycle detection** | Move one pointer one step and another two; inside a cycle, their gap changes until they meet | At most one successor per state; a null successor ends a list. Different from Floyd–Warshall | [10 · Linked Lists](10-linked-lists.md#-fast--slow-pointers) |
-| **Floyd–Warshall** | Try each allowed intermediate vertex; join the best path into it with the best path out | `O(V³)`; useful only for fairly small graphs | [14 · Advanced Graphs](14-graphs-advanced.md#floydwarshall) |
-| **Kahn's algorithm** | Remove vertices with no remaining incoming edges: none has an unmet prerequisite | Produces a topological order; leftover vertices mean a directed cycle | [13 · Graphs](13-graphs-fundamentals.md#topological-sort) |
-| **Dijkstra / Bellman–Ford** | Relax (improve) distances via edges; Dijkstra finalises the cheapest frontier, while Bellman–Ford permits later improvements | Any negative edge breaks ordinary Dijkstra's guarantee | [14 · Advanced Graphs](14-graphs-advanced.md#dijkstras-algorithm) |
-| **Kruskal / Prim** | Grow a minimum spanning tree by cheapest safe edge / cheapest edge leaving the built tree | Connect all vertices at minimum total edge cost; not a shortest-path tree | [14 · Advanced Graphs](14-graphs-advanced.md#mst--the-cut-and-cycle-properties) |
-| **Held–Karp** | Keep only the cheapest path for each “visited set + last city”; future choices depend on those, not the earlier order | Travelling-salesman-sized inputs around `n≤18–20`; still exponential | [17 · Dynamic Programming](17-dynamic-programming.md#travelling-salesman-bitmask-heldkarp) |
-| **Reservoir sampling** | For one sample, replace it at item `i` with probability `1/i`, giving every item equal final probability | One-pass unknown-length stream; needs a trustworthy random number generator (RNG) | [19 · Math and Probability](19-math-and-number-theory.md#reservoir-sampling--uniform-pick-from-a-stream-of-unknown-length) |
-| **Meet-in-the-middle** | Split about 40 choices into two halves, enumerate each half, then match compatible half-results | Cuts `2^n` to roughly `2^(n/2)`, but still needs memory and a way to combine halves | Explained here; compare [17 · Bitmask DP](17-dynamic-programming.md#family-7--bitmask-dp) |
-| **Matrix chain multiplication (MCM) / interval DP** | Try each final split of `[l,r]`; combine the optimal left and right subintervals with that split's cost | Only when these interval states suffice and `O(n³)` fits | [17 · Dynamic Programming](17-dynamic-programming.md#matrix-chain-multiplication-classic) |
-| **Matrix exponentiation / fast doubling** | Jump through a recurrence in powers of two instead of advancing one term at a time | Useful for huge recurrence indices; arithmetic overflow or missing modulus is the common failure | [19 · Math](19-math-and-number-theory.md#matrix-exponentiation--linear-recurrences-in-olog-n) |
-| **Sieve of Eratosthenes** | Mark multiples to find every prime up to `n` in one batch | Use when the whole range is bounded; memory is `O(n)` and a one-number primality test may be cheaper | [19 · Math](19-math-and-number-theory.md#sieve-of-eratosthenes--all-primes-up-to-n) |
-| **Minimax / Grundy** | Minimax alternates best choices; Grundy assigns the smallest non-negative number absent from successor states, with zero meaning losing | Grundy needs finite games with both players' moves identical and no-move meaning loss; cycles need separate handling | Explained here; [24 · Competitive programming (CP)](24-competitive-programming.md) gives Grundy awareness |
-| **Branch-and-bound** | Enumerate choices but stop a branch when a proven bound says it cannot beat the best answer | Can be fast on friendly inputs but keeps exponential worst-case time | [15 · Backtracking](15-recursion-and-backtracking.md) |
-
 > 📖 **Go deeper:** [Window proofs](06-two-pointers-and-sliding-window.md) ·
 > [Prefix sums](04-arrays-and-strings.md#prefix-sums-1d) ·
 > [Monotonic deques](09-stacks-and-queues.md#-the-monotonic-deque--sliding-window-maximum).
+
+---
+
+## 🗣 Five problems, thought through aloud
+
+The walkthrough above was tidy: the first idea was right. Real solving is not like that.
+Experienced people guess wrong all the time. What they do better is to *find out quickly*. None of the
+five problems below has been solved earlier in this guide, and each is told as it might really go,
+with the wrong turns left in.
+
+Try each one first. Read the problem, take five minutes, and write down your first idea and one
+small input that could break it. Then read on.
+
+### Aloud 1: clearing a debt from both ends
+
+**The problem.** A row of positive numbers. In each step you may take away the first or the last
+number of what is left. You want the numbers you took to add up to exactly `x`. What is the
+smallest number of steps, or −1 if it cannot be done? Up to 100,000 numbers.
+
+> *"I take from two ends, one at a time, and I want few steps. So I should take big numbers. My
+> first idea is: always take the larger of the two ends."*
+
+That is a greedy rule, and [chapter 16](16-greedy.md) says what to do with one: attack it before
+you like it.
+
+> *"Let me try `[1, 4, 9, 3]` with x = 5. The rule takes 3. Then the ends are 1 and 9; 9 is too
+> much, so 1. Now 1 is missing and the ends are 4 and 9. Stuck. But `1 + 4` works, from the left.
+> The rule is wrong."*
+
+It took half a minute. Next comes the honest slow method.
+
+> *"I take some amount from the left and some from the right. If I take `i` from the left, I need
+> to know how many from the right. Trying all pairs is about n², 10 billion at this size. Too
+> slow. I notice that I keep thinking about two separate pieces, and that is awkward. What about
+> the part I do **not** take?"*
+
+This question is the turning point. The numbers taken come from the two ends, so the numbers
+*left over* are one piece without gaps.
+
+> *"If I take a sum of x, the rest sums to `total − x`. Few steps means that the rest is long. So
+> I want the **longest contiguous piece with sum exactly `total − x`**. That I know. All numbers
+> are positive, so a longer window always has a larger sum, and a sliding window is allowed."*
+
+For the example the total is 17, so the rest must sum to 12. The piece `[9, 3]` does. It has
+length 2, so the answer is `4 − 2 = 2`.
+
+```kotlin
+fun fewestRemovals(numbers: IntArray, x: Int): Int {
+    val target = numbers.sumOf { it.toLong() } - x
+    if (target < 0) return -1
+    var left = 0
+    var sum = 0L
+    var longest = -1
+    for (right in numbers.indices) {
+        sum += numbers[right]
+        while (sum > target) sum -= numbers[left++]   // positive numbers: safe to shrink
+        if (sum == target) longest = maxOf(longest, right - left + 1)
+    }
+    return if (longest < 0) -1 else numbers.size - longest
+}
+```
+
+`O(n)` time, `O(1)` extra memory. If `x` equals the total, the target is 0, the window empties
+at every step, and `longest` becomes 0: take everything.
+
+**What to remember.** When the thing you choose is in awkward pieces, look at what is *left*.
+And if someone now allows negative numbers, the window argument falls, and you go back to
+[prefix sums with a hash map](04-arrays-and-strings.md#prefix-sums-1d).
+
+### Aloud 2: bookings that pay
+
+**The problem.** You rent out one camera. Each request has a start, an end and a price. Requests
+that overlap cannot both be served; one may start at the moment another ends. What is the most
+you can earn? Up to 50,000 requests.
+
+> *"One thing to rent, times that must not overlap. I know this: sort by end, take whatever
+> fits. That is the meeting room from chapter 16."*
+
+The problem looks so familiar that the difference is easy to miss. Say aloud what the old
+problem *asked*.
+
+> *"The meeting room wanted as **many** as possible. Here I want the most **money**. Does the old
+> proof still work? It said: replace the first booking of the best plan by the one that ends
+> first, and nothing is lost. Now something can be lost: the price. Two requests, 1 to 3 for
+> 10, and 2 to 9 for 100. Earliest end takes the 10. Wrong."*
+
+The method was not refuted by luck but by going through its proof and finding the sentence that
+no longer holds.
+
+> *"Can another order save it? Highest price first? One request of 100 for the whole day against
+> three of 50. Wrong as well. Price per hour? A short expensive one can block a long day. I will
+> stop trying orders. For every request there are two choices, take it or leave it, and the later
+> ones depend on which. That is dynamic programming."*
+
+> *"The state. I sort by end time. `best[i]` is the most I can earn with the first `i` requests.
+> For request `i` I either leave it, `best[i − 1]`, or take it: its price, plus the best with all
+> requests that end no later than its start. How many are those? Looking back one by one is n² in
+> the worst case, 2.5 billion. But they are sorted by end, so it is an upper bound: binary search."*
+
+| Sorted by end | Requests ending by its start | Leave | Take | `best` |
+|---|---:|---:|---:|---:|
+| 1–3 for 10 | 0 | 0 | 10 | 10 |
+| 4–6 for 30 | 1 | 10 | 10 + 30 | 40 |
+| 2–9 for 100 | 0 | 40 | 0 + 100 | 100 |
+| 9–10 for 20 | 3 | 100 | 100 + 20 | 120 |
+
+```kotlin
+class Booking(val start: Int, val end: Int, val price: Int)
+
+fun mostMoney(bookings: List<Booking>): Long {
+    val sorted = bookings.sortedBy { it.end }
+    val best = LongArray(sorted.size + 1)
+    for (i in 1..sorted.size) {
+        val current = sorted[i - 1]
+        var low = 0                         // how many bookings end by current.start?
+        var high = i - 1
+        while (low < high) {
+            val middle = low + (high - low) / 2
+            if (sorted[middle].end <= current.start) low = middle + 1 else high = middle
+        }
+        best[i] = maxOf(best[i - 1], best[low] + current.price)
+    }
+    return best[sorted.size]
+}
+```
+
+`O(n log n)` for the sort and for the searches, `O(n)` memory.
+
+**What to remember.** "I know this one" is the most dangerous thought in an interview. Before you
+use a known method, ask which words of the known problem have changed, and whether its proof used
+them.
+
+### Aloud 3: walking through a few walls
+
+**The problem.** A grid of free cells and walls. You go from the top left to the bottom right, one
+cell at a time in four directions, and may break through at most `k` walls on the way. What is
+the fewest steps, or −1? The grid is up to 40 by 40, and `k` up to 1,600.
+
+> *"Fewest steps, every step costs the same. That is breadth-first search. The first time I reach a
+> cell, I have reached it in the fewest steps, so I mark it and never come back."*
+
+The tool is right and the sentence after it is wrong. How would you notice?
+
+> *"What does the usual argument need? That arriving earlier is never worse. Is that so here? I
+> will draw a case with one removal, k = 1."*
+
+```text
+S . . .        S start, E end, # wall
+# # # .
+x . . .        look at the cell x
+# # # #
+. # # #
+. . . E
+```
+
+> *"Straight down through the wall, I am at x after 2 steps, with nothing left. Around the right
+> side it takes 8 steps, but the removal is still unused. Below x is another wall. The early one is
+> stuck there, and everywhere else two walls lie on top of each other. The late one gets through
+> and reaches E after 14 steps. If I mark x at the first visit, I refuse the late one and answer
+> −1. So arriving early **can** be worse."*
+
+> *"So 'where am I' does not say enough. Two people on the same cell with a different number of
+> walls left have different futures. The state must be the cell **and** the number of removals
+> left. Then breadth-first search works again, on a larger graph: 40 · 40 · 1,601 (0 to 1,600 left) is 2.6 million
+> states with four moves each. That is fine."*
+
+> *"Can I make it smaller? If I have reached this cell before with at least as many removals
+> left, and earlier, then the new arrival is no better in any way. So for each cell I store the
+> most removals I ever had there, and skip an arrival that has no more than that."*
+
+```kotlin
+fun fewestSteps(grid: Array<IntArray>, k: Int): Int {        // 1 = wall, 0 = free
+    val rows = grid.size
+    val columns = grid[0].size
+    val mostLeft = Array(rows) { IntArray(columns) { -1 } }  // -1: never reached
+    val queue = ArrayDeque<IntArray>()                       // row, column, removals left
+    val first = k - grid[0][0]
+    if (first < 0) return -1
+    mostLeft[0][0] = first
+    queue.addLast(intArrayOf(0, 0, first))
+    val directions = arrayOf(intArrayOf(1, 0), intArrayOf(-1, 0), intArrayOf(0, 1), intArrayOf(0, -1))
+    var steps = 0
+    while (queue.isNotEmpty()) {
+        repeat(queue.size) {
+            val (row, column, left) = queue.removeFirst()
+            if (row == rows - 1 && column == columns - 1) return steps
+            for ((rowChange, columnChange) in directions) {
+                val nextRow = row + rowChange
+                val nextColumn = column + columnChange
+                if (nextRow !in 0 until rows || nextColumn !in 0 until columns) continue
+                val nextLeft = left - grid[nextRow][nextColumn]
+                if (nextLeft > mostLeft[nextRow][nextColumn]) {
+                    mostLeft[nextRow][nextColumn] = nextLeft
+                    queue.addLast(intArrayOf(nextRow, nextColumn, nextLeft))
+                }
+            }
+        }
+        steps++
+    }
+    return -1
+}
+```
+
+A negative `nextLeft` is never greater than the stored value, which is at least −1, so walls that
+cannot be paid for are refused by the same comparison. Time and memory are `O(rows · columns · (k + 1))`
+at worst.
+
+**What to remember.** A wrong *state* is harder to spot than a wrong tool. Ask: could two
+arrivals at the same state have different futures? If yes, something is missing. The question is
+the same in [dynamic programming](17-dynamic-programming.md#two-diagnostic-questions).
+
+### Aloud 4: the closest sum
+
+**The problem.** You have up to 40 numbers, each between −10⁷ and 10⁷, and a goal. Choose any of
+them, or none, so that their sum is as close to the goal as possible. How close can you get?
+
+> *"Choose some numbers for a sum: that is the knapsack. One cell for each possible sum."*
+
+> *"How many cells? 40 numbers of up to 10 million: sums from −400 million to 400 million. 800
+> million cells, 40 times over. No. The knapsack needs small **values**, and here they are large.
+> What is small is the **count**."*
+
+Forty is an odd number to choose as a limit, and odd limits are messages.
+
+> *"All subsets: 2⁴⁰, about a trillion. No. If it were 20, there would be a million, no problem at
+> all. So 40 is 'twice 20'. Can I split? The left 20 numbers have about a million possible sums,
+> and so have the right 20. Every choice is one sum from the left plus one from the right."*
+
+> *"But combining every left sum with every right sum is a million times a million, and I am back
+> at a trillion. Unless I do not combine them all. If I fix the left sum `a`, I want the right sum
+> closest to `goal − a`. Closest value in a list: sort it, and use a binary search. Or sort both
+> and move two pointers."*
+
+The pointers are the two-sum method of [chapter 06](06-two-pointers-and-sliding-window.md) with
+"closest" instead of "equal": if the sum is too small, only a larger left value can help; if it is
+too large, only a smaller right one.
+
+```kotlin
+import kotlin.math.abs
+
+fun closestSum(numbers: IntArray, goal: Int): Long {
+    fun allSums(from: Int, until: Int): LongArray {
+        val sums = LongArray(1 shl (until - from))
+        for (mask in 1 until sums.size) {
+            val lowest = mask.countTrailingZeroBits()        // one number, plus a smaller mask
+            sums[mask] = sums[mask and (mask - 1)] + numbers[from + lowest]
+        }
+        sums.sort()
+        return sums
+    }
+    val left = allSums(0, numbers.size / 2)
+    val right = allSums(numbers.size / 2, numbers.size)
+    var i = 0
+    var j = right.lastIndex
+    var best = Long.MAX_VALUE
+    while (i < left.size && j >= 0) {
+        val sum = left[i] + right[j]
+        best = minOf(best, abs(sum - goal))
+        if (sum < goal) i++ else j--
+    }
+    return best
+}
+```
+
+On `[5, −7, 3, 5]` with goal 6 the left half gives `−7, −2, 0, 5` and the right half `0, 3, 5, 8`.
+The pointers meet `−2 + 8 = 6`: distance 0, from `5 − 7 + 3 + 5`.
+
+Time is `O(2^(n/2) · n)` because of the sorting, here about 20 million steps for each half, and
+memory is `O(2^(n/2))`. This way of splitting is called **meet in the middle**.
+
+**What to remember.** Read *every* limit, and ask which one is small. The same question with
+numbers up to 100 and a thousand of them would be a knapsack again.
+
+### Aloud 5: a fast team with a weakest member
+
+**The problem.** There are `n` engineers, each with a speed and an efficiency. Choose at most `k`
+of them. The performance of a team is the *sum* of the speeds times the *smallest* efficiency in
+it. What is the best performance? `n` is up to 100,000, all speeds and efficiencies are positive, speeds up to 100,000 and
+efficiencies up to 100 million.
+
+> *"At most k of n, best value: a heap of the k fastest? But a fast engineer with efficiency 1
+> ruins the product. The k most efficient? They may be slow. Speed times efficiency for each? Try
+> k = 2 and speed 10 with efficiency 5, 6 with 6, 5 with 8. The products are 50, 36, 40, so this
+> rule takes the first and the third: `15 · 5 = 75`. All pairs: first and second `16 · 5 = 80`. Wrong."*
+
+Three rules, three failures. It would be easy to go on inventing. Better to ask why the problem is
+hard.
+
+> *"Two things pull against each other: the sum wants more people, the minimum wants fewer. If I
+> **knew** the minimum, it would be easy: among all engineers with at least that efficiency, take
+> the k fastest. So let me try every possible minimum. There are only n of them."*
+
+This is a method worth having: *fix the troublesome quantity, and solve the rest*.
+
+> *"For every minimum, looking for the k fastest again is n². But if I go through the engineers from
+> the most to the least efficient, the group I may choose from only grows by one each time. The k
+> fastest of a growing group: that is a min-heap of size k, and I keep its sum beside it."*
+
+> *"One doubt. When the heap throws someone out, it may be the engineer I am just looking at, and
+> then the real minimum is higher than the one I multiply with. Does that give a wrong answer? No:
+> it gives a value that is too **small** for that team, and the true value was already counted
+> earlier, when the last member who is really in the team came in. So the maximum is right."*
+
+| In order of efficiency | Heap of speeds after it | Sum | Performance |
+|---|---|---:|---:|
+| speed 5, efficiency 8 | 5 | 5 | 40 |
+| speed 6, efficiency 6 | 5, 6 | 11 | 66 |
+| speed 10, efficiency 5 | 6, 10 | 16 | **80** |
+
+```kotlin
+import java.util.PriorityQueue
+
+fun bestTeam(speed: IntArray, efficiency: IntArray, k: Int): Long {
+    val slowestFirst = PriorityQueue<Int>()
+    var sum = 0L
+    var best = 0L
+    for (i in speed.indices.sortedByDescending { efficiency[it] }) {
+        slowestFirst.offer(speed[i])
+        sum += speed[i]
+        if (slowestFirst.size > k) sum -= slowestFirst.poll()
+        best = maxOf(best, sum * efficiency[i])      // efficiency[i] is the smallest so far
+    }
+    return best
+}
+```
+
+`O(n log n)` for the sort, `O(n log k)` for the heap. The largest possible value is 10⁵ · 10⁵ · 10⁸ = 10¹⁸, which fits a `Long`. (LeetCode
+asks for the remainder modulo 1,000,000,007. Take it once, at the very end; comparing remainders would be wrong.)
+
+**What to remember.** When two quantities fight, fix one of them by going through its values in
+order, and keep the other in a structure.
+
+### How the wrong guesses were noticed
+
+| Problem | First guess | What gave it away |
+|---|---|---|
+| Debt from both ends | Take the larger end | A four-number example, tried at once |
+| Paid bookings | The greedy method for *counting* bookings | Going through the old proof: one sentence was no longer true |
+| Walls | BFS with one mark per cell | "Can two arrivals at this state have different futures?" |
+| Closest sum | Knapsack over sums | Multiplying out the size of the table |
+| Team | Three different sort orders | Each failed on three engineers; then asking *why* it is hard |
+
+None of these checks needs talent. They are four habits: do the arithmetic on the limits, try a
+tiny example against every rule, say what the known method *assumes*, and ask whether the state
+is complete. Give each first idea two minutes of attack before you give it twenty minutes of
+typing.
+
+Some signs that you are on the wrong track, even before you find a counterexample:
+
+- you add a third special case;
+- you cannot say in one sentence why a step is safe;
+- your method never uses something the statement guarantees, such as "sorted" or "positive";
+- your cost is far *better* than the limits ask for. If `n` is at most 200 and you have `O(n)`,
+  you may have misread the problem.
+
+And one sign of the opposite: the data you store answers exactly the question that the next step
+asks, and nothing more.
 
 ---
 
@@ -366,6 +698,41 @@ required operations and guarantees, rather than a familiar data-structure name.
 > 📖 **Go deeper:** [Graph dependencies](13-graphs-fundamentals.md#topological-sort) ·
 > [DP choices](17-dynamic-programming.md) ·
 > [Query-driven structures](20-advanced-data-structures.md).
+
+---
+
+### Named-tool translation for beginners
+
+Many methods carry the name of a person or a short label. If you meet one below that you do not
+recognise, open this list: it says in plain words what the method does and where it is taught.
+
+[Breadth-first search (BFS)](13-graphs-fundamentals.md#breadth-first-search-bfs) explores one
+distance layer at a time; **depth-first search (DFS)** follows a branch to its end before it
+returns.
+
+<details>
+<summary><b>What the named methods do</b></summary>
+
+| Name used here | Plain-language meaning | Use / failure check | Teaching chapter |
+|---|---|---|---|
+| **Kadane's algorithm** | Keep the best sum ending here; a negative prefix only makes any extension worse, so start afresh | Maximum-sum **contiguous** range; not a subsequence algorithm | [04 · Arrays](04-arrays-and-strings.md#kadanes-algorithm) |
+| **Cyclic sort / index marking** | Place or mark each value in its matching slot; a collision or unmarked slot reveals a duplicate or gap | Legal only when values map safely into a known index range; mutation rules matter | [04 · Arrays](04-arrays-and-strings.md#cyclic-sort-and-the-index-as-hash-trick) |
+| **Quickselect** | Partition around pivots until the wanted rank lands in place | One in-memory rank; expected `O(n)`, worst `O(n²)`, usually mutates input | [08 · Sorting](08-sorting-and-intervals.md#-quickselect--the-k-th-order-statistic-in-on) |
+| **Floyd's cycle detection** | Move one pointer one step and another two; inside a cycle, their gap changes until they meet | At most one successor per state; a null successor ends a list. Different from Floyd–Warshall | [10 · Linked Lists](10-linked-lists.md#-fast--slow-pointers) |
+| **Floyd–Warshall** | Try each allowed intermediate vertex; join the best path into it with the best path out | `O(V³)`; useful only for fairly small graphs | [14 · Advanced Graphs](14-graphs-advanced.md#floydwarshall) |
+| **Kahn's algorithm** | Remove vertices with no remaining incoming edges: none has an unmet prerequisite | Produces a topological order; leftover vertices mean a directed cycle | [13 · Graphs](13-graphs-fundamentals.md#topological-sort) |
+| **Dijkstra / Bellman–Ford** | Relax (improve) distances via edges; Dijkstra finalises the cheapest frontier, while Bellman–Ford permits later improvements | Any negative edge breaks ordinary Dijkstra's guarantee | [14 · Advanced Graphs](14-graphs-advanced.md#dijkstras-algorithm) |
+| **Kruskal / Prim** | Grow a minimum spanning tree by cheapest safe edge / cheapest edge leaving the built tree | Connect all vertices at minimum total edge cost; not a shortest-path tree | [14 · Advanced Graphs](14-graphs-advanced.md#mst--the-cut-and-cycle-properties) |
+| **Held–Karp** | Keep only the cheapest path for each “visited set + last city”; future choices depend on those, not the earlier order | Travelling-salesman-sized inputs around `n≤18–20`; still exponential | [17 · Dynamic Programming](17-dynamic-programming.md#travelling-salesman-bitmask-heldkarp) |
+| **Reservoir sampling** | For one sample, replace it at item `i` with probability `1/i`, giving every item equal final probability | One-pass unknown-length stream; needs a trustworthy random number generator (RNG) | [19 · Math and Probability](19-math-and-number-theory.md#reservoir-sampling--uniform-pick-from-a-stream-of-unknown-length) |
+| **Meet-in-the-middle** | Split about 40 choices into two halves, enumerate each half, then match compatible half-results | Cuts `2^n` to roughly `2^(n/2)`, but still needs memory and a way to combine halves | Explained here; compare [17 · Bitmask DP](17-dynamic-programming.md#family-7--bitmask-dp) |
+| **Matrix chain multiplication (MCM) / interval DP** | Try each final split of `[l,r]`; combine the optimal left and right subintervals with that split's cost | Only when these interval states suffice and `O(n³)` fits | [17 · Dynamic Programming](17-dynamic-programming.md#matrix-chain-multiplication-classic) |
+| **Matrix exponentiation / fast doubling** | Jump through a recurrence in powers of two instead of advancing one term at a time | Useful for huge recurrence indices; arithmetic overflow or missing modulus is the common failure | [19 · Math](19-math-and-number-theory.md#matrix-exponentiation--linear-recurrences-in-olog-n) |
+| **Sieve of Eratosthenes** | Mark multiples to find every prime up to `n` in one batch | Use when the whole range is bounded; memory is `O(n)` and a one-number primality test may be cheaper | [19 · Math](19-math-and-number-theory.md#sieve-of-eratosthenes--all-primes-up-to-n) |
+| **Minimax / Grundy** | Minimax alternates best choices; Grundy assigns the smallest non-negative number absent from successor states, with zero meaning losing | Grundy needs finite games with both players' moves identical and no-move meaning loss; cycles need separate handling | Explained here; [24 · Competitive programming (CP)](24-competitive-programming.md) gives Grundy awareness |
+| **Branch-and-bound** | Enumerate choices but stop a branch when a proven bound says it cannot beat the best answer | Can be fast on friendly inputs but keeps exponential worst-case time | [15 · Backtracking](15-recursion-and-backtracking.md) |
+
+</details>
 
 ---
 
@@ -897,13 +1264,14 @@ one value repeats. Find it **without modifying the array** and in `O(1)` extra s
 
 ---
 
-**Read it as one sentence:** *Read constraints and keywords as a language that
-suggests a tool, then prove it legal before writing code; this chapter is that
-language, and the other chapters are its vocabulary.*
+**What you can do now.** You can read a statement for its limits before its story, name two or
+three candidates, say what each of them needs, and break your own first idea with a small
+example. That is the part of the interview nobody can prepare for you.
 
-**Where to go next:** practise with [22 · Problem Sets](22-study-plan-and-problem-sets.md),
-narrate choices in [23 · Mock Interviews](23-mock-interview-playbook.md), and use
-[27 · Cheatsheet](27-cheatsheet.md) for condensed lookup.
+**Where to go next.** Do ten mixed problems from [22 · Study Plan](22-study-plan-and-problem-sets.md)
+in which you only *name* the method and its condition, five minutes each, then check. After
+that, read [01 · The Interview Landscape](01-interview-landscape.md) in full and practise saying
+all of this aloud with [23 · The Interview Playbook](23-mock-interview-playbook.md).
 
 ---
 
@@ -945,7 +1313,12 @@ Every problem referenced in this chapter, sorted by problem number, with its can
 | 347 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | [AlgoMonster #347](https://algo.monster/liteproblems/347) | Medium | Drill 3 — frequency map + size-`k` min-heap or frequency buckets |
 | 721 | [Accounts Merge](https://leetcode.com/problems/accounts-merge/) | [AlgoMonster #721](https://algo.monster/liteproblems/721) | Medium | Drill 8 — union-find over shared emails |
 | 739 | [Daily Temperatures](https://leetcode.com/problems/daily-temperatures/) | [AlgoMonster #739](https://algo.monster/liteproblems/739) | Medium | Drill 9 — monotonic non-increasing stack of unresolved day indices |
+| 1235 | [Maximum Profit in Job Scheduling](https://leetcode.com/problems/maximum-profit-in-job-scheduling/) | [AlgoMonster #1235](https://algo.monster/liteproblems/1235) | Hard | 🧩 Thought aloud 2 — greedy by finish fails once bookings have prices; sort + DP + binary search |
 | 1283 | [Find the Smallest Divisor Given a Threshold](https://leetcode.com/problems/find-the-smallest-divisor-given-a-threshold/) | [AlgoMonster #1283](https://algo.monster/liteproblems/1283) | Medium | Drill 2 — binary search on the answer over monotone rounded-up sums |
+| 1293 | [Shortest Path in a Grid with Obstacles Elimination](https://leetcode.com/problems/shortest-path-in-a-grid-with-obstacles-elimination/) | [AlgoMonster #1293](https://algo.monster/liteproblems/1293) | Hard | 🧩 Thought aloud 3 — BFS whose state is a cell *and* the removals left |
+| 1383 | [Maximum Performance of a Team](https://leetcode.com/problems/maximum-performance-of-a-team/) | [AlgoMonster #1383](https://algo.monster/liteproblems/1383) | Hard | 🧩 Thought aloud 5 — fix the minimum by sorting, keep the best sum in a heap |
+| 1658 | [Minimum Operations to Reduce X to Zero](https://leetcode.com/problems/minimum-operations-to-reduce-x-to-zero/) | [AlgoMonster #1658](https://algo.monster/liteproblems/1658) | Medium | 🧩 Thought aloud 1 — what remains is one contiguous stretch; sliding window |
+| 1755 | [Closest Subsequence Sum](https://leetcode.com/problems/closest-subsequence-sum/) | [AlgoMonster #1755](https://algo.monster/liteproblems/1755) | Hard | 🧩 Thought aloud 4 — limits rule out DP and full enumeration; meet in the middle |
 
 ---
 

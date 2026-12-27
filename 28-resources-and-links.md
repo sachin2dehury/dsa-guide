@@ -1,25 +1,14 @@
 # 28 · Resources & Master Problem Index
 
-> **Everything in this guide, cross-referenced and linked.** Part 1 is a curated
-> (hand-picked, not exhaustive) set of external resources — the ones actually worth
-> your time, with a note on what each is *for*. Part 2 is the **master index**: every
-> LeetCode problem referenced anywhere in this guide, with its canonical statement and
-> [AlgoMonster](https://algo.monster/) walkthrough side by side, its difficulty, and which chapters reference it.
+> Where to practise, where to look things up, and a list of every problem that this guide mentions, with
+> links, difficulty, and the chapters it appears in.
 
-> 🧠 **Reframe:** A problem index is a **training map, not a checklist to race through**.
-> Every row below represents a reusable pattern contract—treat the problem title as a
-> pointer to test your signal decoding, invariant proof, and spaced retrieval, rather
-> than a solution to memorise.
-
-**Where this fits:** Closing reference chapter of the guide. Use it alongside [22 · Study Plan & Problem Sets](22-study-plan-and-problem-sets.md) to locate where any problem is taught across chapters `00`–`27`.
+All links on this page were tested on 27 December 2026. The numbers, titles, difficulties and 🔒 marks of the problems were compared with
+LeetCode's own data on that day.
 
 **In this chapter:**
 [How to use this](#how-to-use-this-chapter) ·
-[Learner contract](#learner-contract-for-every-indexed-problem) ·
-[Statement differences](#when-the-linked-statement-and-guide-differ) ·
-[Question decoder](#question-decoding-card) ·
-[Resource-use contract](#resource-use-contract) ·
-[Worked index example](#worked-example-using-one-index-row) ·
+[Worked example](#worked-example-using-one-index-row) ·
 [Practice platforms](#1-practice-platforms) ·
 [Reference sites](#2-reference-sites) ·
 [Visualisers](#3-visualisers) ·
@@ -33,153 +22,56 @@
 
 ## How to use this chapter
 
-**Legend used in the index:**
+**You want a problem to practise.** In your first weeks, do not choose from this list; take the ones that
+[your plan](22-study-plan-and-problem-sets.md#3-three-concrete-plans) names for the week. Later, use the list like this:
+
+- *After a chapter:* look for its number in the last column. Take ⭐ first, then Easy and Medium without a flag.
+- *For mixed practice:* choose rows from chapters you finished at least two weeks ago, and do not look at the chapter
+  number until you have named a method.
+- *To find something again:* search the page for the title. The chapters listed are the places that mention the problem.
+
+**You are stuck on an idea, not on a problem.** Then use one of the resources in sections 1 to 7, and only one. The table says which.
+
+| What is missing | Take | Stop when |
+|---|---|---|
+| The idea itself | The guide's chapter; if it does not work for you, a course or lecture on the same topic | You can solve one problem with it unaided |
+| What happens in the data, step by step | A visualiser, with a small input | You can draw the same steps without it |
+| One definition, proof or detail | A reference site or a book | You can say the point in one sentence |
+| The name or behaviour of a function | Kotlin or Java documentation | Three lines of your own compile and do what you expected |
+| Practice under real conditions | A platform, or a mock with a person | You have written the log entry |
+
+Watching three explanations of the same solution feels like work and replaces the part that teaches.
+
+**Legend of the index:**
 
 | Symbol | Meaning |
 |--------|---------|
-| ⭐ | Flagged **must-do** somewhere in the guide — the highest-value problems |
-| 🧩 | **Fully worked** in the guide (brute force → insight → Kotlin → dry run) |
-| 🔒 | LeetCode **Premium** — LeetCode submission requires a subscription, while the paired AlgoMonster link provides a readable walkthrough |
+| ⭐ | Marked as a must-do somewhere in the guide |
+| 🧩 | Solved step by step in the guide, from the slow method to tested code |
+| 🔒 | LeetCode Premium: the statement needs a subscription. The AlgoMonster page beside it describes the problem, or take another row for the same pattern |
 
-### Learner contract for every indexed problem
-
-> **The title is a pointer, not a substitute for the problem.** For every row in the
-> [master index](#8-master-problem-index), first open the linked authoritative statement.
-> Do not infer requirements from the title or memorise a solution detached from its
-> constraints.
-
-If a 🔒 statement is unavailable to you, use an authorised official or free equivalent
-statement. Do not reconstruct the contract from the title, tags, or remembered solution.
-
-Before solving, write this eight-line note in your solve log:
-
-1. **One-sentence paraphrase:** restate the task in your own words without copying the
-   statement.
-2. **Expected return/output:** scalar, index, pair, list, path, ordering, mutation; include
-   tie rules and the empty/impossible case.
-3. **Constraints and guarantees:** maximum sizes, value ranges, duplicates, signs,
-   sortedness, graph direction/weights, and whether mutation is allowed.
-4. **Extracted clues:** phrases such as contiguous, monotone, shortest, top-k,
-   dependencies, or repeated subproblems.
-5. **Baseline:** the simplest correct approach and its time/space cost.
-6. **Alternatives:** at least one other valid approach and why it loses or wins here.
-7. **Target:** the complexity the largest constraints demand and the pattern likely to
-   achieve it.
-8. **Solve and verify:** implement without copying, trace a normal and boundary case,
-   submit or run locally, then record the bug/invariant that mattered.
-
-This applies to **every row**, including ⭐ and 🧩. A worked chapter may teach the
-method; you still need the current statement, because platforms can clarify examples,
-bounds, signatures, or edge cases. Do not mark a row complete until the note,
-implementation, complexity, and at least one failed-or-boundary test are recorded.
-
-### When the linked statement and guide differ
-
-> **The current authoritative statement owns the contract; the guide owns the reusable
-> technique.** Never force the statement to match a remembered example or chapter summary.
-
-- [ ] Reconfirm the problem number/title and that the link opens the intended variant.
-- [ ] Copy no prose; rewrite the required return/output, failure case, ordering, and tie rule.
-- [ ] Replace your recorded constraints and guarantees with the statement's current values.
-- [ ] Recompute clues, baseline, target complexity, and template choice from those facts.
-- [ ] Record the correction and source in the solve log; if index metadata is wrong, keep
-      that correction separate from solution notes so the next review can update the row.
-
-### Question-decoding card
-
-| Field | What to capture before solving |
-|---|---|
-| **Given** | Input types and shape; ordering, mutability, direction, and weights. |
-| **Asked** | The exact value, witness, count, path, ordering, or modification required. |
-| **Constraints / guarantees** | Size/range limits and promises such as positivity, uniqueness, sortedness, or acyclicity. |
-| **Expected output shape** | Return type, index convention, tie-break, failure sentinel, and whether order matters. |
-| **Algorithm clue** | Structural words that narrow the pattern shortlist. |
-| **Target complexity** | Affordable time and auxiliary space at maximum input. |
-| **Verification** | Normal, minimum, maximum, duplicate/tie, and impossible cases plus the key invariant. |
-
-### Resource-use contract
-
-Every resource below has a narrow job. Use this table as the local “how,” then follow the
-linked guide chapter or external source for depth.
-
-| Resource path | Use it for | Stop when / produce |
-|---|---|---|
-| Practice platform | Read the authoritative contract and submit your own solution. | A completed learner-contract note, accepted or locally checked code, and logged pitfall. |
-| Reference site | Look up one definition, invariant, proof, or implementation detail. | You can explain the missing point in one sentence; return to the problem. |
-| Visualiser (step-by-step animation of the structure) | Trace one small input when state movement is unclear. | Write the invariant and reproduce the trace without the animation. |
-| Course or lecture | Learn one topic in sequence. | Solve two linked index problems without following a video solution. |
-| Book | Deepen proof or design intuition; do not read cover-to-cover for a single interview. | Summarise the idea and connect it to a guide chapter/problem. |
-| Kotlin/JVM docs | Confirm exact API, ordering, mutation, overflow, or collection behaviour. | A tiny compiling usage and the relevant pitfall in your notes. |
-| Interview resource | Prepare process, communication, mocks, or company-specific context. | A timed practice plan; confirm changing company details with the recruiter. |
-
-**Three ways to work the index:**
-
-1. **By chapter** — read a chapter, then filter the index to its number and grind
-   that block. This is the default study loop.
-2. **By difficulty** — sweep all ⭐ Easy first to build fluency, then ⭐ Medium.
-   Hards last; see [22 · Study Plan](22-study-plan-and-problem-sets.md).
-3. **By revision** — after solving, log the problem and re-solve it at 3 days /
-   1 week / 1 month. The solve-log template is in
-   [22 · Study Plan](22-study-plan-and-problem-sets.md).
-
-> ⚠️ **Don't treat the index as a checklist to rush.** 489 problems solved shallowly
-> is worth less than 120 solved with the [CLEAR framework](02-problem-solving-framework.md#the-framework-clear)
-> and revisited. Depth beats count — see [00 · How to Use This Guide](00-how-to-use-this-guide.md).
-
-### Resource-selection and problem workflow
-
-```mermaid
-flowchart TD
-    A["What is blocking progress?"] --> B{"Need to learn<br/>the concept?"}
-    B -->|Yes| C["Guide chapter or course"]
-    B -->|No| D{"Need to see state<br/>change step by step?"}
-    D -->|Yes| E["Visualiser"]
-    D -->|No| F{"Need an exact API,<br/>proof or implementation detail?"}
-    F -->|Yes| G["Official docs / reference site"]
-    F -->|No| H["Choose an index problem"]
-    C --> H
-    E --> H
-    G --> H
-    H --> I["Open authoritative statement"]
-    I --> J["Write learner-contract note"]
-    J --> K["Baseline -> target -> solve"]
-    K --> L["Trace, submit, log, revisit"]
-```
-
-Use **one primary resource at a time**. If stuck, seek the smallest missing hint (definition,
-invariant, or counterexample), close the solution, and return to your own baseline. Watching
-several complete solutions feels productive but removes the retrieval practice the index is
-meant to create.
+**Read the statement at the source.** The guide describes each problem in its own words and sometimes simplifies it. The
+linked statement decides about limits, ties, the order of results, and what to return if there is no answer. If the two differ, solve
+the statement, and note the difference in your log.
 
 ### Worked example: using one index row
 
-Suppose you choose **#1, Two Sum** because it is ⭐ and links to chapters 02, 03, 04, 05, and 22.
-Open the authoritative statement first; then create this note:
+You finished chapter 05 two weeks ago and look for something to mix in. You choose this row:
 
-| Contract field | Example note |
-|---|---|
-| One-sentence paraphrase | Find two distinct positions whose values combine to a requested total. |
-| Expected result / sample I/O | Return two indices; for `[4, 1, 9, 6]` and `10`, one valid result is `[1, 2]`. |
-| Constraints / guarantees | Confirm size/value bounds, whether one answer is guaranteed, index order, and whether input may be changed. |
-| Extracted clues | Need a complement for each value; output needs original indices. |
-| Baseline | Check every pair: O(n²) time, O(1) auxiliary space. |
-| Alternatives | Sort + two pointers is O(n log n) but must preserve indices; a complement map is O(n) expected time and O(n) space. |
-| Target | For large `n`, use hashing and retain each earlier value's index. |
-| Verification | Trace a pair found late, duplicates that form the answer, negative values, and the platform's guaranteed/no-answer case. |
+> | 560 | Subarray Sum Equals K | Medium | ⭐ 🧩 | 04, 05, 06 |
 
-**Step-by-step workflow:**
+1. **Open the statement and write the card**, without looking at the chapter numbers. Given: up to 20,000 whole numbers, negative ones
+   allowed, and `k`. Asked: *how many* contiguous stretches have the sum `k`.
+2. **Name a method and its condition.** "Contiguous, a sum: sliding window. It needs numbers that are not negative. They may be negative
+   here. So not that." Second idea: prefix sums. A stretch from `i` to `j` has sum `k` when the running total at `j` minus the one before `i` is
+   `k`. So count how often `total - k` occurred before.
+3. **Solve it**, 40 minutes at most, and submit.
+4. **Only now look at the last column.** 04, 05, 06: the answer uses prefix sums (04) and a hash map (05), and it stands in 06 as an example
+   of when the window fails. Compare with your reasoning.
+5. **Write the log entry**, with the sentence you would want to find in three weeks: "negative numbers → no window; count earlier prefix sums
+   equal to total − k", and the next date.
 
-1. Follow chapter **05** for the complement-map invariant: before processing index `i`, the
-   map represents eligible earlier values.
-2. For each value `x`, check whether `target - x` is already present; if so, return that
-   earlier index and `i`; otherwise store `x → i`.
-3. On `[4, 1, 9, 6]`, store `4`, then `1`; at `9`, complement `1` is present, so produce
-   `[1, 2]`.
-4. Compare with the baseline, state expected O(n) time/O(n) space, implement in Kotlin,
-   submit, and log any mismatch between your assumed and authoritative output contract.
-
-This is the expected depth for an index row. The index supplies navigation and prioritisation;
-the statement supplies the contract, and the linked chapter supplies the transferable pattern.
+About an hour, of which the list took one minute. That is the right proportion.
 
 ---
 
@@ -188,7 +80,7 @@ the statement supplies the contract, and the linked chapter supplies the transfe
 | Site | Best for | Note |
 |------|----------|------|
 | [LeetCode](https://leetcode.com/) | Interview prep, company-tagged sets | The default. Kotlin is supported |
-| [LeetCode Study Plans](https://leetcode.com/studyplan/) | Structured tracks | "Top Interview 150" and the DSA plans are solid |
+| [LeetCode Study Plans](https://leetcode.com/studyplan/) | Structured tracks | For example "Top Interview 150" |
 | [AlgoMonster](https://algo.monster/) | Pattern-first curriculum, decision flowchart, per-problem walkthroughs | Paired side by side with every problem row across this guide |
 | [NeetCode](https://neetcode.io/) | Hand-picked problem lists with video solutions | The [roadmap](https://neetcode.io/roadmap) (a suggested order through topics) is the best free visual curriculum |
 | [NeetCode Practice](https://neetcode.io/practice) | Blind 75 / NeetCode 150 / 250 | Pattern-grouped, with progress tracking |
@@ -272,9 +164,9 @@ A visualiser shows the structure move; that is worth an hour of reading.
 |----------|-----|
 | [Tech Interview Handbook](https://www.techinterviewhandbook.org/) | End-to-end process advice; the [Grind 75](https://www.techinterviewhandbook.org/grind75/) list lives here |
 | [Google — how we hire](https://www.google.com/about/careers/applications/how-we-hire/) | Google's own description of its process |
-| [Meta Careers](https://www.metacareers.com/) | Meta's own role and process information (their prep pages move often — search "Meta software engineer interview prep" from here) |
+| [Meta — hiring process](https://www.metacareers.com/hiring-process/) | Meta's own description, including its rounds with an AI assistant; detailed material is in your career profile once you are invited |
 | [Amazon Leadership Principles](https://www.amazon.jobs/content/en/our-workplace/leadership-principles) | Required reading before any Amazon loop |
-| [Pramp](https://www.pramp.com/) / [interviewing.io](https://interviewing.io/) | Free and paid peer/professional mock interviews |
+| [Pramp](https://www.pramp.com/) / [interviewing.io](https://interviewing.io/) | Mock interviews with other candidates (free; the sessions run on Aced Practice since July 2024) / with engineers (paid) |
 | [Levels.fyi](https://www.levels.fyi/) | Level mapping and compensation calibration |
 | [23 · Interview Playbook](23-mock-interview-playbook.md) | This guide's scripts, rubrics and failure modes |
 
@@ -286,8 +178,8 @@ A visualiser shows the structure move; that is worth an hour of reading.
 
 ## 8. Master problem index
 
-**489 problems** referenced across the guide — 87 Easy · 295 Medium · 107 Hard.
-**99** are fully worked (🧩), **188** are flagged must-do (⭐), and **35** are LeetCode Premium (🔒).
+**493 problems** referenced across the guide — 87 Easy · 296 Medium · 110 Hard.
+**105** are fully worked (🧩), **188** are flagged must-do (⭐), and **35** are LeetCode Premium (🔒).
 
 Sorted by LeetCode number. Every row pairs the canonical LeetCode problem statement with its
 [AlgoMonster](https://algo.monster/) walkthrough side by side. The **Chapters** column lists
@@ -327,7 +219,7 @@ intentionally mean "no special marker".
 | 1 | [Two Sum](https://leetcode.com/problems/two-sum/) | [AlgoMonster #1](https://algo.monster/liteproblems/1) | Easy | ⭐ 🧩 | 02, 03, 04, 05, 22 |
 | 2 | [Add Two Numbers](https://leetcode.com/problems/add-two-numbers/) | [AlgoMonster #2](https://algo.monster/liteproblems/2) | Medium | ⭐ | 10, 22 |
 | 3 | [Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/) | [AlgoMonster #3](https://algo.monster/liteproblems/3) | Medium | ⭐ 🧩 | 05, 06, 22, 23, 26 |
-| 4 | [Median of Two Sorted Arrays](https://leetcode.com/problems/median-of-two-sorted-arrays/) | [AlgoMonster #4](https://algo.monster/liteproblems/4) | Hard | ⭐ 🧩 | 04, 07, 22 |
+| 4 | [Median of Two Sorted Arrays](https://leetcode.com/problems/median-of-two-sorted-arrays/) | [AlgoMonster #4](https://algo.monster/liteproblems/4) | Hard | ⭐ 🧩 | 07, 22 |
 | 5 | [Longest Palindromic Substring](https://leetcode.com/problems/longest-palindromic-substring/) | [AlgoMonster #5](https://algo.monster/liteproblems/5) | Medium | ⭐ | 04, 17, 22, 26 |
 | 7 | [Reverse Integer](https://leetcode.com/problems/reverse-integer/) | [AlgoMonster #7](https://algo.monster/liteproblems/7) | Medium | ⭐ 🧩 | 19, 22 |
 | 8 | [String to Integer (atoi)](https://leetcode.com/problems/string-to-integer-atoi/) | [AlgoMonster #8](https://algo.monster/liteproblems/8) | Medium |  | 19 |
@@ -372,10 +264,10 @@ intentionally mean "no special marker".
 | 50 | [Pow(x, n)](https://leetcode.com/problems/powx-n/) | [AlgoMonster #50](https://algo.monster/liteproblems/50) | Medium | ⭐ 🧩 | 19, 22 |
 | 51 | [N-Queens](https://leetcode.com/problems/n-queens/) | [AlgoMonster #51](https://algo.monster/liteproblems/51) | Hard | ⭐ 🧩 | 03, 15, 22, 26 |
 | 52 | [N-Queens II](https://leetcode.com/problems/n-queens-ii/) | [AlgoMonster #52](https://algo.monster/liteproblems/52) | Hard |  | 15, 26 |
-| 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | [AlgoMonster #53](https://algo.monster/liteproblems/53) | Medium | ⭐ 🧩 | 04, 16, 17, 22 |
+| 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | [AlgoMonster #53](https://algo.monster/liteproblems/53) | Medium | ⭐ 🧩 | 04, 16, 17, 22, 26 |
 | 54 | [Spiral Matrix](https://leetcode.com/problems/spiral-matrix/) | [AlgoMonster #54](https://algo.monster/liteproblems/54) | Medium | ⭐ | 04, 22 |
 | 55 | [Jump Game](https://leetcode.com/problems/jump-game/) | [AlgoMonster #55](https://algo.monster/liteproblems/55) | Medium | ⭐ | 16, 17, 22 |
-| 56 | [Merge Intervals](https://leetcode.com/problems/merge-intervals/) | [AlgoMonster #56](https://algo.monster/liteproblems/56) | Medium | ⭐ 🧩 | 08, 16, 22 |
+| 56 | [Merge Intervals](https://leetcode.com/problems/merge-intervals/) | [AlgoMonster #56](https://algo.monster/liteproblems/56) | Medium | ⭐ 🧩 | 08, 16, 22, 26 |
 | 57 | [Insert Interval](https://leetcode.com/problems/insert-interval/) | [AlgoMonster #57](https://algo.monster/liteproblems/57) | Medium | ⭐ | 08, 22 |
 | 60 | [Permutation Sequence](https://leetcode.com/problems/permutation-sequence/) | [AlgoMonster #60](https://algo.monster/liteproblems/60) | Hard |  | 15 |
 | 61 | [Rotate List](https://leetcode.com/problems/rotate-list/) | [AlgoMonster #61](https://algo.monster/liteproblems/61) | Medium |  | 10 |
@@ -487,7 +379,7 @@ intentionally mean "no special marker".
 | 206 | [Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/) | [AlgoMonster #206](https://algo.monster/liteproblems/206) | Easy | ⭐ 🧩 | 10, 22, 26 |
 | 207 | [Course Schedule](https://leetcode.com/problems/course-schedule/) | [AlgoMonster #207](https://algo.monster/liteproblems/207) | Medium | ⭐ 🧩 | 13, 14, 22 |
 | 208 | [Implement Trie (Prefix Tree)](https://leetcode.com/problems/implement-trie-prefix-tree/) | [AlgoMonster #208](https://algo.monster/liteproblems/208) | Medium | ⭐ 🧩 | 20, 22, 26 |
-| 209 | [Minimum Size Subarray Sum](https://leetcode.com/problems/minimum-size-subarray-sum/) | [AlgoMonster #209](https://algo.monster/liteproblems/209) | Medium | ⭐ 🧩 | 06, 21, 23, 27 |
+| 209 | [Minimum Size Subarray Sum](https://leetcode.com/problems/minimum-size-subarray-sum/) | [AlgoMonster #209](https://algo.monster/liteproblems/209) | Medium | ⭐ 🧩 | 06, 21, 27 |
 | 210 | [Course Schedule II](https://leetcode.com/problems/course-schedule-ii/) | [AlgoMonster #210](https://algo.monster/liteproblems/210) | Medium | ⭐ | 13, 14, 21, 22 |
 | 211 | [Design Add and Search Words Data Structure](https://leetcode.com/problems/design-add-and-search-words-data-structure/) | [AlgoMonster #211](https://algo.monster/liteproblems/211) | Medium | ⭐ | 20, 22 |
 | 212 | [Word Search II](https://leetcode.com/problems/word-search-ii/) | [AlgoMonster #212](https://algo.monster/liteproblems/212) | Hard | ⭐ | 15, 20, 21, 22 |
@@ -632,7 +524,7 @@ intentionally mean "no special marker".
 | 528 | [Random Pick with Weight](https://leetcode.com/problems/random-pick-with-weight/) | [AlgoMonster #528](https://algo.monster/liteproblems/528) | Medium | ⭐ 🧩 | 19 |
 | 530 | [Minimum Absolute Difference in BST](https://leetcode.com/problems/minimum-absolute-difference-in-bst/) | [AlgoMonster #530](https://algo.monster/liteproblems/530) | Easy |  | 11 |
 | 542 | [01 Matrix](https://leetcode.com/problems/01-matrix/) | [AlgoMonster #542](https://algo.monster/liteproblems/542) | Medium | ⭐ | 13, 26 |
-| 543 | [Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree/) | [AlgoMonster #543](https://algo.monster/liteproblems/543) | Easy | ⭐ | 11, 17, 22 |
+| 543 | [Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree/) | [AlgoMonster #543](https://algo.monster/liteproblems/543) | Easy | ⭐ | 11, 17, 22, 26 |
 | 546 | [Remove Boxes](https://leetcode.com/problems/remove-boxes/) | [AlgoMonster #546](https://algo.monster/liteproblems/546) | Hard |  | 17 |
 | 547 | [Number of Provinces](https://leetcode.com/problems/number-of-provinces/) | [AlgoMonster #547](https://algo.monster/liteproblems/547) | Medium | ⭐ 🧩 | 13, 14, 20 |
 | 559 | [Maximum Depth of N-ary Tree](https://leetcode.com/problems/maximum-depth-of-n-ary-tree/) | [AlgoMonster #559](https://algo.monster/liteproblems/559) | Easy |  | 11 |
@@ -733,7 +625,7 @@ intentionally mean "no special marker".
 | 968 | [Binary Tree Cameras](https://leetcode.com/problems/binary-tree-cameras/) | [AlgoMonster #968](https://algo.monster/liteproblems/968) | Hard |  | 17 |
 | 973 | [K Closest Points to Origin](https://leetcode.com/problems/k-closest-points-to-origin/) | [AlgoMonster #973](https://algo.monster/liteproblems/973) | Medium | ⭐ | 08, 12, 19, 22 |
 | 974 | [Subarray Sums Divisible by K](https://leetcode.com/problems/subarray-sums-divisible-by-k/) | [AlgoMonster #974](https://algo.monster/liteproblems/974) | Medium |  | 04 |
-| 981 | [Time Based Key-Value Store](https://leetcode.com/problems/time-based-key-value-store/) | [AlgoMonster #981](https://algo.monster/liteproblems/981) | Medium |  | 22 |
+| 981 | [Time Based Key-Value Store](https://leetcode.com/problems/time-based-key-value-store/) | [AlgoMonster #981](https://algo.monster/liteproblems/981) | Medium | 🧩 | 22, 23 |
 | 986 | [Interval List Intersections](https://leetcode.com/problems/interval-list-intersections/) | [AlgoMonster #986](https://algo.monster/liteproblems/986) | Medium |  | 08 |
 | 987 | [Vertical Order Traversal of a Binary Tree](https://leetcode.com/problems/vertical-order-traversal-of-a-binary-tree/) | [AlgoMonster #987](https://algo.monster/liteproblems/987) | Hard |  | 11 |
 | 990 | [Satisfiability of Equality Equations](https://leetcode.com/problems/satisfiability-of-equality-equations/) | [AlgoMonster #990](https://algo.monster/liteproblems/990) | Medium |  | 14, 20 |
@@ -769,10 +661,12 @@ intentionally mean "no special marker".
 | 1168 | [Optimize Water Distribution in a Village](https://leetcode.com/problems/optimize-water-distribution-in-a-village/) | [AlgoMonster #1168](https://algo.monster/liteproblems/1168) | Hard | 🔒 | 14 |
 | 1192 | [Critical Connections in a Network](https://leetcode.com/problems/critical-connections-in-a-network/) | [AlgoMonster #1192](https://algo.monster/liteproblems/1192) | Hard | ⭐ 🧩 | 14 |
 | 1206 | [Design Skiplist](https://leetcode.com/problems/design-skiplist/) | [AlgoMonster #1206](https://algo.monster/liteproblems/1206) | Hard |  | 20 |
+| 1235 | [Maximum Profit in Job Scheduling](https://leetcode.com/problems/maximum-profit-in-job-scheduling/) | [AlgoMonster #1235](https://algo.monster/liteproblems/1235) | Hard | 🧩 | 21 |
 | 1248 | [Count Number of Nice Subarrays](https://leetcode.com/problems/count-number-of-nice-subarrays/) | [AlgoMonster #1248](https://algo.monster/liteproblems/1248) | Medium |  | 06 |
 | 1254 | [Number of Closed Islands](https://leetcode.com/problems/number-of-closed-islands/) | [AlgoMonster #1254](https://algo.monster/liteproblems/1254) | Medium |  | 13 |
 | 1283 | [Find the Smallest Divisor Given a Threshold](https://leetcode.com/problems/find-the-smallest-divisor-given-a-threshold/) | [AlgoMonster #1283](https://algo.monster/liteproblems/1283) | Medium |  | 07, 21 |
 | 1288 | [Remove Covered Intervals](https://leetcode.com/problems/remove-covered-intervals/) | [AlgoMonster #1288](https://algo.monster/liteproblems/1288) | Medium |  | 08 |
+| 1293 | [Shortest Path in a Grid with Obstacles Elimination](https://leetcode.com/problems/shortest-path-in-a-grid-with-obstacles-elimination/) | [AlgoMonster #1293](https://algo.monster/liteproblems/1293) | Hard | 🧩 | 21 |
 | 1306 | [Jump Game III](https://leetcode.com/problems/jump-game-iii/) | [AlgoMonster #1306](https://algo.monster/liteproblems/1306) | Medium |  | 13, 16 |
 | 1310 | [XOR Queries of a Subarray](https://leetcode.com/problems/xor-queries-of-a-subarray/) | [AlgoMonster #1310](https://algo.monster/liteproblems/1310) | Medium |  | 18 |
 | 1318 | [Minimum Flips to Make a OR b Equal to c](https://leetcode.com/problems/minimum-flips-to-make-a-or-b-equal-to-c/) | [AlgoMonster #1318](https://algo.monster/liteproblems/1318) | Medium |  | 18 |
@@ -781,6 +675,7 @@ intentionally mean "no special marker".
 | 1337 | [The K Weakest Rows in a Matrix](https://leetcode.com/problems/the-k-weakest-rows-in-a-matrix/) | [AlgoMonster #1337](https://algo.monster/liteproblems/1337) | Easy |  | 12 |
 | 1345 | [Jump Game IV](https://leetcode.com/problems/jump-game-iv/) | [AlgoMonster #1345](https://algo.monster/liteproblems/1345) | Hard |  | 16 |
 | 1368 | [Minimum Cost to Make at Least One Valid Path in a Grid](https://leetcode.com/problems/minimum-cost-to-make-at-least-one-valid-path-in-a-grid/) | [AlgoMonster #1368](https://algo.monster/liteproblems/1368) | Hard |  | 14 |
+| 1383 | [Maximum Performance of a Team](https://leetcode.com/problems/maximum-performance-of-a-team/) | [AlgoMonster #1383](https://algo.monster/liteproblems/1383) | Hard | 🧩 | 21 |
 | 1392 | [Longest Happy Prefix](https://leetcode.com/problems/longest-happy-prefix/) | [AlgoMonster #1392](https://algo.monster/liteproblems/1392) | Hard |  | 20 |
 | 1425 | [Constrained Subsequence Sum](https://leetcode.com/problems/constrained-subsequence-sum/) | [AlgoMonster #1425](https://algo.monster/liteproblems/1425) | Hard |  | 09 |
 | 1448 | [Count Good Nodes in Binary Tree](https://leetcode.com/problems/count-good-nodes-in-binary-tree/) | [AlgoMonster #1448](https://algo.monster/liteproblems/1448) | Medium |  | 11, 22 |
@@ -798,9 +693,10 @@ intentionally mean "no special marker".
 | 1642 | [Furthest Building You Can Reach](https://leetcode.com/problems/furthest-building-you-can-reach/) | [AlgoMonster #1642](https://algo.monster/liteproblems/1642) | Medium |  | 12 |
 | 1649 | [Create Sorted Array through Instructions](https://leetcode.com/problems/create-sorted-array-through-instructions/) | [AlgoMonster #1649](https://algo.monster/liteproblems/1649) | Hard |  | 20 |
 | 1653 | [Minimum Deletions to Make String Balanced](https://leetcode.com/problems/minimum-deletions-to-make-string-balanced/) | [AlgoMonster #1653](https://algo.monster/liteproblems/1653) | Medium |  | 16 |
+| 1658 | [Minimum Operations to Reduce X to Zero](https://leetcode.com/problems/minimum-operations-to-reduce-x-to-zero/) | [AlgoMonster #1658](https://algo.monster/liteproblems/1658) | Medium | 🧩 | 21 |
 | 1696 | [Jump Game VI](https://leetcode.com/problems/jump-game-vi/) | [AlgoMonster #1696](https://algo.monster/liteproblems/1696) | Medium |  | 09 |
 | 1707 | [Maximum XOR With an Element From Array](https://leetcode.com/problems/maximum-xor-with-an-element-from-array/) | [AlgoMonster #1707](https://algo.monster/liteproblems/1707) | Hard |  | 18, 20 |
-| 1755 | [Closest Subsequence Sum](https://leetcode.com/problems/closest-subsequence-sum/) | [AlgoMonster #1755](https://algo.monster/liteproblems/1755) | Hard |  | 05 |
+| 1755 | [Closest Subsequence Sum](https://leetcode.com/problems/closest-subsequence-sum/) | [AlgoMonster #1755](https://algo.monster/liteproblems/1755) | Hard | 🧩 | 05, 21 |
 | 1803 | [Count Pairs With XOR in a Range](https://leetcode.com/problems/count-pairs-with-xor-in-a-range/) | [AlgoMonster #1803](https://algo.monster/liteproblems/1803) | Hard |  | 20 |
 | 1804 | [Implement Trie II (Prefix Tree)](https://leetcode.com/problems/implement-trie-ii-prefix-tree/) | [AlgoMonster #1804](https://algo.monster/liteproblems/1804) | Medium | 🔒 | 20 |
 | 1834 | [Single-Threaded CPU](https://leetcode.com/problems/single-threaded-cpu/) | [AlgoMonster #1834](https://algo.monster/liteproblems/1834) | Medium |  | 12 |

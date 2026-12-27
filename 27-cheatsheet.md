@@ -1,15 +1,12 @@
 # 27 · Cheatsheet
 
-> The one page to skim on the morning of the interview. Everything here is a **lookup**, not
-> a tutorial — each row links back to the chapter that teaches it. If you open only one file
-> before you walk in, open this one, then jump to the [10-minute review](#10-ten-minute-pre-interview-review).
+> Tables and short lists to look things up, and a ten-minute review for the morning of an interview.
+> Nothing is taught here; every row links to the chapter that does.
 
-> 🧠 **Reframe:** Under interview pressure, you do not rise to the level of your
-> best-ever solve—you fall to the level of your **fastest recall**. Use this page to
-> lock in constraint-to-complexity budgets, pattern preconditions, and the 20 classic
-> bugs so you catch them before the interviewer does.
-
-**Where this fits:** Rapid pre-interview lookup distilling [02 · The Problem-Solving Framework](02-problem-solving-framework.md), [03 · Complexity Analysis](03-complexity-analysis.md), [21 · Pattern Recognition](21-pattern-recognition.md), [25 · The Kotlin Interview Toolkit](25-kotlin-toolkit.md), and [26 · Copy-Paste Templates](26-templates.md).
+**How to use it.** While you study: when you forget whether a heap insert is O(1) or O(log n), or how large `n`
+may be for O(n²). On the last evening: read section 9, the common mistakes, and mark the three that are yours.
+In the morning: only the [ten-minute review](#10-ten-minute-pre-interview-review). If a row means nothing to you, that is
+useful to know weeks before an interview and useless one day before; then leave it.
 
 **In this chapter:**
 [Question decoder](#question-decoding-card) ·
@@ -209,8 +206,8 @@ characters stored · **α** = inverse Ackermann (≤ 4 for any realistic n).
 | `IntArray.sort()` (JVM) | O(n log n) | O(n log n) | O(n log n) on current OpenJDK† | O(log n) typical | delegates to the JDK primitive-array sort |
 | `List.sorted()` | O(n) | O(n log n) | O(n log n) | O(n) | TimSort, stable |
 
-† Kotlin/JVM delegates primitive sorting to `java.util.Arrays.sort`. Current OpenJDK
-switches to heap sort when quicksort degeneration approaches quadratic behaviour. Other
+† Kotlin/JVM delegates primitive sorting to `java.util.Arrays.sort`. Since JDK 14, OpenJDK
+switches to heap sort when the recursion of its quicksort gets too deep; older versions could be driven to O(n²). Other
 JVM/JDK implementations may differ, so verify the target runtime when a formal guarantee
 matters. Object sorting uses stable TimSort with O(n log n) worst-case time.
 
@@ -239,12 +236,12 @@ matters. Object sorting uses stable TimSort with O(n log n) worst-case time.
 | Topological sort (Kahn / DFS) | O(V + E) | O(V) | DAG ordering, cycle detection |
 | Union-Find (per op) | O(α(V)) amortised | O(V) | connectivity, cycle in undirected |
 | Dijkstra (lazy binary heap) | O((V + E) log V) | O(V + E) | non-negative weights; stale heap entries may remain |
-| 0-1 BFS (deque) | O(V + E) | O(V) | weights ∈ {0, 1} |
+| 0-1 BFS (deque) | O(V + E) | O(V + E) | weights ∈ {0, 1}; outdated entries may remain in the deque |
 | Bellman–Ford | O(V·E) | O(V) | negative edges, detects negative cycles |
 | Floyd–Warshall | O(V³) | O(V²) | all-pairs shortest paths |
-| Kruskal | O(E log E) | O(V) | MST via sorted edges + union-find |
+| Kruskal | O(E log E) | O(V), plus O(E) for sorting objects on the JVM | MST via sorted edges + union-find |
 | Prim (heap) | O((V + E) log V) | O(V + E) | adjacency-list MST; good for sparse graphs |
-| SCC (Tarjan / Kosaraju) | O(V + E) | O(V) | strongly connected components |
+| SCC (Tarjan / Kosaraju) | O(V + E) | O(V + E) | strongly connected components; Kosaraju stores the reversed graph |
 | Bipartite check | O(V + E) | O(V) | 2-colouring by BFS/DFS |
 
 ### Dynamic programming
@@ -305,7 +302,7 @@ matters. Object sorting uses stable TimSort with O(n log n) worst-case time.
 | ≤ 500 | O(n³) | cubic | interval DP, Floyd–Warshall |
 | ≤ 5·10³ | O(n²) | quadratic | pairwise DP, nested loops |
 | ≤ 10⁵ | O(n log n) | linearithmic | sort, heap, binary search |
-| ≤ 10⁶–10⁷ | O(n) · O(n log n) | linear | two pointers, sliding window, sieve |
+| ≤ 10⁶–10⁷ | O(n); O(n log n) up to about 10⁶ | linear | two pointers, sliding window, sieve |
 | ≥ 10⁸ | O(log n) · O(1) | sublinear | closed form, precomputation |
 
 **The ~10⁸-operations-per-second rule (hedged):** a common contest guess is that a modern
@@ -514,8 +511,8 @@ flowchart TD
 ## 9. The 20 most common bugs
 
 > 📖 Debugging discipline lives in [23 · The Interview Playbook](23-mock-interview-playbook.md).
-> Run this checklist mentally before you say "done" — most rejections are one of these, not a
-> wrong idea.
+> Go through the list before you say "done". When the idea is right and the answer is wrong, the
+> reason is usually here.
 
 - [ ] **1. Off-by-one.** `<` vs `<=`, `n` vs `n - 1`, inclusive vs exclusive ends. State which convention you're using and stick to it.
 - [ ] **2. Binary-search mid & bounds.** Use `low + ((high.toLong() - low) / 2).toInt()` for wide signed bounds; keep `[low, high]` vs `[low, high)` consistent.
@@ -535,8 +532,9 @@ flowchart TD
 - [ ] **16. `java.util.Stack`.** Legacy and synchronised — avoid. Use `ArrayDeque` for both stack and queue.
 - [ ] **17. String building in a loop.** `text += piece` is O(n) each time → O(n²). Accumulate in a `StringBuilder`.
 - [ ] **18. `substring` in a loop.** Each call is O(length). Index into the original string instead of slicing repeatedly.
-- [ ] **19. Floating-point equality.** Never `==` two `Double`s; compare `abs(first - second) < epsilon`.
+- [ ] **19. Floating-point equality.** Do not use `==` on *calculated* `Double`s; compare `abs(first - second) < epsilon`, or stay with integers.
 - [ ] **20. Untested edge cases.** Empty input, single element, all-equal, negatives, overflow-sized `n`, and stale state left over between multiple test cases.
+- [ ] **And one more: an incomplete state.** In BFS and DP, ask whether two arrivals at the same state could have different futures. If so, something is missing from it ([example](21-pattern-recognition.md#aloud-3-walking-through-a-few-walls)).
 
 ### Seven more that only bite in DP
 
@@ -575,6 +573,10 @@ flowchart LR
 | ≤ 10⁵ | O(n log n) |
 | ≥ 10⁶ | O(n) or O(log n) |
 
+**Attack your first idea for two minutes before you type:** multiply out the cost with the largest `n`; try it on an input of
+three or four elements; say what the known method *assumes* and check that it is given.
+([How this looks in practice](21-pattern-recognition.md#how-the-wrong-guesses-were-noticed).)
+
 **The five patterns most likely to show up:**
 
 1. **Hashing** — count / dedup / seen-before in O(1). ([05](05-hashing.md))
@@ -596,9 +598,11 @@ flowchart LR
 have memorised from [26 · Copy-Paste Templates](26-templates.md), name your complexity out
 loud, and dry-run one small example before you claim it works.
 
+**The rules of the round:** do you know whether an AI assistant, autocompletion or documentation is allowed? If not, make it your first
+question ([23](23-mock-interview-playbook.md#may-you-use-an-ai-assistant)).
+
 > 🎯 If you remember nothing else: **clarify, brute-force, state the cost, optimise to the
-> class the constraints demand, then code and test.** The pattern almost always comes from
-> the five above.
+> class the constraints demand, then code and test.**
 
 ---
 
@@ -610,7 +614,7 @@ Every problem referenced in this chapter, sorted by problem number, with its can
 |---:|---|---|---|---|
 | 136 | [Single Number](https://leetcode.com/problems/single-number/) | [AlgoMonster #136](https://algo.monster/liteproblems/136) | Easy | Pattern lookup (§7) — XOR cancellation for single number |
 | 146 | [LRU Cache](https://leetcode.com/problems/lru-cache/) | [AlgoMonster #146](https://algo.monster/liteproblems/146) | Medium | Abbreviations & pattern lookup (§7) — `HashMap` + doubly linked list LRU cache |
-| 209 | [Minimum Size Subarray Sum](https://leetcode.com/problems/minimum-size-subarray-sum/) | [AlgoMonster #209](https://algo.monster/liteproblems/209) | Medium | Traceable example (§6) — shortest qualifying positive-sum window |
+| 209 | [Minimum Size Subarray Sum](https://leetcode.com/problems/minimum-size-subarray-sum/) | [AlgoMonster #209](https://algo.monster/liteproblems/209) | Medium | Traceable example — shortest qualifying positive-sum window |
 | 322 | [Coin Change](https://leetcode.com/problems/coin-change/) | [AlgoMonster #322](https://algo.monster/liteproblems/322) | Medium | DP complexity table (§2) — unbounded knapsack coin change in `O(amount·coins)` |
 | 380 | [Insert Delete GetRandom O(1)](https://leetcode.com/problems/insert-delete-getrandom-o1/) | [AlgoMonster #380](https://algo.monster/liteproblems/380) | Medium | Pattern lookup (§7) — `HashMap` + array swap-remove for `O(1)` insert/delete/random |
 | 901 | [Online Stock Span](https://leetcode.com/problems/online-stock-span/) | [AlgoMonster #901](https://algo.monster/liteproblems/901) | Medium | Pattern lookup (§7) — monotonic stack for online stock spans |

@@ -1115,7 +1115,7 @@ black. Together these force the longest path to be at most twice the shortest �
 
 **Why databases use B-trees instead.** Each step down a binary tree may be a separate read from disk, and disks deliver a whole page of several kilobytes at a time. A **B-tree** puts hundreds of keys in each node, so that a node fills a page. A billion keys then need about four or five levels instead of thirty.
 
-> 🏭 **Where this is actually used.** Linux keeps its runnable tasks in a red-black tree ordered by which should run next. Index files in PostgreSQL, SQLite and MySQL InnoDB are B-trees or close relatives.
+> 🏭 **Where this is actually used.** The normal Linux scheduler keeps the runnable tasks of each processor in a red-black tree. Since version 6.6 it moved from the older Completely Fair Scheduler to [EEVDF](https://docs.kernel.org/scheduler/sched-eevdf.html), which orders the tree by a virtual deadline and stores one extra value in each node, so that it finds the earliest deadline among the tasks that are owed time in O(log n). Index files in PostgreSQL, SQLite and MySQL InnoDB are B-trees or close relatives.
 
 > 📖 **Go deeper:** [AVL tree (Wikipedia)](https://en.wikipedia.org/wiki/AVL_tree) ·
 > [Red–black tree (Wikipedia)](https://en.wikipedia.org/wiki/Red%E2%80%93black_tree) ·

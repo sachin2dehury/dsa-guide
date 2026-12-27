@@ -1171,7 +1171,7 @@ class LRUCache(private val capacity: Int) {
 > [20 · Advanced Data Structures](20-advanced-data-structures.md).
 
 **What a professional adds.** This class is not safe to use from several threads: even `get` changes the list. The usual fix is one lock around both operations. Real caches also limit by total *size in bytes* rather than by count, since one picture may be a hundred times larger than another. And LRU has a known weakness: reading a long list once, top to bottom, pushes out everything useful. That is
-why busy systems use approximations or combine recency with frequency. Redis, for example, does not keep an exact order; it samples a few keys and evicts the oldest of the sample.
+why busy systems use approximations or combine recency with frequency. Redis, for example, does not keep an exact order, because that would cost memory for every key. When it has to make room under an LRU policy, it [looks at a few random keys](https://redis.io/docs/latest/develop/reference/eviction/), five unless you change the setting, and evicts the one not used for longest; since version 3.0 it also remembers good candidates from earlier samples.
 
 > 📖 **Go deeper:** [Java SE API](https://docs.oracle.com/en/java/javase/21/docs/api/index.html) ·
 > [20 · Advanced Data Structures](20-advanced-data-structures.md)

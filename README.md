@@ -64,13 +64,15 @@ It is mostly the numeric order. The two exceptions are that the first part of 15
 | **6. Specialist structures** | [20](20-advanced-data-structures.md) (trie and Union-Find first) → [14](14-graphs-advanced.md) | Weighted-graph algorithms use the heap from 12 and Union-Find from 20 |
 | **7. Performance** | [21](21-pattern-recognition.md) → [01](01-interview-landscape.md) in full → [23](23-mock-interview-playbook.md) → [24](24-competitive-programming.md) if you want contests | Choosing the tool on an unseen problem, then doing it aloud against a clock |
 
-Open [22 · Study Plan](22-study-plan-and-problem-sets.md) when you reach stage 2; it
-schedules practice and reviews beside the reading. Chapters
-[25](25-kotlin-toolkit.md), [26](26-templates.md), [27](27-cheatsheet.md) and
-[28](28-resources-and-links.md) are for looking things up.
+Two chapters run beside this path. [22 · Study Plan](22-study-plan-and-problem-sets.md) turns it into
+weeks, with the problems to solve in each: 24 weeks at ten hours if you start from zero, 12 if you are
+rusty. Set up its [solve log](22-study-plan-and-problem-sets.md#2-the-solve-log) in your first week and read
+the rest of it when you reach stage 2. [25 · Kotlin Toolkit](25-kotlin-toolkit.md) explains the Kotlin that the code uses; its
+[first program](25-kotlin-toolkit.md#a-first-program) is worth ten minutes before chapter 04.
+[26](26-templates.md), [27](27-cheatsheet.md) and [28](28-resources-and-links.md) are for looking things up.
 
-You do not have to finish every page on the first pass. Chapters 02–07 say where a
-first reading can stop and what to come back for. Stages 1–4 with their problems are a
+You do not have to finish every page on the first pass. Every chapter from 01 to 26 says at its start
+what belongs to a first reading, or when to read it, and what to come back for. Stages 1–4 with their problems are a
 sound foundation; stage 5 brings you to interview level; stages 6 and 7 take you
 beyond it.
 
@@ -78,11 +80,11 @@ beyond it.
 
 | You are… | Read this |
 |---|---|
-| **Rusty, ~3 months out** | The same path, faster. Start [22 · Study Plan](22-study-plan-and-problem-sets.md) in week one, and leave 14 and the specialist parts of 20 until a target role or problem set needs them. |
-| **4 weeks out** | [02](02-problem-solving-framework.md) + [03](03-complexity-analysis.md) → [21](21-pattern-recognition.md) twice → the ⭐ problems in [22](22-study-plan-and-problem-sets.md) → [23](23-mock-interview-playbook.md) + mocks |
+| **Rusty, ~3 months out** | The same path, faster: [Plan B](22-study-plan-and-problem-sets.md#plan-b--the-12-week-core-plan-rusty), from week one. It takes only Dijkstra and Bellman–Ford from 14 and only the first reading of 20; leave the rest until a target role or problem set needs it. |
+| **4 weeks out, already solving mediums** | [Plan A](22-study-plan-and-problem-sets.md#plan-a--the-4-week-sprint-already-strong-interview-in-a-month): [02](02-problem-solving-framework.md) + [03](03-complexity-analysis.md) → [21](21-pattern-recognition.md) twice → the ⭐ problems in [22](22-study-plan-and-problem-sets.md) → [23](23-mock-interview-playbook.md) + mocks |
 | **Fine at mediums, stuck on hards** | Use [21 · Pattern Recognition](21-pattern-recognition.md) and your [solve log](22-study-plan-and-problem-sets.md) to identify the gap. Prioritise [17 · DP](17-dynamic-programming.md); add [14 · Advanced Graphs](14-graphs-advanced.md) or specialist [20 · Advanced DS](20-advanced-data-structures.md) only when your targets require them. |
 | **Interviewing tomorrow** | [27 · Cheatsheet](27-cheatsheet.md) → [26 · Templates](26-templates.md) → [23 · Playbook](23-mock-interview-playbook.md). Then sleep. |
-| **Looking for problems to solve** | [28 · Master Problem Index](28-resources-and-links.md) — all 489 problems with LeetCode and AlgoMonster links side by side, listed with chapter and difficulty |
+| **Looking for problems to solve** | [28 · Master Problem Index](28-resources-and-links.md) — all 493 problems with LeetCode and AlgoMonster links side by side, listed with chapter and difficulty |
 | **Doing contests / online assessments** | [24 · Competitive Programming](24-competitive-programming.md) + the fast-input section of [25 · Kotlin Toolkit](25-kotlin-toolkit.md) |
 | **Staring at a problem, no idea** | The stuck protocol in [02](02-problem-solving-framework.md#the-stuck-protocol), then [21 · Pattern Recognition](21-pattern-recognition.md) |
 
@@ -135,14 +137,14 @@ beyond it.
 
 | # | Chapter | What's inside |
 |---|---------|---------------|
-| 21 | [Pattern Recognition](21-pattern-recognition.md) | ⭐ The decision engine. **Constraints → complexity** · **keyword → tool** · master flowcharts · *"what must be true for this to be legal?"* · confusable pairs · brute-force upgrade paths · drills |
-| 22 | [Study Plan & Problem Sets](22-study-plan-and-problem-sets.md) | ⭐ Spaced repetition & the solve log · **4-week / 12-week / 6-month plans** · Blind 75 vs NeetCode 150 vs Grind 75 · a curated ~150-problem core set by pattern · plateau troubleshooting |
-| 23 | [The Interview Playbook](23-mock-interview-playbook.md) | The 45-minute budget · **verbatim scripts** for thinking out loud · clarifying checklists · bad-vs-good code · testing without a compiler · rubrics · company-by-company · behavioural/LP prep |
-| 24 | [Competitive Programming](24-competitive-programming.md) | CP vs interviews (honestly) · platforms & rating tiers · contest strategy & stress testing · **Kotlin for CP** (fast IO, boxing, JVM) · the topic ladder · a rating roadmap |
-| 25 | [The Kotlin Interview Toolkit](25-kotlin-toolkit.md) | Every API you need · `IntArray` vs `Array<Int>` · `ArrayDeque` not `Stack` · `PriorityQueue` comparators · `TreeMap` methods · **negative modulo**, bitwise operator names, boxing traps |
-| 26 | [Copy-Paste Templates](26-templates.md) | Correct, commented Kotlin templates for every technique in the guide, each with "use when" and complexity |
+| 21 | [Pattern Recognition](21-pattern-recognition.md) | ⭐ **Five unseen problems thought through aloud, wrong guesses included** · constraints → complexity · **keyword → tool** · master flowcharts · *"what must be true for this to be legal?"* · confusable pairs · brute-force upgrade paths · drills |
+| 22 | [Study Plan & Problem Sets](22-study-plan-and-problem-sets.md) | ⭐ Spaced repetition & the solve log · **4-, 12- and 24-week plans, week by week** · when to move on · what to do after falling behind · Blind 75 vs NeetCode 150 vs Grind 75 · a curated ~150-problem core set by pattern · plateau troubleshooting |
+| 23 | [The Interview Playbook](23-mock-interview-playbook.md) | The 45-minute budget · **scripts** for thinking out loud · **a complete mock, written out and scored** · clarifying checklists · bad-vs-good code · testing without a compiler · AI rules by company · behavioural prep |
+| 24 | [Competitive Programming](24-competitive-programming.md) | CP vs interviews (honestly) · platforms & rating tiers · AI rules in contests · strategy & stress testing · **Kotlin for CP** (fast IO, boxing, deep recursion) · the topic ladder · a rating roadmap |
+| 25 | [The Kotlin Interview Toolkit](25-kotlin-toolkit.md) | A first program · containers and what they cost, measured · **reading input** · `IntArray` vs `Array<Int>` · `ArrayDeque` not `Stack` · `PriorityQueue` comparators · `TreeMap` methods · **negative modulo**, bitwise operator names, boxing traps |
+| 26 | [Copy-Paste Templates](26-templates.md) | About 90 Kotlin templates, tested against slow versions, each with "use when", what must stay true, a small trace, and the lines that change |
 | 27 | [Cheatsheet](27-cheatsheet.md) | Complexity tables for every structure & algorithm · n → allowed complexity · math identities · the 20 most common bugs · a 10-minute pre-interview review |
-| 28 | [Resources & Master Problem Index](28-resources-and-links.md) | ⭐ Curated platforms, references, visualisers, courses and books — plus **every one of the 489 problems in this guide**, linked to LeetCode and AlgoMonster side by side, with difficulty and the chapters that reference it |
+| 28 | [Resources & Master Problem Index](28-resources-and-links.md) | ⭐ Curated platforms, references, visualisers, courses and books — plus **every one of the 493 problems in this guide**, linked to LeetCode and AlgoMonster side by side, with difficulty and the chapters that reference it |
 
 ---
 
@@ -167,8 +169,7 @@ learn before you start.
 
 ## 🗺️ How the guide fits together
 
-Each idea is taught in a repeatable **decode → compare → walkthrough →
-verify** format:
+Each problem, in the chapters and in your own practice, goes through the same four steps:
 
 1. **Decode** the question into inputs, output, constraints, guarantees, hidden
    clues, and a target complexity.
@@ -227,6 +228,9 @@ revision aid rather than an introduction. The full version lives in
 [21 · Pattern Recognition](21-pattern-recognition.md); this is the pocket edition. Use it after decoding and before coding to form a
 hypothesis, never to skip the proof. Constraints remove approaches that are too
 slow; structural guarantees decide which remaining approach is legal.
+
+<details>
+<summary><b>Open the pocket edition</b></summary>
 
 1. Read `n` and derive the fastest complexity you likely need.
 2. Extract structural clues such as **sorted**, **contiguous**, **top-k**, or
@@ -293,26 +297,38 @@ input items in `O(log n)`.
 | "both play optimally" | [Minimax DP](17-dynamic-programming.md) |
 | "modulo 10⁹+7" | [Counting DP](17-dynamic-programming.md) / [combinatorics](19-math-and-number-theory.md) |
 
+</details>
+
 ---
 
-## 📐 What's inside every chapter
+## 📐 What's inside a technique chapter
 
-In the technique chapters (04–20), each topic uses the same blocks, so you can compare
-tools and know where to look. The strategy and reference chapters have their own shape.
+Chapters 04–20 each teach one family of techniques, in the same order:
 
-| Section | What it gives you |
+1. **A situation and the slow method.** A small problem with real numbers, solved in the most direct way.
+2. **What the slow method wastes**, and the idea that avoids it.
+3. **Why the idea is safe:** the **invariant**, the sentence that stays true at every step. If you are short of time, read this part
+   first. It is what survives a follow-up question.
+4. **A trace or a drawing**, then the **Kotlin code**, compiled and commented where a decision is made, and its **cost**.
+5. **When it does not work**, what to use instead, and the mistakes people make.
+6. **Second-reading topics**, marked as such: harder variants, and what professionals add.
+7. **A problem set.** Some problems are fully worked (🧩); the others are short cards that give the question, the
+   signal, the approach and the cost, without code, so that you can solve them yourself.
+8. **A problem index**, with the LeetCode statement and an [AlgoMonster](https://algo.monster/) walkthrough side by side.
+
+At the top, each chapter says what you need to have read and where a first reading may stop. At the end it says what you can
+do now and what comes next. In between you will meet a few fixed labels:
+
+| Label | What it marks |
 |---------|-------------------|
-| **In one line** | The idea in a sentence |
-| 🌍 **Real-world analogy** | The idea without code |
-| 🧠 **Why it works** | ⭐ The **invariant** and proof sketch—the part that survives a correctness follow-up |
-| **Diagram** + 🤔 **In plain English** | A mermaid diagram plus a table naming every box |
-| **Kotlin template** | Correct, commented at the decision points, and verified to compile |
-| ⏱️ **Complexity** | Time *and* space, each justified in one line |
-| 🎯 **How to recognise it** | The literal phrases and constraints that trigger this tool |
-| 🐛 **Bugs & edge cases** | The specific mistakes people make here |
-| 🎤 **How interviewers probe it** | The realistic follow-ups, with answers |
-| 📋 **Problem set** | 12 or more problems; broad chapters have larger sets. Several are fully worked (brute force → insight → code → dry run → variants), and the rest are drill cards giving what the problem asks, the signal that identifies it, why the approach works, and Complexity. **Watch out** is optional and appears only where there is a real trap |
-| 📇 **Problem index** | Every problem referenced anywhere in that chapter, sorted by number, with its LeetCode statement and [AlgoMonster](https://algo.monster/) walkthrough side by side |
+| 🎯 **How to recognise it** / **Use when** | Words and limits in a statement that point to this tool |
+| ⏱️ **Complexity** | Time *and* memory, with the reason |
+| 🐛 **Bugs** · ⚠️ | Mistakes that compile and still give a wrong answer |
+| 🎤 **How interviewers probe it** | Realistic follow-up questions, with answers |
+| 🏭 **Where this is actually used** | Real systems that rely on the technique |
+| 📖 **Go deeper** | Optional links; nothing in the chapter depends on them |
+
+Chapters 00–03 and 21–28 have shapes of their own.
 
 ---
 

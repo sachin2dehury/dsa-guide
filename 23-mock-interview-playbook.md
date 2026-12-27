@@ -1,26 +1,26 @@
 # 23 · The Interview Playbook
 
-> **The algorithm is half the score.** Two candidates write the same correct
-> function; one gets a strong-hire (hire enthusiastically) and one gets a
-> no-hire (do not hire). The difference is everything *around* the code — how
-> they clarified, narrated, tested, and recovered. This chapter is the playbook
-> for the 45 minutes that decide the offer: a minute-by-minute clock, verbatim
-> scripts you can say out loud, clarifying checklists, interview-quality coding,
-> compiler-free testing, the real scoring rubrics (the score sheets interviewers
-> fill in), and how to prepare differently for each company.
+> How to spend the 45 minutes, what to say while you work, and how what you say becomes a score. With
+> one complete mock interview, mistakes included.
 
-> 🧠 **Reframe:** An interviewer cannot score thoughts that stay inside your head.
-> Treat the 45-minute coding round as **collaborative pair-programming with an explicit
-> audit trail**: your spoken restatement, complexity check, buy-in question, and manual
-> dry run are the exact quotes the interviewer pastes into the hiring packet.
+You can solve a problem alone at your desk. Now somebody watches, the editor has no colours and
+perhaps no run button, and the clock says 45 minutes. After you leave, this person writes half a page
+about you, and people who were not in the room decide from that page. They cannot see what you
+thought, only what was written down, and that can only be what you said, typed and tested.
 
-**Where this fits:** Read after [01 · The Interview Landscape](01-interview-landscape.md) and [02 · The Problem-Solving Framework](02-problem-solving-framework.md). Rehearse these scripts during the timed mocks scheduled in [22 · Study Plan & Problem Sets](22-study-plan-and-problem-sets.md).
+So there are two skills here: working in a fixed order, so that you finish, and making your thinking
+audible. Both can be practised, and neither is acting.
 
-> ⚠️ **Read [01 · The Interview Landscape](01-interview-landscape.md) first** if
-> you haven't — it covers *what each company tests*. This chapter is about *how to
-> perform*. Loop shapes and rubric names vary by team, level, location and year;
-> company-specific notes below summarise recently reported patterns, not a
-> guaranteed 2026 process. **Your recruiter is the authoritative source.**
+**What you need:** [02 · The Problem-Solving Framework](02-problem-solving-framework.md), because the clock
+below is that method with times attached, and [01 · The Interview Landscape](01-interview-landscape.md) for
+what companies say about their own process.
+
+**First reading:** sections 1 and 2, the [complete mock](#a-complete-mock-interview-written-out-and-scored),
+and section 5. If you prefer to see a round before you read the advice, begin with the mock. **When you
+have a date:** sections 7 to 12.
+
+> ⚠️ Interview formats vary by team, level, place and year. Statements here without a link describe
+> commonly reported practice. **Your recruiter is the authoritative source** for your rounds and rules.
 
 **In this chapter:**
 [The 45-minute clock](#1-the-45-minute-clock) ·
@@ -30,11 +30,13 @@
 [Testing without a compiler](#5-testing-without-a-compiler) ·
 [Debugging under pressure](#6-debugging-under-pressure) ·
 [The rubrics](#7-the-rubrics) ·
+[**A complete mock, scored**](#a-complete-mock-interview-written-out-and-scored) ·
 [Company by company](#8-company-by-company) ·
 [Behavioural & LP prep](#9-behavioural-and-lp-prep) ·
 [Remote specifics](#10-remote-and-virtual-specifics) ·
 [Failure modes](#11-failure-modes-and-their-fixes) ·
 [24 hours before](#12-the-24-hours-before-and-the-day-of) ·
+[Check yourself](#check-yourself) ·
 [References](#-references--further-reading) ·
 [Problem index](#-problem-index)
 
@@ -42,7 +44,7 @@
 
 ## 1. The 45-minute clock
 
-The single biggest avoidable mistake is **poor time management** — coding for 30
+A common and avoidable mistake is **poor time management** — coding for 30
 minutes then having no time to test, or clarifying for 15 minutes and never
 finishing. Treat the interview as a budget.
 
@@ -126,85 +128,20 @@ flowchart TD
 **DSU** in the diagram is **disjoint set union** (union-find): the structure
 that merges sets and answers "are these two already connected?"
 
-#### A decoded example
-
-> **Paraphrased prompt:** Given a list of non-negative request costs and a target,
-> return the length of the shortest contiguous block whose sum reaches the target;
-> return `0` if no block does.
+**For example**, the card for the problem used in the [mock below](#a-complete-mock-interview-written-out-and-scored),
+a store that remembers old values of settings:
 
 | Field | Candidate's note |
 |---|---|
-| **Given** | `costs: IntArray`, all values non-negative; `target > 0` |
-| **Asked** | Minimum **length**, not the block itself; `0` means impossible |
-| **Constraints** | Assume up to roughly `10^5` values; sum in `Long` if bounds permit overflow |
-| **Hidden signals** | “Contiguous” + non-negative values means expanding only increases the sum and shrinking only decreases it |
-| **Target** | O(n) time, O(1) extra space |
-| **Verification** | Invariant: before advancing `right`, every removable left prefix has already been removed; trace `[2,3,1,2,4,3]`, target `7` |
+| **Given** | Calls `set(key, value, time)` and `get(key, time)`; times arrive in increasing order |
+| **Asked** | The value in force at `time`, which may lie *between* two changes; null before the first |
+| **Constraints** | Some hundred thousand calls, so `get` must not walk through the whole history |
+| **Hidden signals** | "Nearest earlier" and "in order": a sorted list and a boundary search |
+| **Target** | `set` O(1), `get` O(log m) for m versions of the key |
+| **Verification** | Ask for a time between two changes, exactly at a change, and before the first |
 
-**Expected outcome:** the sample returns `2`, for the block `[4,3]`.
-
-**Alternatives and trade-offs:** checking every start/end pair is O(n²) and is a
-useful baseline. Prefix sums plus binary search can reach O(n log n) **because
-non-negative values make the prefix sums non-decreasing**. The same condition
-permits the simpler O(n) sliding window. If negatives are allowed, neither this
-binary-search variant nor the simple window is valid; route to the prefix-sum
-techniques in [06 · Two Pointers and Sliding
-Window](06-two-pointers-and-sliding-window.md).
-
-**Operational steps:**
-
-1. Start `left = 0`, `windowSum = 0L`, and `best = infinity`.
-2. Move `right` forward and add the new value.
-3. While `windowSum >= target`, record the current length.
-4. Remove `costs[left]` and advance `left`; repeat while the window stays valid.
-5. Return `0` if `best` never changed.
-
-**Why/cost/pitfall:** non-negative values make pointer movement safe. Both
-pointers move only forward, at most `n` times each, so the nested `while` is
-**O(n) amortised** (total inner-loop steps across the whole run, not per
-outer iteration), not O(n²); extra space is O(1). Updating `best` after
-removing the left value is the common off-by-one bug.
-
-### A concrete 45-minute mock: what a strong candidate produces
-
-Use the decoded example above. The checkpoints are deliberately observable:
-each phase ends with something the interviewer can score.
-
-| Clock | Candidate says / does | Artifact produced |
-|---|---|---|
-| **00:00–02:00** | “Let me restate it: I need the shortest contiguous block meeting the threshold, or zero. Are all costs non-negative, and can the total exceed `Int`?” | Correct contract and assumptions |
-| **02:00–05:00** | Writes the sample and two edges: `[] → 0`, `[8], 7 → 1`; confirms whether empty input is valid | Expected outputs, not just inputs |
-| **05:00–08:00** | “The baseline tries every start and extends right: O(n²) time, O(1) space.” | Correct fallback |
-| **08:00–12:00** | “Non-negativity makes the sum monotone. I can expand right and shrink left while valid, visiting each index at most twice: O(n), O(1). If negatives existed, I would need a different approach.” | Evidence, trade-off, complexity |
-| **12:00–13:00** | “Does that approach match what you want me to implement?” | Explicit buy-in |
-| **13:00–27:00** | Codes a guard, `left`, `windowSum: Long`, and `best`; narrates why shrinking cannot skip a shorter valid block | Readable implementation plus invariant |
-| **27:00–33:00** | Dry-runs the changing state below; notices that `best` must update **before** removing `costs[left]` | Trace and self-correction |
-| **33:00–38:00** | Runs impossible, one-element, exact-target, and overflow-oriented cases | Targeted edge evidence |
-| **38:00–42:00** | States O(n) time because each pointer moves at most `n` times; O(1) auxiliary space | Defended complexity |
-| **42:00–45:00** | Handles follow-up: “To return indices, store the best `(left,right)` when `best` changes.” | Adaptability without rewriting |
-
-The core trace should be visible in the scratch area. First the running
-state, then which windows you actually recorded.
-
-| `right` | added | sum before shrink | `left` after | `best` |
-|---:|---:|---:|---:|---:|
-| 0 | 2 | 2 | 0 | ∞ |
-| 1 | 3 | 5 | 0 | ∞ |
-| 2 | 1 | 6 | 0 | ∞ |
-| 3 | 2 | 8 | 1 | 4 |
-| 4 | 4 | 10 | 3 | 3 |
-| 5 | 3 | 9 | 5 | 2 |
-
-Windows recorded while shrinking (same `right` values as above):
-
-| `right` | valid windows recorded | removed | sum after |
-|---:|---|---|---:|
-| 0 | none | none | 2 |
-| 1 | none | none | 5 |
-| 2 | none | none | 6 |
-| 3 | `[2,3,1,2] → 4` | 2 | 6 |
-| 4 | `[3,1,2,4] → 4`; `[1,2,4] → 3` | 3, 1 | 6 |
-| 5 | `[2,4,3] → 3`; `[4,3] → 2` | 2, 4 | 3 |
+A second decoded problem, the shortest stretch that reaches a sum, is worked through in
+[chapter 21](21-pattern-recognition.md#concrete-walkthrough-do-not-stop-at-the-word-subarray).
 
 ### Route algorithm details to the canonical chapter
 
@@ -276,8 +213,8 @@ flowchart TD
 ## 2. Thinking out loud
 
 **Thinking out loud** means narrating your reasoning as you work, not chatting
-for its own sake. This is **the single most under-rated skill** and the one that
-most separates a hire from a no-hire at equal coding ability. The interviewer is
+for its own sake. Between two people who write the same code, this is
+usually what makes the difference. The interviewer is
 scoring what they can *hear*. A silent correct solution is a weak signal; a
 narrated one is a strong one.
 
@@ -363,8 +300,8 @@ imagination.
 
 ### Recovering from a wrong turn
 
-The recovery *is* the signal. Handling a mistake calmly scores *higher* than
-never making one, because real engineering is full of wrong turns.
+How you recover is evidence too. A mistake that you find and repair calmly shows
+something that a flawless round never shows, because real engineering is full of wrong turns.
 
 **Say this.**
 
@@ -794,7 +731,7 @@ length `2`.
 
 ## 7. The rubrics
 
-Big-tech interviewers don't score on vibes — they fill out a structured
+Interviewers usually fill in a
 **rubric** (the score sheet they complete after the round) and write a
 recommendation. The axis *names* differ by company and change over time, but
 almost every coding round maps to roughly **four dimensions**. This mirrors the
@@ -831,20 +768,18 @@ flowchart LR
   gracefully, wrote code you'd merge. The interviewer leaves *wanting* to work
   with you.
 
-### The two intangibles companies name explicitly
+### What some companies add
 
-- **Google — "Googleyness & leadership" and general cognitive ability (GCA).**
-  Google publicly frames its hiring around GCA (structured thinking, not
-  trivia), role-related knowledge, and "Googleyness" (comfort with ambiguity,
-  collaboration, intellectual humility). Expect a behavioural/Googleyness round,
-  and expect coding rounds to probe your *reasoning*, not just the final answer.
-- **Amazon — Leadership Principles in *every* round.** Amazon's 16 Leadership
-  Principles are graded across the loop, *including* coding rounds — an
-  interviewer may pivot from your solution to *"tell me about a time you
-  disagreed with a teammate on an approach."* The Bar Raiser (a trained
-  interviewer outside the hiring team) can veto an otherwise-positive loop. Prep
-  LP (leadership-principle) stories as seriously as algorithms
-  (see [§9](#9-behavioural-and-lp-prep)).
+- **Google.** Google says that it uses the same rubrics for every candidate for a role and asks open-ended questions
+  ([how we hire](https://www.google.com/about/careers/applications/how-we-hire/), read on 27 December 2026). Candidates commonly
+  report a separate conversation about "Googleyness and leadership": working with others, handling unclear situations,
+  admitting what you do not know. In coding rounds, expect questions about *why* a solution is right.
+- **Amazon.** Amazon has 16 published
+  [Leadership Principles](https://www.amazon.jobs/content/en/our-workplace/leadership-principles), and candidates commonly
+  report questions about them in most rounds, coding rounds included: *"tell me about a time you disagreed with a teammate on an
+  approach."* One interviewer is a **Bar Raiser**, a trained person from outside the hiring team, who leads the final discussion and,
+  [as Amazon describes it](https://www.aboutamazon.com/news/workplace/amazon-bar-raiser), decides together with the hiring
+  manager. Prepare these stories as seriously as algorithms (see [§9](#9-behavioural-and-lp-prep)).
 
 > ⚠️ **Rubric names vary and companies change them.** Do not treat the labels
 > above as official for any specific company or year. The *shape* — problem
@@ -853,6 +788,222 @@ flowchart LR
 
 > 📖 **Go deeper:** [Four scoring axes](01-interview-landscape.md#2-the-four-scoring-axes) ·
 > [Company profiles](01-interview-landscape.md#3-company-by-company)
+
+---
+
+## A complete mock interview, written out and scored
+
+So far you have seen the parts. Here is a whole round, about as well as a prepared but ordinary
+candidate would do it: a good approach, one wrong start, one real bug, one silence that lasted too
+long. Read it once for the story. Then cover the candidate's lines and say your own.
+
+**What the interviewer reads out.** *"We keep app settings, and we want to know their history. Design a
+small class. `set(key, value, time)` says that a setting got a value at that time. `get(key, time)`
+returns the value the setting had at that time."* That is all. It is vague on purpose.
+
+### Minutes 0–5: what is being asked?
+
+> **Candidate:** *"Let me say it back. I store versions of each setting. When I ask for a time, I
+> want the value that was in force then. Let me write an example."*
+
+```text
+set("theme", "light", 1)
+set("theme", "dark", 4)
+set("theme", "light", 9)
+get("theme", 4) -> dark
+get("theme", 5) -> ?
+```
+
+> **Candidate:** *"At time 5 nothing was set. I think it should still be dark, because the last change
+> before 5 was at 4. Is that right?"*
+>
+> **Interviewer:** *"Yes."*
+>
+> **Candidate:** *"And before the first change, at time 0? I would return null."*
+>
+> **Interviewer:** *"Fine."*
+>
+> **Candidate:** *"Do the times arrive in order, or can someone report an old change later? And how
+> many calls are we talking about?"*
+>
+> **Interviewer:** *"In order, for now. Say a few hundred thousand calls."*
+
+*What the interviewer notes:* the question about time 5 removed the main ambiguity, with an example
+instead of a general "what about edge cases?". The question about the order will decide the
+data structure.
+
+### Minutes 5–12: a wrong start, and a better one
+
+> **Candidate:** *"My first thought is a map in a map: key to time to value. Then `get` is one lookup.
+> … No. Look at my example: for time 5 there is no entry. I would have to go back 4, 3, 2 until I find
+> one, and times could be far apart. A hash map finds exact matches, and I need the **nearest earlier**
+> one."*
+>
+> **Candidate:** *"The simple version that works: for each key, a list of versions. `set` appends, `get`
+> walks through the list and remembers the last version that is not later than the time. `get` costs
+> the length of the list, and with a hundred thousand changes of one key and as many reads that is 10
+> billion steps. Too slow."*
+
+Then she says nothing. She looks at the screen for almost a minute.
+
+> **Interviewer:** *"What are you thinking about?"*
+>
+> **Candidate:** *"Sorry. I was wondering whether I need a sorted map. But the times come in order, so my
+> list is already sorted. I can use binary search on it. I look for the first version that is later
+> than the time; the answer is the one before. `set` stays constant, `get` becomes logarithmic. Shall I
+> write that?"*
+>
+> **Interviewer:** *"Go ahead."*
+
+*Note:* a wrong idea, rejected with her own example in half a minute, is a good sign. The silence is not:
+the thought behind it was fine, and nobody could hear it. She did ask before she started to type.
+
+### Minutes 12–27: the code
+
+She writes, and says what each part is for: *"a small class for a version; a map from key to its list;
+`getOrPut` creates the list the first time."*
+
+```kotlin
+class SettingsHistory {
+    private class Version(val time: Int, val value: String)
+    private val history = HashMap<String, ArrayList<Version>>()
+
+    fun set(key: String, value: String, time: Int) {
+        history.getOrPut(key) { ArrayList() }.add(Version(time, value))
+    }
+
+    fun get(key: String, time: Int): String? {
+        val versions = history[key] ?: return null
+        var low = 0
+        var high = versions.size
+        while (low < high) {
+            val middle = low + (high - low) / 2
+            if (versions[middle].time < time) low = middle + 1 else high = middle
+        }
+        return versions[low].value
+    }
+}
+```
+
+There is a mistake in it. Find it before you read on.
+
+### Minutes 27–36: she tests it herself
+
+> **Candidate:** *"Before I say I am done, I will run `get("theme", 5)`. I expect dark. The times are 1,
+> 4, 9."*
+
+| `low` | `high` | `middle` | its time | earlier than 5? | then |
+|---:|---:|---:|---:|---|---|
+| 0 | 3 | 1 | 4 | yes | `low = 2` |
+| 2 | 3 | 2 | 9 | no | `high = 2` |
+
+> **Candidate:** *"`low` is 2, and I return version 2, light, from time 9. That is the future! I said
+> 'the one before' and did not write it. So `low - 1`. And if I ask for exactly 4? With `<`, version 1 is
+> not counted as earlier, `low` stops at 1, and `low - 1` gives light from time 1. Also wrong. I want
+> the first version that is **later** than the time, so the test must be 'not later': `<=`."*
+>
+> **Candidate:** *"And when nothing is early enough, `low` is 0, and I must return null."*
+
+```kotlin
+class SettingsHistory {
+    private class Version(val time: Int, val value: String)
+    private val history = HashMap<String, ArrayList<Version>>()
+
+    fun set(key: String, value: String, time: Int) {
+        history.getOrPut(key) { ArrayList() }.add(Version(time, value))
+    }
+
+    /** The value in force at [time], or null if the key had none yet. */
+    fun get(key: String, time: Int): String? {
+        val versions = history[key] ?: return null
+        var low = 0                              // versions before low are not later than time
+        var high = versions.size                 // versions from high on are later
+        while (low < high) {
+            val middle = low + (high - low) / 2
+            if (versions[middle].time <= time) low = middle + 1 else high = middle
+        }
+        return if (low == 0) null else versions[low - 1].value
+    }
+}
+```
+
+> **Candidate:** *"Again: 5 gives index 1, dark. 4 gives dark. 0 gives null. 20 gives the last one. An
+> unknown key gives null in the first line."*
+>
+> **Interviewer:** *"What if two changes have the same time?"*
+>
+> **Candidate:** *"I had not thought of that. Both are in the list, in the order they came. I look for
+> the first **later** one, so I land behind both and take the second. The last one wins. I think that is what
+> you would want, but I would write it in the comment."*
+
+*Note:* she found her own mistake by tracing one well-chosen input, and then looked for its neighbours
+(the exact time, nothing early enough) instead of only repairing the case in front of her. She missed the
+question of equal times, but reasoned it out from the code.
+
+### Minutes 36–45: cost and a changed rule
+
+> **Candidate:** *"`set` is constant time, amortised, because the list sometimes grows. `get` is one hash
+> lookup and a binary search, so O(log m) for m versions of that key. Memory is one entry per `set`,
+> forever."*
+>
+> **Interviewer:** *"Now the changes may arrive out of order."*
+>
+> **Candidate:** *"Then my list is no longer sorted, and that was the reason for the binary search. I could
+> insert at the right place, but that moves everything behind it. A `TreeMap` from time to value for each
+> key keeps itself sorted: `set` and `get` both O(log m), and `floorEntry(time)` is exactly 'the last one not
+> later'. With equal times, the later call would overwrite."*
+>
+> **Interviewer:** *"And if the history gets too long?"*
+>
+> **Candidate:** *"I would ask how far back anyone needs to look. If it is 30 days, I can delete older versions,
+> but must keep the last one before the limit, because it is still in force at the start of the window."*
+
+### The score sheet
+
+An interviewer writes something like this, usually within a day. The names of the four axes are those of
+[section 7](#7-the-rubrics); real forms differ.
+
+| Axis | Evidence that can be quoted | Practice mark (1–4) |
+|---|---|---:|
+| **Problem solving** | Cleared up the ambiguity with an example. Rejected her first structure for the right reason. Saw that "in order" makes the list sorted. Handled the changed rule by saying which assumption broke | **3.5** |
+| **Coding** | Compact, well named, right structure. The binary search was wrong in two ways at first | **3** |
+| **Verification** | Traced without being asked, found both mistakes and the missing case. Needed a prompt for equal times | **3.5** |
+| **Communication** | Clear at every decision and asked before coding. One long silence; the interviewer had to ask | **3** |
+
+**A likely summary:** *"Would hire. Solved the problem with no hints, found and fixed her own bug, adapted well
+to the follow-up. Would like to hear more of the thinking when she is stuck."*
+
+Two small changes would have made this a weaker round *with the same final code*. If she had said "done" at
+minute 27 and the interviewer had found the wrong version, verification would drop to 1 or 2, and coding
+with it. If she had begun with the binary search and never mentioned the slow version or the reason, nobody
+could tell whether she had worked it out or remembered it.
+
+And one change would have made it stronger: a single sentence in the silent minute. *"I am deciding between a
+sorted map and my list; give me a moment."*
+
+### Use it with a friend
+
+Give your friend a problem from the [core set](22-study-plan-and-problem-sets.md#5-the-150-problem-core-set) that
+you have not seen, and this sheet. The interviewer has only four duties: read the problem *vaguely*, answer
+questions briefly, ask "what are you thinking?" after 30 seconds of silence, and write down **quotes, not
+impressions**.
+
+```text
+Problem:                                   Date:
+Restated it, and asked:
+First idea, and why it was kept or dropped:
+Slow version and its cost, said at minute:
+Asked before coding?  yes / no
+Mistakes in the code, and who found them:
+Inputs tested without being asked:
+Longest silence:
+Changed rule: what did they say first?
+Marks 1-4:  problem ___  coding ___  verification ___  communication ___
+One thing to change next time:
+```
+
+A mark of 1 means no evidence, 2 evidence with serious gaps, 3 solid, 4 better than you would expect. Only the last
+line matters for the next mock. One thing, not five.
 
 ---
 
@@ -872,11 +1023,37 @@ Use company information only to change **how you practise**:
 | Leadership/values evaluation | Prepare concrete STAR stories with your actions, trade-offs, and measured results |
 | Role or domain depth | Review the team's domain and be ready to explain relevant project decisions |
 
-**Meta-specific caveat:** the process is recruiter-dependent. As of **September
-2026**, Meta's official preparation guide describes **typically 4–6
-conversations** spanning coding, design, and behavioural evaluation; it does not
-establish a universal “design starts at E5” cutoff. Confirm the exact mix and
-timing for your loop.
+### May you use an AI assistant?
+
+Ask this before every single round. The answers are opposite at different companies, and they change.
+As of 27 December 2026:
+
+- **Google:** AI tools are not permitted in interviews, says its
+  [hiring page](https://www.google.com/about/careers/applications/how-we-hire/). One exception has been reported: in May 2026,
+  [Business Insider](https://africa.businessinsider.com/news/google-plans-to-let-software-engineers-use-ai-assistants-in-job-interviews/dwks07x)
+  wrote, and a Google spokesperson confirmed, that a pilot in the second half of the year would let some software-engineering
+  candidates use Gemini in a "code comprehension" round. Unless your recruiter says that your round belongs to it, the ban applies.
+- **Meta:** many interviews now include an assistant inside the CoderPad editor, and candidates are *expected* to use it. No other AI
+  tool is allowed ([hiring process](https://www.metacareers.com/hiring-process/)). Kotlin is among the supported languages, and there is
+  a practice session in your career profile.
+- **Microsoft:** no help from AI unless it is explicitly allowed
+  ([hiring tips](https://careers.microsoft.com/v2/global/en/hiring-tips)).
+- **Everyone else:** ask. *"May I use an AI assistant, autocompletion or documentation in this round, and is one built into the editor?"*
+
+**Where it is forbidden,** switch off the completion in your own editor before you share the screen, and leave notes closed. Using a
+forbidden tool can end the process, whatever the code looks like.
+
+**Where it is expected,** the clock changes more than the score sheet. Typing takes less time; reading, checking and deciding take
+more. Four habits carry over:
+
+1. Say your approach *before* you ask the assistant for anything. Otherwise nobody can tell whose idea it was.
+2. Ask for one bounded piece: *"write the binary search for the last version not later than `time`"*, not *"solve this"*.
+3. Read the answer aloud against your invariant. In the [mock](#a-complete-mock-interview-written-out-and-scored), generated code
+   with `<` in place of `<=` would look just as convincing as the right version.
+4. Run or trace your own test inputs, and correct mistakes yourself.
+
+What an unaided round tests with "can you write this?" becomes "can you tell whether this is right?". The second question needs the
+same knowledge.
 
 > 📖 **Go deeper:** [Company by company](01-interview-landscape.md#3-company-by-company) ·
 > [Levels change everything](01-interview-landscape.md#4-levels-change-everything)
@@ -886,8 +1063,7 @@ timing for your loop.
 ## 9. Behavioural and LP prep
 
 Coding gets you *considered*; **behavioural rounds** (the interviews that score
-how you work with people, not your code) frequently decide *close calls* — and
-at Amazon they're graded in **every** round. Don't wing them. **LP** here means
+how you work with people, not your code) often decide *close calls*. Don't wing them. **LP** here means
 Amazon's **leadership principles** — the values statements interviewers grade
 stories against.
 
@@ -950,8 +1126,7 @@ follow-ups.
 
 ### Amazon's Leadership Principles — special handling
 
-Amazon grades its **16 Leadership Principles** across the loop, including in
-coding rounds. You don't need 16 separate stories — map your ~8 bank stories onto
+Expect questions about Amazon's **16 Leadership Principles** across the loop. You don't need 16 separate stories — map your ~8 bank stories onto
 the LPs (one story covers several).
 
 Prioritise the heavy hitters: **Customer Obsession, Ownership, Invent and
@@ -975,6 +1150,8 @@ metrics, your specific decisions, what you'd change.
 Most loops are now virtual, which introduces mechanics that trip up
 otherwise-prepared candidates. Practise the *environment*, not just the problems.
 
+- **Tools and rules.** Check what is allowed ([section 8](#may-you-use-an-ai-assistant)) and set up
+  your machine accordingly the day before.
 - **Shared editors vary.** Some provide execution and highlighting; others are
   effectively plain text with no autocomplete or run button. Practise writing
   correct Kotlin in a **plain text editor** so you're not lost without IDE
@@ -1137,8 +1314,40 @@ flowchart LR
 
 ---
 
-➡️ Next: **[24 · Competitive Programming](24-competitive-programming.md)** — the
-optional accelerator: contests, speed, and the topic ladder beyond interview DSA.
+## Check yourself
+
+1. It is minute 16. You have a correct O(n²) idea, and a feeling that O(n) is possible, but no plan. What do you say, and what do
+   you do next?
+2. The interviewer asks: *"Are you sure about that `<`?"* You are fairly sure. What is a good answer?
+3. Rewrite as something an interviewer can quote: *"It's a hash map, so it's fast."*
+4. In the mock, why was `get("theme", 5)` a better first test than `get("theme", 9)`?
+5. Your friend's feedback after a mock is: "Good job, a bit nervous." What do you ask?
+6. Tell a story of yours in STAR form in two minutes. Count how often you said "we". What was *your* decision, and what was the result?
+
+<details>
+<summary><b>Answers</b></summary>
+
+1. Say both facts: *"I have a correct O(n²) solution. I think the repeated scan can go, but I do not see how yet. May I think about it
+   for two minutes, and otherwise write the O(n²) version?"* Then keep to it. Finished and slow, with the waste named, is worth more
+   than fast and unfinished.
+2. Do not defend it and do not just change it. Test it: *"Let me check with an element equal to the target."* The question may be a hint,
+   or the interviewer may want to see how you deal with doubt. Tracing answers both.
+3. For example: *"Each lookup is O(1) on average, and I do one per element, so the whole pass is O(n) on average, with O(n) extra memory for
+   the map."*
+4. At 9 there is an exact match, and the wrong code returns the right value (version 2 *is* time 9). A test in which right and wrong code
+   agree shows nothing. A time between two changes separates them.
+5. For quotes and times: *"When did I first mention the cost? Where was I silent? Which of my sentences did you not understand?"* That is why the
+   sheet asks for evidence.
+6. There is no model answer. If "we" appears more than two or three times, or there is no result, tell it again. Good results have a number
+   or a visible consequence, and you should be ready for "what would you do differently?".
+
+</details>
+
+You now know the order of a round, what to say in each part of it, and what ends up on the sheet. The next step is not a chapter but a date:
+arrange one mock for this week and use the sheet above.
+
+➡️ In the reading order: **[24 · Competitive Programming](24-competitive-programming.md)**, if you want contests for speed, or need
+fast input for online assessments. Otherwise [25](25-kotlin-toolkit.md) to [28](28-resources-and-links.md) are there to look things up.
 
 ---
 
@@ -1147,7 +1356,7 @@ optional accelerator: contests, speed, and the topic ladder beyond interview DSA
 **Coding-round craft**
 - [Tech Interview Handbook · study cheatsheet](https://www.techinterviewhandbook.org/algorithms/study-cheatsheet/) — clarify/test checklists that match the 45-minute clock.
 - [interviewing.io](https://interviewing.io/) — anonymous mock interviews with real engineers, plus recorded examples.
-- [Pramp](https://www.pramp.com/) — free peer-to-peer mocks for the talk-out-loud habit.
+- [Pramp](https://www.pramp.com/) — free peer-to-peer mocks for the talk-out-loud habit; since July 2024 the sessions run on Aced Practice.
 
 **Behavioural & LP**
 - [Tech Interview Handbook · behavioural](https://www.techinterviewhandbook.org/behavioral-interview/) — STAR structuring for the stories interviewers score.
@@ -1164,8 +1373,8 @@ Every problem referenced in this chapter, sorted by problem number, with its can
 |---:|---|---|---|---|
 | 3 | [Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/) | [AlgoMonster #3](https://algo.monster/liteproblems/3) | Medium | Dry-run & debugging example (§5–§6) — window trace on `"abcabcbb"` and left-pointer clamp on `"abba"` |
 | 200 | [Number of Islands](https://leetcode.com/problems/number-of-islands/) | [AlgoMonster #200](https://algo.monster/liteproblems/200) | Medium | Code-quality comparison (§4) — cryptic vs readable grid flood-fill |
-| 209 | [Minimum Size Subarray Sum](https://leetcode.com/problems/minimum-size-subarray-sum/) | [AlgoMonster #209](https://algo.monster/liteproblems/209) | Medium | 45-minute mock walkthrough (§1) — question decode, buy-in, and shrinking-window trace |
 | 704 | [Binary Search](https://leetcode.com/problems/binary-search/) | [AlgoMonster #704](https://algo.monster/liteproblems/704) | Easy | Loop-invariant narration (§5) — inclusive `[low, high]` trace on `[1, 3, 5, 7]` |
+| 981 | [Time Based Key-Value Store](https://leetcode.com/problems/time-based-key-value-store/) | [AlgoMonster #981](https://algo.monster/liteproblems/981) | Medium | 🧩 The complete mock — boundary search over sorted versions, with a `TreeMap` follow-up |
 
 ---
 

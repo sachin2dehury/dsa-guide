@@ -90,7 +90,7 @@ fun demoStacks() {
 >
 > 💡 `java.util.ArrayDeque` also **forbids `null`**, because its `peek` and `poll` return `null` to say "I am empty". Kotlin's version allows it.
 >
-> ⚠️ On Android, a plain `MutableList` used as a stack has a trap. Code compiled against SDK 35 can bind `list.removeLast()` to a newer Java method that does not exist on phones before Android 15, and crash there. `ArrayDeque` has its own `removeLast` and is not
+> ⚠️ On Android, a plain `MutableList` used as a stack has a trap. Code compiled against SDK 35 binds `list.removeLast()` to a newer Java method that does not exist before Android 15, and crashes on Android 14 and older with `NoSuchMethodError` ([Android documentation](https://developer.android.com/about/versions/15/behavior-changes-15#openjdk-api-changes)). `ArrayDeque` has its own `removeLast` and is not
 > affected; for a list, write `list.removeAt(list.lastIndex)`.
 
 ### ⏱ Complexity

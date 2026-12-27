@@ -1,25 +1,24 @@
 # 24 · Competitive Programming
 
-> **The optional accelerator.** Competitive programming (CP) is *not* required for
-> a FAANG offer — plenty of strong hires have never touched Codeforces. But a few
-> months of contests sharpens the exact muscles interviews reward: pattern
-> recognition, implementation speed, and complexity intuition. This chapter is an
-> honest guide to what CP is, what transfers to interviews and what doesn't, the
-> platforms, contest strategy, **Kotlin tuned for CP**, and the topic ladder that
-> lives beyond interview DSA.
+> Timed contests with an automatic judge: what they train, what they do not, how to take part, and
+> how to make Kotlin fast enough. Optional for interviews.
 
-> 🧠 **Reframe:** Contests train **raw solo velocity** against an automated judge;
-> interviews test **collaborative clarity** with a human reviewer. Use CP to make
-> pattern recognition and bug-free coding effortless, then deliberately slow down and
-> narrate when you step into an interview room.
+It is Saturday evening. A page opens with six problems, a clock starts, and some ten thousand people
+begin to read. You send a program; seconds later the site answers *Accepted* or *Wrong answer on test 7*,
+and nothing more. That is **competitive programming (CP)**. Nobody asks how you think. The judge runs your
+code on tests you cannot see, and it is right or it is not.
 
-**Where this fits:** Optional extension after you are comfortable with the core problem set in [22 · Study Plan & Problem Sets](22-study-plan-and-problem-sets.md) and the interview mechanics in [23 · The Interview Playbook](23-mock-interview-playbook.md). Pair it with [25 · The Kotlin Interview Toolkit](25-kotlin-toolkit.md) for fast I/O and primitive-array idioms.
+That makes contests a good place to practise some things (reading precisely, choosing a method quickly,
+getting the details right) and a bad place for others (explaining, readable code). You can get an
+offer from a large company without ever having taken part.
 
-> ⚠️ **Read this as an accelerator, not a prerequisite.** If your interview is in
-> eight weeks and your fundamentals are rusty, spend that time on the core set and
-> mocks in [22 · Study Plan](22-study-plan-and-problem-sets.md), **not** on CP. CP
-> pays off over *months*, and its returns are indirect. Do it because it helps
-> speed — or because you enjoy it — not out of guilt.
+**Who should read this:** you, if you enjoy such puzzles, if an online assessment is coming up (it works in
+the same way), or if you want more speed and depth after the core problems in
+[22 · Study Plan](22-study-plan-and-problem-sets.md). If your interview is in eight weeks and the basics are
+shaky, spend the time on those and on mocks; the benefit of contests shows after months.
+
+**First reading:** sections 1 to 4, up to the complete template, and the part on stress-testing in section 7. That covers
+online assessments. **Later:** the topic ladder and the roadmap, if you decide to go on.
 
 **In this chapter:**
 [CP vs interview prep](#1-cp-vs-interview-prep) ·
@@ -29,7 +28,8 @@
 [The topic ladder](#5-the-cp-topic-ladder) ·
 [A rating roadmap](#6-a-rating-roadmap) ·
 [Upsolving & stress-testing](#7-upsolving-and-stress-testing) ·
-[Converting CP skill to interviews](#8-converting-cp-skill-to-interview-performance)
+[Converting CP skill to interviews](#8-converting-cp-skill-to-interview-performance) ·
+[Check yourself](#check-yourself)
 
 ---
 
@@ -79,15 +79,15 @@ flowchart TB
 
 **Invest in CP if you:**
 - **enjoy it** (by far the best reason — you'll do more of it and burn out less);
-- are targeting **speed-heavy loops** (e.g. Meta's two-questions-in-40-minutes) and
-  want raw implementation velocity;
-- are aiming for **Google-level algorithmic depth** and have months of runway;
+- face an **online assessment** or a round with two problems in 40 to 90 minutes and
+  want to write code faster;
+- want **more algorithmic depth** than most interviews need and have months for it;
 - are a **student** with time before recruiting season.
 
 **Skip CP (for now) if you:**
 - have a **near-term interview** and rusty fundamentals — the core set + mocks pay
   off faster;
-- **don't enjoy it** and are only doing it from FOMO — the marginal hour is better
+- **don't enjoy it** and are only doing it for fear of missing out — the marginal hour is better
   spent on communication and system design;
 - are already solving mediums cleanly and just need **interview polish**, not more
   raw speed.
@@ -130,7 +130,7 @@ Three words recur below and are worth pinning down once:
 | **AtCoder** | ABC / ARC / AGC / AHC | Regular | Clean statements and a strong beginner on-ramp |
 | **CodeChef** | Starters and rating divisions | Regular | A different problem pool with a large Indian community |
 | **LeetCode contests** | Short four-problem format, own rating | Regular | **Closest to interview style**; less CP-esoteric |
-| **Meta Hacker Cup** | Online rounds → finals, annual | Yearly | A prestige individual contest; download-input format |
+| **Meta Hacker Cup** | Online rounds → finals | Yearly until 2025 | You download the input and send the output. No 2026 season had been announced by the end of October 2026; check the official page |
 | **ICPC** | Teams of 3, one computer, 5 h | Yearly (collegiate) | Students; teamwork + breadth |
 
 ### Codeforces divisions and rating tiers
@@ -146,19 +146,32 @@ specific topic, interview level, or problem letter.
 | Contest | Full name | Level | Notes |
 |---------|-----------|-------|-------|
 | **ABC** | AtCoder Beginner Contest | Beginner → intermediate | Often several tasks from direct implementation to harder reasoning; a good on-ramp |
-| **ARC** | AtCoder Regular Contest | Intermediate → advanced | Fewer, harder, more ad-hoc tasks |
+| **ARC** | AtCoder Regular Contest | Intermediate → advanced | Fewer, harder, more ad-hoc tasks; split into Div. 1 (stronger) and Div. 2 |
 | **AGC** | AtCoder Grand Contest | Advanced → expert | Genuinely hard, original problems |
 | **AHC** | AtCoder Heuristic Contest | Optimisation / heuristic | Separate rating; long-running; approximate-answer scoring |
 
 AtCoder uses its own colour tiers (gray/brown/green/cyan/blue/yellow/orange/red)
 on a different scale from Codeforces — don't compare the numbers directly.
 
+### AI tools in contests
+
+The answer here is simple: during a contest, do not let a model think for you. Read on 27 December 2026:
+
+- [Codeforces](https://codeforces.com/blog/entry/133941) forbids giving a problem, or a part of it, to an AI system to
+  get code or a description of the solution, and forbids asking one to explain a rejected submission. Literal translation and
+  completion of syntax are allowed.
+- [AtCoder](https://info.atcoder.jp/entry/llm-rules-en) (rules of 14 October 2026) forbids generative AI in its ABC, ARC and AGC contests,
+  including AI-based code completion, with translation as the main exception. The heuristic contest has its own rules.
+
+Outside running contests, both leave you free to use what you like for practice. The rules follow the technology and change often, so read them
+before your first contest. For *learning*, the advice of [chapter 22](22-study-plan-and-problem-sets.md#1-how-to-actually-learn-dsa)
+holds: a solution you did not look for yourself teaches little, whoever wrote it.
+
 ### On Google's contests (discontinued)
 
 **Google discontinued Code Jam, Kick Start, and Hash Code in 2023.** There is **no
 direct replacement** — the community absorbed the gap into existing platforms
-(Codeforces, AtCoder, LeetCode contests), with **Meta Hacker Cup** and **ICPC**
-remaining well-known events.
+(Codeforces, AtCoder, LeetCode contests), and **ICPC** remains the large event for university teams.
 
 Team and heuristic contests change from year to year, so check each organiser's
 current schedule instead of treating a past event as Hash Code's replacement.
@@ -394,20 +407,23 @@ those before blaming the language.
 
 **Fast I/O** is the CP name for reading and writing through a single large buffer
 rather than one call per token or per line — the same total data, far fewer
-system calls and far less allocation. Getting it wrong is the single most common
-reason a correct Kotlin solution still times out.
+system calls and far less allocation. If a correct solution with a good complexity times out, look here
+first, and at the *output* before the input.
 
 ### ⚠ Fast input — avoid tokenising `readLine()` for large input
 
-`readLine()!!` itself is buffered, but `.split(" ").map { it.toInt() }` over `10⁶`
-numbers allocates a huge amount and is slow. Use a manual tokeniser or
-`StreamTokenizer`.
+`readLine()!!` itself is buffered, but `.split(" ").map { it.toInt() }` creates a string and an object for
+every number. In the measurement in
+[chapter 25](25-kotlin-toolkit.md#when-the-input-is-large), a million numbers took about 0.3 seconds that way, 0.15 with a
+`StringTokenizer`, 0.1 with a `StreamTokenizer`, and 0.02 to 0.03 when reading bytes by hand. For 10⁵ numbers it does not matter. For 10⁶ and a
+limit of one second, or for several million, use one of the readers below.
 
 | Reader | Use when | Cost / pitfall |
 |---|---|---|
-| `readLine()` + `split` | Tiny input where clarity matters most | Allocates a list and strings per line |
+| `readLine()` + `split` | Up to about 10⁵ numbers | Allocates a list and strings per line; double spaces break it |
 | `BufferedReader` + `StringTokenizer` | Moderate mixed token input | Still line-based; judge input must contain the requested token |
 | `StreamTokenizer` | Convenient numeric input within its precision range | Numbers pass through `Double` |
+| Bytes by hand ([template](26-templates.md#fast-io-for-contests)) | Several million numbers | More code to get right |
 
 **Token reader (strings, integers, and ordinary contest input):**
 
@@ -463,8 +479,8 @@ private fun nextInt(): Int {
 
 ### ⚠ Fast output — avoid `println` in a big loop
 
-Repeated formatted writes add call and conversion overhead and can dominate
-output-heavy tasks. **Buffer answers into a `StringBuilder` and print once**
+Each `println` goes to the output separately. 200,000 of them took about 0.8 seconds in the same measurement, and
+0.03 when collected first. **Buffer answers into a `StringBuilder` and print once**
 when the final output comfortably fits memory; otherwise write incrementally
 through a `BufferedWriter`.
 
@@ -539,6 +555,26 @@ even when the source is primitive.
 - **`fun main()` as a top-level function is fine** — no class needed. If you ever
   put `main` inside an `object`, mark it `@JvmStatic` (or just keep it top-level).
   Keep hot state in local variables / primitive arrays, not object fields.
+
+**Deep recursion.** A path of 200,000 vertices visited by a recursive function needs 200,000 frames, and the usual stack of the
+main thread holds perhaps [ten to twenty thousand](15-recursion-and-backtracking.md#the-call-stack-and-jvm-stack-depth). Some judges
+start Java with a larger stack; Codeforces used 64 MB in the
+[command lines it published](https://codeforces.com/topic/121739/en16?mobile=true) in 2023. If you do not know, run your solution in a thread of
+your own and say how much stack it gets:
+
+```kotlin
+fun main() {
+    Thread(null, { solve() }, "solver", 1L shl 28).start()   // 2^28 bytes = 256 MB of stack
+}
+
+fun solve() {
+    fun depth(n: Int): Int = if (n == 0) 0 else 1 + depth(n - 1)
+    println(depth(500_000))                                  // 500000, far too deep for the main thread
+}
+```
+
+The Java documentation calls the size a suggestion that a platform may ignore, and the memory counts towards the limit. In an
+interview, write the loop with your own stack instead.
 
 > 💡 **C++ remains the CP default**, and honestly so: no warm-up, no GC, a faster
 > **constant factor** (the hidden per-operation cost that big-O deliberately
@@ -975,8 +1011,41 @@ that experience into visible interview signal.
 
 ---
 
-➡️ Next: **[25 · Kotlin Toolkit](25-kotlin-toolkit.md)** — the language reference
-(APIs, gotchas, idioms) behind every solution in this guide.
+## Check yourself
+
+1. A problem has `t` up to 10,000 test cases, each with `n` up to 200,000, and says "the sum of `n` over all test cases is at most
+   200,000". Is O(n log n) for each case fast enough? What if that sentence were missing?
+2. Your program passes the samples and gets "wrong answer on test 3". What are the first four things you do?
+3. In a contest with 90 minutes, you have spent 25 minutes on B without a new idea. C and D are unread. What now?
+4. The stress test finds no difference in 10,000 rounds, and the judge still says "wrong answer". Name three things that your generator
+   perhaps never produced.
+5. Test 5 fails with "runtime error" and `n` is 200,000 there. Your solution is a recursive search on a tree. What do you suspect, and what are
+   two repairs?
+
+<details>
+<summary><b>Answers</b></summary>
+
+1. Yes: together about 200,000 · 18, some 4 million steps. Without the sentence it could be 10,000 · 200,000 · 18 = 36 billion, and you would
+   need something else entirely. But note that work which does not depend on `n`, such as clearing an array of size 200,000 in each case, is
+   10,000 times 200,000 even with the sentence.
+2. Read the statement again, especially the output format and the limits. Try `n = 1`, equal values, negative ones and zero. Check for `Int`
+   overflow. Then stress-test against a slow version. Do not change lines at random.
+3. Leave B, and note what you know. Read C and D, and take the one for which you have a plan. A solved C is worth more than an unsolved B, and the
+   break often helps with B too.
+4. Large values (overflow), large `n` (a table that is too small, a stack that is too shallow), and special shapes: all equal, sorted, a tree that is
+   one long path, a graph that is not connected. Also check that several test cases in one input work, because leftovers from the previous case never
+   show when the generator writes only one.
+5. A stack overflow on a path-shaped tree. Run the solution in a thread with a larger stack, or replace the recursion by a loop with your own
+   stack.
+
+</details>
+
+You can now read a contest problem for its limits, choose the reading and writing that fits them, react to a verdict with a plan, and find a hidden
+mistake with a slow twin of your program. If you enjoyed that, take one contest every week or two, and spend as much time on the problems you did *not*
+solve as on the contest.
+
+➡️ This is the end of the reading path. What follows is for looking things up, beginning with
+**[25 · Kotlin Toolkit](25-kotlin-toolkit.md)**: the calls, costs and traps behind every solution in this guide.
 
 ---
 

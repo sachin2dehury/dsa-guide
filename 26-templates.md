@@ -1,24 +1,26 @@
 # 26 · Copy-Paste Templates
 
-> Interviews are timed. When you have recognised the pattern, you should not be
-> *inventing* the code — you should be *recalling* it. This chapter is a single file of
-> correct, minimal, commented Kotlin templates: memorise the shape, and in the room you
-> only spend brain-cycles on the parts that are actually specific to the problem. Every
-> template has a one-line **use when**, a **complexity**, and a link to the chapter that
-> explains *why* it works.
+> The working code for each technique in this guide, in one place. A template saves you from
+> inventing loop bounds under pressure. It does not tell you *whether* it fits the problem;
+> that is what the chapters are for.
 
-> 🧠 **Reframe:** A template is **not a substitute for understanding**—it is a
-> pre-verified skeleton that frees your working memory during the interview. Once you
-> prove the invariant in Step 4 of [CLEAR](02-problem-solving-framework.md), having the
-> loop bounds and data-structure calls in muscle memory prevents off-by-one bugs.
+Suppose you have recognised that a problem needs the first position whose value is at least
+`x`. You know the idea from [chapter 07](07-binary-search.md). What costs people the
+interview at this point is small: `<` or `<=`, `high = middle` or `middle - 1`. If you have
+one version in your hands that you trust, you can spend your attention on the part of the
+problem that is new.
 
-**Where this fits:** Use after studying the "Why it works" section of each technique chapter (`04`–`20`) and the API rules in [25 · The Kotlin Interview Toolkit](25-kotlin-toolkit.md). Pair with [27 · Cheatsheet](27-cheatsheet.md) for final pre-interview review.
+**When to read this:** after the chapter that explains the technique (04–20). Come here to
+practise writing it from memory, and to look something up. If a line of Kotlin is unclear,
+see [25 · The Kotlin Interview Toolkit](25-kotlin-toolkit.md). For the last evening before an
+interview, [27 · Cheatsheet](27-cheatsheet.md) is shorter.
 
 **In this chapter:**
 [How to use this file](#how-to-use-this-file) ·
-[Question decoder](#question-decoding-card) ·
-[Adapting templates](#how-to-adapt-any-template) ·
 [Worked adaptation](#worked-adaptation-first-and-last-occurrence) ·
+[Adapting templates](#how-to-adapt-any-template) ·
+[Which template?](#template-selection-flow) ·
+[Look-alikes](#similar-shapes-that-are-not-interchangeable) ·
 [Template index](#template-index) ·
 [Binary search](#1-binary-search) ·
 [Two pointers & window](#2-two-pointers-and-sliding-window) ·
@@ -44,11 +46,35 @@
 
 ## How to use this file
 
-**Paste one Kotlin fence at a time:** each includes its imports, helpers and node types.
-When combining fences, keep only one copy of repeated declarations; omit node types
-supplied by the judge. The commented backtracking outline is explicitly pseudocode.
-Read the linked teaching chapter first; range and return conventions are stated locally.
-Unless stated otherwise, indices must be valid and arithmetic must fit the return type.
+Every entry has the same parts:
+
+- **Use when:** the kind of question it answers.
+- **The code**, and its cost (⏱️).
+- **Must stay true:** the invariant. If you change the code and this sentence is no longer
+  true after each step, the change is wrong.
+- **Small trace:** an input you can follow with a finger, and the result to expect.
+- **What changes:** the lines that differ from one problem to the next. Leave the others alone.
+
+**Learn these ten by heart first.** They come up most, and many others are variations of them:
+[lower bound](#lower-bound), [opposite ends](#opposite-ends),
+[variable window](#variable-sliding-window), [prefix sum](#1-d-prefix-sum),
+[monotonic stack](#monotonic-stack), [level-order BFS](#level-order-bfs),
+[an answer passed up the tree](#an-answer-passed-up-the-tree),
+[grid traversal](#grid-traversal), [Kahn's topological sort](#topological-sort-with-kahn) and
+[subsets](#subsets). To practise one, cover the code, read "Use when" and "Must stay true", and
+write it on paper or in a plain editor. Then run your trace, compare, and note the line you
+got wrong. Two a day is enough. Add the heap, Dijkstra, Union-Find and the knapsack templates
+when you reach their chapters.
+
+**How far to trust the code.** Every block below was compiled with Kotlin 2.1 and, except for the
+outline of backtracking and the comparator examples, compared with a slow and simple version on
+random small inputs in December 2026. That finds most mistakes; it is not a proof. If you find
+a case that fails, believe the case.
+
+**Paste one block at a time.** Each contains its imports, helpers and node types. If you
+combine blocks, keep only one copy of repeated declarations, and leave out node types that the
+judge supplies. The universal backtracking template is an outline, not code. Unless stated
+otherwise, indices must be valid and results must fit the return type.
 
 A few conventions used throughout:
 
@@ -70,95 +96,10 @@ fallback and `!!` asserts non-null. Bitwise operations use named functions such 
 > pointing at the same list, which is empty by the time you return. This bug appears in
 > [§11](#11-backtracking) and is worth burning into memory now.
 
-### Question-decoding card
-
-Fill this before choosing or pasting a template. If a row is unknown, clarify it rather
-than encoding an assumption into the implementation.
-
-| Decode | Write down | Why it changes the template |
-|---|---|---|
-| **Given** | Types, shape, ordering, mutability, graph direction/weights | Determines legal operations and data structures. |
-| **Asked** | Exact value, boundary, count, path, ordering, or construction | Distinguishes search from enumeration and value from witness. |
-| **Constraints / guarantees** | `n`, value range, duplicates, positivity, sortedness, acyclicity | Sets the complexity budget and validates template preconditions. |
-| **Expected output shape** | Scalar, index, pair, list, path, modified input; empty-case sentinel | Determines return type, reconstruction, and tie handling. |
-| **Algorithm clue** | Contiguous, monotone, shortest, top-k, dependencies, repeated states | Produces a small candidate-template shortlist. |
-| **Target complexity** | Time and space justified from the largest constraint | Rejects attractive but unaffordable alternatives. |
-| **Verification** | One normal case, one boundary, one absent/impossible case, invariant check | Catches adaptation errors before submission. |
-
-### Template-selection flow
-
-```mermaid
-flowchart TD
-    decodeProblem["Decode given, asked,<br/>output and constraints"] --> sortedInput{"Sorted input or<br/>monotonic answer?"}
-    sortedInput -->|Yes| binarySearch["Binary search - section 1"]
-    sortedInput -->|No| contiguousInput{"Contiguous window<br/>or paired indices?"}
-    contiguousInput -->|Yes| twoPointers["Two pointers or window - section 2"]
-    contiguousInput -->|No| graphInput{"Graph or grid?"}
-    graphInput -->|Yes| traversal["Breadth-first search (BFS),<br/>depth-first search (DFS), Dijkstra - section 9"]
-    graphInput -->|No| overlappingStates{"Optimal substructure<br/>with overlap?"}
-    overlappingStates -->|Yes| dynamicProgramming["Dynamic programming - section 12"]
-    overlappingStates -->|No| enumerateChoices{"Try all valid<br/>configurations?"}
-    enumerateChoices -->|Yes| backtracking["Backtracking - section 11"]
-    enumerateChoices -->|No| otherApproach["Greedy, math, or a design structure"]
-    binarySearch --> verifyInvariant["State the invariant;<br/>trace a boundary case"]
-    twoPointers --> verifyInvariant
-    traversal --> verifyInvariant
-    dynamicProgramming --> verifyInvariant
-    backtracking --> verifyInvariant
-    otherApproach --> verifyInvariant
-```
-
-### How to adapt any template
-
-1. **Confirm every precondition.** Sorted input, positive window values, non-negative edge
-   weights, monotonic feasibility, and directed acyclic graph (DAG) guarantees matter.
-2. **Match the contract.** Rename parameters and change the return type/sentinel first.
-   Decide whether the caller needs a value, index, count, path, or in-place mutation.
-3. **State the invariant in one sentence.** Keep the template's loop/state meaning; change
-   only the problem-specific predicate, transition, or aggregation.
-4. **Replace placeholders deliberately.** Define `feasible`, neighbours, validity checks,
-   DP state/transition, comparator keys, and tie-breaking from the decoded clues.
-5. **Promote arithmetic when needed.** Use `Long` for sums, distances, products, capacities,
-   and midpoint ranges that can exceed `Int`.
-6. **Add reconstruction only if asked.** Parent arrays, predecessor maps, and stored choices
-   cost memory; do not add them when only a distance/count is required.
-7. **Trace before polishing.** Use the smallest case that executes every branch, then test
-   empty/singleton, duplicate, absent/impossible, and maximum-value behaviour.
-8. **Re-state complexity after adaptation.** A costly predicate, copied state, or hidden
-   `substring`/front-removal can change the template's advertised bound.
-
-**Variable invariants worth saying aloud:**
-
-| Variables | Invariant to preserve |
-|---|---|
-| `low`, `high` in a lower/upper bound | The boundary remains in `[low, high]`; indices before `low` fail the boundary test and indices at/after `high` satisfy it. |
-| `left`, `right` in a valid window | After shrinking, `[left, right]` satisfies the window rule; discarded starts cannot improve the answer under the stated guarantees. |
-| `left`, `right` in opposite-end pointers | All pairs removed from consideration are provably too small, too large, or dominated. |
-| `queue`, `visited`, `distances` in BFS | Every enqueued node is already marked; first discovery has minimum edge count in an unweighted graph. |
-| monotonic `stack` / `deque` | Stored indices remain ordered by position and value; dominated candidates are removed permanently. |
-| `path`, `used`, constraint sets | They describe exactly the current recursion prefix; every `apply` has one matching `undo`. |
-| `minimumCosts[state]` / `cachedCounts[state]` | The value has one precise meaning and depends only on already-solved or strictly smaller states. |
-| bounded heap of size `count` | The heap contains the best `count` candidates seen so far; its root is the first candidate to replace. |
-
-**Similar shapes that are not interchangeable:**
-
-| Need | Choose | Not the neighbour because… |
-|---|---|---|
-| Any exact match | classic binary search | It may return any duplicate, not the first/last boundary. |
-| First `>= target` / insertion point | lower bound | Upper bound skips values equal to `target`. |
-| First `> target` / duplicate count endpoint | upper bound | Lower bound stops on the first equal value. |
-| Minimum/maximum feasible numeric answer | binary search on answer | There may be no searched array; the predicate must be monotone. |
-| Pair in sorted data | opposite-end pointers | A hash map is better when order is absent and extra O(n) space is allowed. |
-| Longest/shortest positive-sum contiguous range | variable window | With negative values, shrinking is not monotone; consider prefix sums/deque/hash map. |
-| Unweighted shortest path | BFS | Dijkstra adds a heap without improving correctness or complexity. |
-| Non-negative weighted shortest path | Dijkstra | BFS minimises edge count, not total weight. |
-| Static idempotent query (min/max/gcd) | sparse table | Fenwick/segment trees pay for updates you do not need; prefix sum requires an invertible operation. |
-| Static invertible query (sum/xor) | prefix sum | Sparse table uses O(n log n) space where O(n) prefix differences suffice; Fenwick/segment trees pay for updates you do not need. |
-| Point updates plus prefix/range sums | Fenwick tree | Segment tree is more general but larger and easier to mis-adapt. |
-| Each item used once | 0/1 knapsack, capacity downward | Upward iteration reuses the same item in the current row. |
-| Item reusable | unbounded knapsack, capacity upward | Downward iteration prevents reuse. |
-
 ### Worked adaptation: first and last occurrence
+
+Here is what using a template looks like. Two of them are pasted unchanged, and only the
+lines around them are new.
 
 - **Paraphrased prompt:** Given a sorted `IntArray` that may contain duplicates, return the
   inclusive first and last indices of a requested value. Return `[-1, -1]` when absent.
@@ -212,6 +153,71 @@ private fun upperBound(numbers: IntArray, target: Int): Int {
 5. Verify duplicates at both ends (`[2, 2]`), one element, empty input, and values outside
    the array range. Time is O(log n), space O(1).
 
+### How to adapt any template
+
+1. **Confirm every precondition.** Sorted input, positive window values, non-negative edge
+   weights, monotonic feasibility, and directed acyclic graph (DAG) guarantees matter.
+2. **Match the contract.** Rename parameters and change the return type/sentinel first.
+   Decide whether the caller needs a value, index, count, path, or in-place mutation.
+3. **State the invariant in one sentence.** Keep the template's loop/state meaning; change
+   only the problem-specific predicate, transition, or aggregation.
+4. **Replace placeholders deliberately.** Define `feasible`, neighbours, validity checks,
+   DP state/transition, comparator keys, and tie-breaking from the decoded clues.
+5. **Promote arithmetic when needed.** Use `Long` for sums, distances, products, capacities,
+   and midpoint ranges that can exceed `Int`.
+6. **Add reconstruction only if asked.** Parent arrays, predecessor maps, and stored choices
+   cost memory; do not add them when only a distance/count is required.
+7. **Trace before polishing.** Use the smallest case that executes every branch, then test
+   empty/singleton, duplicate, absent/impossible, and maximum-value behaviour.
+8. **Re-state complexity after adaptation.** A costly predicate, copied state, or hidden
+   `substring`/front-removal can change the template's advertised bound.
+
+### Template-selection flow
+
+Before you choose, write down what is given, what is asked, the limits, and what the output
+must look like; the card is in [chapter 02](02-problem-solving-framework.md#reusable-question-decoding-box).
+The picture then leads to a section, not to a decision. [Chapter 21](21-pattern-recognition.md)
+teaches the choice itself.
+
+```mermaid
+flowchart TD
+    decodeProblem["Decode given, asked,<br/>output and constraints"] --> sortedInput{"Sorted input or<br/>monotonic answer?"}
+    sortedInput -->|Yes| binarySearch["Binary search - section 1"]
+    sortedInput -->|No| contiguousInput{"Contiguous window<br/>or paired indices?"}
+    contiguousInput -->|Yes| twoPointers["Two pointers or window - section 2"]
+    contiguousInput -->|No| graphInput{"Graph or grid?"}
+    graphInput -->|Yes| traversal["Breadth-first search (BFS),<br/>depth-first search (DFS), Dijkstra - section 9"]
+    graphInput -->|No| overlappingStates{"Optimal substructure<br/>with overlap?"}
+    overlappingStates -->|Yes| dynamicProgramming["Dynamic programming - section 12"]
+    overlappingStates -->|No| enumerateChoices{"Try all valid<br/>configurations?"}
+    enumerateChoices -->|Yes| backtracking["Backtracking - section 11"]
+    enumerateChoices -->|No| otherApproach["Greedy, math, or a design structure"]
+    binarySearch --> verifyInvariant["State the invariant;<br/>trace a boundary case"]
+    twoPointers --> verifyInvariant
+    traversal --> verifyInvariant
+    dynamicProgramming --> verifyInvariant
+    backtracking --> verifyInvariant
+    otherApproach --> verifyInvariant
+```
+
+### Similar shapes that are not interchangeable
+
+| Need | Choose | Not the neighbour because… |
+|---|---|---|
+| Any exact match | classic binary search | It may return any duplicate, not the first/last boundary. |
+| First `>= target` / insertion point | lower bound | Upper bound skips values equal to `target`. |
+| First `> target` / duplicate count endpoint | upper bound | Lower bound stops on the first equal value. |
+| Minimum/maximum feasible numeric answer | binary search on answer | There may be no searched array; the predicate must be monotone. |
+| Pair in sorted data | opposite-end pointers | A hash map is better when order is absent and extra O(n) space is allowed. |
+| Longest/shortest positive-sum contiguous range | variable window | With negative values, shrinking is not monotone; consider prefix sums/deque/hash map. |
+| Unweighted shortest path | BFS | Dijkstra adds a heap without improving correctness or complexity. |
+| Non-negative weighted shortest path | Dijkstra | BFS minimises edge count, not total weight. |
+| Static idempotent query (min/max/gcd) | sparse table | Fenwick/segment trees pay for updates you do not need; prefix sum requires an invertible operation. |
+| Static invertible query (sum/xor) | prefix sum | Sparse table uses O(n log n) space where O(n) prefix differences suffice; Fenwick/segment trees pay for updates you do not need. |
+| Point updates plus prefix/range sums | Fenwick tree | Segment tree is more general but larger and easier to mis-adapt. |
+| Each item used once | 0/1 knapsack, capacity downward | Upward iteration reuses the same item in the current row. |
+| Item reusable | unbounded knapsack, capacity upward | Downward iteration prevents reuse. |
+
 ---
 
 ## Template index
@@ -223,11 +229,11 @@ the last column for the full what/when/why, proof, worked examples, pitfalls, an
 |---|---|---|---|
 | 1 | [Binary search](#1-binary-search) | [Classic](#classic-binary-search) · [Lower bound](#lower-bound) · [Upper bound](#upper-bound) · [On the answer](#binary-search-on-the-answer) | [07 · Binary Search](07-binary-search.md) |
 | 2 | [Two pointers & window](#2-two-pointers-and-sliding-window) | [Opposite ends](#opposite-ends) · [Same direction](#same-direction-in-place-filter) · [Fixed window](#fixed-sliding-window) · [Variable window](#variable-sliding-window) · [At-most-k → exactly-k](#at-most-k-to-exactly-k) | [06 · Two Pointers & Sliding Window](06-two-pointers-and-sliding-window.md) |
-| 3 | [Prefix sums](#3-prefix-sums-and-difference-arrays) | [1-D](#1-d-prefix-sum) · [2-D](#2-d-prefix-sum) · [Difference array](#difference-array) | [04 · Arrays & Strings](04-arrays-and-strings.md) |
+| 3 | [Prefix sums](#3-prefix-sums-and-difference-arrays) | [1-D](#1-d-prefix-sum) · [2-D](#2-d-prefix-sum) · [Difference array](#difference-array) · [Kadane](#best-contiguous-sum-kadane) | [04 · Arrays & Strings](04-arrays-and-strings.md) |
 | 4 | [Monotonic stack/deque](#4-monotonic-stack-and-deque) | [Monotonic stack](#monotonic-stack) · [Monotonic deque](#monotonic-deque-for-sliding-window-maximum) | [09 · Stacks, Queues & Monotonic Structures](09-stacks-and-queues.md) |
-| 5 | [Sorting toolkit](#5-sorting-toolkit) | [Comparators](#custom-comparators) · [Dutch flag](#dutch-national-flag) · [Quickselect](#quickselect) · [Inversions](#merge-sort-with-inversion-count) | [08 · Sorting & Intervals](08-sorting-and-intervals.md) |
+| 5 | [Sorting toolkit](#5-sorting-toolkit) | [Comparators](#custom-comparators) · [Merge intervals](#merge-intervals) · [Dutch flag](#dutch-national-flag) · [Quickselect](#quickselect) · [Inversions](#merge-sort-with-inversion-count) | [08 · Sorting & Intervals](08-sorting-and-intervals.md) |
 | 6 | [Linked lists](#6-linked-lists) | [Node + dummy](#node-and-dummy-head) · [Reverse](#reverse-a-linked-list) · [Fast/slow](#fast-and-slow-pointers) · [Merge two](#merge-two-sorted-lists) | [10 · Linked Lists](10-linked-lists.md) |
-| 7 | [Trees](#7-trees) | [Node](#tree-node) · [DFS](#recursive-dfs-traversals) · [Iterative inorder](#iterative-inorder) · [BFS](#level-order-bfs) · [Morris](#morris-inorder) · [Lowest common ancestor (LCA)](#lowest-common-ancestor) · [Serialise](#serialize-and-deserialize) | [11 · Trees & binary search trees (BST)](11-trees-and-bst.md) |
+| 7 | [Trees](#7-trees) | [Node](#tree-node) · [DFS](#recursive-dfs-traversals) · [Answer from the children](#an-answer-passed-up-the-tree) · [Iterative inorder](#iterative-inorder) · [BFS](#level-order-bfs) · [Morris](#morris-inorder) · [Lowest common ancestor (LCA)](#lowest-common-ancestor) · [Serialise](#serialize-and-deserialize) | [11 · Trees & binary search trees (BST)](11-trees-and-bst.md) |
 | 8 | [Heaps](#8-heaps) | [Top-k](#top-k-with-a-heap) · [Median](#two-heap-running-median) · [K-way merge](#k-way-merge) | [12 · Heaps & Priority Queues](12-heaps-and-priority-queues.md) |
 | 9 | [Graphs](#9-graphs) | [Adjacency list](#build-an-adjacency-list) · [BFS path](#bfs-shortest-path) · [Multi-source](#multi-source-bfs) · [DFS](#dfs-recursive-and-iterative) · [Grid](#grid-traversal) · [Topo Kahn](#topological-sort-with-kahn) · [Topo DFS](#topological-sort-with-dfs) · [Cycle directed](#cycle-detection-in-a-directed-graph) · [Cycle undirected](#cycle-detection-in-an-undirected-graph) · [Dijkstra](#dijkstra) · [0-1 BFS](#0-1-bfs) · [Bellman-Ford](#bellman-ford) · [Floyd-Warshall](#floyd-warshall) · [Kruskal](#kruskal) · [Prim](#prim) · [Bipartite](#bipartite-check) | [13 · Fundamentals](13-graphs-fundamentals.md) · [14 · Advanced](14-graphs-advanced.md) |
 | 10 | [Union-Find](#10-union-find) | [Path compression + union by size](#union-find-with-path-compression-and-union-by-size) | [20 · Advanced Data Structures](20-advanced-data-structures.md) |
@@ -268,6 +274,12 @@ fun binarySearch(numbers: IntArray, target: Int): Int {
 
 ⏱️ **O(log n)** time, O(1) space.
 
+**Must stay true.** If `target` is in the array, its index is still in `[low, high]`.
+
+**Small trace.** `[1, 3, 5, 7, 9]`, target 7. Range 0–4, middle 2 holds 5, too small, so `low = 3`. Range 3–4, middle 3 holds 7: return 3. With target 6 the last step instead sets `high = 2`; the range is empty, so return −1.
+
+**What changes.** Usually only what you compare. The lines `high = size - 1`, `low <= high` and `high = middle - 1` belong together; mixing them with the half-open style below causes endless loops or a skipped element.
+
 ### Lower bound
 
 🎯 **Use when:** you want the **first index whose value is ≥ target** (the insertion
@@ -289,6 +301,12 @@ fun lowerBound(numbers: IntArray, target: Int): Int {
 ⏱️ **O(log n)**. `java.util.Arrays.binarySearch` exists but returns a *negative encoded*
 insertion point on a miss — rolling your own `lowerBound` is less error-prone.
 
+**Must stay true.** Everything before `low` is smaller than `target`; everything from `high` on is at least `target`.
+
+**Small trace.** `[1, 3, 3, 8]`, target 3. Range `[0, 4)`: middle 2 holds 3, so `high = 2`. Middle 1 holds 3, so `high = 1`. Middle 0 holds 1, so `low = 1`. The range is empty: return 1, the first 3.
+
+**What changes.** Only the test `numbers[middle] < target`. Any question that is answered yes, yes, …, no, no along the array can stand there.
+
 ### Upper bound
 
 🎯 **Use when:** you want the **first index whose value is > target**. `upperBound - lowerBound`
@@ -308,6 +326,12 @@ fun upperBound(numbers: IntArray, target: Int): Int {
 ```
 
 ⏱️ **O(log n)**.
+
+**Must stay true.** Everything before `low` is at most `target`; everything from `high` on is greater.
+
+**Small trace.** The same `[1, 3, 3, 8]`, target 3. Middle 2 holds 3, not greater, so `low = 3`. Middle 3 holds 8, so `high = 3`. Return 3. There are `3 - 1 = 2` copies of 3.
+
+**What changes.** `<=` instead of `<` is the whole difference from the lower bound. The last index holding a value of at most `target` is `upperBound(...) - 1`.
 
 ### Binary search on the answer
 
@@ -345,6 +369,12 @@ flowchart LR
 > 2-element case by hand; (2) a predicate that is **not actually monotonic**, in which case
 > binary search is the wrong tool.
 
+**Must stay true.** Every value below `low` has been shown not to work, and `high` works.
+
+**Small trace.** Parcels `[3, 2, 2, 4]` must be shipped in this order within 2 days. What is the smallest daily capacity? The answer is between 4 (the largest parcel) and 11 (all of them). Try 7: days `3+2+2` and `4`, works, so `high = 7`. Try 5: three days, fails, so `low = 6`. Try 6: `3+2` and `2+4`, works, so `high = 6`. Answer 6.
+
+**What changes.** The two ends of the range, and `feasible`. For the *largest* value that works (yes, …, yes, no, …), test `high` first: if even that works, it is the answer. Otherwise search for the first value that fails and subtract 1; if that is below the range, nothing works.
+
 ---
 
 ## 2. Two pointers and sliding window
@@ -376,6 +406,12 @@ fun twoSumSorted(numbers: IntArray, target: Long): IntArray {
 
 ⏱️ **O(n)**.
 
+**Must stay true.** If a matching pair exists, both of its positions are still between `left` and `right`.
+
+**Small trace.** `[1, 3, 4, 6]`, target 9. `1 + 6 = 7`, too small even with the largest partner, so 1 is finished. `3 + 6 = 9`: return `[1, 3]`.
+
+**What changes.** The comparison, and the reason for each move. For the container problem, move the shorter wall. For a palindrome, compare the two characters and move both.
+
 ### Same direction (in-place filter)
 
 🎯 **Use when:** a slow write-pointer trails a fast read-pointer — remove-duplicates,
@@ -398,6 +434,12 @@ fun removeDuplicates(numbers: IntArray): Int {
 
 ⏱️ **O(n)**.
 
+**Must stay true.** `numbers[0..writeIndex]` holds the kept values, in order, and `writeIndex` never passes `readIndex`.
+
+**Small trace.** `[1, 1, 2, 3, 3]`. The second 1 is skipped. 2 is written at position 1, 3 at position 2, and the last 3 is skipped. The array is now `[1, 2, 3, 3, 3]` and the answer is length 3; what lies behind is leftovers.
+
+**What changes.** The keep-test. If the first element may also be dropped (remove element, move zeroes), start both indices at 0, write first and increase `writeIndex` afterwards, and return `writeIndex`. For move zeroes, fill the rest with 0 at the end.
+
 ### Fixed sliding window
 
 🎯 **Use when:** the window has a **known fixed `windowSize`** — maximum sum of that many consecutive
@@ -419,6 +461,12 @@ fun maximumWindowSum(numbers: IntArray, windowSize: Int): Long {
 ```
 
 ⏱️ **O(n)**.
+
+**Must stay true.** After each step, `sum` is the total of exactly the last `windowSize` elements.
+
+**Small trace.** `[2, 1, 5, 1, 3, 2]`, size 3. First window 8. Add 1, drop 2: 7. Add 3, drop 1: 9. Add 2, drop 5: 6. Answer 9.
+
+**What changes.** The "add the newcomer, drop the leaver" line. For anagrams, it updates letter counts instead of a sum.
 
 ### Variable sliding window
 
@@ -443,6 +491,12 @@ fun longestUniqueSubstring(text: String): Int {
 ```
 
 ⏱️ **O(n)**.
+
+**Must stay true.** `text[left..right]` has no repeated character, and no longer such piece ends at `right`.
+
+**Small trace.** `"abba"`. After `ab`, the best is 2. The second `b` was last seen at 1, so `left` jumps to 2. The final `a` was last seen at 0, *before* `left`, so it is not in the window and must not pull `left` back. The best stays 2.
+
+**What changes.** Most windows cannot jump. Replace the jump by `while (window is invalid) { remove text[left]; left++ }` and record the length after the loop. For the *shortest* valid window, loop while it is valid and record inside the loop.
 
 ### At most k to exactly k
 
@@ -476,6 +530,12 @@ private fun countSubarraysWithAtMostDistinctCount(numbers: IntArray, distinctCou
 
 ⏱️ **O(n)**.
 
+**Must stay true.** After shrinking, exactly the starts from `left` to `right` give a window with at most `distinctCount` different values; every earlier start has too many. So `right - left + 1` valid windows end here.
+
+**Small trace.** `[1, 2, 1]`, exactly 2. At most 2: `1 + 2 + 3 = 6` windows. At most 1: `1 + 1 + 1 = 3`. The difference, 3, is `[1,2]`, `[2,1]` and `[1,2,1]`.
+
+**What changes.** The summary (here a count per value) and the "too many" test. It must be true that cutting a valid window shorter keeps it valid.
+
 ---
 
 ## 3. Prefix sums and difference arrays
@@ -500,6 +560,12 @@ class PrefixSum(numbers: IntArray) {
 ```
 
 ⏱️ Build **O(n)**, query **O(1)**.
+
+**Must stay true.** `prefixSums[i]` is the sum of the *first* `i` elements, so slot 0 is 0.
+
+**Small trace.** `[3, 1, 4]` gives `[0, 3, 4, 8]`. `query(1, 2) = 8 - 3 = 5`, which is `1 + 4`.
+
+**What changes.** `+` and `-` can become `xor` and `xor`. They cannot become `min`, because nothing undoes a minimum.
 
 ### 2-D prefix sum
 
@@ -526,6 +592,12 @@ class PrefixSum2D(matrix: Array<IntArray>) {
 ```
 
 ⏱️ Build **O(m·n)**, query **O(1)**.
+
+**Must stay true.** `prefixSums[r][c]` is the sum of the top-left block with `r` rows and `c` columns.
+
+**Small trace.** `[[1, 2], [3, 4]]` gives the rows `0 0 0`, `0 1 3`, `0 4 10`. The bottom row alone is `query(1, 0, 1, 1) = 10 - 3 - 0 + 0 = 7`. The last term adds back the corner that was subtracted twice.
+
+**What changes.** Nothing in the arithmetic, only the way the problem numbers its corners.
 
 ### Difference array
 
@@ -554,6 +626,38 @@ class DifferenceArray(size: Int) {
 ```
 
 ⏱️ **O(1)** per update, **O(n)** to build.
+
+**Must stay true.** Adding up `differences` from the left gives the current array; each entry says how much the value changes at that place.
+
+**Small trace.** Size 4. Add 5 to `[1, 2]`: `[0, 5, 0, -5, 0]`. Add 2 to `[0, 3]`: `[2, 5, 0, -5, -2]`. The running totals are `2, 7, 7, 2`.
+
+**What changes.** Whether the end is included: for a half-open `[start, end)`, subtract at `end`, not at `end + 1`. If the array does not start at zero, add its values in `build`.
+
+### Best contiguous sum (Kadane)
+
+🎯 **Use when:** you want the largest sum of a **contiguous** stretch, and values may be negative.
+
+```kotlin
+// Largest sum of a non-empty contiguous stretch.
+fun maximumSubarraySum(numbers: IntArray): Long {
+    require(numbers.isNotEmpty()) { "need at least one element" }
+    var endingHere = numbers[0].toLong()
+    var best = endingHere
+    for (index in 1 until numbers.size) {
+        endingHere = maxOf(endingHere, 0L) + numbers[index]   // drop a negative past
+        best = maxOf(best, endingHere)
+    }
+    return best
+}
+```
+
+⏱️ **O(n)** time, O(1) space.
+
+**Must stay true.** `endingHere` is the largest sum of a non-empty stretch that ends at the current element.
+
+**Small trace.** `[4, -6, 3, 2]`. Ending here: 4, −2, 3, 5. At the 3, carrying the −2 along would only cost, so a new stretch starts. Answer 5.
+
+**What changes.** To report the stretch, remember its start whenever you start afresh, and save start and end whenever `best` improves. If an empty stretch is allowed, the answer is at least 0. For products, carry the largest *and* the smallest, because a negative number swaps them.
 
 ---
 
@@ -599,6 +703,12 @@ All four directions come from two switches — **iteration direction** and **com
 
 ⏱️ **O(n)** — each index is pushed and popped once.
 
+**Must stay true.** The stack holds the indices still waiting for an answer, and their values never increase from bottom to top.
+
+**Small trace.** `[2, 1, 3]`. Push 0 and 1. The value 3 is greater than `numbers[1]`, so index 1 gets the answer 2 and is popped; the same for index 0. Push 2. Result `[2, 2, -1]`.
+
+**What changes.** The comparison and the place where the answer is written, as in the table. For a *circular* array, go round twice with `index % size` and push only in the first round.
+
 ### Monotonic deque for sliding window maximum
 
 🎯 **Use when:** you need the **max (or min) of every `windowSize` window** in O(n). The deque
@@ -622,6 +732,12 @@ fun slidingWindowMaximums(numbers: IntArray, windowSize: Int): IntArray {
 ```
 
 ⏱️ **O(n)**. For window **minimum**, flip to `numbers[deque.last()] >= numbers[index]`.
+
+**Must stay true.** The deque holds only indices inside the window, with decreasing values. Every index of the window that is missing was removed by a later value at least as large. So the front is the maximum.
+
+**Small trace.** `[1, 3, -1, -3, 5]`, size 3. The 3 removes the 1: deque `[1]`. Add −1: `[1, 2]`, output 3. Add −3: `[1, 2, 3]`, output 3. At index 4, index 1 has left the window and the 5 removes the rest: `[4]`, output 5. Result `[3, 3, 5]`.
+
+**What changes.** The comparison, for a minimum. If the window has a variable length, remove the front while it is smaller than `left`.
 
 ---
 
@@ -650,6 +766,37 @@ fun comparatorExamples(items: MutableList<Interval>, rows: Array<IntArray>) {
 
 ⏱️ **O(n log n)**.
 
+**Must stay true.** The comparator is a consistent order: if A comes before B and B before C, then A comes before C. `a - b` breaks this when it overflows.
+
+**Small trace.** `(1,5)`, `(1,9)`, `(0,2)`, start ascending and end descending, becomes `(0,2)`, `(1,9)`, `(1,5)`.
+
+**What changes.** The keys, and the direction of each. Write out the tie-break even if the statement mentions it only in passing.
+
+### Merge intervals
+
+🎯 **Use when:** overlapping ranges must be joined — bookings, busy times, highlighted text.
+
+```kotlin
+// Joins closed intervals [start, end] that overlap or touch.
+fun mergeIntervals(intervals: Array<IntArray>): List<IntArray> {
+    val merged = ArrayList<IntArray>()
+    for (interval in intervals.sortedBy { it[0] }) {
+        val last = merged.lastOrNull()
+        if (last != null && interval[0] <= last[1]) last[1] = maxOf(last[1], interval[1])
+        else merged.add(interval.copyOf())          // copy: `last[1]` is changed above
+    }
+    return merged
+}
+```
+
+⏱️ **O(n log n)** for the sort, O(n) for the pass and the output.
+
+**Must stay true.** The intervals in `merged` do not overlap, and only the last one can still grow, because every later interval starts at or after its start.
+
+**Small trace.** `[1,3]`, `[8,10]`, `[2,6]`. Sorted by start: `[1,3]`, `[2,6]`, `[8,10]`. 2 is within `[1,3]`, so it grows to `[1,6]`. 8 is beyond 6, so a new one begins. Result `[1,6]`, `[8,10]`.
+
+**What changes.** `<=` becomes `<` if intervals that only touch stay separate. The `maxOf` is needed: in `[1,9]`, `[2,3]` the second ends earlier. For *how many overlap at once*, use +1 and −1 events instead, as in [08](08-sorting-and-intervals.md#-sweep-line--event-based-counting).
+
 ### Dutch national flag
 
 🎯 **Use when:** partition into **three** groups in one pass — sort-colors (0/1/2),
@@ -671,13 +818,19 @@ fun sortColors(numbers: IntArray) {
 }
 
 private fun swap(numbers: IntArray, firstIndex: Int, secondIndex: Int) {
-    val saved = numbers[firstIndex];
-    numbers[firstIndex] = numbers[secondIndex];
+    val saved = numbers[firstIndex]
+    numbers[firstIndex] = numbers[secondIndex]
     numbers[secondIndex] = saved
 }
 ```
 
 ⏱️ **O(n)** time, O(1) space.
+
+**Must stay true.** Before `low` are zeros, from `low` to `middle - 1` ones, after `high` twos. The part from `middle` to `high` is unknown.
+
+**Small trace.** `[2, 0, 1]`. The 2 goes to the end: `[1, 0, 2]`. The new value at `middle` is 1, step on. The 0 is swapped to the front: `[0, 1, 2]`. Now `middle > high`, done.
+
+**What changes.** The three tests, for example smaller than, equal to and greater than a pivot. Do not advance `middle` after swapping with `high`: that value has not been looked at.
 
 ### Quickselect
 
@@ -719,13 +872,19 @@ fun quickselect(numbers: IntArray, rank: Int): Int {
 }
 
 private fun swap(numbers: IntArray, firstIndex: Int, secondIndex: Int) {
-    val saved = numbers[firstIndex];
-    numbers[firstIndex] = numbers[secondIndex];
+    val saved = numbers[firstIndex]
+    numbers[firstIndex] = numbers[secondIndex]
     numbers[secondIndex] = saved
 }
 ```
 
 ⏱️ **O(n)** average, **O(n²)** worst (mitigated by the random pivot).
+
+**Must stay true.** The wanted position is always in `[low, high]`; everything to the left is not larger, everything to the right not smaller.
+
+**Small trace.** `[7, 2, 9, 4]`, rank 2, so position 1. With pivot 4, one pass gives `[2, 4, 9, 7]`: one value smaller, one equal, two greater. Position 1 is in the equal part: return 4.
+
+**What changes.** The rank. The k-th *largest* of `n` values has rank `n - k + 1` here. The input is rearranged; copy it if the caller still needs it.
 
 ### Merge sort with inversion count
 
@@ -761,6 +920,12 @@ private fun sortAndCount(numbers: IntArray, buffer: IntArray, low: Int, high: In
 ```
 
 ⏱️ **O(n log n)** time, O(n) space.
+
+**Must stay true.** When a call returns, its part is sorted and all inverted pairs *inside* it have been counted.
+
+**Small trace.** `[3, 1, 2]`. The left half `[3, 1]` has 1 inversion and becomes `[1, 3]`. Merging with `[2]`: 1 goes first; 2 goes before 3, and everything left in the left half (one value) is greater, so add 1. Total 2: the pairs (3,1) and (3,2).
+
+**What changes.** The line that adds. For "how many smaller values follow each element", sort indices and add to a counter for each of them.
 
 ---
 
@@ -804,6 +969,12 @@ fun buildWithDummy(values: IntArray): ListNode? {
 
 ⏱️ Build **O(n)** time and O(n) output space; O(1) auxiliary space.
 
+**Must stay true.** `tail` is the last node of the finished part, and `dummy.next` is its first.
+
+**Small trace.** `[4, 7]`: dummy, then dummy → 4, then dummy → 4 → 7. Return the 4.
+
+**What changes.** What you hang on `tail`: a new node, or one taken from another list. In the second case, end with `tail.next = null` unless you know that the last node already ends the list.
+
 ### Reverse a linked list
 
 🎯 **Use when:** reverse the whole list or a sublist; also the core of palindrome and
@@ -828,6 +999,12 @@ fun reverseList(head: ListNode?): ListNode? {
 ```
 
 ⏱️ **O(n)** time, O(1) space.
+
+**Must stay true.** `previous` is the reversed front part, `current` the untouched rest, and every node is in exactly one of them.
+
+**Small trace.** `1 → 2 → 3`. After one step `1` and `2 → 3`; after two `2 → 1` and `3`; after three `3 → 2 → 1` and nothing.
+
+**What changes.** The stopping test when only a part is reversed (count `k` steps), and joining both ends of that part to its neighbours afterwards.
 
 ### Fast and slow pointers
 
@@ -864,6 +1041,12 @@ fun hasCycle(head: ListNode?): Boolean {
 
 ⏱️ **O(n)** time, O(1) space.
 
+**Must stay true.** `fast` has moved exactly twice as far as `slow`.
+
+**Small trace.** `1 → 2 → 3 → 4`: slow and fast are at 2 and 3, then slow is at 3 and fast past the end. The middle is 3, the second of the two. For `1 → 2 → 3 → back to 2`: 2 and 3, then 3 and 3, so there is a cycle.
+
+**What changes.** For the *first* of two middles, loop while `fast?.next?.next != null`. For the start of a cycle, put one pointer back to the head after the meeting and move both one step at a time until they meet again.
+
 ### Merge two sorted lists
 
 🎯 **Use when:** merge sorted lists; the merge step of list merge-sort.
@@ -890,6 +1073,12 @@ fun mergeTwoLists(first: ListNode?, second: ListNode?): ListNode? {
 
 ⏱️ **O(n + m)**.
 
+**Must stay true.** The list up to `tail` is sorted and contains the smallest nodes; `left` and `right` are the smallest that remain.
+
+**Small trace.** `1 → 4` and `2 → 3`: take 1, 2, 3; the second list is empty, so hang on the rest, 4.
+
+**What changes.** The comparison. `<=` takes equal values from the first list first, which keeps the merge stable.
+
 ---
 
 ## 7. Trees
@@ -913,6 +1102,12 @@ class TreeNode(var value: Int) {
 // LeetCode names the payload `val`.
 ```
 
+**Must stay true.** Every node has at most one parent, and no path leads back up.
+
+**The small tree** used by the traces in this section: root 4 with children 2 and 6; node 2 has children 1 and 3.
+
+**What changes.** The field names, and extra fields such as a subtree size.
+
 ### Recursive DFS traversals
 
 🎯 **Use when:** you can express the answer in terms of children — sizes, heights, sums,
@@ -935,6 +1130,46 @@ fun preorder(root: TreeNode?, output: MutableList<Int>) {
 ```
 
 ⏱️ **O(n)** time, **O(h)** stack (h = height).
+
+**Must stay true.** When the call for a node returns, its whole subtree has been written out.
+
+**Small trace.** Preorder `4 2 1 3 6`, inorder `1 2 3 4 6`, postorder `1 3 2 6 4`.
+
+**What changes.** Where the `add` line stands.
+
+### An answer passed up the tree
+
+🎯 **Use when:** each node needs a value from both children, and the final answer may lie
+anywhere in the tree — diameter, balance check, largest path sum.
+
+```kotlin
+class TreeNode(var value: Int) {
+    var left: TreeNode? = null
+    var right: TreeNode? = null
+}
+
+// Longest path between two nodes, counted in edges.
+fun diameter(root: TreeNode?): Int {
+    var best = 0
+    fun height(node: TreeNode?): Int {          // nodes on the longest way down
+        if (node == null) return 0
+        val left = height(node.left)
+        val right = height(node.right)
+        best = maxOf(best, left + right)        // recorded: a path through this node
+        return 1 + maxOf(left, right)           // returned: what the parent can extend
+    }
+    height(root)
+    return best
+}
+```
+
+⏱️ **O(n)** time, **O(h)** stack.
+
+**Must stay true.** The *returned* value describes a path that the parent can extend, so it uses one side only. The *recorded* value may use both sides.
+
+**Small trace.** In the small tree, 1 and 3 return 1 each. Node 2 records `1 + 1 = 2` and returns 2. Node 6 returns 1. Node 4 records `2 + 1 = 3`. Answer 3 edges, for example 1–2–4–6.
+
+**What changes.** Both combining lines. For the largest path *sum*, return `value + maxOf(0, left, right)` and record `value + maxOf(0, left) + maxOf(0, right)`. Start `best` at `Int.MIN_VALUE` there, not at 0, because all values may be negative. Before coding, say in words what a node returns and what it records.
 
 ### Iterative inorder
 
@@ -961,6 +1196,12 @@ fun inorderIterative(root: TreeNode?): List<Int> {
 ```
 
 ⏱️ **O(n)** time, **O(h)** auxiliary space, plus O(n) output.
+
+**Must stay true.** The stack holds the nodes whose left side is in progress and which have not been written yet, the next one on top.
+
+**Small trace.** Push 4, 2, 1. Write 1. Write 2 and go right: push and write 3. Write 4 and go right: write 6.
+
+**What changes.** What happens at the `add` line: count down for the k-th smallest, or compare with the previous value to check a search tree.
 
 ### Level-order BFS
 
@@ -994,6 +1235,12 @@ fun levelOrder(root: TreeNode?): List<List<Int>> {
 ```
 
 ⏱️ **O(n)** time, **O(width)** auxiliary space, plus O(n) output.
+
+**Must stay true.** At the top of the `while` loop, the queue holds exactly one complete level.
+
+**Small trace.** Queue `[4]`, then `[2, 6]`, then `[1, 3]`. Result `[[4], [2, 6], [1, 3]]`.
+
+**What changes.** What you do with a level: keep the last node, average it, reverse every other one, or stop at the first leaf.
 
 ### Morris inorder
 
@@ -1034,6 +1281,12 @@ fun morrisInorder(root: TreeNode?): List<Int> {
 
 ⏱️ **O(n)** time, **O(1)** auxiliary space, plus O(n) output.
 
+**Must stay true.** Every borrowed `right` link leads from a node to the one that follows it in order, and is removed on the second visit.
+
+**Small trace.** At 4, link 3 to 4 and go left. At 2, link 1 to 2 and go left. Write 1 and follow the link to 2; remove it and write 2. Write 3, follow the link to 4, remove it, write 4, write 6.
+
+**What changes.** The `add` line. Do not leave the loop early, or borrowed links stay in the tree; and do not use it while another thread reads the tree.
+
 ### Lowest common ancestor
 
 🎯 **Use when:** both targets occur in a general binary tree; find their shared ancestor.
@@ -1057,6 +1310,12 @@ fun lowestCommonAncestor(root: TreeNode?, nodeA: TreeNode, nodeB: TreeNode): Tre
 ```
 
 ⏱️ **O(n)**. (For a **BST**, walk down comparing values: O(h).)
+
+**Must stay true.** A call returns null if its subtree holds neither target, and otherwise the target or common ancestor found there.
+
+**Small trace.** Targets 1 and 3: node 2 gets a result from both sides and returns itself; node 4 gets 2 from the left and nothing from the right, so it passes 2 up. Targets 1 and 2: node 2 returns itself at once, which is right, because a node counts as its own ancestor.
+
+**What changes.** If a target may be missing, this can return the wrong node: count how many you found. In a search tree, walk down by comparing values.
 
 ### Serialize and deserialize
 
@@ -1099,6 +1358,12 @@ class Codec {
 
 ⏱️ **O(n)** each way.
 
+**Must stay true.** `build()` reads exactly the tokens of one subtree and leaves `tokenIndex` just behind them.
+
+**Small trace.** The small tree becomes `4,2,1,#,#,3,#,#,6,#,#,`. Reading it back: 4 takes 2 as its left child, 2 takes 1, and so on until every `#` is used.
+
+**What changes.** The separator, always in both functions. The order may be postorder instead (then read from the back, right child first), but not inorder: different trees can give the same inorder text, even with the `#` marks. If values are text that may contain a comma, write the length in front of each and read with a position instead of `split`.
+
 ---
 
 ## 8. Heaps
@@ -1131,6 +1396,12 @@ fun largestValues(numbers: IntArray, count: Int): List<Int> {
 
 ⏱️ **O(n log k + k log k)** time including the final ordering, O(k) space.
 
+**Must stay true.** The heap holds the best `count` values so far, and its root is the *worst* of them.
+
+**Small trace.** `[5, 1, 9, 3]`, two largest. `{5}`, `{1, 5}`, add 9 and drop 1: `{5, 9}`, add 3 and drop 3. Result `[9, 5]`.
+
+**What changes.** The comparator. For the k *smallest*, use a max-heap. For the k most frequent, count first, put each *different* value in once, and compare the counts; the last line must then sort by count as well.
+
 ### Two-heap running median
 
 🎯 **Use when:** the median of a **stream** must stay queryable as numbers arrive. A
@@ -1158,6 +1429,12 @@ class MedianFinder {
 ```
 
 ⏱️ **O(log n)** per insert, **O(1)** per query.
+
+**Must stay true.** No value in `low` is greater than one in `high`, and `low` has as many elements as `high` or one more.
+
+**Small trace.** Add 5: `low {5}`, median 5. Add 2: `low {2}`, `high {5}`, median 3.5. Add 8: `low {2, 5}`, `high {8}`, median 5.
+
+**What changes.** Which half gets the extra element. For a *sliding* window, old values must be deleted too: note them as "to remove", drop them when they reach a root, and keep your own count of the valid ones.
 
 ### K-way merge
 
@@ -1191,6 +1468,12 @@ fun mergeSortedArrays(lists: List<IntArray>): IntArray {
 ```
 
 ⏱️ **O(N log k)** where N is the total element count.
+
+**Must stay true.** The heap holds the next unused element of every array that is not finished.
+
+**Small trace.** `[1, 4]` and `[2, 3]`. Heap 1, 2: take 1, add 4. Take 2, add 3. Take 3. Take 4. Result `[1, 2, 3, 4]`.
+
+**What changes.** What an entry carries: a list node, or a file reader. For the k-th smallest overall, stop after k steps.
 
 ---
 
@@ -1231,6 +1514,12 @@ fun buildAdjacencyList(
 
 ⏱️ **O(V + E)** space.
 
+**Must stay true.** An undirected edge is stored twice, once at each end; a directed one only at its start.
+
+**Small trace.** Edges 0–1, 0–2 and 1–3, undirected: `0: [1, 2]`, `1: [0, 3]`, `2: [0]`, `3: [1]`. The next traces call this the small graph.
+
+**What changes.** Store `intArrayOf(to, weight)` if edges have weights. If vertices are numbered from 1, make the array one longer. If they are names, give each a number first with a map.
+
 ### BFS shortest path
 
 🎯 **Use when:** fewest **edges** in an unweighted graph. A `distances` entry of `-1` marks unvisited.
@@ -1253,6 +1542,12 @@ fun breadthFirstDistances(adjacency: Array<MutableList<Int>>, source: Int): IntA
 ```
 
 ⏱️ **O(V + E)**.
+
+**Must stay true.** Distances in the queue never decrease from front to back, and differ by at most 1.
+
+**Small trace.** From 0 in the small graph: 0 has distance 0; 1 and 2 get 1; 3 gets 2. Result `[0, 1, 1, 2]`.
+
+**What changes.** How neighbours are found; they may be computed, as in a word ladder. To print the route, store for each vertex where you came from.
 
 ### Multi-source BFS
 
@@ -1301,6 +1596,12 @@ fun multiSourceBreadthFirstSearch(
 
 ⏱️ **O(rows · cols)**.
 
+**Must stay true.** The same as for BFS, with all sources at distance 0 from the start. It is as if one extra vertex led to all of them.
+
+**Small trace.** One open row of five cells, sources at both ends: `0 . . . 0`, then `0 1 . 1 0`, then `0 1 2 1 0`.
+
+**What changes.** Which cells are sources, and `canEnter`. "How many minutes until everything is reached" is the largest distance; an open cell still at −1 was never reached.
+
 ### DFS recursive and iterative
 
 🎯 **Use when:** reachability, connected components, path existence. The iterative form
@@ -1327,6 +1628,12 @@ fun depthFirstIterative(adjacency: Array<MutableList<Int>>, source: Int, visited
 ```
 
 ⏱️ **O(V + E)**.
+
+**Must stay true.** A vertex is processed once: marked on entry in the first version, when it is taken from the stack in the second.
+
+**Small trace.** From 0 in the small graph, the recursive version visits 0, 1, 3, 2, the iterative one 0, 2, 1, 3. Both reach the same vertices. If the order matters, push the neighbours in reverse.
+
+**What changes.** What you do on entry, and on leaving (only the recursive version has a natural moment of leaving).
 
 ### Grid traversal
 
@@ -1364,6 +1671,12 @@ fun countIslands(grid: Array<CharArray>): Int {
 
 ⏱️ **O(rows · cols)**.
 
+**Must stay true.** A land cell is turned to water before its neighbours are visited, so no cell is entered twice.
+
+**Small trace.** Rows `101` and `100`. The cell (0,0) floods itself and (1,0): count 1. The cell (0,2) is alone: count 2.
+
+**What changes.** The directions, the test for land, and what `flood` returns (1 plus the four results gives the area). One island can fill the grid, and then the recursion is as deep as the number of cells; for large grids use the BFS above.
+
 ### Topological sort with Kahn
 
 🎯 **Use when:** order a DAG by dependencies, or **detect a cycle** (fewer than n nodes
@@ -1390,6 +1703,12 @@ fun topologicalSortKahn(vertexCount: Int, adjacency: Array<MutableList<Int>>): I
 
 ⏱️ **O(V + E)**.
 
+**Must stay true.** The queue holds exactly the vertices that are not yet written and have no unwritten prerequisite.
+
+**Small trace.** Edges 0→1, 0→2, 1→3, 2→3. In-degrees `0, 1, 1, 2`. Write 0, which frees 1 and 2; after both, 3 is free. Order `0, 1, 2, 3`.
+
+**What changes.** For the smallest order by number, use a `PriorityQueue`. For "how many rounds", take whole levels as in the tree BFS.
+
 ### Topological sort with DFS
 
 🎯 **Use when:** the graph is guaranteed acyclic and you prefer recursion; reverse finish times.
@@ -1410,6 +1729,12 @@ fun topologicalSortDepthFirst(vertexCount: Int, adjacency: Array<MutableList<Int
 ```
 
 ⏱️ **O(V + E)**.
+
+**Must stay true.** A vertex is placed only after everything it leads to has been placed behind it.
+
+**Small trace.** The same four edges. The search goes 0, 1, 3. Slot 3 gets 3, slot 2 gets 1, then slot 1 gets 2 and slot 0 gets 0: `0, 2, 1, 3`, also a valid order.
+
+**What changes.** Little. If a cycle is possible, use the three colours of the next template; this version would return a wrong order without a warning.
 
 ### Cycle detection in a directed graph
 
@@ -1435,6 +1760,12 @@ fun hasCycleDirected(vertexCount: Int, adjacency: Array<MutableList<Int>>): Bool
 
 ⏱️ **O(V + E)**.
 
+**Must stay true.** The grey vertices (colour 1) are exactly those on the path from the start to where you are.
+
+**Small trace.** 0→1→2→1: when 2 looks at 1, it is grey, so there is a cycle. With 0→1, 0→2, 1→2: the second time 2 is met, it is black, finished, and not on the path. No cycle.
+
+**What changes.** To print the cycle, store parents and walk back from the current vertex to the grey one.
+
 ### Cycle detection in an undirected graph
 
 🎯 **Use when:** undirected cycle test. Any visited neighbour that is **not the parent** is
@@ -1457,6 +1788,12 @@ fun hasCycleUndirected(vertexCount: Int, adjacency: Array<MutableList<Int>>): Bo
 ```
 
 ⏱️ **O(V + E)**. (Union-Find, [§10](#10-union-find), also detects this as edges are added.)
+
+**Must stay true.** Every visited vertex, except the start of a component, was reached along one edge, from `parent`, and that edge alone does not count.
+
+**Small trace.** Triangle 0–1–2: from 0 to 1 to 2; 2 sees 0, visited and not its parent, so there is a cycle. The path 0–1–2 has none.
+
+**What changes.** With two parallel edges between the same vertices, skip the *edge* you came by, by its number, instead of the parent vertex.
 
 ### Dijkstra
 
@@ -1493,6 +1830,12 @@ fun dijkstra(vertexCount: Int, adjacency: Array<MutableList<IntArray>>, source: 
 ⏱️ **O((V + E) log V)** time. Lazy deletion can retain stale entries, so auxiliary space
 is **O(V + E)** in the worst case.
 
+**Must stay true.** When an entry that is not stale leaves the heap, its distance is final. This needs weights that are not negative.
+
+**Small trace.** 0→1 costs 4, 0→2 costs 1, 2→1 costs 2. From 0: distances 4 and 1. Take 2 (at 1): vertex 1 improves to 3. Take 1 (at 3). Take the old entry (4, 1): stale, skip. Result `[0, 3, 1]`.
+
+**What changes.** The line that computes `candidate`: `maxOf(distance, weight)` gives the path whose worst step is smallest. If you need one target, return when it is taken from the heap, not when it is first seen.
+
 ### 0-1 BFS
 
 🎯 **Use when:** edge weights are only **0 or 1**. A deque replaces the heap: push 0-edges to
@@ -1526,6 +1869,12 @@ fun zeroOneBreadthFirstSearch(
 
 ⏱️ **O(V + E)** time and space, including stale entries, as in [14](14-graphs-advanced.md).
 
+**Must stay true.** Distances in the deque never decrease from front to back and differ by at most 1.
+
+**Small trace.** 0→1 costs 1, 0→2 costs 0, 2→1 costs 0. Vertex 1 goes to the back with 1, vertex 2 to the front with 0. Vertex 2 improves 1 to 0 and puts it in front. The old entry is skipped. Result `[0, 0, 0]`.
+
+**What changes.** The rule that decides whether a step is free: an open door, a road already pointing the right way.
+
 ### Bellman-Ford
 
 🎯 **Use when:** weights may be **negative**; also detects a reachable negative cycle. Relax
@@ -1555,6 +1904,12 @@ fun bellmanFord(vertexCount: Int, edges: Array<IntArray>, source: Int): LongArra
 
 ⏱️ **O(V · E)**.
 
+**Must stay true.** After `i` rounds, every distance is at most that of the best route with `i` edges or fewer.
+
+**Small trace.** Edges in the order 1→2 (−2), 0→1 (4), 0→2 (3). Round 1: vertex 1 is not reached yet; then 1 gets 4 and 2 gets 3. Round 2: 2 improves to `4 - 2 = 2`. One more round changes nothing. Result `[0, 4, 2]`.
+
+**What changes.** For "at most K edges", do K rounds, and in each read from a *copy* of the previous round's distances; otherwise one round can use several edges in a row. Remove the last loop as well: with a limit on the edges, a possible further improvement does not mean a negative cycle.
+
 ### Floyd-Warshall
 
 🎯 **Use when:** **all-pairs** shortest paths and n is small (≤ ~500). `distances` starts with 0
@@ -1576,6 +1931,12 @@ fun floydWarshall(distances: Array<LongArray>) {
 ```
 
 ⏱️ **O(V³)**.
+
+**Must stay true.** After the round for `via`, every entry is the best route whose stops in between are all numbered `via` or less.
+
+**Small trace.** 0→1 costs 5, 1→2 costs 2, 0→2 costs 9. The round `via = 1` finds `5 + 2 = 7`, better than 9.
+
+**What changes.** The combining line: `or` of `and` for "can it be reached". `via` must stay the outermost loop.
 
 ### Kruskal
 
@@ -1639,6 +2000,12 @@ fun kruskal(vertexCount: Int, edges: Array<IntArray>): Long {
 
 ⏱️ **O(E log E)**.
 
+**Must stay true.** The chosen edges contain no cycle and are part of some minimum spanning tree.
+
+**Small trace.** Triangle with 0–1 (1), 1–2 (2), 0–2 (3). Take 1, take 2; now two edges join three vertices, stop. Total 3.
+
+**What changes.** Sort descending for a *maximum* spanning tree. If some links exist already, `union` them first, and add 1 to `used` for each call that returned true, or the final check will reject a connected graph. The function sorts the caller's array; pass a copy if that matters.
+
 ### Prim
 
 🎯 **Use when:** MST from an adjacency list, especially for a **sparse** graph; grow the
@@ -1672,6 +2039,12 @@ fun prim(vertexCount: Int, adjacency: Array<MutableList<IntArray>>): Long {
 
 ⏱️ **O((V + E) log V)** with an adjacency list and binary heap.
 
+**Must stay true.** The visited vertices and the chosen edges form a tree that is part of some minimum spanning tree.
+
+**Small trace.** The same triangle from 0. The heap offers 1 with cost 1 and 2 with cost 3. Take 1; it offers 2 with cost 2. Take 2 for 2. Total 3; the old offer of 3 is never needed.
+
+**What changes.** Only how the edges are listed. The difference from Dijkstra is one line: the heap is ordered by the *edge* weight, not by the distance from the start.
+
 ### Bipartite check
 
 🎯 **Use when:** can the graph be **2-coloured** — bipartite matching feasibility, "is this a
@@ -1700,6 +2073,12 @@ fun isBipartite(vertexCount: Int, adjacency: Array<MutableList<Int>>): Boolean {
 ```
 
 ⏱️ **O(V + E)**.
+
+**Must stay true.** Every coloured vertex, except the start of a component, has the opposite colour of the one it was reached from.
+
+**Small trace.** Square 0–1–2–3–0: colours 0, 1, 0, 1, fine. Triangle 0–1–2: 1 and 2 both get colour 1, and the edge 1–2 joins them. Not bipartite.
+
+**What changes.** Little. To return the two groups, read them from `colour`.
 
 ---
 
@@ -1757,6 +2136,12 @@ class UnionFind(vertexCount: Int) {
 
 ⏱️ **O(α(n))** amortised per operation (averaged over a sequence) — effectively constant.
 
+**Must stay true.** Two elements are in the same group exactly when following `parent` leads both to the same root. Sizes are only correct *at* the roots.
+
+**Small trace.** Five elements. `union(0,1)` and `union(2,3)` return true, 3 groups left. `union(1,3)` puts root 2 under root 0, 2 groups. `union(0,2)` returns false. `find(3)` goes 3, 2, 0 and then points 3 directly to 0.
+
+**What changes.** Extra data for each group (sum, minimum, list) is kept at the root and combined in `union`, next to the sizes.
+
 ---
 
 ## 11. Backtracking
@@ -1788,6 +2173,12 @@ Time is output/search-tree dependent, and recursion depth is the number of decis
 > *live* list. Every result then aliases the same object, which is empty once recursion
 > unwinds. Always snapshot: `results.add(ArrayList(path))`.
 
+**Must stay true.** After `undo`, the state is exactly what it was before `apply`.
+
+**Small trace.** For the choices 1 and 2: `[]`, choose 1, choose 2, undo 2, undo 1, choose 2, undo 2. The path ends empty, as it began.
+
+**What changes.** All four placeholders. The next six templates are this one, filled in.
+
 ### Subsets
 
 🎯 **Use when:** enumerate the power set (2ⁿ subsets).
@@ -1810,6 +2201,12 @@ fun subsets(numbers: IntArray): List<List<Int>> {
 ```
 
 ⏱️ **O(n · 2ⁿ)**.
+
+**Must stay true.** `path` contains only values from positions before `start`, so no subset is built twice in a different order.
+
+**Small trace.** `[1, 2]` gives, in this order, `[]`, `[1]`, `[1, 2]`, `[2]`.
+
+**What changes.** For a target sum, pass the remainder down: record the path only when it is 0, and return when it is negative. If, in addition, an element may be reused, call `backtrack(index)` instead of `backtrack(index + 1)`. That needs positive numbers and the shrinking remainder; without them the search never ends.
 
 ### Permutations
 
@@ -1835,6 +2232,12 @@ fun permutations(numbers: IntArray): List<List<Int>> {
 ```
 
 ⏱️ **O(n · n!)**.
+
+**Must stay true.** `used[i]` is true exactly when *position* `i` has been placed in `path`. (With equal values, the value alone would not say which one.)
+
+**Small trace.** `[1, 2]`: choose 1, then 2, record; go back; choose 2, then 1, record.
+
+**What changes.** With equal values, sort first and skip `index` if it equals its left neighbour and that neighbour is *not* used.
 
 ### Combinations
 
@@ -1864,6 +2267,12 @@ fun combinations(itemCount: Int, selectionSize: Int): List<List<Int>> {
 
 ⏱️ **O(k · C(n, k))**.
 
+**Must stay true.** The values in `path` increase, and enough values remain to complete it.
+
+**Small trace.** 2 of 4: `12, 13, 14, 23, 24, 34`. The first value never goes beyond 3, because after 4 there would be no second one.
+
+**What changes.** The upper end of the loop if you count from 0, or an added sum condition.
+
 ### Duplicate skipping
 
 🎯 **Use when:** the input has duplicates and you must not emit duplicate results. **Sort
@@ -1891,6 +2300,12 @@ fun subsetsWithDuplicates(numbers: IntArray): List<List<Int>> {
 
 ⏱️ **O(n · 2ⁿ)** worst case.
 
+**Must stay true.** At one depth, each different value is tried once.
+
+**Small trace.** `[1, 2, 2]` gives `[]`, `[1]`, `[1,2]`, `[1,2,2]`, `[2]`, `[2,2]`: six instead of eight. The second 2 is skipped as an *alternative* to the first, but may still follow it.
+
+**What changes.** Nothing in the skip line: it is the same for Combination Sum II. The array must be sorted, and this function sorts the caller's.
+
 ### N-Queens
 
 🎯 **Use when:** place n non-attacking queens; the archetypal constraint-propagation
@@ -1909,12 +2324,12 @@ fun countQueenPlacements(boardSize: Int): Int {
             val diagonal = row + column; val antiDiagonal = row - column + boardSize - 1
             if (occupiedColumns[column] || occupiedDiagonals[diagonal] ||
                 occupiedAntiDiagonals[antiDiagonal]) continue
-            occupiedColumns[column] = true;
-            occupiedDiagonals[diagonal] = true;
+            occupiedColumns[column] = true
+            occupiedDiagonals[diagonal] = true
             occupiedAntiDiagonals[antiDiagonal] = true
             backtrack(row + 1)
-            occupiedColumns[column] = false;
-            occupiedDiagonals[diagonal] = false;
+            occupiedColumns[column] = false
+            occupiedDiagonals[diagonal] = false
             occupiedAntiDiagonals[antiDiagonal] = false
         }
     }
@@ -1924,6 +2339,12 @@ fun countQueenPlacements(boardSize: Int): Int {
 ```
 
 ⏱️ **O(n!)** search-tree upper bound, heavily pruned; O(n) recursion/constraint space.
+
+**Must stay true.** The three arrays describe exactly the queens in the rows above.
+
+**Small trace.** Board 4. With the first queen in column 0, every continuation fails. With column 1, the columns 3, 0, 2 follow: one solution. Column 2 gives the mirror image. Answer 2.
+
+**What changes.** To return boards, keep the column of each row and turn it into text at the end.
 
 ### Grid word search
 
@@ -1956,6 +2377,12 @@ fun wordSearch(board: Array<CharArray>, word: String): Boolean {
 ```
 
 ⏱️ **O(rows · cols · 4ᴸ)** time, O(rows · cols + L) space, where L is the word length.
+
+**Must stay true.** `visited` marks exactly the cells of the current path.
+
+**Small trace.** Rows `AB` and `CD`, word `ABD`: A, right to B, down to D, found. For `ABA`, the A is already on the path: not found.
+
+**What changes.** For many words, walk a [trie](#prefix-trie) together with the grid. The mark must be undone on *every* way out, including after success if the board is used again.
 
 ---
 
@@ -2000,6 +2427,12 @@ fun coinChange(coins: IntArray, amount: Int): Int {
 
 ⏱️ **O(amount · coins)** time, O(amount) space.
 
+**Must stay true.** When `value` is processed, all smaller amounts are final.
+
+**Small trace.** Coins 1, 3, 4, amount 6. The table for 0 to 6 is `0 1 2 1 1 2 2`. The last entry is `3 + 3`; taking the largest coin first would give `4 + 1 + 1`.
+
+**What changes.** For the number of *ways*, it is a different table: `ways[0] = 1`, all other cells 0, no marker for "unreachable", and `ways[value] += ways[value - coin]`, with the loop over the coins outside, as in the unbounded knapsack below.
+
 ### 1-D tabulation
 
 🎯 **Use when:** each state depends only on the previous one or two — Fibonacci, climbing
@@ -2020,6 +2453,12 @@ fun maximumNonAdjacentSum(numbers: IntArray): Int {
 ```
 
 ⏱️ **O(n)** time, **O(1)** space.
+
+**Must stay true.** Before each value, `currentBest` is the answer for everything so far and `previousBest` the answer without the last house.
+
+**Small trace.** `[2, 7, 9, 3, 1]`. The pair (previous, current) goes (0,2), (2,7), (7,11), (11,11), (11,12). Answer 12, from 2 + 9 + 1.
+
+**What changes.** The line for `next`. If a state needs the last *three*, keep three variables. Compute `next` before you overwrite anything.
 
 ### Zero-one knapsack
 
@@ -2043,6 +2482,12 @@ fun knapsack01(weights: IntArray, values: IntArray, capacity: Int): Int {
 ```
 
 ⏱️ **O(n · capacity)**.
+
+**Must stay true.** After an item, `bestValues[c]` is the best with the items so far and capacity `c`. While going down, the cells to the left still belong to the items *before* this one.
+
+**Small trace.** Weights 2, 3 with values 3, 4, capacity 5. After item 1: `0 0 3 3 3 3`. Item 2 changes cell 5 to `3 + 4 = 7`, then cells 4 and 3 to 4: `0 0 3 4 4 7`.
+
+**What changes.** The update: `or` for "is this sum possible", `+` for "how many ways" (start with a 1 in cell 0).
 
 ### Unbounded knapsack
 
@@ -2069,6 +2514,12 @@ fun unboundedKnapsack(weights: IntArray, values: IntArray, capacity: Int): Int {
 
 ⏱️ **O(n · capacity)**.
 
+**Must stay true.** While going up, the cells to the left already include this item, so it can be taken again.
+
+**Small trace.** The same items. After item 1: `0 0 3 3 6 6`, because two of them fit into 4. After item 2: `0 0 3 4 6 7`.
+
+**What changes.** As for the 0/1 version. When counting ways, items outside counts each *combination* once; capacity outside counts each *order* separately.
+
 ### Longest common subsequence
 
 🎯 **Use when:** similarity of two sequences — diff tools, LCS, shortest common
@@ -2089,6 +2540,12 @@ fun longestCommonSubsequence(first: String, second: String): Int {
 ```
 
 ⏱️ **O(n · m)**.
+
+**Must stay true.** `commonLengths[row][column]` is the answer for the first `row` and the first `column` characters.
+
+**Small trace.** `"abc"` and `"ac"`. Rows for a, b, c: `1 1`, `1 1`, `1 2`. Answer 2, `ac`.
+
+**What changes.** To print a longest subsequence, walk back from the last cell. For a common *substring* (no gaps), a mismatch gives 0 and the answer is the largest cell; remember where it was, and cut the text that ends there.
 
 ### Edit distance
 
@@ -2115,6 +2572,12 @@ fun editDistance(first: String, second: String): Int {
 
 ⏱️ **O(n · m)**.
 
+**Must stay true.** `editCounts[row][column]` is the fewest edits that turn the first `row` characters into the first `column`.
+
+**Small trace.** `"ab"` to `"b"`. The first row is `0 1`. Row a: `1 1`. Row b: `2`, then b matches b, so copy the 1 from the upper left. Answer 1: delete the a.
+
+**What changes.** The three costs. If replacing is not allowed, leave out the diagonal term in the `else` branch.
+
 ### Longest increasing subsequence
 
 🎯 **Use when:** the O(n log n) LIS is needed — patience sorting. Each slot in `tails` is the
@@ -2137,6 +2600,12 @@ fun longestIncreasingSubsequenceLength(numbers: IntArray): Int {
 ```
 
 ⏱️ **O(n log n)**. (Use `tails[middle] <= value` for the longest *non-decreasing* subsequence.)
+
+**Must stay true.** `tails[i]` is the smallest last value of any increasing subsequence of length `i + 1`, so `tails` is sorted.
+
+**Small trace.** `[3, 4, 1]`: `[3]`, `[3, 4]`, `[1, 4]`. The answer is the *length*, 2. The content `[1, 4]` is not a subsequence, since 1 comes after 4.
+
+**What changes.** The comparison, as noted above. To return the sequence itself, store in `tails` the *index* of each last element, and for every element the index that stood before it; then walk back from the last one.
 
 ### Interval DP
 
@@ -2167,6 +2636,12 @@ fun minimumIntervalCost(boundaryCount: Int, cost: (Int, Int, Int) -> Int): Int {
 ```
 
 ⏱️ **O(n³)** typical.
+
+**Must stay true.** When an interval is computed, all shorter ones are final.
+
+**Small trace.** A stick of length 7 is cut at 1, 3 and 4; each cut costs the length of the piece being cut. Boundaries `0 1 3 4 7`. Pieces with one cut cost 3 (0–3), 3 (1–4) and 4 (3–7). With two cuts: 7 (0–4) and 9 (1–7). For the whole, the best first cut is at 3: `7 + 3 + 4 = 14`.
+
+**What changes.** `cost`, and `minOf` with its start value if you maximise. The order by gap stays.
 
 ### Bitmask DP
 
@@ -2220,6 +2695,12 @@ fun minimumHamiltonianCycleCost(distances: Array<LongArray>): Long {
 
 ⏱️ **O(2ⁿ · n²)** time, **O(2ⁿ · n)** space.
 
+**Must stay true.** `minimumCosts[mask][from]` is the cheapest way to start at 0, visit exactly the cities in `mask`, and stand at `from`.
+
+**Small trace.** Three cities with costs 0→1 = 1, 1→2 = 2, 2→0 = 3 and 9 for every other direction. {0,1} at 1: 1. {0,1,2} at 2: 3. Back home: 6. The other way round costs 27.
+
+**What changes.** For an assignment, the number of set bits already tells you whose turn it is, so `from` disappears and the table becomes one-dimensional.
+
 ### Digit DP
 
 🎯 **Use when:** count numbers in `[0, N]` with a digit property — count digits, sum
@@ -2258,6 +2739,12 @@ fun countNumbersByDigits(digits: IntArray): Long {
 ```
 
 ⏱️ **O(digits · states · 10)**.
+
+**Must stay true.** Once a smaller digit has been chosen, the rest is free and depends only on the position (and on your added state). Only such results are stored.
+
+**Small trace.** N = 23. First digit 0 or 1: 10 numbers each. First digit 2: the second may be 0 to 3, so 4. Together 24, the numbers 0 to 23.
+
+**What changes.** The rule for `digit`, and the state it needs, which must be added to the parameters *and* to the table. For a range from `a` to `b`, take the count for `b` minus the count for `a - 1`, and use 0 for the second one when `a` is 0.
 
 ---
 
@@ -2308,6 +2795,12 @@ class Trie {
 ```
 
 ⏱️ **O(L)** per operation for a word of length L; **O(alphabet · totalChars)** space.
+
+**Must stay true.** A node stands for the letters on the way to it; `isEnd` says whether a whole word ends there.
+
+**Small trace.** Insert `to` and `tea`. Then `search("te")` is false and `startsWith("te")` true: the node exists but no word ends there.
+
+**What changes.** The alphabet (a map of children for arbitrary characters) and what a node stores: a count, or the word itself.
 
 ### Binary trie for maximum XOR
 
@@ -2362,6 +2855,12 @@ class MaximumExclusiveOrTrie {
 
 ⏱️ **O(bits)** per insert/query.
 
+**Must stay true.** After each bit, the node reached stands for the inserted values that give the best result on the bits so far.
+
+**Small trace.** Inserted: 5 (`101`) and 2 (`010`). Query 4 (`100`). Bit 2: a 0 is wanted and exists. Bit 1: a 1 is wanted and exists. Bit 0: a 1 is wanted, only 0 exists. Result `110`, which is `4 xor 2 = 6`.
+
+**What changes.** The number of bits. To allow deletions, keep a count in every node and treat 0 as missing.
+
 ---
 
 ## 14. Range query structures
@@ -2379,8 +2878,8 @@ class MaximumExclusiveOrTrie {
 
 ### Iterative segment tree (point update, range sum)
 
-🎯 **Use when:** point updates with range-sum (or any associative merge) queries on a fixed
-size. The half-open query range is `[left, right)`. `IterativeSegmentTree` corresponds
+🎯 **Use when:** point updates with range-sum queries on a fixed size (or another aggregate; see
+"What changes"). The half-open query range is `[left, right)`. `IterativeSegmentTree` corresponds
 to [20](20-advanced-data-structures.md)'s `IterativeSegTree`; here construction takes
 a size, followed by `build(numbers)`, rather than an array.
 
@@ -2400,7 +2899,7 @@ class IterativeSegmentTree(private val size: Int) {
         tree[treeIndex] = value.toLong()
         treeIndex /= 2
         while (treeIndex >= 1) {
-            tree[treeIndex] = tree[2 * treeIndex] + tree[2 * treeIndex + 1];
+            tree[treeIndex] = tree[2 * treeIndex] + tree[2 * treeIndex + 1]
             treeIndex /= 2
         }
     }
@@ -2419,6 +2918,12 @@ class IterativeSegmentTree(private val size: Int) {
 ```
 
 ⏱️ **O(log n)** per update/query, **O(n)** space.
+
+**Must stay true.** Every inner node is the sum of its two children.
+
+**Small trace.** `[5, 3, 8, 6]`: leaves at 4 to 7, then 8 and 14 at nodes 2 and 3, and 22 at the root. `query(1, 4)`: take leaf 5 (value 3), then node 3 (14). Together 17.
+
+**What changes.** `+` and the neutral start value: `minOf` with `Long.MAX_VALUE`, for example. If the order of the operands matters (joining texts, multiplying matrices), collect the left pieces and the right pieces separately and join them at the end; this short version mixes them.
 
 ### Lazy segment tree (range add, range sum)
 
@@ -2474,6 +2979,12 @@ class LazySegmentTree(private val size: Int) {
 
 ⏱️ **O(log n)** per range update/query.
 
+**Must stay true.** `sum[node]` includes everything told to the node itself; `lazy[node]` is what its children have not been told yet.
+
+**Small trace.** Size 4, add 5 to `[0, 1]`. The left child covers it exactly: its sum becomes 10 and its tag 5; the root becomes 10. A `query` for index 1 first passes the tag down, so both leaves become 5, and returns 5.
+
+**What changes.** Two rules: how a tag changes a sum, and how two tags combine. For "set to a value", the newer tag replaces the older one, and you need a mark for "no tag".
+
 ### Fenwick tree (binary indexed tree)
 
 🎯 **Use when:** prefix sums with point updates and the smallest possible constant factor.
@@ -2491,7 +3002,7 @@ class FenwickTree(private val size: Int) {
         require(index in 1..size) { "update index must be in 1..size" }
         var indexInTree = index
         while (indexInTree <= size) {
-            tree[indexInTree] += delta;
+            tree[indexInTree] += delta
             indexInTree += indexInTree and (-indexInTree)
         }
     }
@@ -2501,7 +3012,7 @@ class FenwickTree(private val size: Int) {
         var indexInTree = index
         var sum = 0L
         while (indexInTree > 0) {
-            sum += tree[indexInTree];
+            sum += tree[indexInTree]
             indexInTree -= indexInTree and (-indexInTree)
         }
         return sum
@@ -2515,6 +3026,12 @@ class FenwickTree(private val size: Int) {
 ```
 
 ⏱️ **O(log n)** per update/query, **O(n)** space.
+
+**Must stay true.** Slot `i` holds the sum of the last `i and (-i)` elements up to `i`.
+
+**Small trace.** Size 4. Adding 5 at 1 changes slots 1, 2 and 4. Adding 3 at 3 changes slots 3 and 4. `prefixSum(3)` reads slot 3 (3) and slot 2 (5): 8.
+
+**What changes.** The conversion from 0-based indices, once, at the call. To count smaller values, use the value (or its rank) as the index and add 1.
 
 ### Sparse table (immutable range minimum)
 
@@ -2555,6 +3072,12 @@ class MinimumSparseTable(numbers: IntArray) {
 ```
 
 ⏱️ Build **O(n log n)**, query **O(1)**.
+
+**Must stay true.** `table[level][start]` is the minimum of the `2^level` elements from `start`.
+
+**Small trace.** `[4, 2, 5, 1]`. Level 1: `2, 2, 1`. `queryMinimum(0, 2)` covers three elements with two blocks of two, starting at 0 and at 1: `min(2, 2) = 2`. The 2 was counted twice, which does no harm to a minimum.
+
+**What changes.** `minOf` to `maxOf` or the greatest common divisor. Not to `+`.
 
 ---
 
@@ -2598,7 +3121,7 @@ fun knuthMorrisPrattSearch(text: String, pattern: String): List<Int> {
             matchedLength = prefixLengths[matchedLength - 1]
         if (text[index] == pattern[matchedLength]) matchedLength++
         if (matchedLength == pattern.length) {
-            result.add(index - matchedLength + 1);
+            result.add(index - matchedLength + 1)
             matchedLength = prefixLengths[matchedLength - 1]
         }
     }
@@ -2607,6 +3130,12 @@ fun knuthMorrisPrattSearch(text: String, pattern: String): List<Int> {
 ```
 
 ⏱️ **O(n + m)**.
+
+**Must stay true.** `matchedLength` is the length of the longest beginning of the pattern that ends at the current character; right after a full match, the longest that is shorter than the whole pattern.
+
+**Small trace.** Pattern `aba` has the table `0 0 1`. In `ababa`, the third letter completes a match at 0. `matchedLength` falls to 1, not to 0, so the next two letters complete another at 2.
+
+**What changes.** Return at the first match if one is enough. The smallest period of a text is its length minus the last table entry.
 
 ### Rabin-Karp rolling hash
 
@@ -2644,6 +3173,12 @@ fun rabinKarp(text: String, pattern: String): List<Int> {
 ⏱️ **O(n + m)** expected with few verified hits; **O(n · m)** worst case,
 including many genuine matches, not just hash collisions.
 
+**Must stay true.** `windowHash` is the hash of the window that starts at `index`.
+
+**Small trace.** With digits and base 10: text `3141`, pattern `14`. Window 31. Next: `(31 - 3·10)·10 + 4 = 14`, equal, so compare the characters: match at 1. Next: `(14 - 1·10)·10 + 1 = 41`.
+
+**What changes.** With several patterns of the same length, keep their hashes in a set. If someone may choose the input to slow you down, choose the base at random.
+
 ### Manacher (longest palindromic substring)
 
 🎯 **Use when:** the O(n) longest-palindrome length is required. Interleave a separator so
@@ -2678,6 +3213,12 @@ fun longestPalindrome(text: String): String {
 
 ⏱️ **O(n)**.
 
+**Must stay true.** `centre` and `right` describe the palindrome that reaches furthest to the right so far; everything inside it mirrors.
+
+**Small trace.** `"aba"` becomes `|a|b|a|` with radii `0 1 0 3 0 1 0`. The largest, 3 at position 3, is the length in the original text, starting at `(3 - 3) / 2 = 0`.
+
+**What changes.** For the *number* of palindromes, add up `(radius + 1) / 2` over all positions.
+
 ### Expand around centre
 
 🎯 **Use when:** you just need palindrome counting or the longest one without memorising
@@ -2701,6 +3242,12 @@ fun countPalindromes(text: String): Int {
 ```
 
 ⏱️ **O(n²)** time, **O(1)** space.
+
+**Must stay true.** Inside the loop, the text from `left` to `right` is a palindrome.
+
+**Small trace.** `"aab"`: `a`, `aa`, `a`, `b`, so 4.
+
+**What changes.** Instead of counting, remember the widest pair. Test both kinds of centre; forgetting the even one is the usual mistake.
 
 ---
 
@@ -2731,6 +3278,12 @@ fun leastCommonMultiple(first: Long, second: Long): Long {
 
 ⏱️ **O(log(min(a, b)))**.
 
+**Must stay true.** Replacing `(a, b)` by `(b, a % b)` does not change the common divisors.
+
+**Small trace.** `(48, 18)`, `(18, 12)`, `(12, 6)`, `(6, 0)`: 6. The least common multiple is `48 / 6 · 18 = 144`.
+
+**What changes.** For more than two numbers, go through them one by one. Take `abs` first if values may be negative (`Long.MIN_VALUE` has no positive partner; exclude it).
+
 ### Fast exponentiation
 
 🎯 **Use when:** compute `base^exponent` (optionally mod m) in logarithmic time — modular powers,
@@ -2757,6 +3310,12 @@ fun power(base: Long, exponent: Long, modulus: Long): Long {
 ```
 
 ⏱️ **O(log exp)**.
+
+**Must stay true.** `result · factor^remainingExponent` always has the same remainder as the answer.
+
+**Small trace.** 3¹³ mod 7. The exponent 13 is odd: result 3, factor `9 → 2`. Exponent 6, even: factor 4. Exponent 3, odd: result `3·4 = 12 → 5`, factor `16 → 2`. Exponent 1, odd: result `10 → 3`. Answer 3.
+
+**What changes.** The multiplication: with matrices instead of numbers, the same loop jumps through a recurrence.
 
 ### Modular inverse (Fermat)
 
@@ -2790,6 +3349,12 @@ private fun power(base: Long, exponent: Long, modulus: Long): Long {
 
 ⏱️ **O(log p)**.
 
+**Must stay true.** The modulus is prime and does not divide the value. The code cannot check the first condition for you.
+
+**Small trace.** The inverse of 3 modulo 7 is 3⁵ = 243, remainder 5. Check: `3 · 5 = 15`, remainder 1.
+
+**What changes.** If the modulus is not prime, use the extended Euclidean algorithm from [chapter 19](19-math-and-number-theory.md).
+
 ### Sieve of Eratosthenes
 
 🎯 **Use when:** every prime up to n, or smallest prime factors. Marking a `isComposite`
@@ -2813,6 +3378,12 @@ fun sieve(limit: Int): List<Int> {
 ```
 
 ⏱️ **O(n log log n)**.
+
+**Must stay true.** When the loop reaches `candidate`, it is marked exactly if a smaller prime divides it, so an unmarked one is prime.
+
+**Small trace.** Limit 20. 2 marks 4, 6, …, 20. 3 marks 9, 12, 15, 18. 5·5 = 25 is beyond the limit, so nothing more is marked. Left: 2, 3, 5, 7, 11, 13, 17, 19.
+
+**What changes.** Store the prime that marks a number *first*, instead of `true`, and you can factorise every number up to the limit quickly.
 
 ### nCr mod p
 
@@ -2877,6 +3448,12 @@ private fun power(base: Long, exponent: Long, modulus: Long): Long {
 
 ⏱️ **O(maxN + log p)** precompute, **O(1)** per query.
 
+**Must stay true.** `inverseFactorials[i] · factorials[i]` has remainder 1.
+
+**Small trace.** C(5, 2) modulo 7. 5! = 120 → 1. The inverse of 2! is 4, that of 3! = 6 is 6. `1·4·6 = 24 → 3`. And C(5, 2) = 10 → 3.
+
+**What changes.** Only the size of the table. For `total` at or above the prime, this method does not apply.
+
 ### Fisher-Yates shuffle
 
 🎯 **Use when:** an unbiased in-place shuffle. Scan backwards, swapping each position with
@@ -2887,14 +3464,20 @@ fun shuffle(numbers: IntArray) {
     val random = java.util.Random()
     for (index in numbers.size - 1 downTo 1) {
         val randomIndex = random.nextInt(index + 1)          // 0..index inclusive
-        val saved = numbers[index];
-        numbers[index] = numbers[randomIndex];
+        val saved = numbers[index]
+        numbers[index] = numbers[randomIndex]
         numbers[randomIndex] = saved
     }
 }
 ```
 
 ⏱️ **O(n)**.
+
+**Must stay true.** The positions after `index` are final, and each was chosen with equal chance from what was left.
+
+**Small trace.** `[1, 2, 3]`. For position 2 the draw is 0: `[3, 2, 1]`. For position 1 the draw is 1, no change. There were 3 · 2 = 6 equally likely courses, one for each order.
+
+**What changes.** Stop after `k` steps for a random sample of `k`. Drawing from the *whole* array each time looks similar and is not fair.
 
 ---
 
@@ -2928,6 +3511,12 @@ class LeastRecentlyUsedCache(private val capacity: Int) {
 ```
 
 ⏱️ **O(1)** per `get`/`put`.
+
+**Must stay true.** The map's order runs from the entry used longest ago to the newest.
+
+**Small trace.** Capacity 2. Put 1, put 2, get 1: the order is now 2, 1. Put 3, so 2 goes. Left: 1, 3.
+
+**What changes.** The types, and the test in `removeEldestEntry`. Without the `true` in the constructor the map is ordered by insertion, and reading an entry does not protect it.
 
 ### LRU cache from scratch
 
@@ -2979,6 +3568,12 @@ class LeastRecentlyUsedCacheManual(private val capacity: Int) {
 
 ⏱️ **O(1)** per `get`/`put`.
 
+**Must stay true.** Every key in the map has exactly one node in the list, and the list runs from newest to oldest.
+
+**Small trace.** The same calls. After `get 1` the list is 1, 2. After `put 3` it is 3, 1, 2, one too many; 2 leaves the list *and* the map.
+
+**What changes.** To limit by bytes, keep a running total and remove in a loop, not only once.
+
 ### RandomizedSet
 
 🎯 **Use when:** insert, remove, and `getRandom` must all be **O(1)**. An array gives random
@@ -3016,6 +3611,12 @@ class RandomizedSet {
 ```
 
 ⏱️ **O(1)** average for every operation.
+
+**Must stay true.** `index[v]` is the position of `v` in `values`, for every stored value and nothing else.
+
+**Small trace.** Insert 10, 20, 30. Remove 10: the last value 30 moves to position 0, giving `[30, 20]` and the map `{30: 0, 20: 1}`.
+
+**What changes.** With duplicates, the map stores a *set* of positions for each value: remove one position, correct the one of the element that moved, and delete the key only when its set is empty. In the version above, keep the order of the last lines: when the removed value *is* the last one, writing its position first and removing the key afterwards still works.
 
 ### Fast IO for contests
 
@@ -3089,6 +3690,49 @@ fun main() {
 
 ⏱️ Turns IO from the bottleneck back into **O(input size)**.
 
+**Must stay true.** `pointer` is the next unread byte of `buffer`, and `length` the number of valid ones.
+
+**Small trace.** For the input `3`, a new line, `10 -4 6`, the program reads the count 3 and prints 12.
+
+**What changes.** Only the body of `main`. The `require` lines make mistakes in the input visible; they may be removed if the last bit of speed matters.
+
+---
+
+## Check yourself
+
+Each question changes a template slightly. Say which lines change before you open the answers.
+
+1. The sorted array holds timestamps. You want the *last* one that is at most `t`, or −1.
+2. The variable window must return the **shortest** stretch of positive numbers with a sum of at
+   least `S`, where `S` is above 0. What moves inside the loop, and what goes wrong with a negative number?
+3. In Dijkstra, every vertex may also charge a toll when you leave it. Which line changes?
+4. A colleague changes the 0/1 knapsack loop to go upwards "because it reads better". With one
+   item of weight 2 and value 3 and capacity 5, what does it return, and what is right?
+5. In the subsets template someone writes `result.add(path)`. What does the caller get for `[1, 2]`?
+6. You use the iterative segment tree to join strings instead of adding numbers. Sometimes the
+   parts come out in the wrong order. Why?
+
+<details>
+<summary><b>Answers</b></summary>
+
+1. `upperBound(times, t) - 1`. If every timestamp is later than `t`, the upper bound is 0 and the
+   result is −1 by itself.
+2. Loop `while (sum >= S)`: record `right - left + 1`, subtract `numbers[left]`, advance `left`. With
+   negative numbers the window can miss answers: for `[-1, 3]` and `S = 3`, the sum is −1, then 2, so the loop
+   never starts, although `[3]` alone is enough.
+3. `val candidate = distance + toll[from] + weight`. All costs are still non-negative, so the
+   invariant holds.
+4. Upwards it returns 6: cell 4 uses cell 2, which already contains the item. Right is 3.
+5. Four references to the *same* list, which is empty at the end: `[[], [], [], []]`.
+6. The query collects pieces from both ends and adds them to one variable. For sums the order does
+   not matter; for strings it does. Keep a left part and a right part, append to the left one, prepend
+   to the right one, and join them at the end.
+
+</details>
+
+You now have one tested version of each technique, and you know which of its lines may move. If you
+want a last look before an interview, go on to [27 · Cheatsheet](27-cheatsheet.md).
+
 ---
 
 ## 📚 References & further reading
@@ -3127,6 +3771,8 @@ Every problem referenced in this chapter, sorted by problem number, with its can
 | 46 | [Permutations](https://leetcode.com/problems/permutations/) | [AlgoMonster #46](https://algo.monster/liteproblems/46) | Medium | Template (§11 Permutations) — `permutations` with `used` boolean array |
 | 51 | [N-Queens](https://leetcode.com/problems/n-queens/) | [AlgoMonster #51](https://algo.monster/liteproblems/51) | Hard | Template (§11 N-Queens) — column, diagonal, and anti-diagonal constraint arrays |
 | 52 | [N-Queens II](https://leetcode.com/problems/n-queens-ii/) | [AlgoMonster #52](https://algo.monster/liteproblems/52) | Hard | Template (§11 N-Queens) — `countQueenPlacements` counting valid `n`-queen boards |
+| 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | [AlgoMonster #53](https://algo.monster/liteproblems/53) | Medium | Template (§3 Kadane) — `maximumSubarraySum` |
+| 56 | [Merge Intervals](https://leetcode.com/problems/merge-intervals/) | [AlgoMonster #56](https://algo.monster/liteproblems/56) | Medium | Template (§5 Merge intervals) — `mergeIntervals` after sorting by start |
 | 70 | [Climbing Stairs](https://leetcode.com/problems/climbing-stairs/) | [AlgoMonster #70](https://algo.monster/liteproblems/70) | Easy | Use-when cue (§12 1-D tabulation) — rolling two-variable recurrence |
 | 72 | [Edit Distance](https://leetcode.com/problems/edit-distance/) | [AlgoMonster #72](https://algo.monster/liteproblems/72) | Medium | Template (§12 Edit distance) — `editDistance` 2-D DP table |
 | 75 | [Sort Colors](https://leetcode.com/problems/sort-colors/) | [AlgoMonster #75](https://algo.monster/liteproblems/75) | Medium | Template (§5 Dutch national flag) — `sortColors` 3-way partition in one pass |
@@ -3168,6 +3814,7 @@ Every problem referenced in this chapter, sorted by problem number, with its can
 | 509 | [Fibonacci Number](https://leetcode.com/problems/fibonacci-number/) | [AlgoMonster #509](https://algo.monster/liteproblems/509) | Easy | Use-when cue (§12 1-D tabulation) — two-state rolling recurrence |
 | 518 | [Coin Change II](https://leetcode.com/problems/coin-change-ii/) | [AlgoMonster #518](https://algo.monster/liteproblems/518) | Medium | Use-when cue (§12 Unbounded knapsack) — ascending-capacity loop for coin combinations |
 | 542 | [01 Matrix](https://leetcode.com/problems/01-matrix/) | [AlgoMonster #542](https://algo.monster/liteproblems/542) | Medium | Use-when cue (§9 Multi-source BFS) — `multiSourceBreadthFirstSearch` nearest-zero distances |
+| 543 | [Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree/) | [AlgoMonster #543](https://algo.monster/liteproblems/543) | Easy | Template (§7 An answer passed up the tree) — `diameter` |
 | 632 | [Smallest Range Covering Elements from K Lists](https://leetcode.com/problems/smallest-range-covering-elements-from-k-lists/) | [AlgoMonster #632](https://algo.monster/liteproblems/632) | Hard | Use-when cue (§8 K-way merge) — heap tracking one frontier element per sorted list |
 | 637 | [Average of Levels in Binary Tree](https://leetcode.com/problems/average-of-levels-in-binary-tree/) | [AlgoMonster #637](https://algo.monster/liteproblems/637) | Easy | Use-when cue (§7 Level-order BFS) — per-depth aggregation |
 | 647 | [Palindromic Substrings](https://leetcode.com/problems/palindromic-substrings/) | [AlgoMonster #647](https://algo.monster/liteproblems/647) | Medium | Template (§15 Expand around centre) — `countPalindromes` over odd and even centres |

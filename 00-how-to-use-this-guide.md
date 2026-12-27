@@ -354,24 +354,19 @@ flowchart LR
 
 ## 4. How this guide is built
 
-Every algorithm/data-structure chapter (04–20) uses the same blocks, so you can compare
-techniques and know where to look. Not every section carries every block — a small
-idea may need only the definition, the code, and a trace — but the **order** never
-changes.
+Every technique chapter (04–20) moves in the same order, so you always know where you are. The
+walkthrough at the start of this chapter was a small sample of it.
 
-| Section | What it gives you |
+| Part | What it gives you |
 |---------|-------------------|
-| **In one line** | The idea in a sentence |
-| 🌍 **Real-world analogy** | The idea without code, as a physical situation you have already lived through |
-| 🧠 **Why it works** | ⭐ The **invariant** and the proof sketch — the part that lets you answer "how do you know?" |
-| **Diagram** + 🤔 **In plain English** | A mermaid diagram plus a table decoding every box |
-| **Kotlin template** | Correct, commented at the decision points, and verified to compile. Most are self-contained; a few reuse a shared type such as `TreeNode`/`ListNode` or a helper from earlier in the chapter, and say so in a comment on the first line |
-| ⏱️ **Complexity** | Time *and* space, each with a one-line justification |
-| 🏭 **Where this is actually used** | The real systems that run this technique, so you know why you are learning it |
-| 📖 **Go deeper** | An inline link line at the end of the section, so the reference is beside the material rather than 2,000 lines away |
-| 🎯 **How to recognise it** | The literal phrases and constraints that should trigger this tool |
-| 🐛 **Bugs & edge cases** | The specific mistakes people make on this technique |
-| 🎤 **How interviewers probe it** | The realistic follow-up questions, with answers |
+| **What you need, and where a first reading may stop** | At the top. Trust it: the parts marked *second reading* are easier later |
+| **A situation and the slow method** | The problem in numbers small enough to check by hand |
+| **The waste, and the better idea** | Where the improvement comes from |
+| 🧠 **Why it works** | ⭐ The **invariant** and a short argument, the part that lets you answer "how do you know?" |
+| **A trace or a drawing, then the code** | Kotlin that was compiled, with comments where a decision is made. Most blocks stand alone; a few reuse a type such as `TreeNode` and say so |
+| ⏱️ **Complexity** | Time *and* memory, each with its reason |
+| **When it does not work** | The condition that must hold, what to use otherwise, and the usual mistakes (🐛, ⚠️) |
+| 🎯 🎤 🏭 📖 | Where they help: how to recognise the technique, follow-up questions with answers, real systems that use it, optional links |
 | 📋 **Problem set** | 12 or more problems; broad chapters have larger sets |
 
 ### What a problem set looks like
@@ -397,7 +392,7 @@ and they are the ones to re-read most often:
   you run on *every* problem, from reading the statement to the final test.
 - **[21 · Pattern Recognition](21-pattern-recognition.md)** — the decision engine
   that maps problem signals to tools. This is the file to reach for when you are
-  staring at a problem with no idea where to start.
+  staring at a problem with no idea where to start; it also shows five such problems being solved, wrong turns included.
 - **[22 · Study Plan & Problem Sets](22-study-plan-and-problem-sets.md)** — the
   week-by-week schedule, the curated problem list, and the spaced-repetition system.
 
@@ -416,10 +411,11 @@ with two changes: read the opening of
 uses. In that order no chapter relies on one you have not read.
 
 Start a [solve log](22-study-plan-and-problem-sets.md#2-the-solve-log) in week one, and begin the problem
-schedule in chapter 22 when you reach chapter 04. Your first week can be this chapter, sections 1–2 of
+schedule in chapter 22 when you reach chapter 04; its
+[24-week plan](22-study-plan-and-problem-sets.md#plan-c--24-weeks-from-zero) is this path with dates. Your first week can be this chapter, sections 1–2 of
 [01](01-interview-landscape.md), the first worked example and six steps in
 [02](02-problem-solving-framework.md), and sections 1–4 of
-[03](03-complexity-analysis.md). Chapters 02–07 each say where a first reading can stop.
+[03](03-complexity-analysis.md). Every chapter from 02 to 20 says where a first reading can stop.
 
 If you already know the basics, one of the shorter paths below may fit better.
 
@@ -459,7 +455,9 @@ Learn the core trie and Union-Find material in
 3. Drill the **⭐ must-do** problems from
    [22 · Study Plan](22-study-plan-and-problem-sets.md), reading the relevant
    chapter section *only when a problem exposes a gap*.
-4. [23 · Interview Playbook](23-mock-interview-playbook.md) + 4–6 real mocks.
+4. [23 · Interview Playbook](23-mock-interview-playbook.md) + 4 real mocks.
+
+[Plan A in chapter 22](22-study-plan-and-problem-sets.md#plan-a--the-4-week-sprint-already-strong-interview-in-a-month) spreads this over the four weeks.
 
 ### Path C — "I can solve medium problems but not hard ones"
 

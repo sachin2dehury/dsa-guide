@@ -879,7 +879,7 @@ What these mean in practice:
 
 1. **Object sorts are stable and never quadratic.** You can rely on `sortedBy` and `sortedWith` keeping ties in order.
 2. **Primitive sorts promise no stability**, which nobody can observe on bare numbers. Older versions of the Java Development Kit (JDK) could be driven to O(n²) by a specially built input,
-   which people did in programming contests. Since JDK 14 the implementation switches to heapsort when the recursion gets too deep. If the runtime is unknown, say
+   which people did in programming contests. Since JDK 14, OpenJDK switches to heapsort when the recursion gets too deep ([source](https://github.com/openjdk/jdk/blob/jdk-14-ga/src/java.base/share/classes/java/util/DualPivotQuicksort.java), the constant `MAX_RECURSION_DEPTH`). If the runtime is unknown, say
    "O(n log n) on ordinary input" and mention the caveat.
 3. Do not turn a large `IntArray` into a boxed array just to avoid that old worst case; the memory costs more than it saves (see
    [the boxing trap](04-arrays-and-strings.md#kotlin-arrays-and-strings)).

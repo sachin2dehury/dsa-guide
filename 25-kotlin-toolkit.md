@@ -1,21 +1,25 @@
 # 25 · The Kotlin Interview Toolkit
 
-> A correct algorithm can still fail through an **application programming
-> interface (API)** mistake: a reversed heap comparator, an overflowing `Int`,
-> a negative remainder used as an index, or a boxed collection in a strict
-> contest limit. This chapter is the **operational API layer**—the common
-> calls, their state changes and costs, and a Java-equivalent column for
-> environments that do not offer Kotlin.
+> The part of Kotlin that a problem solver needs: arrays, the six containers, text, numbers, and
+> reading input. For each, the calls, what they cost, and the mistakes that compile and still give a
+> wrong answer.
 
-> 🧠 **Reframe:** In a whiteboard or plain-text editor, there is no IDE autocomplete
-> to rescue a forgotten method name and no compiler to warn you that `Array<Int>`
-> boxes every element. Mastering a **small, sharp subset of the Kotlin stdlib**—primitive
-> arrays, `ArrayDeque`, `PriorityQueue`, and overflow-safe arithmetic—lets your code
-> match your algorithmic intent on the first try.
+You know Kotlin from writing apps. Solving problems uses a different corner of it. In an app you
+rarely care whether a list stores numbers or references to numbers; in a loop that runs ten million
+times you do. In an app the IDE completes `removeFirst`; in an interview editor nothing does. And
+some lines look harmless and are not: `-7 % 3` is −1, `sum()` of three large numbers can be
+negative, and two arrays with the same content are not equal.
 
-**Where this fits:** Reference companion to all algorithm chapters (`04`–`20`) and the foundation for [26 · Copy-Paste Templates](26-templates.md) and [27 · Cheatsheet](27-cheatsheet.md).
+**First reading:** the [first program](#a-first-program), sections 2 to 5, section 8, and
+[reading input](#reading-input-and-writing-output). That is enough for chapters 04 to 16. **Come back
+for** section 6 with [chapter 20](20-advanced-data-structures.md), section 11 when a solution is too
+slow, and section 12 as a last look before an interview. Section 1 answers whether you should use
+Kotlin in the interview at all.
+
+**Java:** most sections have a column with the Java name, in case an editor offers no Kotlin.
 
 **In this chapter:**
+[A first program](#a-first-program) ·
 [Should you use Kotlin?](#1-should-you-use-kotlin-in-the-interview) ·
 [Arrays](#2-arrays) ·
 [Collections](#3-collections) ·
@@ -23,12 +27,77 @@
 [PriorityQueue](#5-priorityqueue) ·
 [TreeMap / TreeSet](#6-treemap--treeset) ·
 [Strings & chars](#7-strings--chars) ·
+[Reading input](#reading-input-and-writing-output) ·
 [Numbers, overflow, modulo, bits](#8-numbers-overflow-modulo-and-bits) ·
 [Nullability discipline](#9-nullability-discipline-in-algorithm-code) ·
 [Time-saving idioms](#10-kotlin-idioms-that-save-interview-time) ·
 [JVM performance traps](#11-jvm-performance-traps-that-cause-tle) ·
+[Choosing a container](#choosing-a-container) ·
 [The one-page recall table](#12-one-page-api-recall--java-bridge) ·
+[Check yourself](#check-yourself) ·
 [Problem index](#-problem-index)
+
+---
+
+## A first program
+
+A help desk writes down the number of the customer for each call, in order: `7, 3, 7, 9, 3, 7`. The
+manager has four questions. Each needs a different container, and together they show most of what this
+chapter is about.
+
+```kotlin
+import java.util.PriorityQueue
+
+fun main() {
+    val calls = intArrayOf(7, 3, 7, 9, 3, 7)
+
+    // 1. How many different customers?  -> a set remembers what was there
+    val customers = HashSet<Int>()
+    for (customer in calls) customers.add(customer)
+    println(customers.size)                                  // 3
+
+    // 2. How often did each of them call?  -> a map from customer to count
+    val counts = HashMap<Int, Int>()
+    for (customer in calls) counts[customer] = (counts[customer] ?: 0) + 1
+    println(counts[7])                                       // 3
+
+    // 3. In which order do they get called back, first come first served?  -> a queue
+    val waiting = ArrayDeque<Int>()
+    for (customer in calls) waiting.addLast(customer)
+    println(waiting.removeFirst())                           // 7
+
+    // 4. Who called most often?  -> a heap that puts the largest count on top
+    val byCount = PriorityQueue<Int>(compareByDescending<Int> { counts.getValue(it) })
+    byCount.addAll(counts.keys)
+    println(byCount.poll())                                  // 7
+}
+```
+
+Three lines deserve a second look. `counts[customer]` gives back `null` when the customer is not in
+the map yet, so its type is `Int?`, "an `Int` or nothing"; `?: 0` says what to use in that case.
+`ArrayDeque` is a list that is fast at both ends; for a queue you add at one and take from the
+other. And `PriorityQueue` comes from Java, puts the *smallest* on top unless you say otherwise, and is
+the only one here that needs an import.
+
+**What they cost.** Each step on the set, the map and the queue is O(1) on average, so those parts are O(n). Putting `d` different
+customers into the heap costs O(d log d); for a single winner, one pass over the map would do. The memory behind the containers
+differs a lot. For a million numbers,
+measured for this chapter on one laptop (OpenJDK 21, December 2026; your numbers will differ):
+
+| Container with 1,000,000 `Int`s | Memory | Why |
+|---|---:|---|
+| `IntArray` | 4 MB | 4 bytes for each number, side by side |
+| `ArrayList<Int>`, `ArrayDeque<Int>`, `PriorityQueue<Int>` | 20 MB | a 4-byte reference and a 16-byte object for each number |
+| `HashSet<Int>` | 65 MB | plus an entry object and a table |
+| `TreeMap<Int, Int>` | 73 MB | plus links to parent and children |
+| `HashMap<Int, Int>` | 81 MB | an entry, and an object for the key and one for the value |
+
+A collection such as `List<Int>` cannot hold plain numbers, so each number is wrapped in a small object.
+That wrapping is called **boxing**. It is why this guide uses `IntArray` for numbers whenever the size is
+known, and it matters for speed too: counting a million values below a million took 1.4 ms with an
+`IntArray` as the table and 107 ms with a `HashMap`.
+
+For a few thousand elements none of this matters. Then choose what is easiest to read.
 
 ---
 
@@ -81,55 +150,6 @@ flowchart TD
     KnowJava -->|Yes| WriteJava["Write Java.<br/>Mechanical translation."]
     KnowJava -->|No| Fallback["Push recruiter for a<br/>supported language;<br/>fall back to Python"]
 ```
-
-### Decode the problem before reaching for an API
-
-Kotlin gives you several ways to express the same algorithm. Choose from the
-problem contract, not from habit:
-
-| Decode field | What to write | Kotlin consequence |
-|---|---|---|
-| **Given** | Primitive values or objects? Bounded keys? Sorted? Mutable? | `IntArray` vs `Array<T>`; direct-address array vs map; copy vs in-place |
-| **Asked** | Value, indices, stable order, any valid order, in-place result? | Return type, comparator tie-breaks, and whether iteration order matters |
-| **Constraints** | `n`, value range, total tokens, recursion depth, memory | `Int` vs `Long`; simple vs fast I/O; iterative traversal; boxing budget |
-| **Hidden signals** | first-in first-out (FIFO) / last-in first-out (LIFO), top-k, nearest key, frequency, contiguous range | `ArrayDeque`, `PriorityQueue`, `TreeMap`, frequency table, window |
-| **Target complexity** | Time **and** auxiliary space | Reject an attractive API if it introduces sorting, copying, or front removal |
-| **Verification artifact** | Sample output plus changing-state trace | Heap contents, queue frontier, pointer table, or map counts |
-
-```mermaid
-flowchart TD
-    Contract["Decode input + output contract"] --> Primitive{"Values primitive<br/>and performance-sensitive?"}
-    Primitive -->|Yes| Arrays["Prefer IntArray / LongArray<br/>or bounded frequency array"]
-    Primitive -->|No / objects| Objects["Use Array, List, Map,<br/>or a data class"]
-    Arrays --> Operation{"Required operation?"}
-    Objects --> Operation
-    Operation -->|"both ends / FIFO / LIFO"| Deque["ArrayDeque"]
-    Operation -->|"repeated min/max or top count"| Heap["PriorityQueue"]
-    Operation -->|"floor / ceiling / sorted keys"| Ordered["TreeMap / TreeSet"]
-    Operation -->|"membership / counts"| Hashed["HashSet / HashMap"]
-    Operation -->|"sequential scan"| Scan["Array + indices"]
-    Deque --> Input{"Contest-sized token stream?"}
-    Heap --> Input
-    Ordered --> Input
-    Hashed --> Input
-    Scan --> Input
-    Input -->|Yes| FastInput["Fast scanner + buffered output"]
-    Input -->|No| SimpleInput["Function signature / simple I/O"]
-    FastInput --> Verify["Trace changing variables<br/>and verify expected output"]
-    SimpleInput --> Verify
-```
-
-### Interview Kotlin vs contest Kotlin
-
-| Choice | Interview default | Contest / throughput default |
-|---|---|---|
-| **I/O** | Use the supplied function signature or simple buffered input | Use the tested scanner/output choices in [24 §4](24-competitive-programming.md#4-kotlin-for-cp) |
-| **Numeric storage** | `IntArray`/`LongArray` when natural; boxed structures are fine when clarity needs them | Prefer primitive arrays and encoded states in hot paths |
-| **Maps/sets** | `HashMap<Int,Int>` is readable and usually acceptable | If keys are bounded, an `IntArray` frequency table avoids key/value boxing |
-| **Tuples/state** | `data class` communicates meaning | Packed `Int`/`Long` or parallel primitive arrays can reduce allocation |
-| **API style** | Plain loops and named helpers are easiest to narrate | Avoid allocation-heavy transformation chains inside hot loops |
-| **Recursion** | Fine when depth is visibly small and the interviewer accepts it | Convert potentially linear-depth DFS to an explicit `ArrayDeque` |
-| **Verification** | Explain an invariant and hand trace | Compile, run samples, hit bounds, then stress-test against a brute |
 
 > 💡 The rest of this chapter assumes Kotlin and calls out the **`// Java note:`**
 > only where the API genuinely differs in a way that costs you time.
@@ -276,7 +296,7 @@ usual complexity model. Invalid ranges throw. `numbers == other` compares array 
 | Insertion-ordered set | `linkedSetOf<Int>()` / `LinkedHashSet()` | `new LinkedHashSet<>()` |
 | Hash map | `hashMapOf<Int, Int>()` / `HashMap()` | `new HashMap<>()` |
 | Insertion-ordered map | `LinkedHashMap()` | `new LinkedHashMap<>()` |
-| General mutable map | `mutableMapOf<Int, Int>()` | `new HashMap<>()` |
+| General mutable map | `mutableMapOf<Int, Int>()` | `new LinkedHashMap<>()` |
 
 > 💡 On Kotlin/JVM, `mutableListOf()` and `mutableMapOf()` commonly use
 > `ArrayList` and `LinkedHashMap`, but do not make correctness depend on an
@@ -361,7 +381,8 @@ the API explicitly supports it.
 **Three list calls beginners confuse:**
 
 - `list.removeAt(index)` removes by **index** and shifts later elements: O(n).
-- `list.remove(value)` removes the first equal **value**: O(n).
+- `list.remove(value)` removes the first equal **value**: O(n). For a list of numbers the two are easy to mix up:
+  on `[1, 2, 3]`, `remove(1)` leaves `[2, 3]` and `removeAt(1)` leaves `[1, 3]`.
 - `list.subList(from,to)` is a backed view, not an independent copy; copy it with
   `.toList()` before changing the parent list independently.
 
@@ -457,7 +478,7 @@ Always encode every required tie-break in the comparator. The **comparator
 contract** is: return negative / zero / positive for less / equal / greater,
 and the order must be consistent (`first < second` and `second < third` implies `first < third`).
 Avoid subtraction comparators such as `{ first, second -> first.score - second.score }`, which
-can overflow; use `compareBy`, `compareValues`, or `first.score.compareTo(second.score)`.
+can overflow, and `sortedBy { -it }`, which puts `Int.MIN_VALUE` first because its negative does not exist; use `compareBy`, `compareValues`, or `first.score.compareTo(second.score)`.
 
 > `// Java note:` Kotlin's `compareBy(firstKey, secondKey)` == `Comparator.comparing(firstKey).thenComparing(secondKey)`.
 > `thenByDescending { it.score }` == `.thenComparing(Comparator.comparingInt(scoreSelector).reversed())`.
@@ -557,6 +578,14 @@ throws `NoSuchElementException`. On an empty Kotlin deque,
 `removeFirstOrNull()` returns `null`, while `removeFirst()` throws. The
 algorithmic stack/queue patterns live in [09 · Stacks and
 Queues](09-stacks-and-queues.md) and [26 · Templates](26-templates.md).
+
+> ⚠️ **Two traps with the import and with lists.** If you write `import java.util.*`, the name `ArrayDeque` means the *Java*
+> class. The code still compiles, but `last()` is then Kotlin's general function that walks through all elements, O(n) for each
+> look at the top of a stack. Import what you need by name. And
+> on a plain `MutableList`, avoid `removeLast()` and `removeFirst()`: compiled against JDK 21 or Android SDK 35, they can
+> turn into calls of new Java methods, and
+> [crash on Android 14 and older](https://developer.android.com/about/versions/15/behavior-changes-15#openjdk-api-changes) with
+> `NoSuchMethodError`. Write `list.removeAt(list.lastIndex)`. `kotlin.collections.ArrayDeque` is not affected.
 
 > 💡 `removeLastOrNull()`/`pollLast()` returning null is the clean way to drain:
 > `while (true) { val value = deque.removeLastOrNull() ?: break; ... }`.
@@ -724,8 +753,8 @@ values, the readable boxed map is the appropriate API despite its overhead.
 > 📖 **Go deeper:** [Java · PriorityQueue](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html) ·
 > [12 · Heaps and Priority Queues](12-heaps-and-priority-queues.md)
 
-> 🏭 **Where this is actually used.** Operating-system process schedulers,
-discrete-event simulators, Dijkstra's frontier, and top-K recommendation feeds.
+> 🏭 **Where this is actually used.** Timers that fire at their due time (Java's `ScheduledThreadPoolExecutor` keeps its tasks in a
+heap), discrete-event simulators, Dijkstra's frontier, and top-K lists.
 
 ---
 
@@ -931,6 +960,119 @@ usually clearer and faster.
 
 > 📖 **Go deeper:** [Kotlin stdlib API](https://kotlinlang.org/api/latest/jvm/stdlib/) ·
 > [Kotlin Playground](https://play.kotlinlang.org/)
+
+---
+
+## Reading input and writing output
+
+On LeetCode and in most interviews you get a function to fill in, and nobody asks you to read anything. In
+online assessments on HackerRank and similar sites, and in contests, you write a whole program: it reads
+text, and it prints text. The first time, people lose ten minutes on this.
+
+### The basic form
+
+Suppose the statement says: *the first line holds `n`, the second line `n` numbers; print their sum.*
+
+```text
+4
+3 1 2 4
+```
+
+```kotlin
+fun main() {
+    val n = readln().toInt()                                 // "4" -> 4
+    val numbers = readln().split(" ").map { it.toInt() }     // "3 1 2 4" -> [3, 1, 2, 4]
+    println(numbers.take(n).sumOf { it.toLong() })           // 10
+}
+```
+
+`readln()` reads one line, without its end, and throws an exception if there is none. (`readLine()` is the
+older form and returns null instead; before Kotlin 1.6 it is the only one.) `split` cuts the line at each
+space, and `map` turns the pieces into numbers. If you want an array, write
+`.map { it.toInt() }.toIntArray()`.
+
+### Four shapes that cover most statements
+
+```kotlin
+// a) Several numbers in one line:  "5 7"
+fun readTwo(): Pair<Int, Int> {
+    val (rows, columns) = readln().split(" ").map { it.toInt() }
+    return rows to columns
+}
+
+// b) A grid of characters, one row per line:  "##.#"
+fun readGrid(rows: Int): Array<CharArray> = Array(rows) { readln().toCharArray() }
+
+// c) t test cases, each with its own lines
+fun readCases(solve: () -> Unit) = repeat(readln().toInt()) { solve() }
+
+// d) No count at all: read until the input ends
+fun readRest(): List<String> = generateSequence { readLine() }.toList()
+```
+
+In c), create the arrays and maps for a case *inside* `solve`. Leftovers from the previous case are a
+classic mistake: the first test passes and the second does not.
+
+### What goes wrong
+
+| Input or code | What happens | Do this |
+|---|---|---|
+| Two spaces, or one at the end: `"1  2 "` | `split(" ")` returns empty pieces, and `"".toInt()` throws `NumberFormatException` | `readln().trim().split(Regex("\\s+"))`, or a tokeniser |
+| An empty line where a list of 0 numbers should be | The same exception | Check `n == 0`, but still read the line |
+| `readln().toInt()` on `"5 "` | The same exception | `readln().trim().toInt()` |
+| Numbers above 2,147,483,647 | `toInt()` throws | `toLong()` |
+| Numbers spread over lines in a different way than you expect | Wrong data or an exception | Read *tokens* instead of lines, as below |
+| You print "Answer: 10" | Wrong answer: the checker compares text | Print exactly what is asked |
+
+### When the input is large
+
+```kotlin
+import java.util.StringTokenizer
+
+private val reader = System.`in`.bufferedReader()
+private var tokens = StringTokenizer("")
+
+/** The next piece of text between spaces or line ends. */
+private fun next(): String {
+    while (!tokens.hasMoreTokens()) tokens = StringTokenizer(reader.readLine())
+    return tokens.nextToken()
+}
+
+fun main() {
+    val n = next().toInt()
+    var sum = 0L
+    repeat(n) { sum += next().toInt() }
+    println(sum)
+}
+```
+
+This does not care about line ends or extra spaces, so it is also the safest version. Is it worth it for the
+speed? Here is what reading a million numbers took in a fresh program, on the same laptop as above:
+
+| Method | Time |
+|---|---:|
+| `java.util.Scanner` | 650–730 ms |
+| `split(Regex("\\s+"))` and `map` | 320–430 ms |
+| `split(" ")` and `map` | 270–320 ms |
+| `StringTokenizer`, as above | 140–160 ms |
+| `StreamTokenizer` ([chapter 24](24-competitive-programming.md#4-kotlin-for-cp)) | 80–110 ms |
+| Reading bytes yourself ([template](26-templates.md#fast-io-for-contests)) | 20–30 ms |
+
+So up to about 100,000 numbers the simple form costs a few hundredths of a second, and you can forget the
+subject. At a million with a limit of one second, choose the tokeniser. Avoid `Scanner` for large input.
+
+**Output is the bigger trap.** `println` sends each line on its way separately. Printing 200,000 lines with
+it took about 800 ms; collecting them in a `StringBuilder` and printing once took 30.
+
+```kotlin
+fun main() {
+    val answer = StringBuilder()
+    for (i in 1..200_000) answer.append(i).append('\n')
+    print(answer)                                            // print, not println: the end is there
+}
+```
+
+For one line of numbers, `println(numbers.joinToString(" "))` is all you need.
 
 ---
 
@@ -1301,6 +1443,57 @@ allocation in an interview.
 
 ---
 
+## Choosing a container
+
+Kotlin gives you several ways to express the same algorithm. Choose from the
+problem contract, not from habit:
+
+| Decode field | What to write | Kotlin consequence |
+|---|---|---|
+| **Given** | Primitive values or objects? Bounded keys? Sorted? Mutable? | `IntArray` vs `Array<T>`; direct-address array vs map; copy vs in-place |
+| **Asked** | Value, indices, stable order, any valid order, in-place result? | Return type, comparator tie-breaks, and whether iteration order matters |
+| **Constraints** | `n`, value range, total tokens, recursion depth, memory | `Int` vs `Long`; simple vs fast I/O; iterative traversal; boxing budget |
+| **Hidden signals** | first-in first-out (FIFO) / last-in first-out (LIFO), top-k, nearest key, frequency, contiguous range | `ArrayDeque`, `PriorityQueue`, `TreeMap`, frequency table, window |
+| **Target complexity** | Time **and** auxiliary space | Reject an attractive API if it introduces sorting, copying, or front removal |
+| **Verification artifact** | Sample output plus changing-state trace | Heap contents, queue frontier, pointer table, or map counts |
+
+```mermaid
+flowchart TD
+    Contract["Decode input + output contract"] --> Primitive{"Values primitive<br/>and performance-sensitive?"}
+    Primitive -->|Yes| Arrays["Prefer IntArray / LongArray<br/>or bounded frequency array"]
+    Primitive -->|No / objects| Objects["Use Array, List, Map,<br/>or a data class"]
+    Arrays --> Operation{"Required operation?"}
+    Objects --> Operation
+    Operation -->|"both ends / FIFO / LIFO"| Deque["ArrayDeque"]
+    Operation -->|"repeated min/max or top count"| Heap["PriorityQueue"]
+    Operation -->|"floor / ceiling / sorted keys"| Ordered["TreeMap / TreeSet"]
+    Operation -->|"membership / counts"| Hashed["HashSet / HashMap"]
+    Operation -->|"sequential scan"| Scan["Array + indices"]
+    Deque --> Input{"Contest-sized token stream?"}
+    Heap --> Input
+    Ordered --> Input
+    Hashed --> Input
+    Scan --> Input
+    Input -->|Yes| FastInput["Fast scanner + buffered output"]
+    Input -->|No| SimpleInput["Function signature / simple I/O"]
+    FastInput --> Verify["Trace changing variables<br/>and verify expected output"]
+    SimpleInput --> Verify
+```
+
+### Interview Kotlin vs contest Kotlin
+
+| Choice | Interview default | Contest / throughput default |
+|---|---|---|
+| **I/O** | Use the supplied function signature or simple buffered input | Use the tested scanner/output choices in [24 §4](24-competitive-programming.md#4-kotlin-for-cp) |
+| **Numeric storage** | `IntArray`/`LongArray` when natural; boxed structures are fine when clarity needs them | Prefer primitive arrays and encoded states in hot paths |
+| **Maps/sets** | `HashMap<Int,Int>` is readable and usually acceptable | If keys are bounded, an `IntArray` frequency table avoids key/value boxing |
+| **Tuples/state** | `data class` communicates meaning | Packed `Int`/`Long` or parallel primitive arrays can reduce allocation |
+| **API style** | Plain loops and named helpers are easiest to narrate | Avoid allocation-heavy transformation chains inside hot loops |
+| **Recursion** | Fine when depth is visibly small and the interviewer accepts it | Convert potentially linear-depth DFS to an explicit `ArrayDeque` |
+| **Verification** | Explain an invariant and hand trace | Compile, run samples, hit bounds, then stress-test against a brute |
+
+---
+
 ## 12. One-page API recall / Java bridge
 
 The panic-moment lookup. **Structure → make it → the three verbs you need → the Java
@@ -1332,6 +1525,41 @@ name** if you have to switch languages.
 > 💡 Pair this with the [copy-paste templates](26-templates.md) and the
 > [cheatsheet](27-cheatsheet.md). This chapter is the *vocabulary*; the templates are
 > the *sentences*; the cheatsheet is the *exam crib*.
+
+---
+
+## Check yourself
+
+Say what each line prints or does before you open the answers.
+
+1. `println(intArrayOf(1, 2) == intArrayOf(1, 2))` and `println(listOf(1, 2) == listOf(1, 2))`
+2. `val sorted = numbers.sort()` where `numbers` is an `IntArray`. What is `sorted`?
+3. `val copy = grid.copyOf()` for `grid = Array(2) { IntArray(3) }`; then `copy[0][0] = 5`. What is `grid[0][0]`?
+4. You store points as `IntArray(2)` in a `HashSet`. Why does it say that `(1, 2)` was never seen?
+5. `val average = (a + b) / 2` for two `Int`s near two billion. And `val total = (a * b).toLong()`?
+6. You need the smallest element again and again, and sometimes remove an arbitrary one. `PriorityQueue` or `TreeSet`?
+7. The input line is `"10  20"` with two spaces. What does `readln().split(" ").map { it.toInt() }` do?
+
+<details>
+<summary><b>Answers</b></summary>
+
+1. `false`, then `true`. For arrays `==` asks whether they are the same object; use `contentEquals`. Lists compare
+   their content.
+2. `Unit`, Kotlin's "nothing useful". `sort()` changes the array itself. For a new array, call `sortedArray()`.
+3. 5. Only the outer array was copied; both hold the same two rows. Write `Array(2) { grid[it].copyOf() }`.
+4. Arrays inherit equality and hash code from the object, not from the content. Use a `data class`, a `Pair`, or one
+   number such as `row * columns + column`.
+5. Both are wrong. The sum overflows before the division: use `((a.toLong() + b) / 2).toInt()`. The product overflows before it is
+   turned into a `Long`: use `a.toLong() * b`. (`val total: Long = a * b` does not even compile.)
+6. `TreeSet`, if all values are different: `remove(x)` takes O(log n) there and O(n) in a `PriorityQueue`. With equal values, use a
+   `TreeMap` from value to count, or a heap from which you remove stale entries late.
+7. It throws `NumberFormatException`: there is an empty piece between the two spaces.
+
+</details>
+
+You can now pick a container for a reason, estimate its memory, read any usual input, and name the lines in your own
+code that could go wrong without a warning. Next in this reference part:
+[26 · Copy-Paste Templates](26-templates.md), where these pieces are put together.
 
 ---
 

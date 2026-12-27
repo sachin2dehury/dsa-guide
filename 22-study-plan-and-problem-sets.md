@@ -1,24 +1,29 @@
 # 22 · Study Plan & Problem Sets
 
-> **A plan beats a pile of problems.** Grinding LeetCode randomly is how people
-> do 400 problems and still freeze in the room. Learn how to turn each attempt
-> into a reusable pattern, record it, and schedule practice with three concrete
-> plans and a curated ~150-problem core set.
+> What to read and solve in a given week, how to tell that you may go on, and what to do when life
+> has eaten two of your weeks.
 
-> 🧠 **Reframe:** Solving a problem today only proves you can hold it in short-term
-> working memory. Durable interview readiness comes from **spaced retrieval**: closing
-> the editorial, reconstructing from a blank editor, logging the one-line trigger, and
-> re-solving unassisted 3 days, 1 week, and 1 month later.
+Imagine two people who both spend 200 hours preparing. The first solves 400 problems once each,
+reading the solution whenever it gets hard. The second solves 120, writes one sentence about each,
+and solves most of them a second and a third time weeks later without help. In the interview both
+meet a problem they have never seen. The second one has done something like that every week: found
+a way from an empty page. The first one has mostly *recognised* ways that somebody else found.
 
-**Where this fits:** Open this chapter in week one alongside [00 · How to Use This Guide](00-how-to-use-this-guide.md), use [21 · Pattern Recognition](21-pattern-recognition.md) when you stall on a problem, and transition to [23 · The Interview Playbook](23-mock-interview-playbook.md) once you reach timed mock interviews.
+This chapter is the timetable for being the second person.
 
-> ⚠️ **Volume is a vanity metric.** "How many have you solved?" is the wrong
-> question. Optimise for **"how many unseen problems can you now solve unaided?"**
+**When to read this:** set up the [solve log](#2-the-solve-log) in your first week. Read
+[section 1](#1-how-to-actually-learn-dsa) and pick one plan in
+[section 3](#3-three-concrete-plans) before you start chapter 04. The
+[problem set](#5-the-150-problem-core-set) is a reference; come back to it week by week. Sections
+6 to 8 are for the second half of your preparation.
 
 **In this chapter:**
 [How to actually learn DSA](#1-how-to-actually-learn-dsa) ·
 [The solve log](#2-the-solve-log) ·
 [Three concrete plans](#3-three-concrete-plans) ·
+[What one week looks like](#what-one-week-looks-like) ·
+[When to move on](#when-to-move-on) ·
+[When you fall behind](#when-you-fall-behind) ·
 [The problem lists explained](#4-the-problem-lists-explained) ·
 [The ~150-problem core set](#5-the-150-problem-core-set) ·
 [Milestones & self-assessment](#6-milestones-and-self-assessment) ·
@@ -63,23 +68,11 @@ shows whether you can use that explanation yourself.
 > ⚠️ Immediate reconstruction is not proof of lasting learning. The delayed
 > re-solves below check whether the idea survives beyond today's session.
 
-### The learner's question-decoding card
-
-Before the timer starts, create this row in scratch notes. It prevents “I solved
-the code but never learned how to recognise it.”
-
-| Decoder field | What you record | Why it belongs in the study plan |
-|---|---|---|
-| **What is given / asked?** | Paraphrase the input, output, and tie-breaking in your own words | Proves you understood the task instead of pattern-matching the title |
-| **Constraints / guarantees** | Maximum sizes and promises such as sorted, positive, tree, directed acyclic graph (DAG: no directed cycle), or immutable | Converts the prompt into a target complexity and rules tools in/out |
-| **Extracted signals** | Two or three structural clues, not just keywords | Builds a reusable signal→tool memory |
-| **Legal tools** | Candidate algorithms plus each one's precondition | Trains you to reject an attractive but invalid pattern |
-| **Target complexity** | Required time/space before coding | Makes “too slow” quantitative |
-| **Next diagnostic move** | Tiny trace, counterexample, invariant (a fact every step preserves), recurrence, or monotonicity check | Gives you an action when recognition stalls |
-
-Use exactly the same card on re-solves. Improvement means you fill it faster
-and with fewer false candidates—not merely that your remembered code appears
-faster.
+Before the timer starts, write the short card from
+[chapter 02](02-problem-solving-framework.md#reusable-question-decoding-box): given, asked, limits,
+guarantees, clues, target cost. Use the same card when you solve the problem again. Getting better
+means that you fill it in faster and with fewer false candidates, not only that you remember the
+code.
 
 ### 🧠 Why it works — desirable difficulties
 
@@ -105,7 +98,7 @@ more than copying a completed table.
 >
 > **Interleaving can lower practice accuracy while improving later tool
 > selection.** Study in topic blocks early, then mix them once you have 3–4
-> tools to choose between.
+> tools to choose between. In the plans below, the reviews do the mixing for you.
 
 ### The learning loop for a single problem
 
@@ -165,21 +158,9 @@ attempt, not three fixed dates measured from the first solve.
 
 The missed recall shortens the interval rather than advancing it. ✓
 
-🤔 **In plain English:**
-
-| Step | What you're really doing | The trap it avoids |
-|------|--------------------------|--------------------|
-| Start a timer | Simulating interview pressure | Endless untimed "study" that never builds speed |
-| Hint, not solution | Getting the *minimum* unblock | Learned helplessness — reaching for the answer |
-| Read until you understand *why* | Extracting the transferable idea | Memorising code you can't regenerate |
-| **Close it, re-implement** | The actual learning event | The fluency trap — mistaking recognition for skill |
-| One-line insight | Compressing the problem to a pattern | Solving 300 problems as 300 unrelated facts |
-| Re-solve on schedule | Fighting the forgetting curve | Waking up empty two weeks before the loop |
-
 ### The 40-minute timebox rule (memorise this)
 
-This is the single most important operational rule in the chapter. Run it on
-**every** problem:
+The loop above, with the times. Run it on **every** problem:
 
 1. **Attempt for 30–45 minutes once you know the basic tool.** Write brute force,
    then try to optimise. This uses the **generation effect**: attempting an
@@ -426,95 +407,215 @@ edges.
 
 ## 3. Three concrete plans
 
-Pick the plan that matches your **starting point and runway**, not your
-ambition. Each week names the **chapters of this guide to read** and the
-**problem categories to drill**. Milestone checks are the honest gate: if you
-fail the check, repeat the week — do not advance on a schedule you haven't
-earned.
+Pick the plan by where you start and how much time you have, not by ambition. All three follow the
+order of [the one path in the README](README.md#-suggested-paths); they differ in how much of each
+chapter you read and how many problems you solve.
 
 ```mermaid
 flowchart LR
-    A["Where are you?"] --> B{"Runway?"}
-    B -->|"~1 month, already strong"| C["4-week sprint"]
-    B -->|"~3 months, rusty"| D["12-week core plan<br/>(recommended default)"]
-    B -->|"~6 months, switching in<br/>or targeting Google-depth"| E["6-month deep plan"]
-    C --> F["Timed mocks + weak-area patching"]
+    A["Where are you?"] --> B{"What can you do today?"}
+    B -->|"Solve most mediums,<br/>only out of practice"| C["Plan A<br/>4 weeks"]
+    B -->|"Knew it once,<br/>forgot most of it"| D["Plan B<br/>12 weeks"]
+    B -->|"New to the subject"| E["Plan C<br/>24 weeks"]
+    C --> F["Timed mocks + repair<br/>what the log shows"]
     D --> F
     E --> F
 ```
 
+**Is it realistic?** Do the sum before you promise yourself a plan. Chapters 00–20 have about
+360,000 words, counting code and tables. The first readings are a little more than half of that, and at a
+pace that includes following the traces with a pencil they take 35 to 40 hours; less if much of it is a reminder. A new problem takes
+about 40 minutes with its log entry, a review about 7. Each new problem brings three reviews, after three days, a week and a month; the last
+ones fall after the end of the plan and are not counted here.
+
+| | Hours a week | Weeks | Total | Reading | New problems | Reviews | Mocks and weekly tests |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Plan A** | 19 | 4 | 76 | 8 | 70 (47 h) | 16 | 5 |
+| **Plan B** | 10 | 12 | 120 | 30 | 89 (59 h) | 27 | 4 |
+| **Plan C** | 10 | 24 | 240 | 75 | 144 (96 h) | 47 | 22 |
+
+If you have five hours a week instead of ten, the honest answer is twice as many weeks, not half
+the reviews.
+
 ### Plan A — the 4-week sprint (already strong, interview in a month)
 
-**Premise:** you have solved DSA before, you know your language cold, you just
-need to reload patterns and rebuild speed. ~2–3 hours/day.
+You have done this before and only need speed. Almost three hours a day, every day. Solve only the ⭐ problems
+of the [core set](#5-the-150-problem-core-set), and open a chapter only when a problem shows a gap.
 
-| Week | Read (chapters) | Drill (categories) | Target problems | Milestone check |
-|------|-----------------|--------------------|-----------------|-----------------|
-| 1 | [04](04-arrays-and-strings.md), [05](05-hashing.md), [06](06-two-pointers-and-sliding-window.md), [07](07-binary-search.md) | Arrays, hashing, two-pointers, sliding window, binary search | ~35 (⭐ core) | Solve a random unseen easy in <15 min, medium in <30 |
-| 2 | [09](09-stacks-and-queues.md), [10](10-linked-lists.md), [11](11-trees-and-bst.md), [12](12-heaps-and-priority-queues.md) | Stacks, linked lists, trees (breadth-first search (BFS) / DFS), heaps | ~35 | Code a clean level-order + a recursive tree DP without hints |
-| 3 | [13](13-graphs-fundamentals.md), [15](15-recursion-and-backtracking.md), [16](16-greedy.md), [17](17-dynamic-programming.md) | Graph traversal, backtracking, greedy, 1-D DP | ~35 | Recognise BFS-vs-DFS-vs-DP on sight; state complexity instantly |
-| 4 | [21](21-pattern-recognition.md), [23](23-mock-interview-playbook.md) | **Full timed mocks**, interleaved; patch weak areas from your log | ~20 + 4 mocks | Pass 3 of 4 mock mediums unaided in 25 min with clean code |
+| Week | Read | Solve (⭐ of these groups) | You are on track if |
+|---|---|---|---|
+| 1 | [02](02-problem-solving-framework.md) and [03](03-complexity-analysis.md) in two evenings, then [21](21-pattern-recognition.md) | Arrays & hashing, two pointers, sliding window, binary search, intervals: 19 | An unseen easy takes under 15 minutes, a medium under 30 |
+| 2 | Gaps only | Stacks, linked lists, trees, heaps, tries: 19 | You write a level-order traversal and a function that returns a value up the tree without looking |
+| 3 | Gaps only | Graphs, advanced graphs, backtracking, greedy: 17 | You say "BFS, DFS or something else" and why, within two minutes |
+| 4 | [21](21-pattern-recognition.md) again, [23](23-mock-interview-playbook.md) | Dynamic programming, bits, maths: 15, and 4 mocks | 3 of 4 mock mediums solved unaided in 25 minutes |
 
-If you fail the week-4 check, you were not actually "already strong" — drop to
-the relevant weeks of Plan B.
+If week 1 goes badly, you are not in the group this plan is for. That is worth knowing in week 1.
+Change to Plan B and move the interview if you can.
 
-### Plan B — the 12-week core plan (the recommended default)
+### Plan B — the 12-week core plan (rusty)
 
-**Premise:** rusty but experienced; from "I forgot most of this" to
-interview-ready. ~1.5–2 hours/day, 5–6 days/week. This is the plan most readers
-should pick.
+Ten hours a week: five days of two hours, or the split shown
+[below](#what-one-week-looks-like). Read the *first reading* of each chapter; every chapter from 02 to
+20 says at its top what that is. The numbers are LeetCode numbers; you find the links in
+[section 5](#5-the-150-problem-core-set). Some of these problems, in this plan and the next, belong to a part that the chapter
+marks as second reading (rotated arrays, the histogram, matrices, the median of a stream). Read that part when the problem comes up.
 
-| Week | Read | Drill | Target | Milestone check |
-|------|------|-------|--------|-----------------|
-| 1 | [00](00-how-to-use-this-guide.md), [01](01-interview-landscape.md), [02](02-problem-solving-framework.md), [03](03-complexity-analysis.md) | Complexity analysis on everything you already know | ~10 | State time+space for any snippet without hesitating |
-| 2 | [04](04-arrays-and-strings.md), [05](05-hashing.md) | Arrays, prefix sums, hashing, frequency maps | ~14 | Two Sum / Group Anagrams / Product-Except-Self unaided |
-| 3 | [06](06-two-pointers-and-sliding-window.md) | Two pointers + fixed & variable sliding window | ~12 | Explain when a window shrinks vs grows, unprompted |
-| 4 | [07](07-binary-search.md), [08](08-sorting-and-intervals.md) | Binary search (incl. on the answer), sorting, intervals | ~14 | Write bug-free binary search incl. `lo + (hi-lo)/2`, first try |
-| 5 | [09](09-stacks-and-queues.md), [10](10-linked-lists.md) | Monotonic stack, dummy-node list surgery | ~14 | Reverse-in-k-group + Daily Temperatures unaided |
-| 6 | [11](11-trees-and-bst.md) | Tree BFS/DFS, binary search tree (BST) ordering, recursion-returns-info | ~14 | Validate BST + Level Order + lowest common ancestor (LCA) without a peek |
-| 7 | [12](12-heaps-and-priority-queues.md), [20](20-advanced-data-structures.md) | Heaps, top-K, tries, union-find | ~12 | Kth-Largest + Implement-Trie unaided; explain heapify O(n) |
-| 8 | [13](13-graphs-fundamentals.md) | Grid BFS/DFS, adjacency lists, topological sort | ~14 | Number of Islands + Course Schedule cold |
-| 9 | [15](15-recursion-and-backtracking.md) | Subsets/permutations/combinations template | ~12 | Derive the backtracking skeleton from scratch |
-| 10 | [16](16-greedy.md), [17](17-dynamic-programming.md) (start) | Greedy + exchange argument; 1-D DP | ~14 | Coin Change + House Robber; explain the recurrence out loud |
-| 11 | [17](17-dynamic-programming.md) (finish), [18](18-bit-manipulation.md), [19](19-math-and-number-theory.md) | 2-D DP, grid DP, longest common subsequence (LCS) / edit distance, bit tricks | ~14 | Edit Distance + Unique Paths; define state & transition first |
-| 12 | [21](21-pattern-recognition.md), [23](23-mock-interview-playbook.md) | **Interleaved timed mocks**; re-solve every `solution`-tagged log row | ~10 + 5 mocks | Random unseen medium in 25 min, clean, unaided, 4 times in 5 |
+| Week | Read | New problems | You can move on when you can… |
+|---|---|---|---|
+| 1 | [00](00-how-to-use-this-guide.md), [02](02-problem-solving-framework.md), [03](03-complexity-analysis.md) | 1, 242, 125, 121 | give time and memory of any loop you wrote, with a reason |
+| 2 | [04](04-arrays-and-strings.md), [05](05-hashing.md) | 238, 53, 49, 128, 217, 347, 271, 66 | write a prefix sum and a "seen before" map from an empty page |
+| 3 | [06](06-two-pointers-and-sliding-window.md) | 15, 11, 3, 76, 42, 167, 424, 567 | say why a window may shrink, and give an input for which it may not |
+| 4 | [07](07-binary-search.md), [08](08-sorting-and-intervals.md) | 704, 875, 153, 33, 56, 57, 253, 435 | write lower bound correctly at the first try |
+| 5 | [09](09-stacks-and-queues.md), [10](10-linked-lists.md) | 20, 739, 84, 206, 21, 141, 146, 155, 19 | reverse a list and explain what a monotonic stack is waiting for |
+| 6 | [15](15-recursion-and-backtracking.md) up to "Recursion trees", [11](11-trees-and-bst.md) | 226, 104, 102, 98, 105, 124, 543, 199 | say what a tree function returns and what it records |
+| 7 | [12](12-heaps-and-priority-queues.md), [13](13-graphs-fundamentals.md) | 215, 23, 295, 200, 133, 994, 417, 207 | write BFS on a grid without looking |
+| 8 | rest of 13 and of [15](15-recursion-and-backtracking.md) | 127, 210, 78, 39, 46, 79, 17, 90 | derive the subsets search, with its undo step |
+| 9 | [16](16-greedy.md), start of [17](17-dynamic-programming.md) | 55, 763, 45, 134, 70, 198, 322, 139 | break a wrong greedy rule with a small example |
+| 10 | [17](17-dynamic-programming.md), Families 1–4 | 300, 5, 91, 416, 62, 1143, 72, 518 | write state, base case and transition in words before any code |
+| 11 | [18](18-bit-manipulation.md), [19](19-math-and-number-theory.md), [20](20-advanced-data-structures.md) | 136, 338, 268, 48, 54, 208, 212, 297, 684 | write Union-Find and a trie from an empty page |
+| 12 | [14](14-graphs-advanced.md) from the start through Bellman–Ford, [21](21-pattern-recognition.md), [01](01-interview-landscape.md) in full, [23](23-mock-interview-playbook.md) | 743, 787, 269 | solve an unseen medium aloud in 25 minutes, 4 times out of 5, counting your mocks and the last weekly tests |
 
-**Milestone gate at week 8:** if you cannot yet do a graph traversal medium
-unaided, you are behind — repeat weeks 6–8 before touching DP. DP built on shaky
-recursion collapses.
+Take one mock interview each in weeks 8, 10 and 12, so that what you learn from the first can still change something.
 
-### Plan C — the 6-month deep plan (career switcher / Google-level depth)
+This covers all 70 ⭐ problems and 19 others. If you have more time, stretch the weeks; do not
+add problems to them.
 
-**Premise:** switching into software, or targeting the algorithmic depth of a
-Google/hard-Meta loop. ~2 hours/day sustainable over 24 weeks. Built as **three
-2-month phases**.
+### Plan C — 24 weeks from zero
 
-The advanced graph phase distinguishes a
-[minimum spanning tree (MST)](14-graphs-advanced.md#mst--the-cut-and-cycle-properties)
-— cheapest total connection — from a
-[strongly connected component (SCC)](14-graphs-advanced.md#strongly-connected-components)
-— a maximal directed group in which every vertex can reach every other.
+This is the README's path with dates. It assumes that you can read a Kotlin function and nothing
+else. The two free weeks, 10 and 19, are part of the plan: they are for second readings and for
+what did not fit. You will need them.
 
-| Phase | Weeks | Read | Drill focus | Milestone at phase end |
-|-------|-------|------|-------------|------------------------|
-| **1 · Foundations** | 1–8 | [00](00-how-to-use-this-guide.md)–[10](10-linked-lists.md) | Complexity, arrays, hashing, two-pointers, sliding window, binary search, sorting, stacks, linked lists — **breadth first, all easies + core mediums** | Solve any easy in <12 min; 70% of mediums in these topics unaided |
-| **2 · Core algorithms** | 9–16 | [11](11-trees-and-bst.md)–[19](19-math-and-number-theory.md) | Trees, heaps, graphs (both chapters), backtracking, greedy, **DP in real depth**, bits, maths | Solve an unseen graph *or* DP medium cold; explain correctness |
-| **3 · Depth & polish** | 17–24 | [14](14-graphs-advanced.md), [20](20-advanced-data-structures.md), [21](21-pattern-recognition.md), [23](23-mock-interview-playbook.md), [24](24-competitive-programming.md) | Hards, advanced graphs (Dijkstra shortest paths / MST / SCC), segment trees, **timed mocks 3×/week**, optional competitive programming (CP) contests for speed | 1 hard/day at 50% unaided; strong-hire behaviour in mocks |
+| Week | Read | New problems |
+|---|---|---|
+| 1 | [00](00-how-to-use-this-guide.md), [01](01-interview-landscape.md) sections 1–2, [02](02-problem-solving-framework.md) | the exercises in the chapters |
+| 2 | [03](03-complexity-analysis.md) | the exercises in the chapter |
+| 3 | [04](04-arrays-and-strings.md) | 238, 53, 66, 121 |
+| 4 | [05](05-hashing.md) | 1, 217, 242, 49, 347, 271, 128 |
+| 5 | [06](06-two-pointers-and-sliding-window.md) | 125, 167, 15, 11, 3, 424, 567, 76 |
+| 6 | [07](07-binary-search.md) | 704, 875, 981 and two drill cards |
+| 7 | [08](08-sorting-and-intervals.md) | 56, 57, 435, 252, 253 |
+| 8 | [09](09-stacks-and-queues.md) | 20, 155, 150, 739, 853, 239 |
+| 9 | [10](10-linked-lists.md) | 206, 21, 141, 143, 19, 2, 146 |
+| **10** | **Free week.** Second readings: matrices (04), rotated arrays (07), histogram (09) | 48, 54, 73, 153, 33, 74, 84, 42 |
+| 11 | [15](15-recursion-and-backtracking.md) up to "Recursion trees", then [11](11-trees-and-bst.md) | 226, 104, 100, 543, 110, 199, 102 |
+| 12 | [11](11-trees-and-bst.md) | 98, 230, 235, 105, 124, 1448, 572 |
+| 13 | [12](12-heaps-and-priority-queues.md) | 703, 1046, 973, 215, 23, 621 |
+| 14 | [13](13-graphs-fundamentals.md) | 200, 695, 133, 994, 417, 130, 207, 210 |
+| 15 | rest of [15](15-recursion-and-backtracking.md) | 78, 46, 39, 90, 40, 17, 79, 22, 131, 51 |
+| 16 | [16](16-greedy.md) | 55, 45, 134, 763, 846, 1899, 678 |
+| 17 | [17](17-dynamic-programming.md) to the end of Family 2 | 70, 746, 198, 213, 139, 322, 91, 416, 300, 518, 494 |
+| 18 | [17](17-dynamic-programming.md), Families 3 and 4; for 5 and 647, [expanding around a centre](04-arrays-and-strings.md#string-specific-techniques) | 62, 1143, 72, 97, 115, 5, 647 |
+| **19** | **Free week.** Second readings: median (12), tree serialising (11), k-groups (10), two sorted arrays (07) | 295, 355, 297, 138, 287, 25, 4, 127, 152 |
+| 20 | [18](18-bit-manipulation.md) | 136, 191, 338, 268, 190, 371, 7 |
+| 21 | [19](19-math-and-number-theory.md), start of [20](20-advanced-data-structures.md) | 202, 50, 43 |
+| 22 | [20](20-advanced-data-structures.md), start of [14](14-graphs-advanced.md) | 208, 211, 212, 261, 323, 684, 743 |
+| 23 | rest of [14](14-graphs-advanced.md), [21](21-pattern-recognition.md) | 787, 1584, 778, 269, 1851 |
+| 24 | [01](01-interview-landscape.md) in full, [23](23-mock-interview-playbook.md), 2 mocks | 10, 329 |
 
-The extra runway of Plan C buys two things Plan B cannot: **hard problems**
-(which need a solid medium base first, or they just demoralise you) and
-**contest practice** for raw implementation speed (see
-[24 · Competitive Programming](24-competitive-programming.md)).
+**If you aim for the deepest algorithm rounds,** add four to eight weeks here: one hard problem every other day, the
+segment tree and binary lifting from chapter 20, the second half of chapter 14, and Families 5 to 10 of chapter 17. The last three core problems, 309, 312 and 332, belong here. Hard problems
+before this point mostly discourage. They are built from several medium ideas, and you need those first. A fair target
+is to solve about half of them unaided.
 
-A career switcher should also budget **system-design and behavioural** prep in
-phase 3 — this guide covers coding; see
-[23 · The Interview Playbook](23-mock-interview-playbook.md)
-for the behavioural side.
+Otherwise, continue with two mocks and three mixed problems a week until your interview, or go
+on to [24 · Competitive Programming](24-competitive-programming.md) for speed and depth. If you are
+changing careers, plan system design and behavioural preparation as well; this guide covers only the
+coding part, and [chapter 23](23-mock-interview-playbook.md#9-behavioural-and-lp-prep) the beginnings of
+the behavioural one.
 
-> ⚠️ **All three plans share one rule: never advance past a failed milestone.**
-> The calendar is a guide, the milestone is the gate. A "week" that takes ten
-> days because you actually hit the check is a week well spent; a week you
-> "finished" on time but failed the check is a debt you pay later with interest.
+Do your first mock in week 14, not in week 24. It will go badly, and that is what makes it useful:
+you learn early whether *talking* is your problem.
+
+### What one week looks like
+
+Take week 5 of Plan C: chapter 06, eight new problems, ten hours. In the solve log, some problems
+from weeks 3 and 4 are due.
+
+| Day | First 20 minutes: reviews | Then |
+|---|---|---|
+| **Mon** (2 h) | 49 and 217, last solved on Friday | Read opposite-direction pointers. Trace the first example on paper, then close the page and write the code. Solve 125 |
+| **Tue** (2 h) | 238, one week old | Solve 167, 15 |
+| **Wed** (off) | | |
+| **Thu** (2 h) | 125 (three days) | Read fixed and variable windows and the monotonicity section. Solve 3 |
+| **Fri** (2 h) | 167, 15 (three days), 1 (one week) | Solve 11 and 424 |
+| **Sat** (2 h) | 3, a day early | The [weekly test](#when-to-move-on), with 567 and 76 as the two new problems. Write next week's list |
+
+What does a review look like? Open the problem, not your code. On an empty page write the idea, the
+sentence that must stay true, and the loop. Compare. If all three were right, the date moves on.
+That is the seven minutes in the calculation above. Only once in a while type the full program and submit it.
+
+Two rules keep the week alive. **Reviews come first**, because they are the part that is easy to
+postpone and expensive to lose. And **stop at the end of the two hours**, even in the middle of a
+problem; write down where you were. An unfinished problem is easier to return to than a finished
+one.
+
+### When to move on
+
+"Did I read the chapter?" is the wrong test; you can read a chapter and be unable to use it. On the last
+day of the week, test yourself without notes:
+
+1. **From memory.** Write the chapter's main template, and say the sentence that must stay true.
+   The last column of Plan B names the thing to test.
+2. **Something new.** Solve two problems you have not seen, 40 minutes each: the last two on the
+   week's list, or two of the chapter's drill cards. One of them unaided, the other with at most one hint.
+3. **Something old.** Of the reviews that were due this week, about 7 in 10 passed. (In the first weeks there are few or none; then skip this
+   point.)
+
+**Three of three:** go on. **Two of three:** go on too, and write the missing part into the log as a
+review for next week. **One or none:** stay, but for at most three more days, and do something
+*different* from last time. If you had read, trace. If you had traced, explain it aloud. Reading the
+same page again is the least useful repair.
+
+Then go on in any case, with four exceptions. Later chapters stand on these, so stay until points 1 and 2
+both hold: counting the cost of a loop ([03](03-complexity-analysis.md)), the hash map
+([05](05-hashing.md)), a function that calls itself ([first part of 15](15-recursion-and-backtracking.md))
+and BFS and DFS ([13](13-graphs-fundamentals.md)). In particular, do not start dynamic programming while
+recursion still feels like a trick.
+
+Waiting for a chapter to feel completely clear is its own trap. Much of it becomes clear two chapters
+later, when you meet the idea again in another place.
+
+### When you fall behind
+
+Everybody does. The usual reaction, doing double next week, fails for a simple reason: you had no
+spare hours before. Decide instead what to leave out.
+
+**You lost a few days.** Do the reviews that are due, then continue where you stopped. Skip two of
+the week's problems without a ⭐. Do not move the dates.
+
+**You lost one or two weeks.** The log now shows a pile of overdue reviews. Do not start with the
+oldest and work through all of them. Give them 40 minutes a day, in this order: problems you
+failed last time, then ⭐ problems, then the rest. Whatever is left after five days goes into the
+"random mix" without a date. Shrink the pile first, and begin new chapters only when a day's reviews
+fit into 20 minutes again.
+
+*Example.* You return after two weeks with 33 overdue reviews: 6 failed ones, 11 with a ⭐, 16 others. At
+seven minutes each, 40 minutes hold five or six. Three days clear the failed ones and the ⭐; after
+five days about 5 of the 33 remain, and they lose their dates. In the same five days you read the
+next chapter, but solve only two new problems.
+
+**You lost a month, or the interview was moved forward.** Make a new plan from the end. Suppose you are in
+Plan B, have finished week 5, and the interview is in four weeks. That is 40 hours. Take off what
+must stay: 3 mocks with their discussion (5 hours), reviews (8 hours), chapters 21 and 23 (4 hours).
+23 hours remain. Weeks 6 to 12 were planned with 70. So cut, in this order:
+
+1. chapter 14, and everything in 20 except Union-Find;
+2. chapters 18 and 19, except what you need to follow a solution;
+3. problems without a ⭐;
+4. in chapter 17, everything after Family 4; then Family 4;
+5. greedy, except the two proofs.
+
+What is left is recursion, trees, heaps, BFS and DFS, backtracking in short, and simple dynamic
+programming, with about 20 problems. That fits. It is a much better preparation than a hurried look at
+everything, because the questions you can expect are mostly made of these.
+
+Two things never go on the list of cuts: **reviews**, because without them the hours you have
+already spent are lost, and **mocks**, because they show you what the reviews cannot.
+
+> 💡 If you fall behind three times in a row, the plan is wrong, not you. Count the hours you
+> *really* had in the last three weeks, take the average per week, divide the hours that remain in the plan by it, and write down
+> the new end date.
 
 > 📖 **Go deeper:** [Pattern selection](21-pattern-recognition.md) ·
 > [Mock-interview rubric](23-mock-interview-playbook.md#7-the-rubrics)
@@ -530,8 +631,8 @@ problems as separate learning.
 
 | List / source | Size | What it is | Coverage | Best for |
 |---|---|---|---|---|
-| **[Blind 75](https://neetcode.io/practice)** (mirror) | 75 | Original minimum set from teamblind.com, widely attributed to a Meta engineer | 12–14 core patterns, often one representative each | A strong dev doing a fast reload |
-| **[Grind 75](https://www.techinterviewhandbook.org/grind75/)** | 75–169 | Successor by the Tech Interview Handbook author; customisable weeks/hours/topics | Same patterns, better ordering, tunable depth | A paced schedule built for you |
+| **[Blind 75](https://neetcode.io/practice)** (mirror) | 75 | The original short list, posted on teamblind.com by Yangshun Tay, then an engineer at Meta | 12–14 core patterns, often one representative each | A strong dev doing a fast reload |
+| **[Grind 75](https://www.techinterviewhandbook.org/grind75/)** | 75–169 | Its successor by the same author, on his Tech Interview Handbook site; adjustable weeks, hours and topics | Same patterns, better ordering, tunable depth | A paced schedule built for you |
 | **[NeetCode 150](https://neetcode.io/practice)** | 150 | Blind 75 expanded by pattern, each with a video | More tries, intervals, bits and DP | Default study spine with explanations |
 | **[NeetCode 250](https://neetcode.io/practice)** | 250 | NeetCode 150 plus more variants | Broader coverage, including rarer variants | After 150, or targeted company depth |
 | **[LeetCode Top Interview 150](https://leetcode.com/studyplan/top-interview-150/)** | 150 | LeetCode's own official study plan | Broad; more implementation/simulation | Native user interface and editorials |
@@ -587,7 +688,8 @@ its place* — you are not collecting problems, you are collecting the distinct
 idea each one teaches.
 
 **⭐ marks 70 must-dos among the 147 rows below.** If you can only do a subset, do the
-stars: they cover the highest-frequency shapes in real loops. Every row links to
+stars: between them they use every main technique at least once. (Nobody outside the companies knows
+real frequencies; the choice follows the overlap of the well-known lists.) Every row links to
 its LeetCode statement; 🔒 marks a LeetCode Premium problem. The
 [Problem Index](#-problem-index) at the end lists all of them by number with an
 AlgoMonster walkthrough beside each.
@@ -1025,8 +1127,8 @@ responding with “grind more problems”.
 - **"I can code alone but freeze the moment someone watches."** This is stage
   fright, and the cure is exposure, not knowledge. You have trained *solving* and
   never trained *performing*. Do 10 problems with a webcam recording you talking.
-  Do 5 mocks with real humans (a friend, [Pramp](https://www.pramp.com), or
-  interviewing.io). Practising under performance conditions helps you rehearse
+  Do 5 mocks with real people (a friend, a free peer-to-peer site such as
+  [Pramp](https://www.pramp.com), whose sessions have run on Aced Practice since July 2024, or interviewing.io). Practising under performance conditions helps you rehearse
   recovery when you stall, rather than avoiding the situation entirely.
 - **"I forget it all after two weeks off."** You never actually encoded it — you
   recognised it. Passive familiarity fades quickly; active retrieval and spaced re-solving make
@@ -1104,8 +1206,39 @@ it.
 
 ---
 
-➡️ Next: **[23 · The Interview Playbook](23-mock-interview-playbook.md)** — how to
-convert all this preparation into a hire in the 45 minutes that count.
+## Check yourself
+
+1. Your log says: *3Sum, solved on 3 March after one hint. 6 March: unaided. 13 March: forgot to skip
+   duplicates.* When is the next review, and what do you write down?
+2. At the end of the hashing week you wrote the template from memory and passed 8 of 10 reviews, but
+   needed two hints for each of the two new problems. Do you move on?
+3. You have six hours a week and want to do Plan B. How many weeks?
+4. A friend solves only heap problems for two weeks and reaches 90%. In a mixed set she reaches 50%. What
+   happened, and what should she change?
+5. Rewrite this log sentence so that it helps with another problem: *"Used a deque and removed smaller elements."*
+
+<details>
+<summary><b>Answers</b></summary>
+
+1. 16 March: a failed review goes back to three days. Write the cause, not only the failure: "after
+   sorting, skip equal values for the first number *and* for the left pointer".
+2. Two of three would normally mean yes. But hashing is one of the four chapters to stay on, and "new problems" is
+   the part that failed, so stay: take two different unseen problems, and go on when one of them works without help and the other with one hint at most.
+3. Plan B is 120 hours, so 20 weeks. If that is too long, cut problems without a ⭐ (19 problems, about 18
+   hours with their reviews): 17 weeks.
+4. In the block she knew the tool before she read the problem, so she practised writing heaps, not
+   choosing them. She should mix: one heap problem among four others, and write down why each one is or is
+   not a heap problem.
+5. For example: "For the maximum of a moving window, an older and smaller value can never win again, so
+   delete it when a larger one arrives." It says when the idea applies and why it is allowed.
+
+</details>
+
+You have a plan with dates, a test for the end of each week, and a rule for bad weeks. Open the log, put
+in today's problems, and go back to the chapter you are in.
+
+➡️ In the reading order, the next chapter is **[23 · The Interview Playbook](23-mock-interview-playbook.md)**:
+how to show all this in the 45 minutes that count.
 
 ---
 
