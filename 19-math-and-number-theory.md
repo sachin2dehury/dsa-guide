@@ -1,15 +1,12 @@
 # 19 · Math, Number Theory & Geometry
 
-> **Math questions look easy and punish carelessness.** The bug is never the idea —
-> it is a silent `Int` overflow, a division that should have come first, a `slope`
-> stored as a `Double`, or a shuffle that is subtly biased. This chapter teaches the
-> handful of number-theory and geometry tools that recur across big-tech loops —
-> GCD, sieves, modular exponentiation, combinatorics, expectation, and integer
-> geometry — and, more importantly, the *invariants* that make them correct so you
-> can reconstruct them at the whiteboard instead of half-remembering a formula.
+> **School arithmetic, done exactly and fast.** Remainders, primes, powers, counting, chance and a little geometry. None of it needs higher mathematics. Most mistakes here are not in the idea; they are a number that silently became too large.
+
+You need loops, [binary numbers from chapter 18](18-bit-manipulation.md#binary-and-twos-complement), [binary search](07-binary-search.md), and, for counting, the idea of a table from [chapter 17](17-dynamic-programming.md). The mathematics is built up here from what you learned at school.
+
+**First reading:** overflow, the greatest common divisor, primes and the sieve, remainders and fast powers, permutations and combinations, expectation and reservoir sampling, digits, and the cross product, with worked problems 1–5. **Second reading:** extended Euclid, modular inverses, Catalan numbers, matrix powers, Newton's method, convex hull, floating-point care, and worked problem 6.
 
 **In this chapter:**
-[Decode the question](#decoding-a-math-or-number-theory-question) ·
 [Overflow & safe arithmetic](#integer-overflow-and-safe-arithmetic) ·
 [GCD, LCM & extended Euclid](#gcd-lcm-and-the-extended-euclidean-algorithm) ·
 [Primes & sieves](#primes-sieves-and-factorisation) ·
@@ -20,71 +17,24 @@
 [Fast numeric algorithms](#fast-numeric-algorithms) ·
 [Geometry](#geometry-that-actually-appears) ·
 [Numerical care](#numerical-care) ·
+[Decode the question](#decoding-a-math-or-number-theory-question) ·
+[Check yourself](#check-yourself) ·
 [Problem set](#-problem-set--math--number-theory) ·
 [Problem index](#-problem-index)
 
----
-
-## Decoding a math or number-theory question
-
-Math prompts often hide the algorithm in a guarantee: a fixed integer width asks
-for overflow control, many prime queries ask for preprocessing, and exact
-collinearity rules out floating point.
-
-| Inputs & Guarantees | Signal clues | Core invariant | Target complexity | First safe approach |
-|---|---|---|---|---|
-| Fixed-width integers/digits; 32-bit range | Multiply/add may overflow before check | Maintain safe-prefix invariant | `O(digits)` | Derive pre-operation bound using `MAX/base` |
-| Two or more integers; exact divisibility | “Largest common”, “repeat together”, combinations | Euclid strictly shrinks remainder pair | `O(log min(a,b))` | Normalise signs, run iterative GCD |
-| Bound `n` or interval `[L,R]`; query count | Repeated divisibility across a range | Marked composites stay composite in sieve | `O(n log log n)` preprocess | Trial divide for one value; sieve for range |
-| Base, huge exponent, optional modulus | Exponent too large for linear loop | Binary digits select powers of two | `O(log exponent)` | Binary exponentiation with widened math |
-| Weights or uniform random source | Sample with exact required probability | Equiprobable tickets map to target weights | `O(n)` build, `O(log n)` query | Prefix intervals or rejection sampling |
-| Planar integer points; collinear/hull | Slope equality, orientation, ordering | Cross product avoids division and floats | `O(n²)` anchors / `O(n log n)` hull | `Long` cross products or reduced `(dx,dy)` |
-
-```mermaid
-flowchart TD
-    boundsCheck["Extract bounds and exactness requirements"] --> queryChoice{"Repeated queries or one value?"}
-    queryChoice -->|"one value"| singleValue["local algorithm: trial divide / Euclid / digit loop"]
-    queryChoice -->|"many values"| manyValues["precompute: sieve / prefix sums / factorials"]
-    singleValue --> overflowQuestion{"Can an intermediate overflow or lose precision?"}
-    manyValues --> overflowQuestion
-    overflowQuestion -->|"yes"| safeArithmetic["widen operands or compare before operating"]
-    overflowQuestion -->|"no"| recurrenceIdentity["apply recurrence or identity"]
-    safeArithmetic --> invariantCheck["maintain an exact invariant"]
-    recurrenceIdentity --> invariantCheck
-    invariantCheck --> boundaryTests["test boundaries: 0, 1, negatives, MAX/MIN"]
-```
-
-**Decision rule.** Prefer an integer invariant over a memorised formula: remainders
-shrink in Euclid, marked composites stay composite in a sieve, accepted random
-tickets are equiprobable, and reduced direction pairs are exact.
-
-This chapter builds in three stages: how integers are bounded and guarded
-against silent overflow, the core number-theory tools (Euclid, sieves, modular
-arithmetic, combinatorics, and randomisation), and integer geometry.
-
-Read it in sequence — each section relies on the invariants and safe-arithmetic
-habits established by the ones before it.
-
-> 🧠 **Reframe:** **Where this fits:** Building on fixed-width two's-complement representation from [18 · Bit Manipulation](18-bit-manipulation.md), every algorithm in this chapter replaces fragile floating-point approximations or naive linear loops with **an exact integer invariant** — shrinking remainders, prime-factor sieves, modular residues, or exact 2-D cross products.
+**Four signs used below.** `a % b` or `a mod b` is the remainder: 17 mod 5 = 2. `d | n` is read "`d` divides `n`", meaning that the remainder is 0. `Σ` means "add up all of these", and `Π` "multiply all of these". `⌊x⌋` is `x` without its fraction, for `x ≥ 0`.
 
 ---
 
 ## Integer overflow and safe arithmetic
 
 ### In one line
-On the JVM every `Int` is 32 bits of **two's complement**; arithmetic that leaves
-the range **wraps around silently** instead of throwing — so the first skill in any
-math problem is knowing *when your numbers can escape the box.*
 
-> 🌍 **Real-world analogy.** A five-digit car odometer rolls from `99999` back to
-`00000` with no warning. A CPU register is the same odometer in binary — add one
-past the top value and you land on the *most negative* number, not on "too big".
+An app measures time in milliseconds and wants to know how many there are in 30 days: `30 * 24 * 60 * 60 * 1000`. Written with `Int`s in Kotlin, that is −1,702,967,296. The right answer, 2,592,000,000, does not fit into 32 bits. There is no error and no warning. The number has wrapped round, like a kilometre counter that jumps from 99999 to 00000.
 
-**🧠 Why it works (against you).** An `Int` stores values in
-`[−2³¹, 2³¹−1] = [−2147483648, 2147483647]`. Addition is done modulo 2³², then the
-top bit is reinterpreted as a sign, so `Int.MAX_VALUE + 1` becomes `Int.MIN_VALUE` —
-**no trap, no exception.** This is the classic "passes the examples, fails a big
-test case."
+**Why does it wrap?** An `Int` has 32 bits, so it can hold 2³² different values, from −2,147,483,648 to 2,147,483,647. Whatever goes over the top continues at the bottom ([chapter 18](18-bit-manipulation.md#twos-complement-the-mechanism) shows why). A test with small numbers passes; the first large input fails.
+
+So in every problem of this chapter, ask first: *how large can this get, including the values in between?*
 
 | Type | Bits | Range | Safe up to ~ |
 |------|------|-------|--------------|
@@ -94,8 +44,8 @@ test case."
 
 > ⚠️ **Kotlin note.** Kotlin has **no** implicit widening and **no** overflow
 > checks. `a + b` on two `Int`s wraps exactly like Java. Kotlin will *not* promote
-> to `Long` for you — `val big: Long = a * b` still computes `a * b` in **`Int`**
-> first and then widens the already-wrapped result. Widen the *operands*:
+> to `Long` for you: `val big: Long = a * b` does not even compile, and the tempting
+> repair `(a * b).toLong()` widens a result that has already wrapped. Widen the *operands*:
 > `a.toLong() * b`.
 
 ### The two defences
@@ -143,7 +93,7 @@ whenever `low, high ≥ 0` and `low + high < 2³²` — always true for array in
 
 ### Where overflow decides the problem
 
-Two staple problems are *entirely about* catching overflow before it happens.
+In two well-known problems, catching the overflow *is* the problem.
 
 **Reverse Integer (LC 7).** Reverse the digits of a signed 32-bit int; return `0`
 if the reversed value overflows. You cannot reverse first and check after — the
@@ -169,9 +119,7 @@ fun reverse(value: Int): Int {
 Because Kotlin's `%` follows the sign of the dividend, negative numbers reverse
 naturally without a special case — `-123 → -321`.
 
-**String to Integer / atoi (LC 8).** Parse an optional sign and leading digits,
-**clamp** to `Int.MIN_VALUE` / `Int.MAX_VALUE` on overflow (do not throw). Same
-guard, different action:
+**String to Integer / atoi (LC 8).** Read a number from text such as `"  -42abc"`: skip spaces, take an optional sign, then digits until something else comes. If the number is too large, return the largest or smallest `Int`; this is called *clamping*. The test before the multiplication is the same, only the reaction differs:
 
 ```kotlin
 fun myAtoi(input: String): Int {
@@ -181,7 +129,7 @@ fun myAtoi(input: String): Int {
     var sign = 1
     if (input[index] == '+' || input[index] == '-') { if (input[index] == '-') sign = -1; index++ }   // 2. optional sign
     var result = 0
-    while (index < length && input[index].isDigit()) {                    // 3. digits, clamp on overflow
+    while (index < length && input[index] in '0'..'9') {                    // 3. digits, clamp on overflow
         val digit = input[index] - '0'                                    // Char - Char = Int in Kotlin
         if (result > Int.MAX_VALUE / 10 || (result == Int.MAX_VALUE / 10 && digit > 7)) {
             return if (sign == 1) Int.MAX_VALUE else Int.MIN_VALUE
@@ -202,8 +150,7 @@ fun myAtoi(input: String): Int {
 | `Int.MAX_VALUE / 10 == 214748364` | the safe ceiling before the final digit |
 | last digit `7` / `−8` | the final digits of `2147483647` / `−2147483648` |
 
-**⏱️ Complexity.** Both are O(number of digits) = O(1) for fixed-width ints, O(1)
-extra space.
+**⏱️ Complexity.** *Reverse Integer* takes at most 10 steps. *atoi* reads the text once, O(length), since it may begin with many spaces or zeros. Both need O(1) extra space.
 
 **🎯 How to recognise it.** "32-bit signed integer", "return 0 / clamp on overflow",
 "reverse the digits", "may overflow" — all scream *check the bound before you
@@ -213,14 +160,13 @@ multiply*.
 overflows; widen to `Long` or handle separately. Trailing/leading spaces and lone
 `+`/`-` in atoi. Forgetting that midpoint overflow only bites when indices are large.
 
-
 **🎤 How interviewers probe it.**
 - *"Why does `(low+high)/2` fail but `low+(high-low)/2` not?"* — the sum can exceed `Int`;
   the difference can't when `low ≤ high`.
 - *"Detect overflow without a wider type."* — compare against `MAX/10` before the
   multiply, as above.
 - *"What is `Math.abs(Int.MIN_VALUE)`?"* — still `Int.MIN_VALUE` (negative!); a
-  famous trap. Commonly seen in Microsoft/Amazon screens.
+ famous trap.
 
 > 🏭 **Where this is actually used.** Money, counters and timestamps are held in 64-bit
 integers or fixed-point decimals precisely because a silent 32-bit wrap corrupts data
@@ -235,25 +181,24 @@ bug — an out-of-range numeric conversion in the inertial-reference software.
 
 ### Euclid's algorithm
 
-**In one line.** `gcd(a, b) = gcd(b, a mod b)`, recursed until the second argument
-is `0` — the standard logarithmic-time way to find the **greatest common divisor (GCD)**.
-The algorithm is named after the ancient Greek mathematician **Euclid of Alexandria**
-(c. 300 BC), who presented it in Book VII of his *Elements*.
+You have a floor of 1071 × 462 cm and want to cover it with square tiles, all the same size, without cutting any. What is the largest tile? Its side must divide both 1071 and 462. The largest such number is the **greatest common divisor (GCD)**.
 
-> 🌍 **Real-world analogy.** You want the largest square tile that paves a
-`1071 × 462` floor with no cutting. Tile along the long wall with `462`-side tiles; a
-`147`-wide strip is left. Tile *that* strip the same way. The last non-zero strip
-width is the biggest tile that works — that width is the GCD.
+**The slow way** tries every size from 462 downwards until one divides both.
 
-**🧠 Why it works — the proof.** Write `a = q·b + r` where `r = a mod b`. Claim:
-the **set of common divisors of `(a, b)` equals the set of common divisors of
-`(b, r)`.** Take any `d` dividing both `a` and `b`. Then `d | (a − q·b) = r`, so
-`d` divides `b` and `r`.
+**The idea.** Lay tiles of 462 × 462. Two fit along the long side, 924 cm, and a strip of 147 × 462 is left. Any tile that fits the *whole* floor without cutting also fits this strip: if it divides 1071 and 462, it divides 1071 − 2 · 462 = 147. The other way round it is true as well: a tile that divides 147 and 462 divides 1071. So the large floor and the small strip have the same possible tiles. Forget the floor, and solve the strip. The numbers get small quickly:
 
-Conversely take any `d` dividing both `b` and `r`; then `d | (q·b + r) = a`, so
-`d` divides `a` and `b`. The common divisors are identical, hence their greatest
-elements match: `gcd(a, b) = gcd(b, r)`. Each step strictly shrinks the second
-argument (`0 ≤ r < b`), hitting `0` after **O(log min(a, b))** steps.
+```text
+gcd(1071, 462)     1071 = 2 · 462 + 147
+gcd(462, 147)       462 = 3 · 147 + 21
+gcd(147, 21)        147 = 7 · 21  + 0
+gcd(21, 0)          → 21
+```
+
+The tile has a side of 21 cm. This is **Euclid's algorithm**, more than two thousand years old: `gcd(a, b) = gcd(b, a mod b)`, until the second number is 0.
+
+**🧠 Why it works.** Write `a = q·b + r`, where `r` is the remainder. If `d` divides `a` and `b`, it divides `a − q·b = r`. If `d` divides `b` and `r`, it divides `q·b + r = a`. So the pairs `(a, b)` and `(b, r)` have exactly the same common divisors, and therefore the same greatest one.
+
+**🧠 Why it is fast.** Let `a` be the larger number. After two steps, the larger number has at least halved: the remainder of `a` divided by `b` is always less than `a/2`. (If `b ≤ a/2`, the remainder is smaller than `b`. If `b > a/2`, it is `a − b`, which is less than `a/2`.) So there are at most about 2 · log₂ steps: **O(log min(a, b))**. For two numbers of 18 digits, that is at most about 120 steps.
 
 ```mermaid
 flowchart TD
@@ -264,7 +209,7 @@ flowchart TD
     rotatePair --> secondZero
 ```
 
-**Kotlin — non-negative `Long` result when the magnitude fits.**
+**In Kotlin.** The core is the `while` loop. The rest deals with signs, and with the one number that has no positive partner:
 
 ```kotlin
 fun gcd(first: Long, second: Long): Long {
@@ -302,9 +247,9 @@ magnitude that cannot be returned as a non-negative `Long`, so the checked
 
 ### LCM — divide *before* you multiply
 
-The **least common multiple (LCM)** is the smallest positive integer divisible by
-both `a` and `b`. By identity, `lcm(a, b) = a / gcd(a, b) * b`. Computing `a·b`
-first can overflow; dividing first keeps the intermediate small:
+One bus comes every 12 minutes and another every 18. Both leave now. When do they next leave together? After the **least common multiple (LCM)**, the smallest number that both divide.
+
+12 · 18 = 216 is certainly a common multiple, but not the smallest, because the shared factor 6 (the GCD) is in it twice. Take it out once: 216 / 6 = 36. So `lcm(a, b) = a · b / gcd(a, b)`. Do the division *first*, `a / gcd(a, b) * b`, because `a · b` may overflow although the result would fit:
 
 ```kotlin
 tailrec fun gcd(first: Long, second: Long): Long =
@@ -332,13 +277,17 @@ fun lcmExact(first: Long, second: Long): java.math.BigInteger {
 
 ### Extended Euclid & Bézout's identity
 
-Euclid finds `g = gcd(a, b)`. The **extended Euclidean algorithm** also returns
-integers `x, y` satisfying `a·x + b·y = g` — **Bézout's identity** (named after
-French mathematician Étienne Bézout).
+*Second reading.* You have a 3-litre and a 5-litre jug. Can you measure exactly 1 litre? Fill the 3 twice and empty the 5 once: 2 · 3 − 1 · 5 = 1. So there are whole numbers `x` and `y` with `3x + 5y = 1`. With jugs of 4 and 6, no combination ever gives 1, because everything is even.
 
-When `a` and `b` are **coprime** (`gcd(a, b) = 1`), this solves `a·x + b·y = 1`,
-making `x` the modular multiplicative inverse of `a` modulo `b`. This is the
-workhorse behind modular inverses (below) and integer puzzles.
+(The negative number means "pour that much away".) In general, the amounts `a·x + b·y` with whole `x` and `y` are exactly the multiples of `gcd(a, b)`. This is **Bézout's identity**. The **extended Euclidean algorithm** finds suitable `x` and `y` for the GCD itself, by following Euclid's steps back up. For 1071 and 462:
+
+```text
+ 21 = 462 − 3 · 147                       (second line of the calculation above)
+147 = 1071 − 2 · 462                      (first line)
+ 21 = 462 − 3 · (1071 − 2 · 462) = −3 · 1071 + 7 · 462
+```
+
+Check: −3213 + 3234 = 21 ✓. We need this for *dividing* under a modulus, [further below](#modular-inverse--dividing-under-a-modulus).
 
 ```kotlin
 // returns Triple(greatestCommonDivisor, firstCoefficient, secondCoefficient)
@@ -369,9 +318,9 @@ returned triple.
 
 **Bézout → the Water and Jug Problem (LC 365).** You have jugs of capacity `x` and
 `y`; each move fills, empties, or pours between them. Which target amounts `z` are
-reachable? After every operation, the amount of water in each jug (and their total) is an integer linear combination `a·x + b·y`, and therefore a multiple of `gcd(x, y)`. By Bézout, the
-set of such combinations is exactly the **multiples of `gcd(x, y)`**. Therefore `z`
-is reachable iff `z = 0`, or `z ≤ x + y` **and** `z` is divisible by `gcd(x, y)`.
+reachable? Filling, emptying and pouring only ever add or remove whole jugs, so every amount you can have is some `a·x + b·y`, a multiple of `g = gcd(x, y)`. So anything else is impossible.
+
+And can every multiple of `g` up to `x + y` really be reached? Yes, with one simple routine. Say that `x` is the smaller jug. Fill it, pour it into the larger one, and whenever the larger is full, empty it. After each round, the larger jug holds the remainder of `x, 2x, 3x, …` after division by `y`, and these remainders run through all the multiples of `g` below `y`. With 3 and 5 litres: 3, then 1 (3 + 3 − 5), then 4, then 2, then 0. For a target of `y` or more, get `z − y` in the larger jug if necessary, pour it into the other one, and fill the larger. Therefore `z` is reachable exactly when `z = 0`, or `z ≤ x + y` **and** `z` is divisible by `gcd(x, y)`.
 
 ```kotlin
 tailrec fun gcd(first: Long, second: Long): Long =
@@ -417,15 +366,9 @@ libraries reduce a fraction by dividing both terms by their GCD.
 
 ### Primality by trial division — and why √n is enough
 
-**In one line.** To test if `n` is prime, try dividing by every candidate up to
-`√n`; if none divides, `n` is prime.
+A **prime** is a whole number above 1 that only 1 and itself divide: 2, 3, 5, 7, 11, 13, … Other numbers above 1 are **composite**.
 
-**🧠 Why √n suffices — the proof.** Suppose `n` is composite, `n = a·b` with
-`2 ≤ a ≤ b`. If **both** `a > √n` and `b > √n`, then `a·b > √n·√n = n`, a
-contradiction. So every composite `n` has a factor `≤ √n`. Contrapositive: if no
-integer in `[2, √n]` divides `n`, then `n` has no non-trivial factor at all — it is
-prime. Checking beyond `√n` is wasted work; each large factor is paired with a
-small one you already tested.
+Is 97 prime? **The slow way** tries every number from 2 to 96. **What is wasted?** Look at the divisors of a composite number, for example 36: 2 · 18, 3 · 12, 4 · 9, 6 · 6. They come in pairs, and in every pair, the smaller one is at most 6 = √36. If the two were both larger than the root, their product would be larger than 36. So if no number up to √n divides `n`, none does. For 97 it is enough to try 2, 3, 5 and 7 (4, 6, 8 and 9 cannot divide it if 2 and 3 do not), and none divides: prime. For a number around a billion, that is at most about 31,600 tries instead of a billion.
 
 ```kotlin
 fun isPrime(candidate: Int): Boolean {
@@ -449,20 +392,20 @@ fun isPrime(candidate: Int): Boolean {
 
 ### Sieve of Eratosthenes — all primes up to n
 
-When you need **every** prime up to `n` (e.g. *Count Primes*), don't test each in
-isolation — cross out multiples with a sieve. A **sieve** is an algorithmic
-technique that systematically filters out composite numbers by marking multiples,
-named after the physical sieve that separates grains from debris. The
-**Sieve of Eratosthenes** is named after the ancient Greek polymath
-**Eratosthenes of Cyrene** (c. 276–194 BC), who devised it around 240 BC.
+Now you want *all* the primes up to 30. Testing each number separately works, but repeats a great deal. **Turn it round:** do not ask "is this number prime?", but remove everything that is not. Write down 2 to 30.
 
-> 🌍 **Real-world analogy.** Lay the numbers `2…n` out as pebbles in a long row. Walk
-the row counting in twos and flip every pebble you land on; walk it again counting in
-threes, then fives, and so on. You never inspect a pebble to judge whether it is
-prime — you only flip the ones that are a multiple of something. Whatever is still
-face-up at the end is prime.
+```text
+2 is not crossed out → prime.  Cross out 4 6 8 10 12 14 16 18 20 22 24 26 28 30
+3 is not crossed out → prime.  Cross out 9 15 21 27          (6, 12, … are gone already)
+4 is crossed out     → skip
+5 is not crossed out → prime.  Cross out 25                  (10, 15, 20, 30 are gone)
+6 · 6 > 30           → stop
+left: 2 3 5 7 11 13 17 19 23 29
+```
 
-**🧠 Why the O(n log log n) bound.** Starting from each prime `p`, you cross out
+This is the **Sieve of Eratosthenes**. Two details save work, and both are visible above. For a prime `p`, start at `p · p`, because every smaller multiple has a smaller factor and is gone. And stop when `p · p` is larger than the limit: any composite number up to there has a factor up to the root, so it has been crossed out.
+
+**🧠 What it costs.** Starting from each prime `p`, you cross out
 `n/p` multiples. Total work is `Σ n/p` over primes `p ≤ n`, i.e.
 `n · Σ (1/p)`. The sum of reciprocals of primes up to `n` grows like
 **`ln ln n`** (Mertens' theorem — the "harmonic series of the primes" diverges, but
@@ -487,8 +430,8 @@ fun sieve(limit: Int): BooleanArray {
     var candidate = 2
     while (candidate.toLong() * candidate <= limit) { // stop at √limit (unmarked survivors are prime)
         if (!composite[candidate]) {
-            var multiple = candidate * candidate       // smaller multiples were already crossed out
-            while (multiple <= limit) { composite[multiple] = true; multiple += candidate }
+            var multiple = candidate.toLong() * candidate  // Long: the last step may pass Int.MAX_VALUE
+            while (multiple <= limit) { composite[multiple.toInt()] = true; multiple += candidate }
         }
         candidate++
     }
@@ -496,8 +439,7 @@ fun sieve(limit: Int): BooleanArray {
 }
 ```
 
-Two optimisations worth stating: start crossing at `p·p` (every smaller multiple of
-`candidate` already has a smaller prime factor), and stop the outer loop at `√limit`.
+The running `multiple` is a `Long`, because the step *after* the last valid multiple may be above the largest `Int`.
 
 **Count Primes (LC 204).** Count primes strictly below `n`: run the sieve and count
 the unmarked entries in `[2, n)` — worked in full in the problem set below.
@@ -510,16 +452,18 @@ interview, but naming it earns credit.
 
 ### SPF sieve → O(log n) factorisation
 
-A one-line upgrade stores, for each number, its **smallest prime factor (SPF)**.
-Then any `m ≤ n` factorises in **O(log m)** by repeatedly dividing out its SPF.
+*Second reading.* Every number above 1 is a product of primes in exactly one way: 360 = 2³ · 3² · 5. Finding them is called **factorising**. For a single number, divide by 2, 3, 5, … up to the root. For *many* numbers, let the sieve remember more: not only "crossed out", but *which prime crossed it out first*. That is the **smallest prime factor (SPF)**. Then 360 is a matter of look-ups: SPF 2 → 180 → 90 → 45, SPF 3 → 15 → 5, SPF 5 → 1.
 
 ```kotlin
 fun smallestPrimeFactors(limit: Int): IntArray {
     val smallestPrimeFactor = IntArray(limit + 1) // smallestPrimeFactor[index] = smallest prime dividing index
     for (candidate in 2..limit) {
         if (smallestPrimeFactor[candidate] == 0) { // candidate is prime
-            var multiple = candidate
-            while (multiple <= limit) { if (smallestPrimeFactor[multiple] == 0) smallestPrimeFactor[multiple] = candidate; multiple += candidate }
+            var multiple = candidate.toLong()
+            while (multiple <= limit) {
+                if (smallestPrimeFactor[multiple.toInt()] == 0) smallestPrimeFactor[multiple.toInt()] = candidate
+                multiple += candidate
+            }
         }
     }
     return smallestPrimeFactor
@@ -541,7 +485,7 @@ divisions is O(log m). Precompute smallest-prime factors once, factorise many qu
 
 ### Divisor count and sum straight from the factorisation
 
-If `n = p₁^e₁ · p₂^e₂ · … · p_k^e_k`, then:
+How many numbers divide 360 = 2³ · 3² · 5¹? A divisor is made by choosing how many 2s to take (0 to 3), how many 3s (0 to 2) and how many 5s (0 or 1): 4 · 3 · 2 = 24. In general, if `n = p₁^e₁ · p₂^e₂ · … · p_k^e_k`:
 
 - **Number of divisors** `d(n) = Π (eᵢ + 1)` — each prime independently contributes
   an exponent from `0..eᵢ`, so the choices multiply.
@@ -596,19 +540,13 @@ divisibility reasons.
 
 ### Why problems say "answer modulo 1e9+7"
 
-Counting problems (paths, arrangements, subsequences) explode super-exponentially —
-the true answer can have thousands of digits. Reporting it **mod a fixed prime**
-keeps every intermediate inside a machine word (O(1) arithmetic) yet stays uniquely
-checkable.
+In how many orders can you put 100 books on a shelf? The answer has 158 digits. A program could compute it with `BigInteger`, but slowly, and the judge does not want to compare such numbers. So the question asks for the *remainder* after division by a fixed number, usually 1,000,000,007.
+
+The nice thing is that you may take remainders **all the way through**, and the final remainder is the same. If it is 9 o'clock and you add 8 hours, a clock shows 5. It would also show 5 if you had first gone round the dial a hundred times. A remainder forgets the full rounds, and full rounds never matter for adding or multiplying. So the numbers stay small.
 
 **Why `1_000_000_007`?** It is **prime** (so Fermat division works), and sits just
-above `10⁹`/below `2³⁰`. Any two reduced values (`< m`) multiply to `< 10¹⁸` —
-safely inside `Long` — **provided you cast to `Long` first**.
-
-> 🌍 **Real-world analogy.** A twelve-hour clock face. Nine hours after eight o'clock is
-one o'clock; the hands never run off the dial no matter how many hours you add.
-Working "mod `m`" is the same dial with `m` marks — you keep only the position on the
-dial and throw away the number of complete laps, so the value can never grow.
+above `10⁹`/below `2³⁰`. Any two reduced values (`< m`) multiply to at most about 1.00000001 · 10¹⁸ —
+safely inside `Long`, which goes up to 9.2 · 10¹⁸ — **provided you cast to `Long` first**.
 
 ### The distributive rules (and the negative fix)
 
@@ -620,8 +558,9 @@ Modulo distributes over `+`, `−`, `×`:
 (a × b) mod m = ((a mod m) × (b mod m)) mod m
 ```
 
-Kotlin/Java `%` is a signed remainder, so `(-7) % 3 == -1`, not `2`. Require a
-positive modulus and use `Math.floorMod` for the canonical residue:
+Try the third with small numbers: 17 · 23 = 391, and 391 mod 10 = 1. With remainders first: 7 · 3 = 21, and 21 mod 10 = 1 ✓. Two numbers with the same remainder are called **congruent**, written `391 ≡ 1 (mod 10)`.
+
+**Subtraction needs care.** In Kotlin and Java, `%` keeps the sign of the left number: `(-7) % 3` is −1, not 2. An array index or an answer must not be negative. Add the modulus and take the remainder again, or use `Math.floorMod`:
 
 ```kotlin
 fun mod(value: Long, modulus: Long): Long {
@@ -663,24 +602,18 @@ multiplication) rather than allowing `Long` multiplication to wrap.
 
 ### Binary exponentiation (fast power)
 
-**In one line.** Compute `aⁿ` in **O(log n)** multiplies by squaring, halving the
-exponent each step. In modular arithmetic, this is known as **modular exponentiation**
-when performed modulo `m`.
+What is 3¹³? **The slow way** multiplies thirteen times. For an exponent of 10¹⁸, at a billion multiplications a second, that would take thirty years.
 
-> 🌍 **Real-world analogy.** Folding a sheet of paper. One fold makes two layers, two
-folds make four, and ten folds make 1024 — you reach a thousand layers with ten
-actions rather than a thousand. Squaring doubles the exponent at each step in exactly
-the same way.
+**The idea** is to square. From 3 you get 3², from that 3⁴, then 3⁸, each with one multiplication. Now 13 = 8 + 4 + 1, so 3¹³ = 3⁸ · 3⁴ · 3¹. And which powers are needed? The ones with a 1 in the binary form of 13, `1101`. So go through the bits of the exponent from the right. Keep `currentPower`, which is squared at every step, and multiply it into `result` whenever the bit is 1:
 
-**🧠 The derivation.** Split on the parity of `n`:
+| Bits left | Lowest bit | `result` | `currentPower` |
+|---|---:|---|---|
+| `1101` | 1 | 3 | 3 → 3² |
+| `110` | 0 | 3 | 3² → 3⁴ |
+| `11` | 1 | 3 · 3⁴ = 3⁵ | 3⁴ → 3⁸ |
+| `1` | 1 | 3⁵ · 3⁸ = 3¹³ | |
 
-```text
-aⁿ = (a^(n/2))²          if n is even
-aⁿ = a · (a^((n-1)/2))²  if n is odd
-```
-
-Reading `n` bit by bit: keep a running `base = a^(2^k)`; whenever bit `k` of `n` is
-set, fold `base` into the result. `n` has `⌊log₂ n⌋ + 1` bits → O(log n) multiplies.
+The number of steps is the number of bits: 4 for 13, about 60 for 10¹⁸. That is **O(log n)**. With a modulus, take the remainder after each multiplication; this is **modular exponentiation**.
 
 ```mermaid
 flowchart TD
@@ -716,15 +649,6 @@ fun power(base: Long, exponentValue: Long, modulus: Long): Long {
 }
 ```
 
-**🤔 In plain English.**
-
-| Line | Meaning |
-|------|---------|
-| `(exponent and 1L) == 1L` | "is the current lowest bit of the exponent a 1?" |
-| `result = mulMod(result, currentPower, modulus)` | fold this power-of-two chunk into the answer safely |
-| `currentPower = mulMod(currentPower, currentPower, modulus)` | advance `currentPower` from `a^(2^k)` to `a^(2^(k+1))` |
-| `exponent = exponent shr 1` | drop the bit we just processed |
-
 > 🏭 **Where this is actually used.** RSA and classical finite-field Diffie–Hellman compute
 `base^exp mod m` with this square-and-multiply loop, which is why constant-time variants
 matter for side-channel resistance. Modern TLS has largely moved to elliptic-curve
@@ -735,17 +659,18 @@ square-and-multiply idea now usually runs over curve points rather than integers
 
 ### Modular inverse — dividing under a modulus
 
-You cannot "divide" mod `m` directly because division is not closed under modular
-congruence. Instead, you multiply by the **modular inverse** `a⁻¹`, defined as the
-unique integer modulo `m` satisfying `a · a⁻¹ ≡ 1 (mod m)`.
+*Second reading.* Remainders go well with adding, subtracting and multiplying. **Division breaks them.** 12 / 4 = 3. But mod 10, 12 becomes 2, and 2 / 4 is not a whole number at all.
 
-A modular inverse exists if and only if `a` and `m` are **coprime** (`gcd(a, m) = 1`).
-Euler's totient theorem states that `a^φ(m) ≡ 1 (mod m)`, where **Euler's totient
+Look for something that does the job of "1/4". Dividing by 4 undoes multiplying by 4. So we want a number `x` such that multiplying by 4 and then by `x` changes nothing: `4 · x ≡ 1`. Mod 7 there is one: 4 · 2 = 8 ≡ 1. So mod 7, "divide by 4" means "multiply by 2". Check: 12 ≡ 5, and 5 · 2 = 10 ≡ 3 ✓. This `x` is called the **modular inverse** of 4.
+
+It does not always exist. Mod 10, the multiples of 4 are 4, 8, 2, 6, 0, and then they repeat. 1 is never among them, because 4 and 10 share the factor 2.
+
+In general, the inverse exists exactly when `a` and `m` have no common factor except 1; they are then called **coprime**.
+Euler's theorem states that `a^φ(m) ≡ 1 (mod m)` if `a` and `m` are coprime, where **Euler's totient
 function** `φ(m)` (named after Swiss mathematician Leonhard Euler) counts the positive
 integers up to `m` that are coprime to `m`.
 
-**Fermat's little theorem — when `m` is prime.** Discovered by French mathematician
-**Pierre de Fermat** in 1640. When `m` is prime, every `a ≢ 0 (mod m)` is coprime to
+**Fermat's little theorem — when `m` is prime.** (Pierre de Fermat, 1640.) When `m` is prime, every `a ≢ 0 (mod m)` is coprime to
 `m`, so `φ(m) = m − 1`. This yields `a^(m−1) ≡ 1 (mod m)`, which rearranges to
 `a · a^(m−2) ≡ 1 (mod m)`. Therefore `a⁻¹ ≡ a^(m−2) (mod m)` — computed via a
 single fast power:
@@ -812,7 +737,7 @@ invert zero.
 - *"Why `1e9+7`?"* — prime, bounded, `Long`-safe products.
 - *"Divide `a/b` under a prime modulus."* — multiply by `b^(m−2)`.
 - *"Modulus isn't prime — now what?"* — extended Euclid inverse (needs
-  `gcd(a,m)=1`). A sharp Google-style follow-up.
+  `gcd(a,m)=1`).
 - *"Solve a system of congruences across coprime moduli."* — the
   **Chinese remainder theorem (CRT)** uniquely reconstructs the solution
   modulo the product of the moduli.
@@ -828,27 +753,34 @@ exponent from the public one during key generation.
 
 ## Combinatorics
 
-**Combinatorics** is the branch of discrete mathematics concerned with counting,
-arranging, and selecting items from finite sets without exhaustive enumeration.
-
-> 🌍 **Real-world analogy.** Picking a five-a-side team from a squad of twelve. If you
-only care *who* takes the pitch, that is a combination. If you also hand out numbered
-shirts, the same five people now count as many different line-ups — that is a
-permutation. Combinatorics counts the team sheets without writing any of them out.
+**Combinatorics** is counting without listing. Chapter 15 *listed* all orders and selections, and the number of results made it slow. Often only the number is wanted, and that can be calculated.
 
 ### Permutations vs combinations
 
-- **Permutations** (order matters): `P(n, r) = n! / (n − r)!`.
-- **Combinations** (order irrelevant): `C(n, r) = n! / (r!·(n − r)!)`, read
-  "n choose r". Symmetric: `C(n, r) = C(n, n − r)`.
+From five people, choose a chair, a secretary and a treasurer. Five can be chair, then four secretary, then three treasurer: 5 · 4 · 3 = 60. **Order matters**: Asha as chair and Ben as secretary differs from the reverse. These are **permutations**: `P(n, r) = n · (n−1) · …` with `r` factors, or `n! / (n − r)!`. The factorial `n!` is `n · (n−1) · … · 1`, and `0! = 1`.
+
+Now choose just a team of three from the five. The 60 count every team several times: Asha, Ben, Cem can fill the three posts in 3! = 6 ways. So there are 60 / 6 = 10 teams. **Order does not matter.** These are **combinations**, read "n choose r":
+
+`C(n, r) = n! / (r! · (n − r)!)`
+
+Choosing three to go is the same as choosing two to stay, so `C(n, r) = C(n, n − r)`.
 
 ### Computing `nCr` without overflow
 
-Factorials overflow almost immediately (`21!` blows past `Long`). Three safe
-techniques, pick by context:
+`C(30, 15)` is 155,117,520 and fits into an `Int`, but the formula goes through 30!, a number with 33 digits. `21!` is already too large for a `Long`. There are three ways round this.
 
-**1 — Pascal's triangle DP** (`C(i, j) = C(i−1, j) + C(i−1, j−1)`). This checked
-`Long` version is exact only while the answer fits:
+**1 — Only add: Pascal's triangle.** Look at the last person. Either she is in the team, and you choose `r − 1` from the others; or she is not, and you choose `r` from the others. So `C(n, r) = C(n−1, r−1) + C(n−1, r)`. That is a DP recurrence, and it never goes above the final values:
+
+```text
+n = 0:            1
+n = 1:          1   1
+n = 2:        1   2   1
+n = 3:      1   3   3   1
+n = 4:    1   4   6   4   1
+n = 5:  1   5  10  10   5   1        C(5, 3) = 10 = 6 + 4
+```
+
+As with the [0/1 knapsack](17-dynamic-programming.md#-why-reverse-for-01-forward-for-unbounded), one row is enough if you go from right to left. This version throws an exception if a value does not fit into a `Long`:
 
 ```kotlin
 fun binomial(itemCount: Int, chosenCount: Int): Long {
@@ -943,8 +875,8 @@ applicable, or a problem-specific DP.
 
 | Tool | Formula / statement | Answers |
 |------|---------------------|---------|
-| **Stars and bars** | non-neg solutions of `x₁+…+x_k = n` is `C(n + k − 1, k − 1)` | distribute `n` identical items into `k` bins |
-| **Inclusion–exclusion** | `\|A∪B∪C\| = Σ\|Aᵢ\| − Σ\|Aᵢ∩Aⱼ\| + \|A₁∩A₂∩A₃\| − …` | count with "at least one forbidden" constraints |
+| **Stars and bars** | `n` equal items into `k` boxes: `C(n + k − 1, k − 1)` | 3 sweets for 2 children: draw the sweets and one dividing bar, `★★\|★`; choose the place of the bar among 4: C(4, 1) = 4 ways |
+| **Inclusion–exclusion** | add the single sets, subtract the overlaps of two, add the overlaps of three, … | numbers up to 100 divisible by 2 or 3: 50 + 33 − 16 = 67, because the 16 multiples of 6 were counted twice |
 | **Pigeonhole** | `n` items in `m < n` boxes ⇒ some box has ≥ 2 | prove a collision / duplicate must exist |
 | **Catalan** | `Cₙ = C(2n, n)/(n+1)` | BSTs, balanced parens, triangulations |
 | **Derangements** | `!n = (n−1)(!(n−1) + !(n−2))` | permutations with **no** fixed point |
@@ -954,7 +886,7 @@ applicable, or a problem-specific DP.
 `Cₙ = C(2n, n)/(n + 1)`, with recurrence `C₀ = 1`,
 `C_{n+1} = Σ_{i=0}^{n} Cᵢ · C_{n−i}`. The sequence is `1, 1, 2, 5, 14, 42, …`.
 
-They count a startling number of structures — all isomorphic to "balanced things":
+In how many ways can you write three pairs of brackets correctly? `()()()`, `()(())`, `(())()`, `(()())`, `((()))`: five. The first bracket is closed somewhere. Between it and its partner stand `i` complete pairs, and behind it the remaining `n − 1 − i`. The two groups are independent, so multiply, and add over all `i`: 1·2 + 1·1 + 2·1 = 5. Every structure that splits into two independent smaller ones in this way gives the same numbers:
 
 - **Unique BSTs with `n` keys (LC 96)** — pick a root `k`; left subtree from `k−1`
   keys, right from `n−k`; sum the products → the Catalan recurrence.
@@ -1011,39 +943,29 @@ same counts to size combinatorial configuration matrices.
 
 ## Probability and expectation
 
-In probability, the **expectation** (or expected value) is the long-run average
-value of a random variable, computed by weighting each possible outcome by its
-probability. When analysing randomised algorithms, linearity of expectation is
-one of the most powerful tools available because it holds even when variables
-are dependent.
-
-> 🌍 **Real-world analogy.** A village raffle. You do not need to know how the tickets
-were drawn to work out your average winnings — multiply each prize by its chance and
-add them up. That sum *is* the expectation, and linearity says you may total several
-raffles separately even when entering one changes your odds in another.
+Throw a die many times and take the average. It comes close to 3.5, although no single throw is ever 3.5. That long-run average is the **expectation**, written `E[X]`. Compute it by weighting every possible result with its probability: (1 + 2 + 3 + 4 + 5 + 6) / 6 = 3.5.
 
 ### Linearity of expectation
 
-**In one line.** `E[X + Y] = E[X] + E[Y]` **always** — even when `X` and `Y` are
-dependent — so you never need the joint distribution: decompose into a **sum of
-indicator variables**, compute each tiny probability, and add.
+Two dice together average 3.5 + 3.5 = 7. That is no surprise. What is surprising: **averages may be added even if the two things influence each other.** So a complicated average can be cut into tiny ones.
 
-**Concrete example — fixed points of a random permutation.** Shuffle `n` distinct
-cards; how many land in their original position *on average*? Let `Xᵢ = 1` if card
-`i` is a fixed point. Any single card is equally likely to be in any position, so
-`P(Xᵢ = 1) = 1/n`, hence `E[Xᵢ] = 1/n`. By linearity:
+**Example.** `n` people throw their hats into a pile, and each takes one at random. How many get their own back, on average? The full picture is messy: if I have your hat, you cannot have it. But look at one person only. All `n` hats are equally likely, so the chance for the right one is 1/n. That person contributes 1/n to the average. Add up over all `n` people:
 
 ```text
 E[fixed points] = E[Σ Xᵢ] = Σ E[Xᵢ] = n · (1/n) = 1
 ```
 
-**Exactly one, on average, for every `n`** — no need to touch the (hard)
-distribution of derangements. That is the trick interviewers are testing.
+**Exactly one, on average, for every `n`,** whether 5 people or 5 million. The recipe is always the same: write the quantity as a sum of small yes/no events (each counts 1 or 0), find the probability of each, and add.
 
 ### Reservoir sampling — uniform pick from a stream of unknown length
 
-**In one line.** Choose `k` items uniformly from a stream you can't rewind and whose
-length `n` you don't know in advance, using **O(k)** memory.
+A log file is too large for memory, you can read it only once, and you do not know how many lines it has. Pick one line at random, so that every line has the same chance.
+
+If you knew the number `n`, you would draw a number from 1 to `n`. You do not. So keep a *provisional* choice, and give every new line a fair chance to replace it. Line 1: take it. Line 2: it should end up with probability 1/2, so replace with probability 1/2. Line 3: replace with probability 1/3. And so on.
+
+Check it with three lines. Line 3 is chosen with 1/3. Line 1 must survive two rounds: 1/2 · 2/3 = 1/3 ✓. Line 2 is taken with 1/2 and survives round 3 with 2/3: again 1/3 ✓.
+
+To keep `k` lines, fill the first `k` places. Then line `i` enters with probability `k/i` and pushes out one of the `k` at random. The storage is the **reservoir**; its size does not depend on the length of the stream.
 
 **🧠 Why it works (k = 1, then generalise).** Keep the first item. For the `i`-th
 item (`i` from `1`), replace the stored one with probability `1/i`. Claim: after
@@ -1092,13 +1014,11 @@ Contract details: `sampleSize` must be non-negative. If the stream contains fewe
 `sampleSize` items, the result contains every item and has that shorter length; it does not
 return zero-filled fake samples. A `Long` count avoids the `seen + 1` overflow that an
 `Int` counter can hit on a very long stream. Time is `O(n)`, memory is
-`O(min(k,n))`, and for `n >= k` every item is included with probability `k/n`.
+`O(k)`, and for `n >= k` every item is included with probability `k/n`.
 
 ### Random Pick with Weight (LC 528) — prefix sums + binary search
 
-Pick an `index` with probability `weights[index] / Σweights`. Build the **prefix sums**; draw a
-uniform target in `[1, total]`; the winning index is the **first prefix ≥ target** —
-a textbook [binary search on the answer](07-binary-search.md).
+Three servers should receive traffic in the ratio 1 : 3 : 2. Imagine six tickets: ticket 1 for the first server, 2 to 4 for the second, 5 and 6 for the third. Draw a ticket at random and look up its owner. The last ticket of each owner is a **prefix sum**: 1, 4, 6. The owner of a ticket is the first prefix sum that is at least its number, and [binary search](07-binary-search.md) finds that. [Worked problem 5](#-worked-5-random-pick-with-weight-) has a trace.
 
 ```kotlin
 class WeightedPicker(weights: IntArray) {
@@ -1122,6 +1042,8 @@ class WeightedPicker(weights: IntArray) {
 }
 ```
 
+(The prefix sums are `Int`s, so the total weight must be positive and fit into an `Int`. With larger weights, use `Long` prefixes and `nextLong(total)`.)
+
 Each `index` owns the target range `(prefix[index-1], prefix[index]]` of width exactly `weights[index]`,
 so it is chosen with probability `weights[index]/total`. See
 [binary search](07-binary-search.md) for the lower-bound template.
@@ -1131,8 +1053,7 @@ so it is chosen with probability `weights[index]/total`. See
 The algorithm was designed by English statistician **Ronald Fisher** and British
 mathematician **Frank Yates** in 1938.
 
-**Correct shuffle.** Walk from the end; swap each position with a random earlier-or-same index
-(inclusive):
+How would you shuffle cards with a random number generator? Put all the cards in a hat, draw one, and lay it down as the last card. Draw one of the rest, and lay it before that one. Every order is equally likely, because at each step all the remaining cards have the same chance. The code does the same without a hat: the front part of the array holds the cards not yet drawn, and drawing means swapping with the last of them.
 
 ```kotlin
 class Shuffler(private val original: IntArray) {
@@ -1165,9 +1086,9 @@ frequent follow-up in interviews.
 
 ### Implement Rand10() Using Rand7() (LC 470) — rejection sampling
 
-You have a uniform `rand7()` (1..7); build a uniform `rand10()` (1..10). Two calls
-give a uniform value in `1..49`; **reject** the top `9` to keep a clean multiple of
-`10`, then map:
+You have a die with 7 sides and need fair numbers from 1 to 10. Adding two throws does not help: 8 comes up far more often than 2. But a *pair* of throws, first and second, gives 7 · 7 = 49 results that are all equally likely. Number them 0 to 48.
+
+49 results cannot be shared fairly among 10 numbers. 40 can: four for each. So use 0 to 39, and if one of the last nine comes up, throw again. Throwing away and repeating is called **rejection sampling**. It does not distort anything, because each of the 40 remains as likely as every other.
 
 ```kotlin
 // rand7() is supplied by the judge: uniform in 1..7. Stubbed here so the block runs.
@@ -1215,9 +1136,7 @@ drives load balancing and ad selection.
 
 ### Working with digits directly (no strings)
 
-Peeling digits is `n % 10` (last digit) and `n / 10` (drop it). Building is
-`x = x * 10 + digit`. Most "digit" problems want **no string conversion** — it is
-faster and dodges allocation.
+Two operations take a number apart: `352 % 10` is 2, the last digit, and `352 / 10` is 35, the rest. One puts it together: `35 * 10 + 2` is 352. No string is needed.
 
 **Palindrome Number (LC 9) — reverse only half.** Negative numbers are never
 palindromes; numbers ending in `0` (except `0` itself) can't be. Reverse the back
@@ -1255,8 +1174,7 @@ negative because `2^63` does not fit in signed `Long`. Examples:
 
 ### Digital root and the mod-9 proof
 
-The **digital root** repeatedly sums digits until one digit remains
-(`38 → 11 → 2`). Closed form for `n > 0`: `1 + (n − 1) % 9`.
+Add the digits of 38: 3 + 8 = 11. Again: 1 + 1 = 2. This last single digit is the **digital root**. You can get it without a loop, as `1 + (n − 1) % 9` for `n > 0`. For 38: 37 mod 9 = 1, plus 1 is 2 ✓. Why nine?
 
 **🧠 Why mod 9.** Since `10 ≡ 1 (mod 9)`, every power `10ᵏ ≡ 1`, so
 `n = Σ dₖ·10ᵏ ≡ Σ dₖ (mod 9)` — **a number and its digit sum are congruent mod 9.**
@@ -1397,9 +1315,16 @@ fun myPow(baseValue: Double, exponentInput: Int): Double {
 
 ### Matrix exponentiation — linear recurrences in O(log n)
 
-Any linear recurrence can be written as a matrix acting on a state vector; raising
-that matrix to the `n`-th power with binary exponentiation gives the `n`-th term in
-**O(log n)**. Fibonacci is the canonical case:
+*Second reading.* The Fibonacci number 10¹⁸ steps along (only its remainder, since the number itself would fill many libraries) is out of reach even for an O(n) loop. Can we *square* our way there, as with powers?
+
+One step of the recurrence turns the pair `(F(n+1), F(n))` into `(F(n+2), F(n+1))`. The new first number is the sum of both; the new second one is the old first. A rule of this kind, in which each new number is a fixed combination of the old ones, can be written as a small square table, a **matrix**: one row for each new number, saying how many of each old one to take.
+
+```text
+new first  = 1 · first + 1 · second        [ 1  1 ]
+new second = 1 · first + 0 · second        [ 1  0 ]
+```
+
+*Multiplying* two such tables gives the table for "first do one, then the other". So the table squared makes two steps, squared again four steps, and binary exponentiation reaches step `n` in **O(log n)** multiplications:
 
 ```text
 [ F(n+1) ]   [ 1  1 ]^n   [ F(1) ]          [ 1  1 ]^n   [ F(n+1)  F(n)   ]
@@ -1411,36 +1336,43 @@ that matrix to the `n`-th power with binary exponentiation gives the `n`-th term
 "advances" the state by one step; its `n`-th power advances `n` steps.
 
 ```kotlin
-fun fib(position: Int): Long {
-    if (position == 0) return 0
+// F(position) mod modulus. Up to F(44) = 701,408,733 this is the number itself with the default modulus.
+fun fib(position: Long, modulus: Long = 1_000_000_007L): Long {
+    require(position >= 0 && modulus in 1L..2_000_000_000L)   // products then fit into a Long
+    if (position == 0L) return 0
     var result = arrayOf(longArrayOf(1, 0), longArrayOf(0, 1)) // identity matrix
     var base = arrayOf(longArrayOf(1, 1), longArrayOf(1, 0))   // transition matrix
     var exponent = position
     while (exponent > 0) {
-        if ((exponent and 1) == 1) result = multiplyMatrices(result, base)
-        base = multiplyMatrices(base, base)
+        if ((exponent and 1L) == 1L) result = multiplyMatrices(result, base, modulus)
+        base = multiplyMatrices(base, base, modulus)
         exponent = exponent shr 1
     }
-    return result[0][1]                                       // = F(position)
+    return result[0][1] % modulus                             // = F(position) mod modulus
 }
-private fun multiplyMatrices(leftMatrix: Array<LongArray>, rightMatrix: Array<LongArray>): Array<LongArray> {
+private fun multiplyMatrices(leftMatrix: Array<LongArray>, rightMatrix: Array<LongArray>, modulus: Long): Array<LongArray> {
     val product = Array(2) { LongArray(2) }
-    for (row in 0..1) for (col in 0..1) for (sharedIndex in 0..1) product[row][col] += leftMatrix[row][sharedIndex] * rightMatrix[sharedIndex][col]
+    for (row in 0..1) for (col in 0..1) for (sharedIndex in 0..1)
+        product[row][col] = (product[row][col] + leftMatrix[row][sharedIndex] * rightMatrix[sharedIndex][col]) % modulus
     return product
 }
 ```
 
-> ⚠️ Fibonacci overflows `Long` at `F(93)`. For large `position` do every matrix multiply **mod `m`**
-> (reduce each `product[row][col]`). The O(log n) matrix trick shines when the recurrence index
-> is huge (e.g. `n = 10¹⁸`) and you want the answer mod a prime.
+**Try one squaring by hand.** The number in row `r`, column `c` of a product comes from row `r` of the left table and column `c` of the right one: multiply them pairwise and add.
+
+```text
+[ 1  1 ]   [ 1  1 ]   [ 1·1 + 1·1   1·1 + 1·0 ]   [ 2  1 ]
+[ 1  0 ] · [ 1  0 ] = [ 1·1 + 0·1   1·1 + 0·0 ] = [ 1  1 ]
+```
+
+That is `[F(3) F(2); F(2) F(1)]` ✓. Squared once more it gives `[5 3; 3 2]`, with F(4) = 3.
+
+> ⚠️ Fibonacci numbers overflow a `Long` at `F(93)`, so the code keeps only remainders. This method is meant for recurrences with a fixed number of earlier terms and a huge index.
 
 ### Newton's method for integer sqrt — LC 69
 
 Named after **Sir Isaac Newton** and **Joseph Raphson**, the **Newton–Raphson method**
-approximates roots of `f(root) = 0` via tangent lines. For integer square root, return
-`⌊√x⌋` using integer-only Newton iteration on `f(root) = root² − x`. The update
-`root ← root − f(root)/f'(root) = root − (root² − x)/(2·root) = (root + x/root)/2`
-converges *downward* to the floor from an overshoot start:
+finds square roots by repeated averaging. Suppose you want √8 and guess 4. Then 8 / 4 = 2, and since 4 · 2 = 8, the root must lie between 2 and 4. Try the middle: 3. Again: 8 / 3 is 2.67, and the middle is about 2.83, already very close (√8 = 2.828…). So the step is `root ← (root + x/root) / 2`. (It also comes out of a general method for solving `f(root) = 0` with tangent lines, here for `f(root) = root² − x`.) With whole numbers, start at `x` itself and go down until `root² ≤ x`:
 
 ```kotlin
 fun mySqrt(value: Int): Int {
@@ -1460,11 +1392,10 @@ fun mySqrt(value: Int): Int {
 | 3 | 3 | 9 > 8 (yes) | (3 + 8/3) / 2 = 5 / 2 | 2 |
 | 4 | 2 | 4 > 8 (no) | — | loop ends; return `2` ✓ |
 
-Each iteration roughly **doubles the correct digits** (quadratic convergence), so it
-finishes in a handful of steps. The `Long` start guards `root * root` from overflowing.
+While `root` is far too large, each step about halves it. Once it is near the answer, each step roughly **doubles the number of correct digits**. For an `Int`, that is at most about 20 steps. The `Long` start guards `root * root` from overflowing.
 
 **🎯 How to recognise it.** "x^n", "compute quickly / large exponent", "n-th
-Fibonacci for huge n", "integer square root". Any recurrence with **enormous index**
+Fibonacci for huge n", "integer square root". A recurrence with a fixed number of earlier terms and an **enormous index**
 → matrix power.
 
 **🐛 Bugs & edge cases.** `Int.MIN_VALUE` exponent (widen); `x = 0, 1` in sqrt;
@@ -1477,26 +1408,21 @@ exponent in `Pow`.
 
 ## Geometry that actually appears
 
-Interview geometry is small, exact, and almost entirely **integer**-based. Master
-three core concepts: the **cross product** (measuring signed parallelogram area
-and turn direction), **collinear** points (points on the same straight line),
-and the **convex hull** (the smallest convex polygon enclosing a set of points).
-
-> 🌍 **Real-world analogy.** Stand at point `A` and face point `B`. Is point `C` to your
-left or your right? The cross product answers that with a single integer — positive
-for left, negative for right, zero for dead ahead. The convex hull is the shape a
-rubber band snaps into when you stretch it around a board of nails.
-
-Avoid floating-point slopes and square roots wherever possible — integer cross
-products and squared distances keep every geometric decision exact.
+Geometry in interviews is mostly about points with whole-number coordinates, and about one question: *am I turning left, turning right, or going straight on?* It can be answered with multiplication and subtraction alone, without angles, slopes or square roots, so nothing is ever rounded.
 
 ### Points, vectors and the cross product
 
-This implementation deliberately restricts each coordinate to
-`[-10⁹,10⁹]`. Coordinate differences then fit in `[-2·10⁹,2·10⁹]`, and the
-largest cross-product magnitude is at most `8·10¹⁸`, which fits `Long`. Arbitrary
-`Long` coordinates do **not** have that guarantee; use `BigInteger` or checked
-arithmetic for a wider domain.
+You walk from A = (0, 0) to B = (4, 2), and then on to C = (3, 5). Do you turn left or right? Drawing it shows a left turn. How does a program see it?
+
+**First idea:** compare slopes. A → B rises 2 over 4, so 0.5. A → C rises 5 over 3, about 1.67, which is steeper, so left. But a vertical line has no slope (division by zero), and directions to the left need extra cases.
+
+**Better:** do not divide. Compare 2/4 with 5/3 by multiplying crosswise: 4 · 5 = 20 against 2 · 3 = 6. The difference, 20 − 6 = **14**, is positive for a left turn, negative for a right turn, and 0 if the three points lie on one line. It works in every direction, vertical lines included. This number is the **cross product** of the two arrows `B − A = (4, 2)` and `C − A = (3, 5)`:
+
+`cross = (Bx − Ax) · (Cy − Ay) − (By − Ay) · (Cx − Ax)`
+
+It has a second meaning: its size is twice the area of the triangle ABC. Here the area is 7.
+
+(The code allows coordinates up to a billion in size. The differences are then up to 2 · 10⁹, and the result up to 8 · 10¹⁸, which just fits into a `Long`.)
 
 ```kotlin
 private const val GEOMETRY_COORD_LIMIT = 1_000_000_000L
@@ -1513,7 +1439,7 @@ fun cross(pointA: Point, pointB: Point, pointC: Point): Long =
     (pointB.pointX - pointA.pointX) * (pointC.pointY - pointA.pointY) - (pointB.pointY - pointA.pointY) * (pointC.pointX - pointA.pointX)
 ```
 
-**🧠 Why the sign is an orientation test.** The 2-D cross product
+**🧠 The same in geometric terms.** The 2-D cross product
 `(pointB−pointA) × (pointC−pointA)` is the signed area of the parallelogram spanned by `pointA→pointB` and `pointA→pointC`.
 Its **sign** tells you which way `pointC` bends off the ray `pointA → pointB`:
 
@@ -1524,18 +1450,6 @@ flowchart TD
     signCheck -->|zero| collinearPoints["collinear: pointA, pointB, pointC on one line"]
     signCheck -->|negative| clockwise["clockwise: pointC is right of pointA to pointB"]
 ```
-
-**🤔 In plain English.**
-
-| Sign of `cross(pointA, pointB, pointC)` | Turn `pointA → pointB → pointC` | Geometric meaning |
-|---|---|---|
-| `> 0` | left turn | `pointC` is to the **left**, CCW |
-| `= 0` | straight | `pointA, pointB, pointC` are **collinear** |
-| `< 0` | right turn | `pointC` is to the **right**, CW |
-
-> ⚠️ With coordinates in `[-10⁹,10⁹]`, vector components reach `2·10⁹`, each
-> product can reach `4·10¹⁸`, and their difference can approach `8·10¹⁸`.
-> That fits `Long` but obliterates `Int`; wider coordinates need `BigInteger`.
 
 ### Collinearity, area and segment intersection
 
@@ -1632,10 +1546,11 @@ many segments, use a sweep-line algorithm instead of testing every pair.
 
 ### Convex hull — Andrew's monotone chain
 
-Of the many hull algorithms, **Andrew's monotone chain** is the one worth memorising:
-it is O(n log n), all-integer, and short. Sort points by `(pointX, pointY)`; sweep once
-left→right building the **lower** hull, once right→left building the **upper** hull,
-popping any point that would create a non-left turn.
+*Second reading.* Hammer nails into a board and stretch a rubber band around them all. The nails it touches are the corners of the **convex hull**, the smallest shape without dents that contains every point.
+
+**The slow way** tests each pair of points: are all the others on the same side of the line through them? That is O(n³).
+
+**The idea.** Walk along the lower edge of the rubber band from left to right. You only ever turn *left*. So sort the points from left to right and add them one by one. If the last two points and the new one make a right turn (or go straight), the middle one is not on the lower edge, and it is removed. Then check again, since the point before it may now fail too. It is a [stack](09-stacks-and-queues.md#-the-monotonic-stack--the-centrepiece) that keeps only left turns. Do the same from right to left for the upper edge, and join the two. This is **Andrew's monotone chain**.
 
 ```mermaid
 flowchart LR
@@ -1717,8 +1632,7 @@ forbidden turn.
 
 ### Max Points on a Line — LC 149 — gcd slopes, not doubles
 
-For each anchor point, count how many others share the same **direction**. The trap
-is representing direction as a `Double` slope.
+For each anchor point, count how many others share the same **direction**. The tempting way is to store the slope as a `Double`.
 
 **⚠️ Why avoid doubles.** A `Double` slope discards the exact integer structure
 and needs conventions for vertical lines and signed zero. With bounded integer
@@ -1726,49 +1640,7 @@ coordinates, equivalent rational slopes often round the same, but relying on tha
 is a weaker and less portable proof than canonical reduction. Store direction as
 a **reduced integer pair** `(deltaX, deltaY)` divided by `gcd`, with a canonical sign:
 
-```kotlin
-private const val GEOMETRY_COORD_LIMIT = 1_000_000_000L
-
-fun maxPoints(points: Array<IntArray>): Int {
-    require(points.all { coordinates ->
-        coordinates.size >= 2 &&
-        coordinates[0].toLong() in -GEOMETRY_COORD_LIMIT..GEOMETRY_COORD_LIMIT &&
-        coordinates[1].toLong() in -GEOMETRY_COORD_LIMIT..GEOMETRY_COORD_LIMIT
-    })
-    val pointCount = points.size
-    if (pointCount <= 2) return pointCount
-    var best = 1
-    for (anchorIndex in 0 until pointCount) {
-        val directionCounts = HashMap<Pair<Int, Int>, Int>() // reduced direction -> count on that line
-        var duplicates = 0
-        var bestDirection = 0
-        for (compareIndex in anchorIndex + 1 until pointCount) {
-            var deltaX = points[compareIndex][0] - points[anchorIndex][0]
-            var deltaY = points[compareIndex][1] - points[anchorIndex][1]
-            if (deltaX == 0 && deltaY == 0) {
-                duplicates++
-                continue
-            }
-            val greatestCommonDivisor = gcdInt(Math.abs(deltaX), Math.abs(deltaY))
-            deltaX /= greatestCommonDivisor; deltaY /= greatestCommonDivisor
-            if (deltaX < 0 || (deltaX == 0 && deltaY < 0)) { deltaX = -deltaX; deltaY = -deltaY } // canonical sign
-            val count = directionCounts.getOrDefault(deltaX to deltaY, 0) + 1
-            directionCounts[deltaX to deltaY] = count
-            bestDirection = maxOf(bestDirection, count)
-        }
-        best = maxOf(best, 1 + duplicates + bestDirection)
-    }
-    return best
-}
-private fun gcdInt(first: Int, second: Int): Int {
-    var left = first; var right = second
-    while (right != 0) { val remainder = left % right; left = right; right = remainder }
-    return left
-}
-```
-
-Reducing by `gcd` and forcing a canonical sign makes `(2, 4)`, `(1, 2)`, and
-`(−1, −2)` all collapse to the same key `(1, 2)`. O(n²) time, O(n) space.
+The code and a trace are in [worked problem 6](#-worked-6-max-points-on-a-line).
 
 ### K Closest Points to Origin — LC 973
 
@@ -1876,40 +1748,78 @@ algorithms are short.
 
 ---
 
+## Decoding a math or number-theory question
+
+For revision. The limits in a mathematical question usually tell you which tool is meant: an exponent of 10⁹ rules out a loop, and "for each of 100,000 numbers" asks for a table prepared in advance.
+
+| Inputs & Guarantees | Signal clues | Core invariant | Target complexity | First safe approach |
+|---|---|---|---|---|
+| Fixed-width integers/digits; 32-bit range | Multiply/add may overflow before check | Maintain safe-prefix invariant | `O(digits)` | Derive pre-operation bound using `MAX/base` |
+| Two or more integers; exact divisibility | “Largest common”, “repeat together”, combinations | Euclid strictly shrinks remainder pair | `O(log min(a,b))` | Normalise signs, run iterative GCD |
+| Bound `n` or interval `[L,R]`; query count | Repeated divisibility across a range | Marked composites stay composite in sieve | `O(n log log n)` preprocess | Trial divide for one value; sieve for range |
+| Base, huge exponent, optional modulus | Exponent too large for linear loop | Binary digits select powers of two | `O(log exponent)` | Binary exponentiation with widened math |
+| Weights or uniform random source | Sample with exact required probability | Equiprobable tickets map to target weights | `O(n)` build, `O(log n)` query | Prefix intervals or rejection sampling |
+| Planar integer points; collinear/hull | Slope equality, orientation, ordering | Cross product avoids division and floats | `O(n²)` anchors / `O(n log n)` hull | `Long` cross products or reduced `(dx,dy)` |
+
+```mermaid
+flowchart TD
+    boundsCheck["Extract bounds and exactness requirements"] --> queryChoice{"Repeated queries or one value?"}
+    queryChoice -->|"one value"| singleValue["local algorithm: trial divide / Euclid / digit loop"]
+    queryChoice -->|"many values"| manyValues["precompute: sieve / prefix sums / factorials"]
+    singleValue --> overflowQuestion{"Can an intermediate overflow or lose precision?"}
+    manyValues --> overflowQuestion
+    overflowQuestion -->|"yes"| safeArithmetic["widen operands or compare before operating"]
+    overflowQuestion -->|"no"| recurrenceIdentity["apply recurrence or identity"]
+    safeArithmetic --> invariantCheck["maintain an exact invariant"]
+    recurrenceIdentity --> invariantCheck
+    invariantCheck --> boundaryTests["test boundaries: 0, 1, negatives, MAX/MIN"]
+```
+
+**A rule of thumb:** prefer a fact about whole numbers to a floating-point formula. Remainders shrink, crossed-out numbers stay crossed out, and a cross product is exact.
+
+---
+
+## Check yourself
+
+1. `val seconds = (days * 24 * 3600).toLong()` with `days: Int`. Why may this be wrong, and what is the smallest change that repairs it?
+2. Compute gcd(84, 36) by Euclid's method. Then the LCM.
+3. How many *primes* must you try to decide whether 221 is prime? What do you find?
+4. Work out 2¹⁰ mod 7 with squaring.
+5. A question asks for `(a − b) mod m`, and your code prints −3 for some inputs. What happened?
+6. How many different orders of the letters in LEVEL are there?
+7. You throw a coin 10 times. How many times, on average, does a throw differ from the one before?
+8. Is C = (6, 3) on the line through A = (0, 0) and B = (4, 2)? Is it *between* them?
+9. A colleague shuffles a list with `list.sortedBy { Random.nextInt() }`. Is that acceptable? What about `sortedWith { _, _ -> Random.nextInt(-1, 2) }`?
+
+<details>
+<summary><b>Answers</b></summary>
+
+1. The multiplication is done with `Int`s and may wrap before the result is widened. Write `days * 24L * 3600`, or `days.toLong() * 24 * 3600`.
+2. 84 = 2 · 36 + 12; 36 = 3 · 12 + 0. The GCD is 12. The LCM is 84 / 12 · 36 = 252.
+3. The root of 221 is about 14.9, so the primes 2, 3, 5, 7, 11 and 13 are enough: six tries. 13 · 17 = 221, so it is not prime.
+4. 2² = 4; 2⁴ = 16 ≡ 2; 2⁸ ≡ 2² = 4. And 10 = 8 + 2, so 2¹⁰ ≡ 4 · 4 = 16 ≡ 2. Check: 1024 = 146 · 7 + 2 ✓.
+5. After reducing, `a` can be smaller than `b`, and Kotlin's `%` keeps the minus sign. Use `Math.floorMod(a - b, m)`, or `((a - b) % m + m) % m`, which is fine as long as `m` is far below the limit of the type.
+6. 5! = 120 orders of five different letters. The two L's can be exchanged without a visible change, and so can the two E's: 120 / 2 / 2 = 30.
+7. Look at throws 2 to 10 separately. Each differs from the one before with probability 1/2. Nine of them, so 4.5 on average.
+8. cross = 4 · 3 − 2 · 6 = 0, so yes, on the line. But 6 is outside 0 to 4, so it is not between them. The cross product alone tests the endless line; for a segment you must check the bounds as well.
+9. Neither. `sortedBy` calls its function again at every *comparison*, so the same element gets a different key each time, and the comparisons contradict each other, just as in the second version. The result is biased, and the sort may throw "Comparison method violates its general contract". Use `shuffled()`. (Drawing one key for each element *beforehand*, storing it, and sorting by the stored keys would be fair apart from ties, though slower.)
+</details>
+
+---
+
 ## 📋 Problem set — math & number theory
 
-Ordered easy → hard. ⭐ = must-do (high frequency in big-tech loops). Six worked in
-full; the rest are triggers to drill.
-
-> Before reading any solution below, write its four-line contract yourself: what you are
-> given, what you must return, the brute force, and the target complexity. Then compare.
+Easy → hard; ⭐ = must-do. Before each solution, ask: what is the slow way, and which value in it could become too large?
 
 ### 🧩 Worked: 1. Reverse Integer ⭐
 
 🔗 **[LeetCode 7 · Reverse Integer](https://leetcode.com/problems/reverse-integer/)** — *Medium*
 
-> 🌍 **Real-world framing:** Validating untrusted integer payloads before committing a multiplication — the canonical "detect overflow before it happens" problem.
+**The question.** Turn the digits of an `Int` round: 123 → 321, −123 → −321, 120 → 21. If the result does not fit into an `Int`, return 0. Suppose that no larger type is available.
 
-- **Difficulty & archetype.** **Medium** — the canonical "detect overflow before it happens" problem; almost every loop has a variant.
-- **Restate.** Reverse the decimal digits of a signed 32-bit integer; return `0` if the result would fall outside `[−2³¹, 2³¹−1]`. Sample I/O: `123 → 321`; `2147483647 → 0`.
-- **The trigger.** "32-bit signed", "return 0 on overflow" → you must **check the bound before** the multiply, because after it the wrap already happened.
-- **Brute force.** Reverse into a `Long`, then check the range — works, but the problem is really testing whether you can do it *within* `Int`. String conversion allocates extra memory and still requires explicit range and sign handling. The `Int`-only guard is the intended answer.
-- **Key insight.** Before `reversedValue = reversedValue * 10 + digit`, compare `reversedValue` against `Int.MAX_VALUE / 10` (= 214748364) and the final digit `7` (and the negative mirror `−214748364`, digit `−8`).
+**The simple part.** Take the last digit with `% 10`, append it to the result with `* 10 + digit`, and drop it with `/ 10`. The sign takes care of itself, because `-123 % 10` is −3.
 
-```kotlin
-fun reverse(value: Int): Int {
-    var remaining = value
-    var reversedValue = 0
-    while (remaining != 0) {
-        val digit = remaining % 10          // sign-preserving in Kotlin
-        remaining /= 10
-        if (reversedValue > Int.MAX_VALUE / 10 || (reversedValue == Int.MAX_VALUE / 10 && digit > 7)) return 0
-        if (reversedValue < Int.MIN_VALUE / 10 || (reversedValue == Int.MIN_VALUE / 10 && digit < -8)) return 0
-        reversedValue = reversedValue * 10 + digit
-    }
-    return reversedValue
-}
-```
+**The trap.** 2,147,483,647 backwards is 7,463,847,412: too large. Checking *afterwards* does not help, since the wrapped number looks like any other. So check *before* `result * 10 + digit`. The largest `Int` is 2147483647. If `result` is above 214748364, multiplying by 10 is already too much. If it is exactly 214748364, the new digit may be at most 7. The same holds on the negative side, with 8. The code is [in the section on overflow](#where-overflow-decides-the-problem).
 
 **Dry run** on `value = 2147483647` (`Int.MAX`):
 
@@ -1920,12 +1830,10 @@ fun reverse(value: Int): Int {
 | … | … | … | … | … |
 | 10 | 0 | 2 | 746384741 | `reversedValue > 214748364` → **return 0** ✓ |
 
-**Complexity.** O(#digits) = O(1) time, O(1) space. **Why it works:** the guard
-compares against the exact threshold `MAX/10` before multiplying, so the wrap is
-caught the step *before* it would occur.
-
-**Variants.** atoi (LC 8) — same guard, but **clamp** to `MIN/MAX` instead of
-returning `0`. Palindrome Number (LC 9) — reverse half to avoid overflow entirely.
+- **Why it is correct:** the test asks exactly whether `result * 10 + digit` would pass the limit, using only numbers that fit.
+- **Complexity:** at most 10 steps, O(1) space.
+- **In real code** you would use a `Long`, or `Math.multiplyExact`. The question is asked to see whether you notice the problem at all.
+- **Variants:** *String to Integer* (8) returns the limit instead of 0. *Palindrome Number* (9) reverses only half the digits, so nothing can overflow.
 
 ---
 
@@ -1933,26 +1841,11 @@ returning `0`. Palindrome Number (LC 9) — reverse half to avoid overflow entir
 
 🔗 **[LeetCode 168 · Excel Sheet Column Title](https://leetcode.com/problems/excel-sheet-column-title/)** — *Easy*
 
-> 🌍 **Real-world framing:** Generating 1-indexed spreadsheet column headers (`A..Z`, `AA..ZZ`) where there is no zero digit.
+**The question.** Spreadsheet columns are called A, B, …, Z, AA, AB, … What is column 28 called? AB.
 
-- **Difficulty & archetype.** **Easy** — the cleanest example of a **bijective** number system; the pre-modulo decrement is a favourite "explain the off-by-one" moment.
-- **Restate.** Map a positive integer to its spreadsheet column label: `1 → A`, `26 → Z`, `27 → AA`, `28 → AB`, …
-- **The trigger.** "columns `A..Z` then `AA`", "convert number to label" → base-26 — but a base with digits `1..26` and **no zero**.
-- **Brute force.** There isn't a meaningfully different one; the subtlety is the encoding, not the speed.
-- **Key insight.** Ordinary base-26 uses digits `0..25`; Excel uses `1..26`. Subtract `1` **before** each `% 26` to shift into `0..25`, emit the letter, then `/= 26`.
+**First attempt:** it looks like a number system with 26 digits, so take `% 26` and `/ 26` as for any base. Try 26: 26 % 26 = 0 and 26 / 26 = 1, so "A" and then a digit for zero. There is none; the answer should be Z.
 
-```kotlin
-fun convertToTitle(columnNumber: Int): String {
-    val builder = StringBuilder()
-    var remainingColumnNumber = columnNumber
-    while (remainingColumnNumber > 0) {
-        remainingColumnNumber--             // the bijective shift: 1..26 → 0..25
-        builder.append('A' + remainingColumnNumber % 26)
-        remainingColumnNumber /= 26
-    }
-    return builder.reverse().toString()
-}
-```
+**What is different?** Ordinary digits run from 0 to 25. Here they run from 1 to 26, and there is no zero. **The repair** is to subtract 1 before taking each digit. Then 1 to 26 becomes 0 to 25, and both the remainder and the division come out right. The code is `convertToTitle` [above](#base-conversion-bijective-and-ordinary).
 
 **Dry run** on `remainingColumnNumber = 28`:
 
@@ -1963,13 +1856,9 @@ fun convertToTitle(columnNumber: Int): String {
 
 Collected `BA`, reversed → **`AB`** ✓.
 
-**Complexity.** O(log₂₆ n) time, O(log n) for the output, O(1) extra. **Why it
-works:** the decrement makes `26` map to digit `25` (`Z`) with a carry of `1`, exactly
-the bijective-base-26 rule; without it, `26` wrongly yields a `0` digit.
-
-**Variants.** Column Number (LC 171) is the inverse — plain positional evaluate
-`result = result * 26 + (letter - 'A' + 1)` without the bijective decrement because
-the digits are already given.
+- **Why it is correct:** the last letter runs through all 26 values before the letter to its left changes, so number `n` has last letter `(n − 1) mod 26`, and `(n − 1) / 26` complete rounds came before it. The same applies to the rest.
+- **Complexity:** one step for each letter, O(log n).
+- **Variant:** *Excel Sheet Column Number* (171), the way back, needs no trick: `result = result * 26 + (letter − 'A' + 1)`.
 
 ---
 
@@ -1977,13 +1866,11 @@ the digits are already given.
 
 🔗 **[LeetCode 204 · Count Primes](https://leetcode.com/problems/count-primes/)** — *Medium*
 
-> 🌍 **Real-world framing:** Precomputing a prime table at service start-up so cryptographic and hashing routines never run repeated trial division on the hot path.
+**The question.** How many primes are smaller than `n`? For `n = 10`: 2, 3, 5, 7, so four.
 
-- **Difficulty & archetype.** **Medium** — the reason to know the Sieve of Eratosthenes cold.
-- **Restate.** Count the primes strictly less than `n`.
-- **The trigger.** "how many primes below `n`", `n` up to millions → you need **all** primes cheaply, so sieve, don't test each number.
-- **Brute force.** Trial-divide every `k < n` to `√k` → `Σ √k ≈ n√n`; times out for `n = 5·10⁶`.
-- **Key insight.** Cross out multiples of each prime starting at `p·p`. Total work `n·Σ(1/p) ≈ n ln ln n` — near-linear.
+**The slow way** tests each number up to its root, about n · √n steps. For five million, that is several billion.
+
+**What is repeated?** 2 is tried as a divisor of every single number. It is quicker to walk once through the *multiples* of 2 and cross them out, then those of 3, and so on. That is the [sieve](#sieve-of-eratosthenes--all-primes-up-to-n).
 
 ```kotlin
 fun countPrimes(limit: Int): Int {
@@ -2017,16 +1904,10 @@ fun countPrimes(limit: Int): Int {
 
 Answer **4** (`2, 3, 5, 7`) ✓.
 
-**Complexity.** O(n log log n) time, O(n) space. **Why it works:** every composite
-`m` has a smallest prime factor `p ≤ √m`, so it gets crossed out when the outer loop
-reaches that `p`; primes are never crossed out and are counted once.
-
-**Variants.** Return the primes themselves: collect indices where `!composite[index]`
-into an ArrayList. Smallest prime factor (SPF) sieve: record the first prime that
-crosses out each integer so repeated factorisations run in O(log m). Segmented
-sieve: when the interval `[L, R]` has huge upper bound `R ≤ 10¹²`, pre-sieve
-primes up to `√R` and cross out candidates in a window of size `R − L + 1` to stay
-within O(√R + (R − L)) memory.
+- **Why it is correct:** a composite number has a prime factor up to its root, and is crossed out when that prime has its turn, which is before the number itself is reached. A prime is a multiple of no smaller prime, so it is never crossed out.
+- **Complexity:** about n/2 + n/3 + n/5 + … steps, over the primes. That sum grows extremely slowly, as `n log log n`; for n = 5 million the factor is below 3. Space: one flag for each number.
+- **A frequent slip:** `candidate * candidate` overflows an `Int` from 46,341 on. The code uses a `Long`.
+- **Variants:** return the primes themselves; store the smallest prime factor, to factorise many numbers; or sieve only a window `[L, R]` with the primes up to √R, if the numbers themselves are huge.
 
 ---
 
@@ -2034,28 +1915,11 @@ within O(√R + (R − L)) memory.
 
 🔗 **[LeetCode 50 · Pow(x, n)](https://leetcode.com/problems/powx-n/)** — *Medium*
 
-> 🌍 **Real-world framing:** Fast exponentiation in cryptographic key exchange and compound-growth simulation — halving the exponent at each step.
+**The question.** Compute `xⁿ` for a decimal number `x` and an `Int` `n`, which may be negative. 2¹⁰ = 1024; 2⁻² = 0.25.
 
-- **Difficulty & archetype.** **Medium** — binary exponentiation, plus the `Int.MIN_VALUE` overflow trap.
-- **Restate.** Compute `x` raised to the integer power `n` (which may be negative).
-- **The trigger.** "compute `xⁿ`" with `|n|` up to ~2³¹ → linear multiplication is too slow (and would hit time limit exceeded, or TLE); square instead.
-- **Brute force.** Multiply `x` by itself `|n|` times → O(n), up to 2 billion multiplications. Too slow.
-- **Key insight.** `xⁿ = (x^(n/2))²`, optionally times `x` when `n` is odd — halve the exponent each step → **O(log n)**. Negative `n` → invert the base; widen to `Long` first so `−Int.MIN_VALUE` doesn't overflow.
+**The slow way** multiplies `n` times, up to two billion. **What is repeated?** To get x¹⁰ from x⁵, you need not multiply by `x` five more times; multiply x⁵ by itself. Squaring doubles the exponent, and the bits of `n` say which of the squares to use: [fast power](#binary-exponentiation-fast-power).
 
-```kotlin
-fun myPow(baseValue: Double, exponentInput: Int): Double {
-    var exponent = exponentInput.toLong()    // widen BEFORE negating
-    var base = baseValue
-    if (exponent < 0) { base = 1.0 / base; exponent = -exponent }
-    var result = 1.0
-    while (exponent > 0) {
-        if ((exponent and 1L) == 1L) result *= base
-        base *= base
-        exponent = exponent shr 1
-    }
-    return result
-}
-```
+**The trap** is `n = Int.MIN_VALUE`. For a negative exponent we compute (1/x) to the power −n. But −n overflows for this one number. Widen `n` to a `Long` first. The code is `myPow` [above](#powx-n--lc-50).
 
 **Dry run** on `x = 2.0, n = 10` (binary `1010`):
 
@@ -2068,15 +1932,10 @@ fun myPow(baseValue: Double, exponentInput: Int): Double {
 
 Answer **1024.0** = 2¹⁰ ✓.
 
-**Complexity.** O(log n) time, O(1) space. **Why it works:** the loop reads `n`'s
-bits low-to-high; `base` holds `x^(2^k)` at bit `k`, folded into `result` exactly
-when that bit is set — so `result = Π x^(2^k) = x^(Σ 2^k) = xⁿ`.
-
-**Variants.** Modular exponentiation `xⁿ mod m` (same loop, reduce each multiply
-modulo `m` after widening) — used in Super Pow (LC 372) and for computing modular
-inverses. Matrix exponentiation: apply binary exponentiation to a 2×2 transition
-matrix to compute the n-th Fibonacci number or other linear recurrences in
-O(log n) time.
+- **Why it is correct:** `n` is a sum of different powers of two, one for each 1 in its binary form. The loop multiplies exactly the matching powers of `x`.
+- **Complexity:** at most 32 rounds, O(1) space.
+- **Rounding:** with `Double`, each multiplication may round a little, so do not compare the result with `==`.
+- **Variants:** the same loop with a remainder after each step (*Super Pow*, 372, and modular inverses), and with matrices instead of numbers, for Fibonacci.
 
 ---
 
@@ -2084,13 +1943,11 @@ O(log n) time.
 
 🔗 **[LeetCode 528 · Random Pick with Weight](https://leetcode.com/problems/random-pick-with-weight/)** — *Medium*
 
-> 🌍 **Real-world framing:** Routing traffic across backend servers or A/B-test buckets proportional to configured capacity weights.
+**The question.** Given weights such as `[1, 3, 2]`, write a function that returns index 0, 1 or 2 with probabilities 1/6, 3/6 and 2/6. It will be called very often.
 
-- **Difficulty & archetype.** **Medium** — the marriage of prefix sums and binary search; a very common "design a sampler" question.
-- **Restate.** Given weights `weights`, return an `index` with probability `weights[index] / Σweights`.
-- **The trigger.** "pick index proportional to weight", "called many times" → precompute **prefix sums** once, then **binary-search** a random target per call.
-- **Brute force.** Expand each index `weights[index]` times into a big array and pick a random slot → O(Σweights) memory; explodes for large weights.
-- **Key insight.** Prefix sums carve `[1, total]` into consecutive bands; band `index` has width exactly `weights[index]`. Draw a uniform `target ∈ [1, total]`; the winner is the **first prefix ≥ target** (lower-bound binary search).
+**The slow way** makes a list with every index repeated as often as its weight, `[0,1,1,1,2,2]`, and picks a random place. That is correct, but with weights in the millions the list is enormous.
+
+**What is stored too often?** The list consists of blocks. It is enough to know where each block *ends*: 1, 4, 6. These are prefix sums. Draw a ticket from 1 to 6, and find the first block whose end is not smaller than the ticket. The ends are sorted, so use [binary search](07-binary-search.md).
 
 ```kotlin
 class Solution(weights: IntArray) {
@@ -2124,16 +1981,11 @@ class Solution(weights: IntArray) {
 
 Index 1 covers 3 of 6 targets → probability `3/6 = weights[1]/total` ✓.
 
-**Complexity.** O(n) build, **O(log n)** per pick, O(n) space. **Why it works:** each
-`index` owns a contiguous target range of width `weights[index]`; a uniform target hits it with
-probability `weights[index]/total`; lower-bound search returns that owner. See
-[binary search](07-binary-search.md).
-
-**Variants.** Shuffle an Array (LC 384): Fisher–Yates swaps in `[0, i]` produce all
-`n!` permutations with equal probability `1/n!`. Reservoir sampling (LC 382):
-pick `k` items uniformly from an unbounded stream by replacing the reservoir
-element at step `i` with probability `k/i`. Rand10 from Rand7 (LC 470): rejection
-sampling where values in `0..39` from two 7-sided die rolls are mapped modulo 10.
+- **Why it is correct:** index `i` owns exactly `weights[i]` of the tickets, and all tickets are equally likely.
+- **Complexity:** O(n) to prepare, O(log n) for each pick, O(n) space.
+- **A frequent slip:** drawing from 0 to 6, or from 0 to 5 together with a search meant for 1 to 6. Then the first index gets too much and the last too little, and no single test shows it. Test by picking 60,000 times and counting: about 10,000, 30,000 and 20,000.
+- **Follow-up:** the weights change all the time. Then every change costs O(n) for the prefix sums. A [Fenwick tree](20-advanced-data-structures.md#-fenwick-tree-binary-indexed-tree) does both in O(log n).
+- **Variants:** *Shuffle an Array* (384), *Linked List Random Node* (382, reservoir sampling), *Rand10 from Rand7* (470).
 
 ---
 
@@ -2141,13 +1993,13 @@ sampling where values in `0..39` from two 7-sided die rolls are mapped modulo 10
 
 🔗 **[LeetCode 149 · Max Points on a Line](https://leetcode.com/problems/max-points-on-a-line/)** — *Hard*
 
-> 🌍 **Real-world framing:** Detecting collinear sensor hits or road-segment alignments on an integer pixel grid without floating-point rounding drift.
+**The question.** Given points with whole coordinates, how many of them lie on one straight line, at most? For (1,1), (2,2), (3,3), (1,4) the answer is 3.
 
-- **Difficulty & archetype.** **Hard** — the classic "don't use floating-point slopes" lesson.
-- **Restate.** Given points on a plane, return the maximum number that lie on a single straight line.
-- **The trigger.** "most points on one line" → for each anchor, group the others by **direction**; the biggest group (plus the anchor) wins.
-- **Brute force.** Test every triple for collinearity via cross products → O(n³). Correct but slow.
-- **Key insight.** Fix an anchor `anchorIndex`; two other points share a line through that anchor iff they share the same **reduced direction** `(deltaX, deltaY) / gcd` with a canonical sign. Count directions in a hashmap → O(n²). Crucially, use **integer** reduced directions, **not** `Double` slopes.
+**The slow way** takes every pair of points, which fixes a line, and tests all the others with the cross product: O(n³).
+
+**What is repeated?** The line through (1,1) and (2,2) is the same as the one through (1,1) and (3,3), and it is tested twice. So fix one point as the **anchor**. Every line through it is determined by a *direction* alone. Points in the same direction are on the same line, so count directions in a hash map. The most frequent one, plus the anchor, is the best line through this point. Do that for each anchor.
+
+**How do you write a direction as a key?** From (1,1), the point (3,3) is (2, 2) away and (2,2) is (1, 1) away: the same direction, but different pairs. Divide both numbers by their GCD, and both become (1, 1). The opposite direction (−1, −1) is the same line, so make the first number positive. This is exact. A slope stored as a `Double` can round two different directions to the same value, and needs a special case for vertical lines.
 
 ```kotlin
 private const val GEOMETRY_COORD_LIMIT = 1_000_000_000L
@@ -2200,19 +2052,10 @@ private fun gcdInt(first: Int, second: Int): Int {
 
 Best from anchor 0 is **3** (`(1,1),(2,2),(3,3)`) ✓.
 
-**Complexity.** O(n²) time, O(n) space. **Why it works:** reducing by `gcd` with a
-canonical sign makes every collinear direction hash to one exact key — no precision
-loss and no vertical-line division. **Why avoid doubles:** a slope map must
-canonicalise vertical lines, signed zero, and exact equality, and floating point
-throws away the integer proof available here. Under small integer bounds many
-simple slope cases happen to round consistently, but the reduced pair is exact,
-portable, and no harder to justify.
-
-**Variants.** Erect the Fence (LC 587): Andrew's monotone chain convex hull, but
-use `< 0` instead of `<= 0` in the cross-product check so collinear points along
-the outer perimeter are preserved rather than popped. Check if three points are
-collinear: evaluate `cross(p1, p2, p3) == 0L` to test collinearity without
-divisions or floating-point rounding.
+- **Why it is correct:** take a line with the most points, and among them the one that comes first in the input. When that one is the anchor, all the others are counted under the same key. No key ever mixes two lines.
+- **Why look only at later points?** Lines through an earlier point were counted fully when that point was the anchor.
+- **Complexity:** O(n²) pairs, each with one GCD; O(n) space for the map.
+- **Variant:** *Erect the Fence* (587) asks for the convex hull including the points on its edges: use `< 0` instead of `<= 0`, and remove duplicates at the end, because if all points lie on one line, both passes return all of them.
 
 ---
 
@@ -2436,6 +2279,8 @@ divisions or floating-point rounding.
 > (Pascal, Catalan, stars-and-bars). See **"expected / on average"** → linearity of
 > expectation. See **"collinear / turn / hull / points on a line"** → integer cross
 > products, never slopes. See **"largest/smallest common …"** → GCD/LCM.
+
+**What you can do now.** You can say when a number will overflow and prevent it, use remainders without fear, find primes and powers quickly, count without listing, and answer geometric questions exactly. **Next:** [20 · Advanced Data Structures](20-advanced-data-structures.md), beginning with the trie and Union-Find.
 
 ---
 

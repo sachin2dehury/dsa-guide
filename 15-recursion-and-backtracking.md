@@ -1,26 +1,20 @@
 # 15 · Recursion & Backtracking
 
-> Backtracking is the pattern interviewers reach for when they want to see whether
-> you can **structure a search** rather than memorise an algorithm. Subsets,
-> permutations, N-Queens, Sudoku, word search, generate-parentheses — they are all
-> **one template** (`choose → explore → un-choose`: apply a choice, recurse, then
-> undo it) with a different choice set and a different pruning rule. This chapter
-> builds the recursion mental model from the call stack up, derives the three
-> canonical shapes so you can regenerate them under pressure, and turns *pruning*
-> — cutting a branch that cannot lead to a valid answer — into a checklist.
+> **A function that calls itself, and a search that can change its mind.** Some problems contain smaller copies of themselves; recursion hands the smaller copy to the same function. Backtracking uses that to try a choice, see where it leads, take it back, and try the next one.
 
-> 🧠 **Reframe:** Backtracking is not ten different combinatorial algorithms — it is a single depth-first walk over an implicit decision tree where a **shared mutable buffer** stands in for exponentially many partial solutions, kept clean for sibling branches by one ironclad rule: **undo every mutation on the way out**.
+You need functions, lists, and the idea of a [stack from chapter 09](09-stacks-and-queues.md). The first part assumes nothing about trees or graphs.
 
-**Where this fits:** Builds on stack frames ([ch.09](09-stacks-and-queues.md)), tree recursion ([ch.11](11-trees-and-bst.md)), and DFS ([ch.13](13-graphs-fundamentals.md)). When choices can be committed greedily without ever backtracking, see [ch.16 · Greedy Algorithms](16-greedy.md); when different choice paths reach the *same* future state, adding a cache turns backtracking directly into [ch.17 · Dynamic Programming](17-dynamic-programming.md).
+**First part (before chapter 11):** from here to the end of [Recursion trees](#recursion-trees--reading-complexity-off-them) and its short self-check. Then read chapters [11](11-trees-and-bst.md) to [13](13-graphs-fundamentals.md) and come back.
+**Second part, first reading:** packing a bag, the template, the three shapes, the duplicate rule, pruning, and the step to dynamic programming, with worked problems 1–4. **Second reading:** `tailrec`, divide and conquer, worked problems 5 and 6, and the drill cards.
 
 **In this chapter:**
-[Question-decoding card](#question-decoding-card) ·
-[Recursion vs backtracking vs DP](#do-not-confuse-recursion-backtracking-and-dp) ·
+[A first recursion](#a-first-recursion) ·
 [The call stack](#the-call-stack-and-jvm-stack-depth) ·
 [Trust the recursion](#trust-the-recursion) ·
 [Proving termination](#proving-termination) ·
 [Recursion trees & complexity](#recursion-trees--reading-complexity-off-them) ·
 [tailrec & iteration](#head-vs-tail-recursion-and-kotlins-tailrec) ·
+[A first search](#a-first-search-packing-a-bag) ·
 [The backtracking template](#the-universal-backtracking-template) ·
 [Subsets](#shape-1-subsets) ·
 [Permutations](#shape-2-permutations) ·
@@ -29,100 +23,77 @@
 [Pruning](#pruning-the-real-skill) ·
 [Backtracking → DP](#backtracking--memo--top-down-dp) ·
 [Divide & conquer](#recursion-without-backtracking-divide--conquer) ·
+[Recursion vs backtracking vs DP](#do-not-confuse-recursion-backtracking-and-dp) ·
+[Decode the question](#question-decoding-card) ·
+[Check yourself](#check-yourself) ·
 [Problem set](#-problem-set--recursion--backtracking) ·
 [References](#-references--further-reading) ·
 [Problem index](#-problem-index)
 
 ---
 
-## Question-decoding card
+## A first recursion
 
-Backtracking questions become much easier when you first name the **choice made at
-one recursion level** and decide whether the output needs every path or only an
-aggregate.
+Your phone is nearly full, and you want to know how much the `photos` folder takes up, including everything inside it.
 
-**Answer shape → first candidate**
-
-| Choice / state model | Expected answer | First candidate | Target complexity |
-|---|---|---|---|
-| Include/skip each item | all subsets, a count, or existence | subset backtracking / bitmask | O(n·2ⁿ) to list |
-| Fill positions using unused items | all permutations/orderings | permutation backtracking | O(n·n!) to list |
-| Choose a forward sequence from index `start` | combinations, partitions, target sums | combination backtracking | output-sensitive exponential |
-| Assign values under local constraints | one/all board placements or paths | constraint backtracking | exponential, aggressively pruned |
-| Same state reached by different histories | boolean/count/min/max | top-down DP | O(number of states × transitions) |
-| Split into independent smaller inputs and combine | one computed value/structure | divide and conquer | often O(n log n) |
-
-**Guarantees, constraints, legality**
-
-| Choice / state model | Guarantees to extract | Constraint signals | Legality preconditions |
-|---|---|---|---|
-| Include/skip each item | duplicates? order relevant? each item once? | `n` around the low 20s when enumerating; output may be 2ⁿ | listing all subsets has an Ω(2ⁿ) output bound; sort before same-level duplicate skipping |
-| Fill positions using unused items | values distinct or repeated; all positions required | very small `n`; output may be n! | `used[valueIndex]` must represent indices; duplicate skip needs sorted input and `!used[valueIndex - 1]` |
-| Choose a forward sequence from index `start` | reuse allowed? fixed length? positives? sorted? | target small enough for bounded depth; exponential output | staying on `candidateIndex` permits reuse; `candidateIndex + 1` forbids it; overshoot pruning needs non-negative candidates |
-| Assign values under local constraints | what conflicts? can cells/items be reused? | small board but huge raw search | every mutation must be undone for sibling branches; prune only on a sound impossibility test |
-| Same state reached by different histories | future depends only on a compact state signature | large enough that repeated recursion times out | memoisation is legal only when the future answer is path-independent |
-| Split into independent smaller inputs and combine | subproblems do not share mutable choices | balanced splits; recursion depth log n | combine step must reconstruct the parent answer from child answers |
-
-> **Decode in this order:** answer shape → one-level choice → mutable state →
-> legality/prune → repeated-state test → complexity.
-
-## Do not confuse recursion, backtracking, and DP
-
-**Recursion is a control-flow tool.** Backtracking and top-down **dynamic
-programming (DP)** (see [17 · Dynamic Programming](17-dynamic-programming.md))
-are two different ways to use it.
-
-| Technique | Undo / revisit | Typical output | Correctness lens | Example |
-|---|---|---|---|---|
-| **Plain recursion / divide & conquer** | no shared choice to undo; subproblems independent | one value/structure | induction: solve smaller, combine | merge sort, tree height |
-| **Backtracking** | **yes** undo; equivalent states may recur via different paths | all solutions, or search until one works | exhaustive tree + sound pruning | permutations, N-Queens |
-| **Top-down DP** | no undo; repeated states collapsed by memo | count, boolean, min/max | recurrence over complete state | word break, coin change |
-
-```mermaid
-flowchart TD
-    stateQuestion["At a state<br/>What must the answer contain?"] --> pathDecision{"List distinct solution paths?"}
-    pathDecision -->|Yes| backtrackingStep["Backtracking<br/>state = partial solution + legality sets"]
-    backtrackingStep --> chooseStep["choose option<br/>mutate state"]
-    chooseStep --> feasibleDecision{"feasible / promising?"}
-    feasibleDecision -->|No| undoStep["undo option<br/>prune subtree"]
-    feasibleDecision -->|Yes| recurseStep["recurse to next state"]
-    recurseStep --> undoStep
-    pathDecision -->|No| repeatDecision{"Can different histories reach<br/>the same future state key?"}
-    repeatDecision -->|Yes| memoisationStep["Top-down dynamic programming<br/>cache answer(state key)"]
-    repeatDecision -->|No| divideConquerStep["Plain recursion / divide-and-conquer<br/>solve smaller independent inputs"]
+```text
+photos/             3 MB of its own files
+├── trip/          10 MB
+│   └── edited/     4 MB
+└── family/         6 MB
 ```
 
-**Fast decision rule.** If the prompt says "return **all** arrangements," expect
-backtracking and an exponential output bound. If it asks only "is it possible?",
-"how many?", or "what is the minimum?", immediately test whether `(index, budget,
-mask, …)` repeats; if it does, cache it and call the result DP.
+**First attempt, with loops.** Loop over the folders inside `photos`. Inside that loop, loop over the folders inside each of those. Inside that one, another. How many loops do you need? One for each level, and you do not know how many levels there are.
 
-> 📖 **Go deeper:** [Recursion (Wikipedia)](https://en.wikipedia.org/wiki/Recursion_%28computer_science%29) ·
-> [Backtracking (Wikipedia)](https://en.wikipedia.org/wiki/Backtracking) ·
-> [17 · Dynamic Programming](17-dynamic-programming.md)
+Now look only at `trip`. It is a folder with some files of its own and some folders inside, which is exactly what `photos` is. So one sentence describes every folder:
+
+> The size of a folder is the size of its own files, plus the sizes of the folders inside it.
+
+The sentence uses "size of a folder" to explain "size of a folder". It is not going round in a circle, because each folder inside contains fewer levels of folders than the one around it, and a folder without subfolders needs no further answer. In Kotlin, the sentence is the program:
+
+```kotlin
+class Folder(val name: String, val ownMb: Int, val inside: List<Folder> = emptyList())
+
+fun totalMb(folder: Folder): Int {
+    var total = folder.ownMb
+    for (child in folder.inside) {
+        total += totalMb(child)          // the same function, on a smaller folder
+    }
+    return total
+}
+```
+
+```text
+totalMb(edited) = 4
+totalMb(trip)   = 10 + 4      = 14
+totalMb(family) = 6
+totalMb(photos) = 3 + 14 + 6  = 23
+```
+
+A function that calls itself is **recursive**. Every recursion that works has two kinds of input:
+
+- the **base case**, small enough to answer at once. Here it is a folder without subfolders, such as `edited`: the loop runs zero times and the function returns `ownMb`;
+- the **recursive case**, answered by asking for the answers to smaller inputs and combining them. Here, adding them up.
+
+One question should bother you. `totalMb(photos)` starts with `total = 3` and then calls `totalMb(trip)`, which has its *own* `total`. Why does the second not overwrite the first?
 
 ---
 
 ## The call stack and JVM stack depth
 
-**In one line** — Every function call pushes a **stack frame** (its parameters,
-locals, and return address); a recursive call just pushes *another* frame of the
-same function, and each `return` pops one.
+Every call gets its own small block of memory for its parameters, its local variables, and the place in the code to return to. That block is a **stack frame**. When a function calls another, the new frame goes on top of the pile and the old one waits below, untouched. When a function returns, its frame is removed, and the one below carries on from exactly where it stopped. The pile is the **call stack**. The rule is last in, first out, because the most recent call is always the first to finish.
 
-> 🌍 **Real-world analogy.** Russian nesting dolls, or a stack of sticky notes. To
-work on a sub-task you write a new note and slap it on top; you can only ever act
-on the **top** note; when it's done you peel it off and the note beneath resumes
-exactly where it paused. The pile of notes *is* the call stack.
+Here is the pile while `totalMb(photos)` runs, from left to right in time. Each entry shows that call's own `total`:
 
-**🧠 Why it works** ⭐ — The call stack is what makes recursion *possible*: each
-invocation gets its **own private copy** of the parameters and locals, so the
-"same" function running at depth 5 doesn't clobber the variables of the same
-function at depth 4.
+```text
+                          edited 4
+             trip 10      trip 10      trip 14                   family 6
+photos 3     photos 3     photos 3     photos 3     photos 17    photos 17    photos 23
+```
 
-When a call returns, its frame is discarded and control resumes in the caller's
-frame with the caller's values intact. This automatic save/restore of state is
-precisely what a manual iterative solution has to re-implement with an
-**explicit stack**.
+It grows, shrinks, grows again and shrinks. There were four calls, but never more than three frames at one time. That is the difference between the two costs of a recursion: the time is the **work of all calls** added up, and the stack memory depends on the **longest chain of unfinished calls**, called the **depth**.
+
+A function with only one recursive call makes the simplest picture. The *factorial* of 3 is 3 · 2 · 1 = 6, and it can be written as `factorial(n) = n * factorial(n - 1)`, with `factorial(1) = 1` as the base case:
 
 ```mermaid
 sequenceDiagram
@@ -138,99 +109,81 @@ sequenceDiagram
     factorialThree-->>mainCall: return 3*2 = 6
 ```
 
-**🤔 In plain English**
+Read it as two journeys. On the way down (solid arrows) nothing is multiplied; each call is waiting. All the multiplying happens on the way back up (dashed arrows).
 
 | Term | Meaning |
 |------|---------|
-| stack frame | one function call's private scratch space (args + locals) |
+| stack frame | one function call's private space (arguments + locals + where to return) |
 | push | a call starts → a frame is added on top |
-| pop | a `return` → the top frame is removed, caller resumes |
+| pop | a `return` → the top frame is removed, the caller resumes |
 | stack depth | how many frames are stacked *right now* (max = recursion depth) |
-| stack overflow | too many frames → the JVM throws `StackOverflowError` (call stack exhausted) |
+| stack overflow | too many frames → the JVM throws `StackOverflowError` |
 
-**⚠️ JVM stack depth is a real, hard constraint (~10⁴ frames).** The default JVM
-thread stack (`-Xss`, typically ~512 KB–1 MB) holds only on the order of **10,000
-nested frames** before `StackOverflowError`.
+### How deep can you go?
 
-If a problem has `n = 10⁵` and your recursion depth is `O(n)` — a **depth-first
-search (DFS)** (see [13 · Graphs](13-graphs-fundamentals.md#depth-first-search-dfs))
-down a degenerate linked-list-shaped graph, a recursive tree traversal on a
-skewed tree, quicksort on sorted input — **you will overflow**.
-Fixes:
+The space for the pile is fixed when a thread starts, commonly 1 MB on a 64-bit desktop JVM (the option `-Xss` changes it). How many frames fit depends on how large each one is. In a small test for this chapter (OpenJDK 21, Windows, 64-bit, 1 MB stack), a function with one `Int` parameter got about 20,000 calls deep, and one with seven parameters and a few locals about 5,000. Your numbers will differ. Use **roughly 10,000** as a planning figure, and treat it as a warning sign, not a guarantee.
 
-- **Convert to iteration with an explicit `ArrayDeque` stack** (shown
-  [below](#head-vs-tail-recursion-and-kotlins-tailrec)).
-- Bound the depth by construction (balance, or recurse on the smaller half first).
-- Run the recursion on a thread created with a bigger stack:
-  `Thread(null, { solve() }, "big", 1L shl 26).apply { start(); join() }`.
+So if a problem says `n = 100,000` and your recursion goes one level deeper for each item, for example along a linked list, expect a `StackOverflowError` with the usual settings, even though the idea is right. Three ways out:
+
+- **Use a loop with your own `ArrayDeque` as the stack** (shown [below](#head-vs-tail-recursion-and-kotlins-tailrec)). It lives in ordinary memory, which is far larger.
+- **Keep the depth small by design.** Halving the input each time gives a depth of about 17 for 100,000 items. Quicksort, which can split badly, recurses into the smaller part and loops over the larger one.
+- **Run it on a thread with a larger stack**, which is common in programming contests:
+  `Thread(null, { solve() }, "big", 1L shl 26).apply { start(); join() }`. The number is the requested size in bytes (here 64 MB); the documentation calls it a hint that a JVM may ignore.
 
 ```text
-// Java note: same StackOverflowError, same ~10^4 default depth.
+// Java note: same StackOverflowError, same order of depth.
 // Python note: far worse — default recursion limit is 1000
 //   (sys.setrecursionlimit raises it, but you can still crash the C stack).
 //   Kotlin/JVM depth is much higher than Python's default, but still finite.
 ```
 
-> 🏭 **Where this is actually used.** Mainstream language runtimes implement nested
-calls with a call stack, though some use heap-allocated frames or continuations
-instead. Compilers and servers rewrite O(n)-depth recursion to an
-explicit heap stack to avoid overflow.
+> 🏭 **Where this is actually used.** The stack trace in a crash report is this pile, printed from the top. A recursive bug is easy to recognise there: the same line, repeated hundreds of times.
 
 > 📖 **Go deeper:** [Recursion (Wikipedia)](https://en.wikipedia.org/wiki/Recursion_%28computer_science%29) ·
-> [Python Tutor](https://pythontutor.com/) ·
+> [Python Tutor](https://pythontutor.com/), which draws the frames as your code runs ·
 > [Kotlin · ArrayDeque](https://kotlinlang.org/api/latest/jvm/stdlib/)
 
 ---
 
 ## Trust the recursion
 
-**In one line** — Write a recursive function by **assuming the recursive call
-already works** for a smaller input, then combining its result — don't try to
-trace the whole tree in your head.
+Following every frame is useful once, to believe that it works. It is a bad way to *write* recursion, because even a small input makes dozens of calls. There is an easier way: assume that the function already works for smaller inputs, and check only one level.
 
-> 🌍 **Real-world analogy.** Splitting a pile of laundry into two baskets. You do
-not fold every shirt yourself: you hand each basket to a helper, *trust they
-return it folded*, and only stack the two folded piles together. The recursive
-leap of faith is trusting the helpers.
-
-**🧠 Why it works** ⭐ — This is **induction** in disguise. A recursive function is
-correct if:
-
-1. **Base case** is correct (the smallest input, handled directly).
-2. **Recursive case** is correct *given* that the recursive call is correct for a
-   strictly smaller input (the *inductive hypothesis*).
-
-If both hold, induction guarantees correctness for **all** inputs. So you never
-need to unfold the recursion mentally — you only verify one level: *"if my
-subproblem answers are right, do I combine them right?"*
+Take reversing a string. Suppose somebody hands you a correct reversal of everything except the first letter. For `"abc"` they hand you `"cb"`, the reversal of `"bc"`. What is left to do? Put the first letter at the end: `"cb" + 'a' = "cba"`.
 
 ```kotlin
-// "Trust" that reverse(rest) reverses the shorter list; just prepend head at the end.
 fun reverse(text: String): String {
-    if (text.length <= 1) return text               // base case: correct by inspection
-    return reverse(text.substring(1)) + text[0]     // trust reverse of the tail, then append head
+    if (text.length <= 1) return text               // base case: nothing to reverse
+    return reverse(text.substring(1)) + text[0]     // trust the reversal of the rest, then append the first letter
 }
 ```
 
-Reading it: *base case* — a 0/1-char string is its own reverse. *Recursive case* —
-if `reverse(text.substring(1))` correctly reverses the tail, appending the old first char to
-the end yields the full reverse. One level of reasoning; induction does the rest.
+```text
+reverse("abc")
+  = reverse("bc") + 'a'
+  = (reverse("c") + 'b') + 'a'
+  = ("c" + 'b') + 'a'
+  = "cb" + 'a'
+  = "cba"
+```
 
-**The three ingredients every correct recursion needs:**
+### 🧠 Why it works
+
+Is it honest to assume the thing you are writing? Yes, if the assumption is only about *smaller* inputs. Strings of length 0 and 1 are right by the base case. Strings of length 2 use length 1, which is right. Length 3 uses length 2, which we have just checked, and so on. This argument is called **induction**: check the smallest case, check that each size follows from smaller sizes, and every size is covered, like dominoes.
+
+So a recursive function needs three things, and there is a typical failure for each:
 
 | Ingredient | Question to ask | Failure if missing |
 |------------|-----------------|--------------------|
-| **Base case** | What's the smallest input I can answer directly? | infinite recursion → stack overflow |
+| **Base case** | What's the smallest input I can answer directly? | it never stops → stack overflow |
 | **Recursive case** | How do I build the answer from smaller answers? | wrong result |
-| **Progress toward base** | Does each call get *strictly closer* to a base case? | infinite recursion |
+| **Progress toward base** | Does each call get *strictly closer* to a base case? | it never stops |
 
-⚠️ The most common recursion bug is a **missing or unreachable base case** — or a
-recursive call that **doesn't shrink the input** (e.g. `reverse(text)` instead of
-`reverse(text.substring(1))`), so it never makes progress.
+The most common bug is the third: writing `reverse(text)` instead of `reverse(text.substring(1))`.
 
-> 🏭 **Where this is actually used.** Recursive directory walks, compiler AST
-folds, and merge sort in external/LSM trees are written as one-level combine
-after trust — not a mental trace of the whole tree.
+The function is correct, but is it good? `substring(1)` copies the rest of the string at every level: `n − 1` letters, then `n − 2`, and so on, about `n²/2` in all. Recursion does not change the rule that you must count the work inside each call. For real code, use `text.reversed()`. (Both versions reverse Kotlin `Char`s. An emoji often consists of two `Char`s, which would come out in the wrong order.)
+
+> 🏭 **Where this is actually used.** Walking folders, drawing a tree of views, and turning source code into instructions are all written this way: do your own part, and trust the calls for the parts inside.
 
 > 📖 **Go deeper:** [Recursion (Wikipedia)](https://en.wikipedia.org/wiki/Recursion_%28computer_science%29) ·
 > [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf)
@@ -239,39 +192,33 @@ after trust — not a mental trace of the whole tree.
 
 ## Proving termination
 
-**In one line** — A recursion terminates if you choose a **problem-specific
-measure** that strictly decreases in a **well-founded order** on every recursive
-call. Most interview measures are non-negative integers, but a lexicographic
-tuple (compared left-to-right, like dictionary order) such as
-`(remainingRows, remainingBudget)` can also work.
+"It gets smaller" is not quite enough. Look at this one, which is supposed to count down in twos:
 
-> 🌍 **Real-world analogy.** A countdown timer. As long as every step subtracts at
-least one second and you can't go below zero, the alarm *must* eventually ring.
+```text
+fun countDown(n: Int) {
+    if (n == 0) return
+    countDown(n - 2)
+}
+```
 
-**🧠 Why it works** ⭐ — A well-founded order has no infinite descending chain.
-Choose a *variant* `μ(state)` that matches the actual problem and prove every
-recursive call makes `μ` smaller. For `μ ∈ ℕ`, this is the well-ordering
-principle: it cannot decrease below zero forever. The base case must cover the
-states where no further decrease is possible.
+`countDown(6)` goes 6, 4, 2, 0 and stops. `countDown(5)` goes 5, 3, 1, −1, −3 and never meets 0. The number shrinks every time, but it jumps over the base case. The repair is `if (n <= 0) return`.
 
-| Recursion | Decreasing measure `μ` | Why it hits base |
+So check two things. Find a **measure**: a whole number, never below zero for legal inputs, that gets strictly smaller with every call. And check that the base case catches *every* input from which it cannot shrink further. A whole number cannot fall for ever without passing zero, so the recursion must end.
+
+| Recursion | Decreasing measure | Why it reaches the base case |
 |-----------|------------------------|------------------|
-| `factorial(n)` | `n` | `n → n−1`, stops at 0 |
+| `factorial(n)` | `n` | `n → n−1`, stops at 1 or below |
 | `reverse(text)` | `text.length` | drops by 1 each call |
-| binary search | `high − low` | halves each call |
+| binary search | `high − low` | about halves each call |
 | merge sort | array length | halves each call |
-| Fibonacci `fib(n)` | `n` | both calls use `< n` |
-| Euclid `gcd(a,b)` | `b` | `b → a mod b < b` |
+| Fibonacci `fib(n)` | `n` | both calls use a smaller `n`; stops below 2 |
+| Euclid `gcd(a, b)` ([ch. 19](19-math-and-number-theory.md#euclids-algorithm)) | `b` | the new `b` is a remainder of dividing by `b`, so it is smaller |
 
-💡 If you **can't** name the problem's decreasing measure, your recursion may not
-terminate. Different backtrackers use different measures: remaining positions for
-permutations/N-Queens, remaining word characters for Word Search, or remaining
-target for Combination Sum (which works only because candidates are positive).
+Some recursions have two numbers, for example `(rows left, budget left)`. Then compare them like words in a dictionary: the first number decides, and the second only breaks ties. If every call moves *earlier* in that order, it ends too, even when the budget goes up while the row count goes down. (Mathematicians call an order in which nothing can go down for ever *well-founded*.)
 
-> 🏭 **Where this is actually used.** The Kotlin compiler only checks syntactic
-tail position for `tailrec`, not termination — proving that the arguments strictly
-approach the base case is still your job; retry budgets and protocol timeouts are
-the same finite countdown in production systems.
+If you cannot name the measure, you do not yet know that your recursion stops. The searches later in this chapter have different ones: positions left to fill, letters left to match, or, for sums, the amount left. The last works only because every number is positive. With a zero in the list, the amount could stay the same for ever.
+
+> 🏭 **Where this is actually used.** No compiler checks this for you. The same argument lies behind a limited number of retries in a network client: a counter that only goes down guarantees an end.
 
 > 📖 **Go deeper:** [Recursion (Wikipedia)](https://en.wikipedia.org/wiki/Recursion_%28computer_science%29)
 
@@ -279,24 +226,18 @@ the same finite countdown in production systems.
 
 ## Recursion trees — reading complexity off them
 
-**In one line** — Draw the tree of recursive calls; the total work is **(work per
-node) × (number of nodes)**, and the node count is governed by the **branching
-factor** (how many recursive calls each node makes) raised to the **depth**.
+So far each picture was a chain. When a function calls itself *twice*, the calls branch, and the cost can surprise you.
 
-> 🌍 **Real-world analogy.** A family tree: each person has `b` children, so after
-`d` generations there are about `b^d` descendants. Recursion trees grow the same
-way — which is why naive Fibonacci explodes, and why you can read the cost off
-the drawing.
+The **Fibonacci numbers** start 0, 1, and each later one is the sum of the two before it: 0, 1, 1, 2, 3, 5, 8, … The definition can be copied straight into code:
 
-**🧠 Why it works** ⭐ — Two questions determine the complexity of any recursion:
+```kotlin
+fun fib(n: Int): Long {
+    if (n < 2) return n.toLong()          // fib(0) = 0, fib(1) = 1
+    return fib(n - 1) + fib(n - 2)
+}
+```
 
-1. **How many nodes** does the call tree have? For branching factor `b` and depth
-   `d`, a full tree has `≈ b^d` leaves and `O(b^d)` nodes.
-2. **How much work** happens at each node *excluding* the recursive calls?
-
-Multiply them. Naive `fib(n)` branches into 2, depth `n`, O(1) per node →
-**O(2ⁿ)**. Merge sort branches into 2, depth `log n`, but does **O(n)** merge work
-per level across all nodes → **O(n log n)**.
+It is short, and correct as long as the result fits into a `Long` (up to `n = 92`). But try `fib(50)`, and you will wait for minutes. To see why, draw every call for `fib(5)`. This is a **recursion tree**: each box is one call, and the boxes below it are the calls it makes.
 
 ```mermaid
 flowchart TD
@@ -308,15 +249,37 @@ flowchart TD
     F3 --> F1["fib(1)"]
     F3b --> F2c["fib(2)"]
     F3b --> F1b["fib(1)"]
+    F2 --> F1c["fib(1)"]
+    F2 --> F0["fib(0)"]
+    F2b --> F1d["fib(1)"]
+    F2b --> F0b["fib(0)"]
+    F2c --> F1e["fib(1)"]
+    F2c --> F0c["fib(0)"]
 ```
 
-*Look at the tree:* `fib(3)` is computed twice, `fib(2)` three times — the
-**overlapping subproblems** that memoisation (caching a state's answer the first
-time you compute it — the doorway to DP) eliminates.
+There are 15 boxes for a number you could work out in four additions. Count what is in them: `fib(3)` twice, `fib(2)` three times, `fib(1)` five times, `fib(0)` three times. The same question is asked and fully worked out again and again. It gets worse fast:
+
+| `n` | calls made by `fib(n)` |
+|---:|---:|
+| 5 | 15 |
+| 10 | 177 |
+| 20 | 21,891 |
+| 30 | 2,692,537 |
+| 40 | 331,160,281 |
+
+**Reading the cost from the tree.** The total time is the work in every box added up. If each box does the same amount, it is the number of boxes times that amount. For `fib`, each row has at most twice as many boxes as the row above and there are `n` rows, so there are at most about 2ⁿ boxes, with one addition each: **O(2ⁿ)**. (The table shows that the true growth is somewhat slower, about 1.6 times per step, because the right branches are shorter. O is an upper limit, so O(2ⁿ) is still correct.)
+
+**And the memory?** Not the number of boxes. Only one path from the top is unfinished at any moment, so the depth is `n` frames.
+
+In general, if every call makes `b` calls and you can go down `d` steps from the top, the bottom row has `b^d` boxes. `b` is the **branching factor**. This formula is the reason that exponential algorithms look harmless for small inputs.
+
+The repeats have an easy cure: write down each answer the first time, and look it up afterwards. That is called **memoisation**, and `fib(40)` then takes 79 calls instead of 331 million. It returns [later in this chapter](#backtracking--memo--top-down-dp) and is the start of [chapter 17](17-dynamic-programming.md).
+
+**When the boxes do different amounts of work,** add up row by row. Merge sort ([chapter 08](08-sorting-and-intervals.md)) splits `n` items into two halves, sorts each and merges them. The top row merges `n` items; the next row merges two halves, again `n` items; and every row comes to about `n`. There are about log₂ n rows, so the total is **O(n log n)**.
 
 **The recursion-tree → recurrence → Master-theorem bridge.** A divide-and-conquer
-recursion that splits into `a` subproblems of size `n/b` with `O(n^d)` combine work
-obeys `T(n) = a·T(n/b) + O(n^d)`. The [Master
+recursion that splits into `a` subproblems of size `n/b` whose combine work grows like `n^d`
+obeys `T(n) = a·T(n/b) + Θ(n^d)`. The [Master
 Theorem](03-complexity-analysis.md#method-2--the-master-theorem) reads the answer off
 `(a, b, d)`:
 
@@ -326,37 +289,60 @@ Theorem](03-complexity-analysis.md#method-2--the-master-theorem) reads the answe
 | `d = log_b a` | `O(n^d log n)` | merge sort `a=2,b=2,d=1` → `O(n log n)` |
 | `d < log_b a` | `O(n^{log_b a})` — leaves dominate | Karatsuba `a=3,b=2,d=1` → `O(n^{1.585})` |
 
-So: **draw the tree → write the recurrence → apply Master**. Full treatment in
+In words: `a` is how many smaller calls each call makes, `n/b` is how large they are, and `d` describes the work of combining. If combining is the larger part, the top row dominates; if the boxes multiply faster than they shrink, the bottom row dominates; if the two balance, every row costs the same and you get the extra log. (Karatsuba is a way to multiply large numbers with three half-size multiplications instead of four.) The full treatment is in
 [03 · Complexity Analysis](03-complexity-analysis.md#5-recursive-complexity-trees-and-the-master-theorem).
 
-> 🏭 **Where this is actually used.** This is how you cost a recursive algorithm
-before writing it — the same tree argument behind merge-sort and naive-Fibonacci
-bounds.
+> 🏭 **Where this is actually used.** This is how you cost a recursive function before you write it, and how you explain to a reviewer why a harmless-looking one hangs on real data.
 
 > 📖 **Go deeper:** [VisuAlgo · Recursion tree](https://visualgo.net/en/recursion) ·
 > [Master Theorem](03-complexity-analysis.md#method-2--the-master-theorem) ·
 > [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf)
 
+### Check the first part
+
+Try these on paper before opening the answers.
+
+1. Two functions differ in one line. What does each print for `n = 3`?
+
+   ```text
+   fun a(n: Int) { if (n == 0) return; print(n); a(n - 1) }
+   fun b(n: Int) { if (n == 0) return; b(n - 1); print(n) }
+   ```
+2. A folder has 1,000 folders directly inside it, and none of those has anything inside. How many calls does `totalMb` make, and how deep does the stack get?
+3. `fun sumTo(n: Int): Int = if (n == 1) 1 else n + sumTo(n - 1)`. Which inputs break it?
+4. Write `power(base, exponent)` with one multiplication per level. Then find a version that needs only about log₂(exponent) levels. (Hint: `x⁸ = (x⁴)²`.)
+
+<details>
+<summary><b>Answers</b></summary>
+
+1. `a` prints `321`: it prints on the way down. `b` prints `123`: it prints on the way back up, so the deepest call prints first. Moving one line across the recursive call reverses the order. This is the difference between preorder and postorder in chapter 11.
+2. 1,001 calls, and a depth of only 2. The children are measured one after another, and each frame is gone before the next arrives. Many calls do not mean a deep stack.
+3. Every `n` below 1. For `n = 0` the next call is −1, then −2, and 1 is never met. In addition, a large `n` such as 100,000 may overflow the stack, and from 65,536 on the sum does not fit in an `Int`.
+4. The slow version uses `x^n = x · x^(n−1)`, so `n` levels. The fast one halves the exponent:
+
+```kotlin
+fun power(base: Long, exponent: Int): Long {
+    require(exponent >= 0)
+    if (exponent == 0) return 1L
+    val half = power(base, exponent / 2)                    // one call, stored: do not call it twice
+    return if (exponent % 2 == 0) half * half else half * half * base
+}
+```
+
+`power(3, 5)`: `half = power(3, 2) = 9`, and 5 is odd, so 9 · 9 · 3 = 243. If you wrote `power(base, exponent / 2) * power(base, exponent / 2)`, every level would branch in two, and the tree would again have about `exponent` boxes. Large results overflow `Long`; [chapter 19](19-math-and-number-theory.md#modular-arithmetic) deals with that.
+</details>
+
+**If you came from the README's path, stop here and read [11 · Trees](11-trees-and-bst.md).** You can now write a function that trusts itself on smaller inputs, say why it stops, and estimate its cost. The rest of the chapter uses the same idea to *search*, and it assumes the words "tree" and "depth-first" from chapters 11 and 13.
+
 ---
 
 ## Head vs tail recursion, and Kotlin's `tailrec`
 
-**In one line** — A call is **tail recursive** when the recursive call is the
-**very last thing** the function does (nothing waits on its result). Kotlin's
-`tailrec` keyword is a request to the compiler: rewrite that self-call into a
-**loop** so the function uses O(1) stack instead of one frame per step.
+*Second reading.* Look again at `n * factorial(n - 1)`. The multiplication must wait for the call, so the frame has to stay. What if nothing had to wait?
 
-> 🌍 **Real-world analogy.** Passing a baton in a relay vs. holding it and waiting.
-In **tail** recursion you hand off the baton (all state) and walk away — no frame
-needs to linger. In **head** recursion you must *wait* for the runner to come back
-because you still have work (`+ text[0]`, `inputNumber * …`) to do with their result, so your
-frame stays on the stack.
+Carry the product along instead of leaving it for the way back. `loop(5, 1)` calls `loop(4, 5)`, which calls `loop(3, 20)`, then `loop(2, 60)`, then `loop(1, 120)`, which returns 120. When the last call returns, every earlier one only passes the answer on. Its frame holds nothing that is still needed.
 
-**🧠 Why it works** ⭐ — If the recursive call is in tail position, the current
-frame has **nothing left to compute** after it returns. So instead of pushing a new
-frame, the compiler can **reuse the current one** — overwrite the parameters and
-jump back to the top. That's literally a `while` loop. This transformation
-(*tail-call optimisation*) turns O(n) stack into O(1) stack.
+A call in that position, the very last thing a function does, is a **tail call**. If you mark the function `tailrec`, the Kotlin compiler replaces the call by "change the parameters and jump back to the top". That is a loop, and it needs one frame instead of `n`. (Recursion with work left to do afterwards is sometimes called *head* recursion, though usage varies.)
 
 ```kotlin
 import java.math.BigInteger
@@ -383,18 +369,16 @@ fun factorialBigInteger(inputNumber: Int): BigInteger {
 }
 ```
 
-**⚠️ `tailrec`'s limits** — the modifier only works when the recursive call is
-*genuinely* the last operation in the **same** function:
+**What `tailrec` cannot do.** The call must be the last operation, and it must call the *same* function:
 
-- ❌ Not the last op (`inputNumber * factorialHeadRecursive(inputNumber - 1)`) — the multiply is pending.
-- ❌ **Mutual** recursion (`firstFunction` calls `secondFunction` calls `firstFunction`) — `tailrec` handles only
-  self-calls.
-- ❌ Inside a `try`/`catch` (the handler could run after).
-- If `tailrec` can't optimise, Kotlin emits a **warning** and leaves normal
-  (stack-consuming) recursion — so check for that warning.
+- `inputNumber * factorialHeadRecursive(inputNumber - 1)` does not qualify, because the multiplication is still waiting.
+- Two functions that call each other (**mutual recursion**) do not qualify.
+- A call inside `try`/`catch`/`finally` does not qualify, because the handler may still have to run. Nor does a function that can be overridden (`open`).
+- A function that calls itself *twice*, as in a tree walk, cannot be saved this way: only one of the calls can be last.
 
-**Converting recursion to iteration with an explicit stack** — the general escape
-hatch when depth might overflow. Simulate the call stack yourself:
+If the call does not qualify, you get a compiler **warning**, not an error, and ordinary recursion that can still overflow. Do not ignore that warning.
+
+**Converting recursion to iteration with an explicit stack** is the general way out when the recursion may get too deep. Keep the unfinished work in your own list. This is depth-first search on a graph ([chapter 13](13-graphs-fundamentals.md#depth-first-search-dfs)):
 
 ```kotlin
 // Iterative DFS — replaces recursion with an ArrayDeque acting as the call stack.
@@ -414,47 +398,100 @@ fun depthFirstSearchIterative(startNode: Int, adjacency: Array<MutableList<Int>>
 }
 ```
 
-Any recursion converts this way: the explicit stack holds the state that frames
-held implicitly. It costs heap memory instead of call-stack memory — which is the
-point, because the heap is vastly larger than the ~10⁴-frame call stack.
+Any recursion can be converted, because your stack holds what the frames held. Here a node number is enough, since nothing is left to do after the children. If there *is* work after the children, as in postorder, each entry must also say how far that node has got. The memory is not saved; it moves to the heap (ordinary object memory), which is far larger than the call stack.
 
-> 🏭 **Where this is actually used.** Kotlin `tailrec` keeps a deep loop on O(1)
-stack. Maze search, constraint search, and garbage-collector marking that would
-overflow are rewritten as an explicit heap stack (DFS).
+> 🏭 **Where this is actually used.** Garbage collectors follow references between objects with an explicit work list, because a long linked list in the program would otherwise overflow the collector's own stack.
 
 > 📖 **Go deeper:** [Kotlin documentation](https://kotlinlang.org/docs/home.html) ·
 > [Kotlin · ArrayDeque](https://kotlinlang.org/api/latest/jvm/stdlib/) ·
 > [13 · Graphs · DFS](13-graphs-fundamentals.md#depth-first-search-dfs)
 
-> 🔗 **From linear calls to branching choices:** A single recursive chain (`factorial`, `reverse`) only ever has one path forward. When each step instead faces **multiple candidate choices** and may need to undo a dead-end decision, plain recursion upgrades into **the universal backtracking template**.
+---
+
+## A first search: packing a bag
+
+You are going on a day trip and may take a map, a torch and a rope: any of them, all of them, or none. List every possible bag.
+
+**First attempt, with loops.** One loop for each item, each trying "leave it" and "take it": three nested loops, 2 · 2 · 2 = 8 bags. For five items you need five loops, and you cannot write a number of loops that is only known when the program runs. This is the folder problem again, and the answer is the same: let one *call* decide about one item, and let the next call decide about the rest.
+
+```kotlin
+fun everyBag(items: List<String>, index: Int = 0, bag: List<String> = emptyList()): List<List<String>> {
+    if (index == items.size) return listOf(bag)               // every item has been decided
+    return everyBag(items, index + 1, bag) +                  // leave items[index]
+           everyBag(items, index + 1, bag + items[index])     // take it
+}
+```
+
+With just `[map, torch]` the calls form this tree. Each level decides one item, and each path from the top to the bottom is one bag:
+
+```text
+                         []
+             leave map /    \ take map
+                     []      [map]
+     leave torch /  \ take    /  \
+               []  [torch] [map]  [map, torch]
+```
+
+The function is correct, because every bag is a unique list of take/leave decisions, and every such list is one path. **What is wasted?** `bag + items[index]` builds a new list every time, although the new bag differs from the old one by a single item.
+
+In real life you have one bag. You put the torch in, look at everything that can follow, take the torch out, and look at everything that can follow without it. Do the same with one shared list:
+
+```kotlin
+fun everyBagOneList(items: List<String>): List<List<String>> {
+    val results = mutableListOf<List<String>>()
+    val bag = mutableListOf<String>()
+    fun decide(index: Int) {
+        if (index == items.size) {
+            results.add(bag.toList())                 // a copy: the bag itself will change
+            return
+        }
+        decide(index + 1)                             // leave the item
+        bag.add(items[index])                         // take it ...
+        decide(index + 1)                             // ... look at everything that can follow ...
+        bag.removeAt(bag.lastIndex)                   // ... and put it back
+    }
+    decide(0)
+    return results
+}
+```
+
+Follow the one bag while the call tree is walked from left to right:
+
+| Step | What happens | `bag` | Recorded |
+|---:|---|---|---|
+| 1 | leave map, leave torch | `[]` | `[]` |
+| 2 | put torch in | `[torch]` | `[torch]` |
+| 3 | take torch out; map is decided too, go back up | `[]` | |
+| 4 | put map in, leave torch | `[map]` | `[map]` |
+| 5 | put torch in | `[map, torch]` | `[map, torch]` |
+| 6 | take torch out, take map out | `[]` | |
+
+Two lines are easy to forget, and the results show which one is missing:
+
+- **Without `removeAt`** the torch from step 2 is still there in step 4. The result is `[[], [torch], [torch, map], [torch, map, torch]]`.
+- **Without `toList()`** the results hold four references to the *same* list, and at the end that list is empty: `[[], [], [], []]`.
+
+This way of searching is **backtracking**: make a choice, explore what follows, undo the choice, and make the next one. It is depth-first search on a tree that is never stored anywhere. The recursion creates each node when it arrives and forgets it when it leaves.
+
+(Why `removeAt(bag.lastIndex)` and not `removeLast()`? On a `MutableList`, `removeLast()` compiled against JDK 21, or against the Android 15 SDK, can resolve to a new Java method that older devices do not have, and the app crashes there. On `ArrayDeque` it is safe, because that is Kotlin's own class.)
 
 ---
 
 ## The universal backtracking template
 
-**In one line** — Backtracking is a **DFS over a tree of partial solutions**: at
-each node you **choose** an option, **explore** deeper, then **un-choose** (undo
-the choice) to try the next option.
+The bag had two choices at every level. Other problems offer other choices: which person stands next, which column gets the queen, which letter comes now. The skeleton stays the same:
 
-> 🌍 **Real-world analogy.** Exploring a maze with a ball of string. At each junction
-you pick a corridor (**choose**), walk down it (**explore**); if it dead-ends you
-walk back to the junction and *unwind the string* (**un-choose**) so the maze looks
-untouched for your next attempt. The string is the recursion stack; unwinding is
-the undo.
+1. **Choose** one of the options and change the shared state.
+2. **Explore** by calling the function for the next decision.
+3. **Un-choose**: undo the change, so that the next option starts from the same state.
 
-**🧠 Why it works** ⭐ — The set of all candidate solutions forms an implicit
-**decision tree**: level `k` fixes the `k`-th choice. A DFS visits every
-root-to-leaf path = every candidate. The **invariant** that makes it correct and
-efficient:
+### 🧠 Why it works
 
-> **On entering and on leaving a node, the shared mutable state (`current`, `used`,
-> the board) is in exactly the same configuration.** Each choice is applied before
-> recursing and *undone* immediately after, so sibling branches never see each
-> other's mutations.
+Every complete candidate is a path from the root of a tree of decisions to a leaf, and the depth-first walk visits every path. The part that needs care is the shared state. The rule that keeps it right is an invariant:
 
-Maintaining that invariant is what "un-choose" buys you: it lets a **single**
-mutable buffer stand in for the exponentially many partial solutions, instead of
-copying state at every node.
+> **When a call returns, the shared state is exactly as it was when the call began.**
+
+If every call keeps this promise, each option starts from a clean state, and the branches cannot disturb each other. Note that it covers *everything* you change: the list, a `used` array, marks on a board. It also covers every way out, so an early `return true` must undo first if someone will still use the state.
 
 ```mermaid
 flowchart TD
@@ -468,16 +505,14 @@ flowchart TD
     style Root fill:#eef
 ```
 
-**🤔 In plain English**
-
 | Template step | What it does | Concretely |
 |---------------|--------------|------------|
 | **choose** | apply one option to the state | `current.add(choice)` / place a queen |
 | **explore** | recurse to decide the *next* position | `backtrack(next)` |
-| **un-choose** | undo the option (restore invariant) | `current.removeAt(last)` / lift the queen |
-| **base case** | a complete solution (or dead end) | record a copy, or prune and return |
+| **un-choose** | undo the option (restore the invariant) | `current.removeAt(last)` / lift the queen |
+| **base case** | a complete solution (or dead end) | record a copy, or return |
 
-**The labelled Kotlin skeleton — memorise this shape.** It is a sketch, not a
+**The skeleton in Kotlin.** It is a sketch, not a
 compilable function: `X`, `State`, `Choice`, `Solution`, `isComplete`,
 `choicesFor`, `isValid`, `advance`, and `initialState` are filled in per problem
 (see the three shapes below).
@@ -494,7 +529,7 @@ compilable function: `X`, `State`, `Choice`, `Solution`, `isComplete`,
 //             return
 //         }
 //         for (choice in choicesFor(state)) {      // ── the choice set
-//             if (!isValid(choice, state)) continue  // ── PRUNING
+//             if (!isValid(choice, state)) continue  // ── PRUNING (skip a hopeless option)
 //             current.add(choice)                  // ── choose
 //             backtrack(advance(state, choice))    // ── explore
 //             current.removeAt(current.size - 1)   // ── un-choose
@@ -506,16 +541,9 @@ compilable function: `X`, `State`, `Choice`, `Solution`, `isComplete`,
 // }
 ```
 
-💡 **The claim of this chapter:** subsets, permutations, combinations, N-Queens,
-Sudoku, word search, palindrome partitioning, combination sum, generate
-parentheses are **all this skeleton** — they differ only in (a) the **choice set**
-`choicesFor`, (b) the **pruning rule** `isValid`, and (c) what counts as
-**complete**.
+Subsets, permutations, combinations, N-Queens, Sudoku, word search and generating parentheses all fill in the same three blanks: what are the **choices** here, which of them can be **skipped**, and when is a candidate **complete**? The next three sections answer them for the three shapes from which most others are built.
 
-Learn the skeleton once; regenerate each problem by filling three blanks.
-
-> 🏭 **Where this is actually used.** Constraint solvers, Sudoku and other puzzle
-engines, and test-case / configuration generators all search this way.
+> 🏭 **Where this is actually used.** Puzzle and timetable solvers, tools that generate test cases or configurations, and the matching inside many regular-expression engines, which is why a badly written pattern can hang a server.
 
 > 📖 **Go deeper:** [Backtracking (Wikipedia)](https://en.wikipedia.org/wiki/Backtracking) ·
 > [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf) ·
@@ -525,34 +553,28 @@ engines, and test-case / configuration generators all search this way.
 
 ## Shape 1: Subsets
 
-**In one line** — For each element, make a binary choice: **include** it or
-**exclude** it. `2ⁿ` subsets, one per leaf of a depth-`n` binary decision tree.
+**The task:** list every subset of a set of numbers. That is the bag problem, so you can already solve it with take-or-leave. The version below asks a different question at each level: *which element do I add next?* It is worth learning because combinations and sums use it as well.
 
-> 🌍 **Real-world analogy.** Packing a suitcase. For each item on the bed you either
-put it in the case or leave it. After n items you have one packing; trying every
-in/out choice is every possible packing. The suitcase is `current`; writing the list
-down before you try the next item is recording a subset.
+From `[]` you may add 1, 2 or 3. After adding 2, you may add only 3. Looking back at 1 would build `[2, 1]`, which is the same subset as `[1, 2]`. So each call gets a `start` index and only looks forward.
 
-**🧠 Why it works** ⭐ — Each of the `n` elements is decided independently (in or
-out), so the tree has `2ⁿ` leaves — exactly the number of subsets. The
-`start` parameter ensures every element is offered **once**, in order, so no
-subset is generated twice.
-
-```mermaid
-flowchart TD
-    emptyRoot["{}"] --> excludeOne["exclude 1"]
-    emptyRoot --> includeOne["include 1 -> {1}"]
-    excludeOne --> excludeOneExcludeTwo["{}"]
-    excludeOne --> excludeOneIncludeTwo["{2}"]
-    includeOne --> includeOneExcludeTwo["{1}"]
-    includeOne --> includeOneIncludeTwo["{1,2}"]
+```text
+[]
+├── [1]
+│   ├── [1,2]
+│   │   └── [1,2,3]
+│   └── [1,3]
+├── [2]
+│   └── [2,3]
+└── [3]
 ```
 
-The diagram shows the binary include/exclude decision tree (subsets at the leaves); the
-for-loop implementation below collapses that tree so every visited node records one
-completed subset.
+Every node of this tree is a subset, not only the leaves, so record on arrival. There are 8 nodes for the 8 subsets of three elements. Take-or-leave needs 15 calls for the same result, with the subsets only at the bottom.
 
-**Two idioms — the recursive include/exclude, and the bitmask enumeration:**
+### 🧠 Why it works
+
+Write the elements of a subset in index order. That gives one sequence of increasing indices, and the tree has exactly one path for it. So each subset appears, and appears once. There are 2ⁿ of them, because each of the `n` elements is either in or out.
+
+The second function below needs no recursion. It counts from 0 to 2ⁿ − 1 and reads each number in binary: bit `i` says whether element `i` is in. With three elements, 5 is `101` in binary, meaning elements 0 and 2. Bits are explained in [chapter 18](18-bit-manipulation.md); skip it until then if they are new to you.
 
 ```kotlin
 // (a) Backtracking: every node on the path IS a valid subset, so record at entry.
@@ -574,6 +596,7 @@ fun subsets(numbers: IntArray): List<List<Int>> {
 // (b) Bitmask: subsetMask's bitIndex-th bit = "is numbers[bitIndex] in this subset?"  No recursion.
 fun subsetsBitmask(numbers: IntArray): List<List<Int>> {
     val itemCount = numbers.size
+    require(itemCount <= 30)                             // 1 shl 31 is negative, 1 shl 32 is 1 again
     return (0 until (1 shl itemCount)).map { subsetMask ->
         (0 until itemCount)
             .filter { bitIndex -> (subsetMask shr bitIndex) and 1 == 1 }
@@ -606,37 +629,16 @@ return [[], [1], [1,2], [2]]  ✓
 ```
 
 **⏱️ Complexity** — **O(n · 2ⁿ)** time: `2ⁿ` subsets, each costing up to O(n) to
-build/copy. **Space O(n)** for the recursion + `current` (excluding the output).
+copy. **Space O(n)** for the recursion and `current`, not counting the output.
 
 **🎯 How to recognise it** — "all subsets / the power set", "all combinations of
 choices", `2ⁿ` result count, "each element in or out".
 
 ### Subsets with duplicates
 
-If `numbers` may repeat, **sort** and skip a duplicate at the same tree level:
+For `[1, 2, 2]` the code above returns 8 lists, and two of them, `[2]` and `[1, 2]`, appear twice, once with each 2. Putting the results into a `HashSet` would repair it, after the work of building and comparing every duplicate. A single extra line avoids building them: sort the array and skip a value equal to the one *just tried at the same level*. Why that is safe is explained in [the duplicate rule](#the-duplicate-rule-and-why-it-works), and [worked problem 1](#-worked-1-subsets-ii-90-) has the code and a trace.
 
-```kotlin
-fun subsetsWithDup(numbers: IntArray): List<List<Int>> {
-    numbers.sort()                                     // ← group equal values together
-    val result = mutableListOf<List<Int>>(); val current = mutableListOf<Int>()
-    fun backtrack(start: Int) {
-        result.add(current.toList())
-        for (index in start until numbers.size) {
-            if (index > start && numbers[index] == numbers[index - 1]) continue   // ← skip duplicate at THIS level
-            current.add(numbers[index])                    // choose
-            backtrack(index + 1)                           // explore
-            current.removeAt(current.size - 1)             // un-choose
-        }
-    }
-    backtrack(0); return result
-}
-```
-
-The condition `index > start && numbers[index] == numbers[index - 1]` is the same duplicate rule
-explained in full [below](#the-duplicate-rule-and-why-it-works).
-
-> 🏭 **Where this is actually used.** Test-case generators enumerate optional
-feature flags this way; bitmask permissions are the same include/exclude choice.
+> 🏭 **Where this is actually used.** Testing every combination of optional feature flags. With 5 flags that is 32 test runs; with 20 it is over a million, which is why teams test pairs of flags instead.
 
 > 📖 **Go deeper:** [78 · Subsets](https://leetcode.com/problems/subsets/) ·
 > [VisuAlgo · Recursion tree](https://visualgo.net/en/recursion) ·
@@ -646,17 +648,13 @@ feature flags this way; bitmask permissions are the same include/exclude choice.
 
 ## Shape 2: Permutations
 
-**In one line** — Arrange **all** `n` elements in every order: at each position
-pick an **unused** element. `n!` leaves.
+**The task:** list every order of `n` different people for a photo.
 
-> 🌍 **Real-world analogy.** Lining people up for a photo. The first slot can be
-anyone still waiting; the next slot anyone without a name-tag, and so on. The
-name-tag is `used[]`; taking it off when they step out of line is un-choose, so
-the next arrangement starts from a clean lineup.
+**The slow way** fills each place with any of the `n` people and throws away the lines in which somebody stands twice. For 8 people that is 8⁸ ≈ 16.8 million lines, to keep 8! = 40,320. (`n!`, *n factorial*, is `n · (n−1) · … · 1`.) Nearly all the work is on lines that were already wrong at the second or third place.
 
-**🧠 Why it works** ⭐ — Position 0 has `n` choices, position 1 has `n−1` (one is
-used), … → `n!` orderings. A `used[]` boolean array enforces "each element appears
-exactly once per permutation"; unmarking on un-choose restores the invariant.
+**The idea** is not to make the wrong lines at all. Keep a note of who is already standing, and offer only the others. Then the first place has `n` options, the second `n − 1`, and so on, so exactly `n!` leaves are reached. The note is a `used` array. It is part of the shared state, so it must be undone too.
+
+Compare this with subsets. There, looking only forward was right, because order did not matter. Here `[2, 1]` differs from `[1, 2]`, so every level must look at *all* the elements, and `used` prevents repeats.
 
 ```mermaid
 flowchart TD
@@ -666,7 +664,7 @@ flowchart TD
     emptyRoot --> startsWithThree["3..."]
 ```
 
-**Two idioms — `used[]` array vs swap-in-place:**
+There are two common ways to write it. The first keeps `used`. The second needs no extra array: the front of `numbers` holds the elements already placed, the back holds those still free, and placing one means swapping it into the next position.
 
 ```kotlin
 // (a) used[] array — sort a copy so emitted distinct-value permutations are lexicographic.
@@ -701,35 +699,9 @@ fun permuteSwap(numbers: IntArray): List<List<Int>> {
 }
 ```
 
-**Dry run** on `numbers = [1, 2]` (`values = [1, 2]`, `used[]` version):
+A trace of the `used[]` version on three elements is in [worked problem 2](#-worked-2-permutations-46-).
 
-```text
-backtrack()  current=[]  used=[false, false]
-  valueIndex=0: choose  used[0]=true  current=[1]
-    backtrack()  current=[1]  used=[true, false]
-      valueIndex=0 used → skip
-      valueIndex=1: choose  used[1]=true  current=[1,2]
-        backtrack()  current.size == 2 → record [1,2]
-        un-choose  current=[1]  used[1]=false
-    un-choose  current=[]  used[0]=false
-  valueIndex=1: choose  used[1]=true  current=[2]
-    backtrack()  current=[2]  used=[false, true]
-      valueIndex=0: choose  used[0]=true  current=[2,1]
-        backtrack()  record [2,1]
-        un-choose  current=[2]  used[0]=false
-      valueIndex=1 used → skip
-    un-choose  current=[]  used[1]=false
-
-return [[1, 2], [2, 1]]  ✓
-```
-
-⚠️ **Why the swap version's output order differs.** The `used[]` version above
-sorts `values` first and then scans left-to-right, so distinct-value permutations
-are emitted in value-lexicographic order. Without that sort it would preserve only
-the input's index order, not numeric lexicographic order.
-
-The swap version disturbs the unfixed suffix, so its output order differs even if
-the input starts sorted. Both produce the same set of `n!` permutations.
+**The two versions return different orders.** The first sorts and scans from left to right, so for `[1,2,3]` the results come out as you would list them by hand: 123, 132, 213, … The swap version disturbs the back part, and gives 321 before 312. Both contain the same `n!` permutations. If the question asks for sorted output, use the first.
 
 **⏱️ Complexity** — **O(n · n!)** time (`n!` permutations, O(n) to copy each),
 **O(n)** extra space.
@@ -739,8 +711,9 @@ the input starts sorted. Both produce the same set of `n!` permutations.
 
 ### Permutations with duplicates (47)
 
-Sort, and only let the **first unused copy** of a value start a branch at each
-level:
+Take `[1, 1, 2]` and call the two ones `1a` and `1b`. The plain method lists six orders, but `1a 1b 2` and `1b 1a 2` look the same, and so do the others in pairs: three different results, each found twice.
+
+To keep one of each pair, make a rule about the order of the copies: **`1b` may be placed only after `1a`.** Any result can be labelled in just one way that obeys the rule, so each result survives exactly once. In code, after sorting, a copy is skipped while its left twin is still unused:
 
 ```kotlin
 fun permuteUnique(numbers: IntArray): List<List<Int>> {
@@ -761,12 +734,9 @@ fun permuteUnique(numbers: IntArray): List<List<Int>> {
 }
 ```
 
-The extra `!used[valueIndex - 1]` says: *only use `numbers[valueIndex]` if its identical predecessor is
-already placed in this branch* — which forces equal values to be consumed
-left-to-right and kills the mirror-image duplicates.
+At the top level for `[1a, 1b, 2]`: `1a` is allowed; `1b` is skipped, because `1a` is unused; `2` is allowed. Below `1a`, `1b` is allowed, because its twin is already placed. The results are `[1,1,2]`, `[1,2,1]`, `[2,1,1]`.
 
-> 🏭 **Where this is actually used.** Puzzle engines and configuration generators
-try every ordering; seating plans and job-shop sequences are the same search.
+> 🏭 **Where this is actually used.** Seating plans and the order of jobs on a machine, for small `n`. With 12 items there are 479 million orders, so real planners add pruning or settle for a good answer instead of the best.
 
 > 📖 **Go deeper:** [46 · Permutations](https://leetcode.com/problems/permutations/) ·
 > [CSES · Introductory Problems](https://cses.fi/problemset/) ·
@@ -776,22 +746,13 @@ try every ordering; seating plans and job-shop sequences are the same search.
 
 ## Shape 3: Combinations and the duplicate rule
 
-**In one line** — Choose `k` of `n` elements where **order doesn't matter**; a
-`startNumber` that only ever moves forward prevents generating the same combination
-in a different order.
+**The task:** choose `k` of the numbers 1 to `n`, where order does not matter. Think of choosing two toppings from a menu of three: olives and mushrooms is the same pizza as mushrooms and olives.
 
-> 🌍 **Real-world analogy.** Picking k toppings from a menu. Once you have taken
-olives you only look further down the list, so "olives then mushrooms" is one
-combination and "mushrooms then olives" is never a second ticket. The moving
-finger on the menu is `startNumber`.
+**The slow way** runs the permutation code for `k` places and removes the repeats. Each combination then turns up `k!` times. For 5 out of 10 that is 30,240 arrangements for 252 combinations, 120 times too many.
 
-**🧠 Why it works** ⭐ — By always recursing with `nextNumber + 1` (or the same candidate index when reuse is
-allowed) and never looking back, each combination is built in **one canonical
-increasing order** (a single representative, not every rearrangement), so `{1,3}`
-is generated but `{3,1}` never is.
+**The idea** is to accept each combination in one order only, the increasing one. After picking 3, look only at 4 and above. That is the `start` index from subsets, with a fixed size as the finish line.
 
-That single "start index moves forward" rule is what separates *combinations*
-(`startNumber` here) from *permutations* (`used[]`, can look anywhere).
+A second saving comes for free. With `n = 3` and `k = 2`, there is no point in starting with 3, because nothing is left to go with it. If `k − current.size` more numbers are needed, the next one can be at most `n − (needed) + 1`.
 
 ```kotlin
 // Combinations of combinationSize from 1..maxNumber (LeetCode 77).
@@ -840,15 +801,16 @@ return [[1,2], [1,3], [2,3]]  ✓
 
 ### The duplicate rule, and *why* it works
 
-This is a **top-5 interview stumble**. The rule, for a **sorted** array:
+When the input contains equal values, both subsets and combinations produce repeats. The repair, for a **sorted** array, is one line inside the loop:
 
-> **`if (index > start && numbers[index] == numbers[index - 1]) continue`** — at a given recursion level,
+> **`if (index > start && numbers[index] == numbers[index - 1]) continue`** — at one level,
 > skip a value equal to the one you *just tried at this same level*.
 
-**Why it works — the argument in full.** Consider the choices available at one
-recursion node (one "level"), scanning `index` from `start`. Suppose `numbers = [1, 2, 2]`
-and we're at `start = 1`, so the candidates for this position are `numbers[1]=2` and
-`numbers[2]=2`:
+It looks as if it could also delete good answers such as `[2, 2]`. It does not, and interviewers like to ask why.
+
+### 🧠 Why it works
+
+Take `numbers = [1, 2, 2]`, with 1 already chosen, so `start = 1`. Two options remain for the next place, `numbers[1] = 2` and `numbers[2] = 2`:
 
 ```mermaid
 flowchart TD
@@ -858,33 +820,22 @@ flowchart TD
     style secondCopyBranch fill:#fdd
 ```
 
-- Picking `numbers[1]=2` opens a subtree that will, deeper down, still consider `numbers[2]`.
-- Picking `numbers[2]=2` at the same level has a **smaller remaining suffix**
-  (`numbers[3..]`). Every value sequence it can produce is therefore already produced
-  by the `numbers[1]` branch, which chose the same value and still had access to
-  `numbers[2..]`. The later-equal subtree is **contained in** the first subtree; it is
-  not structurally identical because the first branch can additionally form
-  results such as `[2,2]`.
+- After the first 2, the call below can still use the second 2. So this branch produces `[1,2]` and `[1,2,2]`.
+- After the second 2, nothing is left. This branch would produce only `[1,2]`, which we already have.
 
-Skipping second-and-later equal sibling choices removes only already-covered
-outputs. The `index > start` guard skips them at this level while still allowing equal
-values at deeper levels.
+In general, the first copy has at least as many elements after it as any later copy. So everything that a later copy could start, the first copy has started already. Skipping the later ones loses nothing.
 
-**Two subtleties that trip people up:**
+And `[1, 2, 2]` itself? There the second 2 is chosen one level *deeper*, with `start = 2` and `index = 2`. Since `index > start` is false, it is not skipped. The rule limits brothers and sisters in the tree, not parents and children.
 
-- ✅ The check is `index > **start**`, **not** `index > 0`. Using `index > 0` would wrongly skip
-  a legitimate `2` that appears deeper in the tree after a `2` was chosen at a
-  *shallower* level (e.g. the combination `{2, 2}` itself). `start` scopes the skip
-  to "this level only".
-- ✅ It requires a **sorted** array so equal values are adjacent — otherwise `numbers[index]
-  == numbers[index - 1]` won't catch them.
+**Two mistakes to avoid:**
+
+- The check is `index > start`, **not** `index > 0`. With `index > 0`, the second 2 would be skipped at every level, and `[2, 2]` could never be built.
+- The array must be **sorted**, so that equal values are neighbours. On `[2, 1, 2]` the comparison never sees the two 2s side by side.
 
 This exact pattern deduplicates **Subsets II (90)**, **Combination Sum II (40)**,
-and **Permutations II (47)** (with the `!used[valueIndex - 1]` twist). Master it once.
+and, with the `!used[valueIndex - 1]` test in place of `index > start`, **Permutations II (47)**.
 
-> 🏭 **Where this is actually used.** Committee selection, lottery-style draws, and
-"pick k of n" experiment design — order does not matter, so the start-index form
-is the one that matches the real task.
+> 🏭 **Where this is actually used.** Choosing which `k` of `n` servers to take out in a failure test, or which pairs of settings to test together. Wherever order does not matter, use the start index.
 
 > 📖 **Go deeper:** [77 · Combinations](https://leetcode.com/problems/combinations/) ·
 > [Backtracking (Wikipedia)](https://en.wikipedia.org/wiki/Backtracking) ·
@@ -894,32 +845,23 @@ is the one that matches the real task.
 
 ## Counting the cost: nodes vs leaves
 
-**In one line** — Backtracking complexity = **(number of nodes explored) × (work
-per node)**; whether "leaves" or "internal nodes" dominate depends on the shape.
-
-**🧠 Why it works** ⭐ — The recursion tree's **leaves** are the complete solutions;
-its **internal nodes** are partial ones. Total time sums work over *all* nodes, but
-for a full `b`-ary tree of depth `d`, the leaf level alone has `b^d` nodes — as many
-as **all** other levels combined — so leaf work usually dominates the asymptotics.
+The cost is, as before, the work in all the nodes of the tree. If every inner node has two or more children, more than half of all nodes are leaves. So if an inner node does no more work than a leaf, you can count the leaves, multiply by the work at a leaf, and be right up to a constant factor. When many paths die early, or are long and thin, or the inner nodes do the hard work, count those too.
 
 | Problem | # nodes / leaves | Work per leaf | Total |
 |---------|------------------|---------------|-------|
 | [Subsets](https://leetcode.com/problems/subsets/) | `2ⁿ` subsets | O(n) to copy | **O(n · 2ⁿ)** |
 | [Permutations](https://leetcode.com/problems/permutations/) | `n!` permutations | O(n) to copy | **O(n · n!)** |
-| **Combinations** `C(n,k)` | `C(n,k)` | O(k) to copy | O(k · C(n,k)) |
-| [N-Queens](https://leetcode.com/problems/n-queens/) | ≤ `n!` (pruned far below) | O(n²) to materialise one board | search + O(S·n²) output for `S` boards |
+| **Combinations** `C(n,k)` | `C(n,k)` | O(k) to copy | O(k · C(n,k)) for `k ≥ 1` |
+| [N-Queens](https://leetcode.com/problems/n-queens/) | at most about `n!` (in practice far below) | O(n²) to write one board | O(n·V + S·n²) for `V` calls and `S` solutions, since each call looks at `n` squares |
 | [Generate Parentheses](https://leetcode.com/problems/generate-parentheses/) | `Cₙ` (Catalan) ≈ `4ⁿ/n^1.5` | O(n) | O(n · Cₙ) |
 
-⚠️ **Why "O(n · 2ⁿ)" for subsets includes a factor of `n`.** There are `2ⁿ`
-subsets, but *emitting* each one costs O(n) to **copy** the buffer into the result
-list (`current.toList()`). If you only *counted* subsets you'd say O(2ⁿ); because you
-**materialise** them, it's O(n · 2ⁿ). Same reasoning gives permutations O(n · n!):
-`n!` outputs, O(n) to copy each. **Always fold the copy cost into the bound.**
+`C(n, k)`, read "n choose k", is the number of ways to pick `k` of `n` things; C(10, 5) = 252. The **Catalan numbers** 1, 2, 5, 14, 42, … count, among other things, the correct ways to write `n` pairs of brackets. Both are explained in [chapter 19](19-math-and-number-theory.md#combinatorics).
 
-💡 The output itself is exponential, so these bounds are *optimal* — you can't
-enumerate `2ⁿ` subsets in less than `Ω(2ⁿ)` time. When an interviewer asks to
-"make it faster", they mean **prune** (visit fewer nodes) or **stop enumerating**
-(count/DP instead of list).
+**Where does the factor `n` come from?** From `current.toList()`. Each of the 2ⁿ results is copied, and a copy costs up to `n` steps. If you only *count* the subsets, the factor disappears. Interviewers notice when it is forgotten.
+
+**Can it be faster?** Not if you must return the list: writing 2ⁿ results takes at least 2ⁿ steps. When an interviewer says "make it faster", they mean one of two things. Either visit fewer hopeless nodes, which is the next section, or notice that the question asks only for a number or a yes/no, so nothing needs to be listed. That is the section after it.
+
+**Reading the limits.** If you must try all subsets, `n` up to about 20 is comfortable (a million). For all orders, `n` up to about 10 (3.6 million). A problem that says "find all" with `n = 100` does not want you to list them, or has very few answers and expects strong pruning.
 
 > 📖 **Go deeper:** [VisuAlgo · Recursion tree](https://visualgo.net/en/recursion) ·
 > [03 · Complexity Analysis](03-complexity-analysis.md#5-recursive-complexity-trees-and-the-master-theorem)
@@ -928,93 +870,84 @@ enumerate `2ⁿ` subsets in less than `Ω(2ⁿ)` time. When an interviewer asks 
 
 ## Pruning: the real skill
 
-**In one line** — The template is the easy part; **pruning** (cutting branches that
-*cannot* lead to a valid or optimal solution) is what turns an exponential blow-up
-into something that finishes — and what interviewers actually grade.
+Eight queens must stand on a chessboard so that none attacks another. (A queen attacks along her row, her column and both diagonals.) How much work is it to find every arrangement?
 
-> 🌍 **Real-world analogy.** A chess player doesn't examine every legal move to the
-end of the game; they discard hopeless lines ("that hangs my queen") instantly and
-spend their thinking on the promising few. Pruning is that discarding.
+| Method | Boards built (complete ones; in the last row, also partial ones) |
+|---|---:|
+| any 8 of the 64 squares | 4,426,165,368 |
+| one queen in each row, then check | 16,777,216 |
+| one per row, all in different columns, then check diagonals | 40,320 |
+| one per row, **checking after every queen** | 2,057 |
 
-**🧠 Why it works** ⭐ — A prune is any test, applied **before** recursing, that
-proves the entire subtree is worthless. Because subtrees are exponential, killing
-one near the **root** removes a huge fraction of the search. Correctness condition:
-**a prune must never discard a branch that could contain a valid/optimal answer** —
-it must be a *sound* rejection.
+(In the last row, the squares that are tested and refused are not counted; each call tests eight.) The last line is the same search as the ones above it. The only difference is *when* it gives up. If the first two queens attack each other, no way of placing the other six can repair that, so the whole subtree under them is skipped with one test. That is **pruning**: cutting a branch as soon as you can prove that nothing useful is below it.
+
+Two things decide whether a prune is good.
+
+- **It must be sound.** It may never cut a branch that contains an answer. Before you write a prune, finish this sentence: "everything below here is useless *because* …". If you cannot, you have a guess, not a prune.
+- **It should act high in the tree.** Cutting a branch at the second level removes far more than cutting at the seventh. Much of the skill lies in arranging the search so that problems show up early.
 
 **The five pruning tools, in order of how often they matter:**
 
 | Prune type | Idea | Example |
 |-----------|------|---------|
-| **Feasibility** | reject a partial that already violates a constraint | N-Queens: this column/diagonal is attacked → skip |
-| **Bound** | reject if even the best-case completion can't beat the current best | branch-and-bound; combination sum: running sum already `> target` |
+| **Feasibility** | the partial solution already breaks a rule | N-Queens: this column or diagonal is attacked → skip |
+| **Bound** | even the best possible completion is not good enough | combination sum: already above the target; or: this route is already longer than the best complete one |
 | **Duplicate / symmetry** | don't explore mirror-image branches | the `index > start && numbers[index] == numbers[index - 1]` rule; N-Queens first-row halving |
-| **Ordering heuristic** | try the **most-constrained** choice first to fail fast | Sudoku: fill the cell with the fewest candidates next (MRV) |
-| **Precomputation** | precheck feasibility cheaply before recursing | palindrome partition: DP table of `isPalindrome[i][j]` |
+| **Ordering** | make the most restricted decision first, to fail early | Sudoku: fill the cell with the fewest candidates next |
+| **Precomputation** | prepare a table so that each test is cheap | palindrome partition: a table of which substrings are palindromes |
 
-**Feasibility / bound pruning example — combination sum, stop when the sum overshoots:**
+**A bound: combination sum.** List the ways to reach 7 with the numbers 2, 3, 6, 7, each as often as you like. When 1 is left and the smallest number is 2, trying 2 is pointless, and so is every number after it, because the list is sorted. So the loop can stop at the first number that is too large:
 
-```kotlin
-fun combinationSum(candidates: IntArray, target: Int): List<List<Int>> {
-    candidates.sort()                               // enables the early break below
-    val result = mutableListOf<List<Int>>(); val current = mutableListOf<Int>()
-    fun backtrack(startIndex: Int, remainingSum: Int) {
-        if (remainingSum == 0) { result.add(current.toList()); return }
-        for (candidateIndex in startIndex until candidates.size) {
-            if (candidates[candidateIndex] > remainingSum) break       // ← sorted: all later are bigger too → prune whole tail
-            current.add(candidates[candidateIndex])                    // choose
-            backtrack(candidateIndex, remainingSum - candidates[candidateIndex])  // explore (candidateIndex, not candidateIndex + 1: unlimited reuse)
-            current.removeAt(current.size - 1)                         // un-choose
-        }
-    }
-    backtrack(0, target); return result
-}
+```text
+if (candidates[candidateIndex] > remainingSum) break
 ```
 
-The single line `if (candidates[candidateIndex] > remainingSum) break` — valid only because the array
-is **sorted** — discards every remaining (larger) candidate at once. That's the
-difference between "times out" and "accepted".
+Here that means 10 calls instead of 28. For the target 40 with 2, 3, 5, 7, 11, 13 it is 2,089 instead of 5,057. (The slower version makes each call and lets it discover that the remaining sum is negative.) The full code is in [worked problem 3](#-worked-3-combination-sum-39-). Why is it sound? All numbers are positive, so a sum that is too large can never come back down. With negative numbers that argument is gone: a sum above the target could still come back down. And with a zero, which may be used without limit, the search would never end.
 
-**Most-constrained-variable (MRV) heuristic** — when you get to pick *which*
-decision to make next (not just which value), pick the one with the **fewest legal
-options**. In Sudoku, filling the cell with only 1–2 candidates first prunes the
-tree dramatically versus scanning left-to-right. Failing fast high in the tree beats
-failing slowly at the leaves.
+**Symmetry and order: matchsticks.** Can these 15 sticks form a square, using all of them: 5, 5, 5, 5, 16, 4, 4, 4, 4, 4, 3, 3, 3, 3, 4? The total is 72, so each side must be 18. Put each stick into one of the four sides in turn, and measure how many calls it takes to find out that the answer is *no*:
 
-> 🏭 **Where this is actually used.** Chess engines and SAT / constraint solvers
-survive only because they discard hopeless branches early.
+| Prunes in use | Calls |
+|---|---:|
+| never let a side go above 18 | 546,505 |
+| also place the longest sticks first | 437,369 |
+| also skip a side whose length equals an earlier side's | 3,795 |
+
+The last one is a **symmetry** prune. While all four sides are empty, putting the first stick into side 1 or side 3 gives the same square, turned round. The four subtrees are copies of each other, so one is enough. Placing the longest first helped only a little on this impossible set; on a set that *does* have an answer it often helps a great deal, since large pieces have few places to go. Measure rather than believe a rule.
+
+**Hardest decision first.** Sometimes you can choose *which* decision comes next, not only which value it gets. In Sudoku, one empty cell may have seven possible digits and another only one. Fill the second: it needs no guess. A cell with *no* possible digit shows that an earlier guess was wrong, and you want to see that now, not forty cells later. The name for this is *minimum remaining values* (MRV), or most-constrained-variable.
+
+> 🏭 **Where this is actually used.** Chess engines give up on a line of play once a better alternative is known. *SAT solvers*, programs that decide whether a set of true/false conditions can all hold, handle problems with many thousands of variables because they learn from each dead end which combinations to avoid later. For real timetables, use such a solver rather than your own search.
 
 > 📖 **Go deeper:** [Backtracking (Wikipedia)](https://en.wikipedia.org/wiki/Backtracking) ·
 > [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf) ·
 > [37 · Sudoku Solver](https://leetcode.com/problems/sudoku-solver/)
 
-> 🔗 **What if pruning isn't enough because branches keep colliding?** Pruning kills hopeless subtrees, but sometimes two *valid* choice histories arrive at the **exact same remaining subproblem**. Instead of re-exploring that subtree from scratch, we can cache its result — turning backtracking directly into **top-down dynamic programming**.
-
 ---
 
 ## Backtracking + memo = top-down DP
 
-**In one line** — When a backtracker's **subproblems repeat** (the same *state*
-reached by different choice orders), caching the result of each state converts
-exponential backtracking into polynomial **top-down dynamic programming**.
+Pruning helps when a branch is hopeless. There is another kind of waste: two branches that are both fine, but lead to the *same* remaining problem.
 
-> 🌍 **Real-world analogy.** Leftovers in labelled tubs in the fridge. The first
-time you cook a sauce you write the result on the lid; every later request just
-reads the lid instead of cooking again. Memoisation is the lid; DP is the habit
-of always checking the fridge first.
+**The problem.** Given a text and a list of words, can the text be cut into words from the list? `"leetcode"` with `{leet, code}` can. Backtracking tries every first word that fits, and asks the same question about the rest of the text.
 
-**🧠 Why it works** ⭐ — Plain backtracking re-solves identical subproblems (recall
-`fib(3)` appearing repeatedly in the [recursion tree](#recursion-trees--reading-complexity-off-them)).
-If the answer to a subproblem depends **only on its state** — not on *how* you got
-there (the *path*) — then it's the same answer every time, so you can compute it
-**once** and store it.
+Take the text `aaab` with the words `a`, `aa` and `aaa`. No word contains `b`, so the answer is no, but look at how the search finds out. Each box is "can the text from this index on be cut?":
 
-The number of distinct states bounds the work: exponential paths collapse to
-polynomial **states**.
+```mermaid
+flowchart TD
+    A0["from 0"] -->|a| A1["from 1"]
+    A0 -->|aa| A2["from 2"]
+    A0 -->|aaa| A3["from 3"]
+    A1 -->|a| B2["from 2"]
+    A1 -->|aa| B3["from 3"]
+    A2 -->|a| C3["from 3"]
+    B2 -->|a| D3["from 3"]
+```
 
-> **The test for "can I memoise this backtracker?":** does the future of the search
-> depend only on a small **state signature** (indices, counts, a bitmask) and *not*
-> on the exact sequence of past choices? If yes → memoise on that signature → DP.
+"From 3" is asked four times, and each time the whole search below it runs again. With twenty letters `a` before the `b`, it is 266,079 calls. But there are only 21 different questions, one for each starting index.
+
+Does it matter *how* we got to index 3? Whether by `a`+`aa`, by `aa`+`a` or by `aaa`, the rest of the text is the same, so the answer is the same. Then ask once, write the answer down, and look it up later. That brings the 266,079 calls down to 21 searches.
+
+> **The test:** does the rest of the search depend only on a small description of where you are (an index, an amount left, a set of used items), and not on the path that led there? Then store one answer for each description. The description is called the **state**, and backtracking with stored answers is **top-down dynamic programming (DP)**.
 
 ```mermaid
 flowchart LR
@@ -1023,11 +956,9 @@ flowchart LR
     stateDecision -->|No| noCacheNode["Stay backtracking<br/>(need every path, e.g. list all solutions)"]
 ```
 
-**Example — Word Break: exponential recursion → memoised DP.**
+**Word Break with a cache.** The state is `startIndex`, and the only additions to the plain search are the lines that read and write `segmentationCache`:
 
 ```kotlin
-// Naive backtracking: try every split point → exponential, re-solves suffixes.
-// Memoised (segmentationCache): the answer for "can suffix starting at startIndex be segmented?" depends ONLY on startIndex.
 fun wordBreak(text: String, wordDictionary: List<String>): Boolean {
     val words = wordDictionary.toHashSet()
     val segmentationCache = HashMap<Int, Boolean>()              // state = startIndex
@@ -1045,28 +976,13 @@ fun wordBreak(text: String, wordDictionary: List<String>): Boolean {
 }
 ```
 
-Without `segmentationCache`, suffixes are re-segmented exponentially; with it, each of the
-`text.length + 1` start indices is solved once and O(n²) cut positions are tested. On modern
-Kotlin/JVM, `substring(startIndex, endIndex)` copies characters, so this exact code is
-**O(n³)** worst case; a Trie, range hashing, or precomputed word matches can make
-the transition work O(n²).
+**What it costs.** There are `n + 1` states. Each tries up to `n` cut positions, so there are at most about n² cuts, and `substring` copies up to `n` characters for each. That makes **O(n³)** in the worst case, down from exponential. If you stop at `minOf(text.length, startIndex + longestWord)`, most of it disappears in practice. The copying can be avoided altogether: walk through a [trie](20-advanced-data-structures.md#-trie-prefix-tree) of the words letter by letter, compare [rolling hashes](05-hashing.md), or work out beforehand which words fit at each index.
 
-**This is the doorway to
-[17 · Dynamic Programming](17-dynamic-programming.md)** — most top-down DP is
-*exactly* "a backtracker plus a cache". When you spot repeated states, reach for
-the cache.
+**When storing is wrong.** In [Word Search](#-worked-5-word-search-79-), the state looks like `(row, column, letters matched)`. But the search may not reuse a cell, so what is possible next also depends on *which* cells the path has used. Two paths arriving at the same cell with the same number of letters can have different futures. A cache on those three values would return wrong answers. If the true state is as large as the whole path, there is nothing to gain by storing it.
 
-⚠️ Memoisation usually cannot remove the output-size cost when the job is to
-**list all solutions**: an exponential number of subsets, permutations, or boards
-still has to be emitted. It can still cache feasibility, counts, dead states, or
-reusable suffix structure when the state is path-independent.
+**And when you must list everything**, a cache cannot remove the cost of the output: a million solutions take a million steps to write down. It can still save the time spent in dead ends. Questions that ask for a count, a yes/no, a smallest or a largest value gain the most, because many paths collapse into one stored number. [Chapter 17](17-dynamic-programming.md) starts from here.
 
-Aggregates (count, boolean, min/max) benefit most because many histories can
-collapse to one cached value.
-
-> 🏭 **Where this is actually used.** Diff algorithms, spell correction (edit
-distance), sequence alignment, and resource allocation all cache repeating
-subproblems this way.
+> 🏭 **Where this is actually used.** Splitting text written without spaces, as in Chinese or in a hashtag, into words; comparing two versions of a file; correcting spelling.
 
 > 📖 **Go deeper:** [17 · Dynamic Programming](17-dynamic-programming.md) ·
 > [139 · Word Break](https://leetcode.com/problems/word-break/) ·
@@ -1076,17 +992,9 @@ subproblems this way.
 
 ## Recursion without backtracking: divide & conquer
 
-Not every recursion is a backtracking search. **Divide & conquer** splits a
-problem into independent subproblems, solves each recursively, and **combines** —
-no "un-choose", because the branches don't share mutable state.
+*Second reading.* Not every recursion is a search. **Divide and conquer** cuts a problem into parts that have nothing to do with each other, solves each part, and combines the answers. The folder at the start of this chapter was one example. Nothing is ever undone, because the parts share no state.
 
-> 🌍 **Real-world analogy.** Splitting a deck of cards into two halves, sorting each
-half on its own table, then zipper-merging them back into one pile. The two tables
-do not share cards, so there is nothing to undo — you only combine.
-
-**🧠 Why it works** ⭐ — Correctness is again induction (trust the sub-solves);
-efficiency comes from the [recursion-tree/Master-theorem](#recursion-trees--reading-complexity-off-them)
-analysis of `T(n) = a·T(n/b) + combine`.
+Merge sort is the classic case. Cut `[3, 1, 2]` into `[3]` and `[1, 2]`, sort each, and merge them by repeatedly taking the smaller front item: 1, 2, 3. *Quickselect* finds the element that would be at a given index after sorting. It splits around one chosen value as quicksort does, and then continues in only the *one* side that contains the index. Both are taught in [chapter 08](08-sorting-and-intervals.md); look at them here for the shape of the recursion.
 
 ```kotlin
 // Merge sort — split in half, sort each half (trust), merge. T(n)=2T(n/2)+O(n)=O(n log n).
@@ -1103,7 +1011,7 @@ fun mergeSort(array: IntArray): IntArray {
     return output
 }
 
-// Quickselect — find the targetIndex-th smallest in average O(n); recurse into ONE side only.
+// Quickselect — the targetIndex-th smallest, O(n) on average for random order; one side only.
 fun quickselect(array: IntArray, targetIndex: Int): Int {          // targetIndex is 0-based
     require(targetIndex in array.indices)
     var low = 0; var high = array.size - 1
@@ -1128,34 +1036,14 @@ private fun partition(array: IntArray, low: Int, high: Int): Int {
 
 - **Different Ways to Add Parentheses (241)** — split the expression at each
   operator, recursively evaluate both sides, combine all left×right results.
-- **Beautiful Array (932)** — build size-`n` from the odds-mapped and evens-mapped
-  halves of size `⌈n/2⌉` and `⌊n/2⌋`; a divide-and-conquer *construction*.
+- **Beautiful Array (932)** — build the array for `n` from the arrays for `⌈n/2⌉` and `⌊n/2⌋`, one turned into odd numbers and the other into even numbers.
 - **Tree recursion** — most binary-tree problems (height, diameter, path sums) are
   divide & conquer on `left` and `right` subtrees; see
   [11 · Trees & BST](11-trees-and-bst.md).
 
-💡 **Backtracking vs divide & conquer, in one line:** backtracking explores
-*overlapping* choices over **shared** mutable state and must **undo**; divide &
-conquer splits into **independent** subproblems over **separate** data and just
-**combines**. Same recursion skeleton, opposite relationship between the branches.
+Compare the costs. Merge sort does two calls on halves plus linear work: O(n log n). Quickselect goes on with only *one* part. If each split removed half, that would be n + n/2 + n/4 + … ≈ 2n. Real splits are uneven, but with a randomly chosen splitting value, half of all choices leave at most three quarters of the items, and that is enough for O(n) on average. (An unlucky choice every time makes it O(n²). The code above takes the last element, so sorted input is such a case; pick a random one in real use. If many values are *equal*, even that does not help this simple split; then divide into three parts, smaller, equal and larger.)
 
-### Beginner checkpoints for the remaining recursion tricks
-
-| Trick | Compact sample → output | State / invariant | Tempting wrong alternative |
-|---|---|---|---|
-| **Trust the recursive call** | `reverse("abc")` → `"cba"` | current frame handles `'a'`; trust `reverse("bc") == "cb"`, then append `'a'` | tracing the entire call tree at once hides the one-level induction argument |
-| **Termination measure** | `factorial(3)` → `6` | measure `n` changes `3→2→1`; base handles `n≤1` | calling with the same `n`, or moving away from the base, causes infinite recursion |
-| **Tail recursion** | `factorialTailRecursive(5)` visits `(5,1)→(4,5)→(3,20)→…` → `120` | accumulator contains the completed work; recursive call is the final operation | `inputNumber * factorialHeadRecursive(inputNumber - 1)` is not tail-recursive because multiplication waits after return |
-| **Bitmask subsets** | `[first,second]` with masks `00,01,10,11` → `[],[first],[second],[first,second]` | bit `bitIndex` says whether item `bitIndex` is included | using `1 shl itemCount` when `itemCount` exceeds the integer bit width overflows; enumeration is legal only when exponential output is feasible |
-| **Swap permutations** | `[1,2]` → `[1,2]`, `[2,1]` | positions before `fixedCount` are fixed; suffix remains available | forgetting the swap-back corrupts sibling branches |
-| **Same-level duplicate skip** | `[1,2,2]` → six distinct subsets | skip equal `numbers[index]` only when `index > start`; deeper reuse stays legal | `index > 0` globally skips the second `2` and can lose `[2,2]`; unsorted input hides duplicates |
-| **Feasibility pruning** | candidates `[2,3,7]`, target `7` → `[2,2,3]`, `[7]` | `remainingSum` never increases; sorted candidates allow `candidate > remainingSum` to prune the entire tail | `break` is unsound on unsorted data, and positivity is required for overshoot logic |
-| **Memoised recursion** | `"leetcode"` with `{leet,code}` → `true` | state `startIndex` means “can suffix starting at `startIndex` be segmented?”; cache each `startIndex` once | caching only part of the true state—for example omitting remaining budget—merges different subproblems and gives wrong answers |
-| **Divide and conquer** | merge-sort `[3,1,2]` → `[1,2,3]` | recursively sorted halves are independent; merge combines them | shared mutable choices that need undo are backtracking, not divide and conquer |
-
-> 🏭 **Where this is actually used.** External merge sort of data larger than RAM
-and log-structured merge trees; quickselect for p95/p99 latency without a full
-sort.
+> 🏭 **Where this is actually used.** Sorting files larger than memory: sort pieces that fit, then merge them. Quickselect finds a median or a 95th-percentile response time without sorting all the measurements.
 
 > 📖 **Go deeper:** [Master Theorem](03-complexity-analysis.md#method-2--the-master-theorem) ·
 > [11 · Trees & BST](11-trees-and-bst.md) ·
@@ -1163,38 +1051,118 @@ sort.
 
 ---
 
+## Do not confuse recursion, backtracking, and DP
+
+You have now met three uses of a function that calls itself. They look alike in code, and the table shows where they differ.
+
+| Technique | Is anything undone or repeated? | Typical output | Why it is correct | Example |
+|---|---|---|---|---|
+| **Plain recursion / divide & conquer** | nothing to undo; the parts are independent | one value/structure | induction: solve smaller, combine | merge sort, tree height |
+| **Backtracking** | **undo** after each choice; the same state may be met on several paths | all solutions, or search until one works | every path is tried, except those proved useless | permutations, N-Queens |
+| **Top-down DP** | no undo; each state is solved once and stored | count, boolean, min/max | the state holds everything the future depends on | word break, coin change |
+
+```mermaid
+flowchart TD
+    stateQuestion["At a state<br/>What must the answer contain?"] --> pathDecision{"List distinct solution paths?"}
+    pathDecision -->|Yes| backtrackingStep["Backtracking<br/>state = partial solution + legality sets"]
+    backtrackingStep --> chooseStep["choose option<br/>mutate state"]
+    chooseStep --> feasibleDecision{"feasible / promising?"}
+    feasibleDecision -->|No| undoStep["undo option<br/>prune subtree"]
+    feasibleDecision -->|Yes| recurseStep["recurse to next state"]
+    recurseStep --> undoStep
+    pathDecision -->|No| repeatDecision{"Can different histories reach<br/>the same future state key?"}
+    repeatDecision -->|Yes| memoisationStep["Top-down dynamic programming<br/>cache answer(state key)"]
+    repeatDecision -->|No| divideConquerStep["Plain recursion / divide-and-conquer<br/>solve smaller independent inputs"]
+```
+
+**A quick rule.** "Return **all** arrangements" means backtracking, and a very large output. "Is it possible?", "how many?" or "what is the smallest?" means: check whether the same state can be reached in two ways. If it can, store the answers.
+
+> 📖 **Go deeper:** [Recursion (Wikipedia)](https://en.wikipedia.org/wiki/Recursion_%28computer_science%29) ·
+> [Backtracking (Wikipedia)](https://en.wikipedia.org/wiki/Backtracking) ·
+> [17 · Dynamic Programming](17-dynamic-programming.md)
+
+---
+
+## Question-decoding card
+
+Before writing a search, answer two questions: *what is decided at one level?* and *must I return every solution, or one number about them?* Then find your row. (An *aggregate* is one value about many solutions, such as a count or a minimum. *Output-sensitive* means that the time depends on how many answers there are.)
+
+**Answer shape → first candidate**
+
+| Choice / state model | Expected answer | First candidate | Target complexity |
+|---|---|---|---|
+| Include/skip each item | all subsets, a count, or existence | subset backtracking / bitmask | O(n·2ⁿ) to list |
+| Fill positions using unused items | all permutations/orderings | permutation backtracking | O(n·n!) to list |
+| Choose a forward sequence from index `start` | combinations, partitions, target sums | combination backtracking | output-sensitive exponential |
+| Assign values under local constraints | one/all board placements or paths | constraint backtracking | exponential, aggressively pruned |
+| Same state reached by different histories | boolean/count/min/max | top-down DP | O(number of states × transitions) |
+| Split into independent smaller inputs and combine | one computed value/structure | divide and conquer | often O(n log n) |
+
+**Guarantees, constraints, legality**
+
+| Choice / state model | Guarantees to extract | Constraint signals | Legality preconditions |
+|---|---|---|---|
+| Include/skip each item | duplicates? order relevant? each item once? | `n` around the low 20s when enumerating; output may be 2ⁿ | listing all subsets takes at least 2ⁿ steps; sort before same-level duplicate skipping |
+| Fill positions using unused items | values distinct or repeated; all positions required | very small `n`; output may be n! | `used[valueIndex]` must represent indices; duplicate skip needs sorted input and `!used[valueIndex - 1]` |
+| Choose a forward sequence from index `start` | reuse allowed? fixed length? positives? sorted? | target small enough for bounded depth; exponential output | staying on `candidateIndex` permits reuse; `candidateIndex + 1` forbids it; overshoot pruning needs non-negative candidates |
+| Assign values under local constraints | what conflicts? can cells/items be reused? | small board but huge raw search | every mutation must be undone for sibling branches; prune only on a sound impossibility test |
+| Same state reached by different histories | future depends only on a compact state signature | large enough that repeated recursion times out | memoisation is legal only when the future answer is path-independent |
+| Split into independent smaller inputs and combine | subproblems do not share mutable choices | balanced splits; recursion depth log n | combine step must reconstruct the parent answer from child answers |
+
+> **Decode in this order:** answer shape → one-level choice → mutable state →
+> legality/prune → repeated-state test → complexity.
+
+## Check yourself
+
+The table condenses the chapter; use it for revision. If a line is not clear, go back to its section.
+
+| Idea | What must stay true | The usual mistake |
+|---|---|---|
+| Trust the call | the answer for the smaller input is right | following every frame instead of one level |
+| Termination | a whole number falls with every call | jumping over the base case |
+| Tail recursion | nothing is left to do after the call | expecting `n * f(n - 1)` to become a loop |
+| Bitmask subsets | bit `i` says whether item `i` is in | `1 shl 31` is negative and `1 shl 32` is 1 again; and 2ⁿ is hopeless long before that |
+| Swap permutations | positions before `fixedCount` are final | forgetting to swap back |
+| Same-level duplicate skip | the first copy starts everything a later copy could | `index > 0` instead of `index > start`, or unsorted input |
+| Overshoot prune | the remaining sum only falls, so too much stays too much | relying on it when numbers may be zero or negative, or using `break` on unsorted input |
+| Memo | the key contains everything the future depends on | leaving out part of the state, for example the budget |
+| Divide and conquer | the parts share nothing | combining in a way that costs more than the split saves |
+
+**Questions**
+
+1. In `everyBagOneList`, the two `decide(index + 1)` calls are swapped: take first, then leave (with add and remove around the first). Is the result still complete? What changes?
+2. You want all subsets of size *at most* 2. Which one line do you add to the `subsets` function, and is it a sound prune?
+3. A colleague uses the duplicate rule for combinations on `[2, 1, 2]` without sorting. What goes wrong?
+4. Combination sum with candidates `[0, 2]` and target 4: what does the code from worked problem 3 do?
+5. A robot may move only right or down on a grid with some blocked cells. (a) List all routes to the opposite corner. (b) Count them. Which technique for each, and why?
+6. For a search over orders of 12 cities to find the shortest round trip, you keep the best length found so far. Which prune does that allow, and what must be true of the distances?
+
+<details>
+<summary><b>Answers</b></summary>
+
+1. Yes. The same leaves are visited, in another order: `[map, torch]` comes first and `[]` last. The state is restored either way.
+2. `if (current.size == 2) return`, right after recording. It is sound because sets only grow further down, so nothing below has size 2 or less. The cost falls from 2ⁿ to about n²/2 results.
+3. The two 2s are not neighbours, so the comparison with the previous value never sees them. `[2]` is recorded twice, and `[1, 2]` appears together with `[2, 1]`.
+4. It never stops. Choosing 0 leaves the remaining sum at 4 and the index unchanged, so the same call repeats until the stack overflows. The measure "remaining sum" does not fall. The problem promises positive numbers for this reason.
+5. (a) Backtracking: every route must be written out, and there can be exponentially many. (b) Dynamic programming: the number of routes from a cell depends only on the cell, not on how you came there, so store one number for each cell. That is O(rows · columns). Chapter 17 does it in full.
+6. A bound: if the length so far is already at least the best complete trip, stop. It is sound if no distance is negative, because then the length can only grow. A nearest-city-first order finds a good trip early, which makes the bound sharper.
+</details>
+
+---
+
 ## 📋 Problem set — recursion & backtracking
 
-Ordered easy → hard. ⭐ = must-do. Every problem links to its canonical LeetCode
-statement and appears in the chapter's Problem Index.
+Easy → hard; ⭐ = must-do. Before you read a solution, write one line: "at each level I choose …, I may skip …, and I am done when …". Then compare.
 
 ### 🧩 Worked: 1. Subsets II (90) ⭐
 
 🔗 **[LeetCode 90 · Subsets II](https://leetcode.com/problems/subsets-ii/)** — *Medium · The cleanest home for the duplicate rule you'll reuse everywhere.*
 
-> 🌍 **Real-world framing:** Finding every distinct packing of a bag when some items are identical.
+**The question.** Given an array that may contain equal numbers, return all *different* subsets. `[1,2,2]` gives `[[],[1],[1,2],[1,2,2],[2],[2,2]]`, in any order.
 
-- **Restate:** Given an integer array that **may contain duplicates**, return all
-  **distinct** subsets (the power set without repeats).
-- **Expected result / sample I/O:** `[1,2,2]` →
-  `[[],[1],[1,2],[1,2,2],[2],[2,2]]` (result order may vary).
-- **Constraint clues & legality:** "All subsets" implies exponential output;
-  "distinct" plus duplicate values requires canonical generation. Sorting is the
-  precondition for comparing adjacent equal values, and skipping is legal only
-  among siblings (`index > start`), not across recursion depths. Target:
-  **O(n·2ⁿ)** including result copies.
-- **The trigger:** "all subsets" → subsets template; "may contain duplicates" +
-  "distinct" → **sort + skip-duplicate-at-level** rule.
-- **Brute force:** generate all `2ⁿ` subsets, dedup with a `HashSet` of sorted
-  lists. Works, but the hashing/sorting of every subset is wasteful — **O(n·2ⁿ)** plus
-  set overhead.
-- **Key insight:** Sort, then at each recursion level skip a value equal to the one
-  just tried (`index > start && numbers[index] == numbers[index - 1]`), which never emits a duplicate
-  subtree.
-- **Alternatives:** Include/exclude recursion plus a `HashSet` succeeds but pays
-  hash/copy overhead. Bitmask enumeration is natural for distinct values but still
-  needs canonicalisation or deduplication here. Global "skip every equal value" is
-  wrong because `[2,2]` must remain legal at different depths.
+**The slow way.** Run plain subsets and put the results in a `HashSet`. For `[1,2,2]` that builds 8 lists to keep 6. For twenty equal numbers it builds over a million to keep 21, and hashes every one of them.
+
+**What is wasted?** At one level, starting with the first 2 or with the second 2 leads to the same subsets. So sort, and at each level skip a value equal to the one just tried. [The duplicate rule](#the-duplicate-rule-and-why-it-works) explains why this loses nothing.
 
 ```kotlin
 fun subsetsWithDup(numbers: IntArray): List<List<Int>> {
@@ -1213,120 +1181,66 @@ fun subsetsWithDup(numbers: IntArray): List<List<Int>> {
 }
 ```
 
-**Dry run** — `numbers=[1,2,2]` (already sorted):
+**Dry run** on `[1,2,2]`, already sorted. Each line is one call; the indent shows how deep it is:
 
-| Call (start) | current recorded | loop index | action |
-|--------------|--------------|--------|--------|
-| backtrack(0) | `[]` | 0 → add 1 | backtrack(1) |
-| backtrack(1) | `[1]` | 1 → add 2 | backtrack(2) |
-| backtrack(2) | `[1,2]` | 2 → add 2 | backtrack(3) |
-| backtrack(3) | `[1,2,2]` | — | return |
-| back in backtrack(1) | | 2 → `index > start && numbers[2] == numbers[1]` → **skip** | |
-| backtrack(0) | | 1 → add 2 | backtrack(2') |
-| backtrack(2') | `[2]` | 2 → add 2 | → `[2,2]` |
-| backtrack(0) | | 2 → `index > start && duplicate` → **skip** | |
+```text
+start=0  record []
+  index 0: add 1
+    start=1  record [1]
+      index 1: add 2
+        start=2  record [1,2]
+          index 2: add 2           (index == start, so it is not skipped)
+            start=3  record [1,2,2]
+      index 2: 2 again, and index > start → SKIP
+  index 1: add 2
+    start=2  record [2]
+      index 2: add 2
+        start=3  record [2,2]
+  index 2: 2 again, and index > start → SKIP
+```
 
-Result: `[], [1], [1,2], [1,2,2], [2], [2,2]` — 6 distinct subsets, no repeats. ✔
+Six records, no repeats ✓. The two skips are at the levels where the *same* place would get the same value a second time.
 
-- **Complexity:** **O(n · 2ⁿ)** time, **O(n)** space. **Why:** the first equal value
-  at each level has the broadest remaining suffix; every output of a later-equal
-  sibling branch is already contained in that first branch's outputs.
-- **Correctness proof idea:** Every emitted path uses increasing indices, so it is a
-  valid subset. Sorting groups equal choices; at one level, the first copy generates
-  the complete subtree for that value, so skipped sibling copies would only
-  duplicate it. Keeping equal values at deeper levels preserves subsets with
-  multiple copies.
-- **Variants:** *Subsets* (78, no dups); *Combination Sum II* (40, same rule + a
-  target); *Permutations II* (47, dup rule with `!used[valueIndex - 1]`).
+- **Why it is correct:** nothing invalid can appear, since every list is built from increasing indices. Nothing is missing: for any subset, use the leftmost copies of each value, and the path that picks them is never skipped. Nothing repeats, because two different paths first differ at some level, and there they use different values.
+- **Complexity:** at most O(n · 2ⁿ) time, when all values are different; O(n) extra space.
+- **Another way:** count each value, and for each choose how many copies to take, from none to all. For `[1,2,2]` that is 2 · 3 = 6 combinations, without any skip rule.
+- **Variants:** *Subsets* (78) has no duplicates. *Combination Sum II* (40) adds a target to the same rule. *Permutations II* (47) needs the `!used[valueIndex - 1]` form.
 
 ### 🧩 Worked: 2. Permutations (46) ⭐
 
 🔗 **[LeetCode 46 · Permutations](https://leetcode.com/problems/permutations/)** — *Medium · The permutation skeleton every "all orderings" question reduces to.*
 
-> 🌍 **Real-world framing:** Finding every possible seating order of a group of distinct people.
+**The question.** Return every order of a list of *different* integers. `[1,2,3]` has six: `[1,2,3]`, `[1,3,2]`, `[2,1,3]`, `[2,3,1]`, `[3,1,2]`, `[3,2,1]`.
 
-- **Restate:** Return every ordering of a list of **distinct** integers.
-- **Expected result / sample I/O:** `[1,2,3]` → the six orderings
-  `[1,2,3]`, `[1,3,2]`, `[2,1,3]`, `[2,3,1]`, `[3,1,2]`, `[3,2,1]`.
-- **Constraint clues & legality:** "Every ordering" makes Ω(n!) work unavoidable.
-  Distinct values mean index-level `used[]` is sufficient; with duplicates it would
-  emit repeats unless the array were sorted and equal sibling choices constrained.
-  Target: **O(n·n!)** including copies.
-- **The trigger:** "all arrangements/orderings", order matters, `n!` outputs.
-- **Brute force:** there's no cheaper way to *list* `n!` permutations; the
-  backtracking IS the intended solution (the question is whether you write it
-  cleanly).
-- **Key insight:** At each position pick any **unused** element; a `used[]` array
-  enforces "each element once".
-- **Alternatives:** In-place swapping also succeeds and uses O(n) stack space; Heap's
-  algorithm iteratively generates permutations. `nextPermutation` is preferable
-  only when the question asks for the next or k-th ordering, not the complete set.
+**The slow way** fills three places with any of the three numbers, 27 lists, and discards the 21 with a repeat. **The idea** is to offer only numbers that are not yet used, as explained in [Shape 2](#shape-2-permutations); the code is `permute` there.
 
-```kotlin
-fun permute(numbers: IntArray): List<List<Int>> {
-    val result = mutableListOf<List<Int>>(); val current = mutableListOf<Int>()
-    val used = BooleanArray(numbers.size)
-    fun backtrack() {
-        if (current.size == numbers.size) { result.add(current.toList()); return }
-        for (valueIndex in numbers.indices) {
-            if (used[valueIndex]) continue
-            used[valueIndex] = true; current.add(numbers[valueIndex])     // choose
-            backtrack()                                                   // explore
-            current.removeAt(current.size - 1); used[valueIndex] = false  // un-choose
-        }
-    }
-    backtrack(); return result
-}
-```
+**Dry run** on `[1,2,3]`, showing the first two results. `used` is written as three digits:
 
-**Dry run** — first two leaves:
-
-| Depth | choice | `current` after choose | `used` | return / undo |
+| Level | Choice | `current` | `used` | What follows |
 |---:|---|---|---|---|
-| 0 | index 0 (`1`) | `[1]` | `100` | later clear index 0 |
-| 1 | index 1 (`2`) | `[1,2]` | `110` | later clear index 1 |
-| 2 | index 2 (`3`) | `[1,2,3]` | `111` | record copy; remove `3` |
-| 1 | index 2 (`3`) | `[1,3]` | `101` | branch after undoing `2` |
-| 2 | index 1 (`2`) | `[1,3,2]` | `111` | record copy; unwind to root |
+| 0 | 1 | `[1]` | `100` | go deeper |
+| 1 | 2 | `[1,2]` | `110` | go deeper |
+| 2 | 3 | `[1,2,3]` | `111` | record a copy; undo 3, then undo 2 |
+| 1 | 3 | `[1,3]` | `101` | go deeper |
+| 2 | 2 | `[1,3,2]` | `111` | record a copy; undo 2, 3 and 1 |
 
-The root then chooses `2` and `3`, producing the other four leaves. Sibling
-branches see clean state because every `used[valueIndex]=true` and `current.add` is undone. ✔
+At that point `current` is `[]` and `used` is `000`, exactly as at the start, so choosing 2 at level 0 begins from a clean state. The other four results follow in the same way ✓.
 
-- **Complexity:** **O(n · n!)** time, **O(n)** space. **Why:** `n · (n−1) ⋯ 1 = n!`
-  leaves, O(n) to copy each.
-- **Correctness proof idea:** At depth `d`, the loop tries every item not already in
-  the length-`d` prefix. Thus every leaf contains each input exactly once. Any
-  permutation has a unique sequence of index choices, so all are generated and none
-  twice.
-- **Variants:** *Permutations II* (47, duplicates); *Next Permutation* (31, the O(n)
-  in-place successor — not backtracking); *Permutation Sequence* (60, the k-th one
-  directly via factorial number system, no enumeration).
+- **Why it is correct:** a list is recorded only when it has `n` elements, none used twice, so it is a permutation. And any permutation is found by choosing its first element at level 0, its second at level 1, and so on; at every step that element is still unused.
+- **Complexity:** O(n · n!) time, O(n) extra space. No method that returns all of them can be faster in the big-O sense, because the output has n · n! numbers.
+- **Follow-up:** *"I only want the 1000th permutation."* Do not list the first 999. With `n` elements, each choice of the first element accounts for `(n−1)!` results, so a division tells you the first element, and the remainder leads to the next: *Permutation Sequence* (60).
+- **Without recursion:** *Heap's algorithm* (named after B. R. Heap, not the data structure) goes through all orders with a single swap between one and the next.
+- **Variants:** *Permutations II* (47) allows equal values. *Next Permutation* (31) changes one order into the next in O(n), without recursion.
 
 ### 🧩 Worked: 3. Combination Sum (39) ⭐
 
 🔗 **[LeetCode 39 · Combination Sum](https://leetcode.com/problems/combination-sum/)** — *Medium · Teaches unlimited reuse (same `candidateIndex`, not `candidateIndex + 1`) and feasibility pruning.*
 
-> 🌍 **Real-world framing:** Making exact change when each coin denomination may be used as often as you like.
+**The question.** Given *different positive* numbers and a target, list every combination that adds up to the target. Each number may be used as often as you like. `candidates = [2,3,6,7]`, `target = 7` gives `[[2,2,3],[7]]`.
 
-- **Restate:** From an array of **distinct** positive integers, list all
-  combinations that sum to `target`; each number may be used **unlimited** times.
-- **Expected result / sample I/O:** `candidates=[2,3,6,7]`, `target=7` →
-  `[[2,2,3],[7]]`.
-- **Constraint clues & legality:** Positivity guarantees recursion decreases
-  `remainingSum` and terminates; sorted positive candidates make `candidate > remainingSum`
-  sound for pruning. Unlimited reuse means recurse with the same `candidateIndex`, while increasing
-  indices prevent order-duplicate outputs such as both `[2,2,3]` and `[3,2,2]`.
-- **The trigger:** "combinations that sum to target", "reuse allowed" → combinations
-  template with `backtrack(candidateIndex, …)` (stay on `candidateIndex`) + prune when the running sum exceeds
-  target.
-- **Brute force:** try every multiset up to `target/min` copies of each → wildly
-  exponential without pruning.
-- **Key insight:** Sort; recurse with the **same `candidateIndex`** to allow reuse; `break`
-  the loop when `candidates[candidateIndex] > remainingSum` (all later candidates are larger).
-- **Alternatives:** A count-only version should use coin-change DP. DFS that restarts
-  the loop at zero generates order duplicates; using `candidateIndex + 1` fails because it forbids
-  reuse. With zero or negative candidates, this recursion is not legal without an
-  additional usage bound because `remainingSum` need not decrease.
+**The slow way.** At every step try any of the numbers. This finds 2+2+3, 2+3+2 and 3+2+2, the same combination three times. It also keeps adding when the sum is already too large.
+
+**Two repairs, each from an earlier section.** Accept a combination only in non-decreasing order, by passing a start index. Since a number may be used again, pass `candidateIndex` itself, not `candidateIndex + 1`. And sort, so that the loop can stop at the first number that is larger than what is left.
 
 ```kotlin
 fun combinationSum(candidates: IntArray, target: Int): List<List<Int>> {
@@ -1345,53 +1259,42 @@ fun combinationSum(candidates: IntArray, target: Int): List<List<Int>> {
 }
 ```
 
-**Dry run** — `candidates=[2,3,6,7]`, `target=7`:
+**Dry run** on `[2,3,6,7]`, target 7. The number in brackets is what is left:
 
-| Path | remainingSum | outcome |
-|------|--------|---------|
-| 2 → 2 → 2 → (2>1 break) | 1 | dead |
-| 2 → 2 → 3 | 0 | ✔ `[2,2,3]` |
-| 2 → 3 → (3>2 break) | 2 | dead |
-| 3 → … | | no exact hit |
-| 6 → (6>1 break) | 1 | dead |
-| 7 | 0 | ✔ `[7]` |
+```text
+[] (7)
+├── 2 (5)
+│   ├── 2,2 (3)
+│   │   ├── 2,2,2 (1)      2 > 1, stop: dead end
+│   │   └── 2,2,3 (0)      ✓ record
+│   └── 2,3 (2)            3 > 2, stop: dead end (2 is behind the start index)
+├── 3 (4)
+│   └── 3,3 (1)            dead end
+├── 6 (1)                  dead end
+└── 7 (0)                  ✓ record
+```
 
-Result: `[[2,2,3],[7]]`. ✔
+Result `[[2,2,3],[7]]` ✓. Look at the line `2,3 (2)`: adding 2 would reach 7, but that is `2,3,2`, already found as `2,2,3`.
 
-- **Complexity:** with `D = target / minCandidate`, a coarse upper bound is
-  **O(n^D)** search nodes; actual work is output-sensitive and usually much smaller
-  after sorting/pruning. Recursion space is **O(D)** (plus primitive-sort stack).
-  Every recorded leaf is a distinct multiset summing to `target`; the sorted
-  `break` removes hopeless tails.
-- **Correctness proof idea:** Every recursive path is nondecreasing by candidate
-  index and therefore represents one multiset exactly once. Staying at the same `candidateIndex`
-  enumerates every allowed multiplicity; advancing the loop eventually tries every
-  larger next value. `remainingSum == 0` is exactly validity, and positivity makes the
-  overshoot prune sound.
-- **Variants:** *Combination Sum II* (40, each used once + dup rule); *Combination
-  Sum III* (216, exactly `k` numbers from 1–9); *Coin Change II* (518, **count** ways
-  → DP, since we only need the aggregate).
+- **Why it is correct:** every combination has exactly one non-decreasing order, and that order is a path in the tree, so each is found once. The `break` is sound because the numbers are positive and sorted: this one is too large, and so are all later ones.
+- **Complexity:** the depth is at most `target / smallest`; call it D. There are at most `1 + n + n² + … + n^D` calls, usually far fewer, plus the cost of sorting and of copying each result. Extra space O(D).
+- **If the question asks only *how many*,** do not list them. The number of ways depends only on the start index and what is left, so store it: *Coin Change II* (518), in [chapter 17](17-dynamic-programming.md#family-2--the-knapsack-family).
+- **Variants:** *Combination Sum II* (40) uses each number once and has duplicates: pass `index + 1` and add the duplicate rule. *Combination Sum III* (216) wants exactly `k` numbers from 1 to 9.
 
 ### 🧩 Worked: 4. Generate Parentheses (22) ⭐
 
 🔗 **[LeetCode 22 · Generate Parentheses](https://leetcode.com/problems/generate-parentheses/)** — *Medium · Beautiful example of building validity into the choice set so you never generate an invalid candidate.*
 
-> 🌍 **Real-world framing:** Generating every well-formed way to nest `n` pairs of brackets — the same structural rule an IDE uses to validate matching parentheses.
+**The question.** List every correct way to write `n` pairs of brackets. For `n = 2`: `(())` and `()()`.
 
-- **Restate:** Generate all well-formed strings of `n` pairs of parentheses.
-- **Expected result / sample I/O:** `pairCount=2` → `["(())","()()"]`.
-- **Constraint clues & legality:** "All valid strings" means output size is the
-  Catalan number, so exponential generation is expected. A prefix can be completed
-  iff it never has more closes than opens and never uses more than `pairCount` opens; these
-  are legality conditions, not post-processing checks.
-- **The trigger:** "all valid combinations of brackets", Catalan-number output.
-- **Brute force:** generate all `2^{2n}` strings of `(`/`)`, keep the balanced ones.
-  **O(2^{2n} · n)** — wasteful; most are invalid.
-- **Key insight — the counting invariant:** Track how many `(` and `)` you've placed.
-  A prefix is extendable to a valid string iff **`open ≤ pairCount`** (don't exceed `pairCount` opens) **and** **`close ≤ open`** (never close more than you've opened). Only ever make choices that keep the invariant true, so **every** leaf is valid — no post-filtering.
-- **Alternatives:** Generate-all-and-filter succeeds but explores `2^(2n)` leaves.
-  DP can count the strings without listing them, and a Catalan formula can compute
-  the count, but neither produces the requested strings.
+**The slow way.** There are `2n` positions with two options each, so make all 2^(2n) strings and keep the correct ones. For `n = 8`, that is 65,536 strings to find 1,430.
+
+**What is wasted?** A string that starts with `)` is wrong already, yet thousands of its continuations are built and checked. So ask, for a *beginning* of a string: can it still be completed? It can exactly when
+
+- it has at most `n` opening brackets, and
+- it never has more closing than opening brackets.
+
+If both hold, add the missing opening brackets and then close everything, and you have a correct string. So check these two conditions *before* adding a character, and every string you finish is correct. Nothing needs to be checked at the end.
 
 ```kotlin
 fun generateParenthesis(pairCount: Int): List<String> {
@@ -1414,56 +1317,34 @@ fun generateParenthesis(pairCount: Int): List<String> {
 }
 ```
 
-**Dry run** — `pairCount=2`:
+**Dry run** for `n = 2`; the pair shows how many are open and closed:
 
-| Prefix | `(open,close)` | legal next choices | pruned choice / reason |
-|---|---|---|---|
-| `""` | `(0,0)` | `(` | `)` would make `close > open` |
-| `"("` | `(1,0)` | `(` or `)` | — |
-| `"(("` | `(2,0)` | `)` | `(` would exceed `pairCount` |
-| `"(()"` | `(2,1)` | `)` | no opens remain |
-| `"(())"` | `(2,2)` | record | complete |
-| `"()"` | `(1,1)` | `(` | `)` would make `close > open` |
-| `"()()"` | `(2,2)` | record | complete |
+```text
+""  (0,0)          only "(" is allowed
+└── "("  (1,0)
+    ├── "(("  (2,0)       no more "(": the limit is 2
+    │   └── "(()"  (2,1)
+    │       └── "(())"  (2,2)   ✓ record
+    └── "()"  (1,1)       no ")": it would close more than was opened
+        └── "()("  (2,1)
+            └── "()()"  (2,2)   ✓ record
+```
 
-- **Complexity:** **O(n · Cₙ)** where `Cₙ` is the n-th Catalan number ≈ `4ⁿ/(n^1.5 √π)`;
-  space O(n). **Why:** the invariant guarantees every explored leaf is a distinct
-  valid string, so no work is wasted on invalid candidates.
-- **Correctness proof idea:** The two guards maintain the balanced-prefix invariant,
-  so no generated prefix is invalid and every length-`2n` leaf is balanced. Any
-  well-formed string also obeys both guards at every prefix, so following its
-  characters traces an unpruned root-to-leaf path.
-- **Variants:** *Valid Parentheses* (20, just validate — a stack); *Remove Invalid
-  Parentheses* (301, **breadth-first search (BFS)**
-  ([13 · Graphs](13-graphs-fundamentals.md#breadth-first-search-bfs)) / backtracking
-  to the minimum removals); *Different Ways to Add Parentheses* (241, divide &
-  conquer).
+There is no dead end in the tree. Every path that is started leads to a result.
+
+- **Why it is correct:** the two tests keep every beginning completable, and a completed string has equal numbers, so it is correct. And in any correct string, every beginning passes both tests, so its path is never cut.
+- **Complexity:** the number of results is the `n`-th Catalan number, about `4ⁿ / (n^1.5 · √π)`, and each costs O(n) to write: O(n · Cₙ) time, O(n) extra space.
+- **Variants:** *Valid Parentheses* (20) only checks one string, with a stack. *Remove Invalid Parentheses* (301) finds the fewest removals that repair a string: [breadth-first search](13-graphs-fundamentals.md#breadth-first-search-bfs) over strings, or backtracking. *Different Ways to Add Parentheses* (241) is divide and conquer.
 
 ### 🧩 Worked: 5. Word Search (79) ⭐
 
 🔗 **[LeetCode 79 · Word Search](https://leetcode.com/problems/word-search/)** — *Medium · Grid backtracking with in-place marking as the undo.*
 
-> 🌍 **Real-world framing:** Finding a word on a Boggle-style letter grid without reusing a cell on the same path.
+**The question.** Can a word be spelled on a grid of letters by moving one cell at a time up, down, left or right, using no cell twice? On `[[A,B],[C,D]]`, `"ABD"` can. `"ABA"` cannot, because the only `A` is already used.
 
-- **Restate:** Does `word` exist in a character grid via a path of **orthogonally
-  adjacent** cells, each used at most once?
-- **Expected result / sample I/O:** `board=[[A,B],[C,D]]`, `word="ABD"` → **`true`**;
-  `word="ABA"` → **`false`** because the `A` cell cannot be reused.
-- **Constraint clues & legality:** The path may start anywhere, movement is
-  four-directional, and "at most once" makes visited state path-local. In-place
-  marking is legal only if the character is restored on every return path. Target:
-  roughly **O(RC·4^L)** worst case with O(L) stack.
-- **The trigger:** "path in a grid", "adjacent cells", "can't reuse a cell" → DFS
-  backtracking with visited-marking that you **undo** on the way out.
-- **Brute force:** it *is* backtracking; the naive version without early mismatch
-  pruning just explores more.
-- **Key insight:** DFS from every cell matching `word[0]`; mark the current cell
-  (e.g. overwrite with `#`) before recursing and **restore** it after, so other paths
-  can reuse it. Prune the instant a character mismatches.
-- **Alternatives:** A per-start `visited` matrix succeeds but costs clearing or
-  allocation overhead. Plain graph DFS with one global visited set fails because a
-  cell forbidden on one candidate path must remain available to a sibling path.
-  For many words, repeated searches fail to share prefix work; a Trie + DFS succeeds.
+**First attempt.** Start a depth-first search at every cell equal to the first letter, and at each step go to a neighbour that has the next letter. To avoid using a cell twice, mark it as visited, as in [Number of Islands](13-graphs-fundamentals.md#-worked-1-number-of-islands--lc-200-). That is wrong here, and the reason is the point of the problem. When counting islands, a cell once visited is finished for ever. Here, a cell that was no use on *this* path may be needed on *another* path. So the mark must be removed on the way back: choose, explore, un-choose, with the board as the shared state.
+
+The mark can be written into the board itself, for example `#`, which matches no letter. Then "wrong letter" and "already used" are the same test.
 
 ```kotlin
 fun exist(board: Array<CharArray>, word: String): Boolean {
@@ -1485,54 +1366,45 @@ fun exist(board: Array<CharArray>, word: String): Boolean {
 }
 ```
 
-**Dry run** — grid `[[A,B],[C,D]]`, `word="ABD"`:
+**Dry run** on `[[A,B],[C,D]]`, word `"ABD"`:
 
-| Call | expected char | board mutation | next decision | unwind |
-|---|---|---|---|---|
-| `searchFromCell(row=0,col=0,wordIndex=0)` | `A` | `A→#` | right to `(0,1)` | restore `A` |
-| `searchFromCell(row=0,col=1,wordIndex=1)` | `B` | `B→#` | down to `(1,1)` | restore `B` |
-| `searchFromCell(row=1,col=1,wordIndex=2)` | `D` | `D→#` | recurse with `wordIndex=3` | restore `D` |
-| `wordIndex == word.length` | — | — | return `true` | each caller restores before returning |
+| Cell | Letter wanted | Board while exploring | What happens |
+|---|---|---|---|
+| (0,0) | A ✓ | `# B / C D` | down is `C`, not `B`; up is off the board; right is next |
+| (0,1) | B ✓ | `# # / C D` | down is next |
+| (1,1) | D ✓ | `# # / C #` | all three letters matched → `true` |
 
-- **Complexity:** **O(R·C·4^L)** time (`L = word.length`; four directions per step),
-  **O(L)** recursion space. **Why:** in-place marking makes the visited-set free and
-  the restore preserves the invariant for sibling starts.
-- **Correctness proof idea:** A DFS state `(row,col,wordIndex)` represents exactly paths whose
-  chosen cells spell `word[0 until wordIndex]` without reuse. It tries every legal next
-  neighbour and rejects all illegal ones. Reaching `wordIndex = word.length` proves a valid path;
-  exhausting all starts proves none exists.
+On the way back each call puts its letter back, so the caller gets its board unchanged. For `"ABA"`, the call at `B` finds `#`, `D` and two edges around it, returns `false`, and restores `B`.
+
+- **Why it is correct:** when the search is about to match letter `i`, the marked cells are exactly the `i` cells of the current path. So it moves only to legal cells, and it tries all of them, from every start.
+- **Complexity:** O(R · C · 4^L) for a word of length `L`, more precisely about `4 · 3^(L−1)` for each start, because you never go back to the cell you came from. Space O(L) for the recursion.
+- **Cheap prunes that help a great deal:** if the board has fewer of some letter than the word needs, return `false` at once. If the last letter of the word is rarer on the board than the first, search for the reversed word, which means fewer starts.
+- **Why not store answers?** The future depends on which cells are used, not only on the position. See [when storing is wrong](#backtracking--memo--top-down-dp).
 - **Variants:**
-  - *Word Search II* (212): many words at once, so **Trie**-prune shared prefixes and scan the grid once; see [20 · Advanced Data Structures](20-advanced-data-structures.md#-trie-prefix-tree). If `D` is the total number of dictionary characters and `L` the maximum word length, the worst-case bound is **O(D + R·C·4·3^(L−1))**: O(D) builds the Trie, then grid DFS explores matching prefixes.
-  - *Number of Islands* (200) is a flood-fill with no undo because you consume land.
+  - *Word Search II* (212) has many words. Put them in a [trie](20-advanced-data-structures.md#-trie-prefix-tree), a tree in which words with the same beginning share a path, and search the board once for all of them. With `D` characters in the word list and `L` the longest word, that is at most O(D + R · C · 4 · 3^(L−1)).
+  - *Number of Islands* (200) is the same walk without the undo.
 
 ### 🧩 Worked: 6. N-Queens (51) ⭐
 
 🔗 **[LeetCode 51 · N-Queens](https://leetcode.com/problems/n-queens/)** — *Hard · The classic constraint-satisfaction backtracker; the diagonal-index trick makes validity O(1).*
 
-> 🌍 **Real-world framing:** Constraint-satisfaction search used in puzzle engines, timetable scheduling, and layout packing.
+**The question.** Place `n` queens on an `n × n` board so that no two share a row, a column or a diagonal, and return every solution. For `n = 4` there are two: with the column of each row's queen, `[1,3,0,2]` and `[2,0,3,1]`.
 
-- **Restate:** Place `n` queens on an `n×n` board so none attack another (no shared
-  row, column, or diagonal); return all solutions.
-- **Expected result / sample I/O:** `n=4` → **2 boards**, represented by column
-  vectors `[1,3,0,2]` and `[2,0,3,1]` (then rendered as strings).
-- **Constraint clues & legality:** Exactly one queen per row can be built into the
-  recursion level, leaving only column and diagonal conflicts to test. O(1)
-  boolean-set checks are essential; every set bit must be cleared after recursion.
-  The output itself may be exponential.
-- **The trigger:** "place N non-attacking …", "no two share a row/column/diagonal" →
-  row-by-row backtracking with O(1) conflict sets.
-- **Brute force:** try all `C(n², n)` placements and check each → astronomically
-  slow. Placing one queen per row cuts it to `≤ n!`; pruning cuts far below that.
-- **Key insight — the diagonal-index trick:** Process one **row per recursion level**
-  (guarantees no row conflict). Track attacked **columns**, and both diagonals via
-  arithmetic identities:
-  - **Anti-diagonal (`/`):** all cells on it share **`row + col`** (range `0 … 2n−2`).
-  - **Main diagonal (`\`):** all cells share **`row − col`**, shifted to **`row − col + n − 1`** to make it a non-negative index (range `0 … 2n−2`).
-  - So a placement `(row, col)` is legal iff `occupiedColumns[col]`, `occupiedAntiDiagonals[row + col]`, and `occupiedMainDiagonals[row - col + boardSize - 1]` are all free — O(1) per check.
-- **Alternatives:** Checking the whole board after each placement succeeds but adds
-  O(n) per candidate. Permuting columns and filtering diagonals enumerates all `n!`
-  placements with little early pruning. Bitmasks preserve the same search and proof
-  while reducing constants.
+**The slow way** and its numbers are in [Pruning](#pruning-the-real-skill): 4.4 billion ways to choose 8 squares, down to 2,057 partial boards. Two ideas make the difference.
+
+**One queen for each row.** There are `n` queens and `n` rows, and no row may have two, so each row has exactly one. Let level `r` of the recursion decide the column for row `r`, and rows can never conflict.
+
+**Test a square in one step.** Comparing with every earlier queen costs O(n) per square. Better to keep notes of what is attacked. For columns that is a `BooleanArray`. For diagonals, look at the numbers. On a diagonal that goes down to the right, row and column both grow by 1, so **row − column stays the same**. On one that goes down to the left, the row grows and the column falls, so **row + column stays the same**. For a 4 × 4 board:
+
+```text
+row + column          row − column
+0 1 2 3               0 -1 -2 -3
+1 2 3 4               1  0 -1 -2
+2 3 4 5               2  1  0 -1
+3 4 5 6               3  2  1  0
+```
+
+So each diagonal has a number, and there are `2n − 1` in each direction. Because `row − column` can be negative, add `n − 1` to use it as an array index.
 
 ```kotlin
 fun solveNQueens(boardSize: Int): List<List<String>> {
@@ -1560,48 +1432,54 @@ fun solveNQueens(boardSize: Int): List<List<String>> {
 }
 ```
 
-**Dry run** — selected branches for `n=4`:
+**Dry run** for `n = 4`:
 
-| Row | attempted column | state / conflict | decision |
-|---:|---:|---|---|
-| 0 | 0 | all sets free | choose `(0,0)` |
-| 1 | 0,1 | column / diagonal attacked | prune both |
-| 1 | 2 | free | choose `(1,2)` |
-| 2 | 0..3 | each conflicts with a used column/diagonal | dead end; undo `(1,2)` |
-| 1 | 3 | free | choose `(1,3)` |
-| 2 | 1 | `0,2,3` attacked; `1` free | choose `(2,1)` |
-| 3 | 0..3 | row 3 all attacked | dead end; undo `(2,1)`, `(1,3)`, then `(0,0)` |
-| 0 | 1 | free after undo | choose |
-| 1,2,3 | `3,0,2` | each legal in turn | record `[1,3,0,2]` |
-| root siblings | continue | mirror branch survives | record `[2,0,3,1]` |
+```text
+row 0: column 0
+  row 1: columns 0 (same column) and 1 (diagonal) are attacked; try 2
+    row 2: 0 column, 1 diagonal, 2 column, 3 diagonal → all attacked, go back
+  row 1: try 3
+    row 2: 0 attacked; try 1
+      row 3: all attacked, go back
+    row 2: 2 and 3 attacked, go back
+row 0: column 1
+  row 1: 0, 1, 2 attacked; try 3
+    row 2: try 0
+      row 3: 0 and 1 attacked; try 2
+        all rows filled ✓ record [1,3,0,2]
+```
 
-- **Complexity:** conventionally **O(n!)** search in the worst case, far less after
-  pruning, plus **O(S·n²)** to materialise `S` returned boards (`n` strings of length
-  `n` each). Auxiliary search space is **O(n)** excluding output. One-queen-per-row
-  removes row conflicts structurally; the three boolean arrays reject
-  column/diagonal conflicts in O(1).
-- **Correctness proof idea:** Each level chooses exactly one queen for one row.
-  Conflict arrays admit exactly placements that attack no earlier queen, so every
-  leaf is valid. Conversely, every valid board has one legal column choice at each
-  row; the loop eventually follows that unique column vector, so no solution is
-  missed or duplicated.
-- **The bitmask version** (constant-factor faster, common follow-up): represent the
-  three conflict sets (`cols`, `diag1`, `diag2`) as **integer bitmasks** where bit `c`
-  marks column `c` as attacked in the current row. The free columns in a row are
-  `freeColumns = (cols or diag1 or diag2).inv() and fullMask`. Iterate set bits with
-  `bit = freeColumns and (-freeColumns)` (lowest set bit), then recurse to the next row
-  with `(cols or bit, (diag1 or bit) shl 1, (diag2 or bit) shr 1)` — stepping down one
-  row shifts one diagonal's attacked columns one bit toward higher column indices
-  (`(diag1 or bit) shl 1`) and the opposite diagonal's one bit toward lower column
-  indices (`(diag2 or bit) shr 1`). See
-  [18 · Bit Manipulation](18-bit-manipulation.md#the-essential-idioms).
-- **Variants:** *N-Queens II* (52, just **count** solutions → drop board
-  construction, ideal for the bitmask form); *Sudoku Solver* (37, same
-  constraint-propagation idea with 27 conflict sets).
+Columns 2 and 3 in row 0 are the mirror images and give `[2,0,3,1]` and nothing ✓.
+
+- **Why it is correct:** the three arrays describe exactly the lines attacked by the queens now on the board, because every placement is undone. So a queen is only put on a safe square, and every full board is a solution. In the other direction, any solution has one queen in each row, and following its columns from the top never meets an attacked square.
+- **Complexity:** at most about `n!` calls and in practice far fewer (35,539 for `n = 10`, against 3.6 million). Building each solution costs O(n²). Extra space O(n).
+- **Symmetry:** the mirror image of a solution is a solution. If you only need the count, try the left half of the first row and double the result, treating the middle column separately when `n` is odd.
+- **The version with bits** (a common follow-up; it steps only through the free columns). Keep the attacked columns of the *current* row in three integers, one bit per column. The free squares are the zeros of `cols or diag1 or diag2`. Take the lowest free one with `free and -free`. When you move down one row, one diagonal attack moves one column to the left and the other one to the right, so shift one of the integers left by 1 and the other right by 1:
+
+```kotlin
+fun totalNQueens(boardSize: Int): Int {
+    val fullRow = (1 shl boardSize) - 1                      // boardSize ones
+    fun place(cols: Int, diag1: Int, diag2: Int): Int {
+        if (cols == fullRow) return 1                        // every column taken: all rows filled
+        var free = (cols or diag1 or diag2).inv() and fullRow
+        var solutions = 0
+        while (free != 0) {
+            val bit = free and -free                         // lowest free column
+            free = free xor bit
+            solutions += place(cols or bit, (diag1 or bit) shl 1, (diag2 or bit) shr 1)
+        }
+        return solutions
+    }
+    return place(0, 0, 0)
+}
+```
+
+  There is nothing to undo, because the integers are passed by value and each call has its own. The bit operations are explained in [chapter 18](18-bit-manipulation.md#the-essential-idioms).
+- **Variants:** *N-Queens II* (52) asks only for the number, which is the function above. *Sudoku Solver* (37) keeps the same kind of notes for 9 rows, 9 columns and 9 boxes.
 
 ### The rest — drill these
 
-22, 79, and 51/52 are worked above; the cards below are the remaining drills.
+Try each for 20 to 30 minutes before you read its approach. If you get stuck, name the shape first: subsets, permutations, combinations, cut points, or assignment under rules.
 
 #### [78 · Subsets](https://leetcode.com/problems/subsets/) ⭐ — Medium
 
@@ -1735,8 +1613,12 @@ fun solveNQueens(boardSize: Int): List<List<String>> {
   `+`/`−`, so a running total is not enough: you must **carry the last operand**.
   To apply `× d`, subtract that last operand from the total, add `last * d`, and
   pass `last * d` as the new last. That undoes the previous addition of `last`
-  and replaces it with the product — which is exactly × precedence.
-- **Complexity.** O(4ⁿ).
+  and replaces it with the product — which is exactly × precedence. For `2 + 3 × 4`:
+  the total is 5 and the last operand 3; then 5 − 3 + 12 = 14.
+- **Complexity.** O(n · 4ⁿ): four options at each gap (three operators, or
+  continue the number), and copying each result.
+- **Watch out.** A number may have several digits, but not a leading zero (`05`).
+  Use `Long` for the totals.
 
 #### [842 · Split Array into Fibonacci Sequence](https://leetcode.com/problems/split-array-into-fibonacci-sequence/) — Medium
 
@@ -1788,25 +1670,26 @@ fun solveNQueens(boardSize: Int): List<List<String>> {
 
 #### [932 · Beautiful Array](https://leetcode.com/problems/beautiful-array/) — Medium
 
-- **What it asks.** Construct an index-constrained array of size `n`.
-- **Signal.** Construct, not search; odd/even halves.
-- **Approach.** Divide-and-conquer construction: a size-`n` array is built from
-  the odd-mapped and even-mapped halves of sizes `⌈n/2⌉` and `⌊n/2⌋`. The halves
-  are independent subproblems — no undo — and interleaving them preserves the
-  constraint by construction. See
-  [divide & conquer](#recursion-without-backtracking-divide--conquer).
+- **What it asks.** Arrange the numbers 1 to `n` so that no element is exactly
+  halfway between an element on its left and one on its right: for no `i < k < j`
+  is `2·a[k] = a[i] + a[j]`.
+- **Signal.** Construct, not search. The condition involves *twice* a number, so
+  think about odd and even.
+- **Approach.** An odd number plus an even number is odd, so it is never twice
+  something. If all odd numbers stand on the left and all even ones on the right,
+  any bad triple must lie entirely in one half. Each half is a smaller version of
+  the problem: if `b` is a good array, then so are `2x − 1` for all `x` in `b` (all
+  odd) and `2x` for all `x` in `b` (all even), because stretching and shifting keep
+  "halfway between" as it was. So take the good array for `⌈n/2⌉`, turn it into the
+  odd numbers, and put after it the good array for `⌊n/2⌋` turned into the even
+  numbers. See [divide & conquer](#recursion-without-backtracking-divide--conquer).
 - **Complexity.** O(n log n).
 
 **⭐ Must-do core:** 78, 77, 17, 131, 37, 212, 698 (plus the six worked ⭐s).
 
-⚠️ **The `473`/`698` pruning set is the crucial teaching point:** sort sticks
-**descending** (place big ones first — they constrain hardest), **skip a bucket
-that equals a previous bucket's current sum** (symmetry — the buckets are
-interchangeable), and **abandon** the moment a stick overflows a side.
+💡 Problems 473 and 698 repay careful work, because they need all three prunes from [Pruning](#pruning-the-real-skill) at once: large pieces first, skip a bucket whose sum equals an earlier bucket's, and give up as soon as a side overflows.
 
-Without these three prunes it times out; with them it's fast. This is the same
-*most-constrained-first + symmetry-breaking* toolkit from
-[pruning](#pruning-the-real-skill).
+**What you can do now.** You can write a function that solves a problem by trusting itself on smaller ones, turn "try everything" into a clean search, cut branches with a reason, and notice when the same question is being asked twice. **Next:** [16 · Greedy](16-greedy.md) looks at the lucky case where, at each step, one choice is provably safe, so there is nothing to undo. [17 · Dynamic Programming](17-dynamic-programming.md) takes up the repeated questions.
 
 ---
 

@@ -1,71 +1,27 @@
 # 18 · Bit Manipulation
 
-> **Bits are the machine's native vocabulary, and a handful of idioms let you
-> speak it fluently.** This chapter buys you three things in an interview: the
-> confidence to *derive* tricks like `x and (x - 1)` under pressure instead of
-> reciting them, a correct mental model of two's complement so overflow questions
-> stop being scary, and — the part most Kotlin candidates fumble — knowing that
-> Kotlin spells the operators `and`/`or`/`xor`/`shl`/`shr`/`ushr`/`inv()`, not
-> `&`/`|`/`^`/`<<`/`>>`/`>>>`. Get the mechanism and the syntax right and a whole
-> class of "clever" problems becomes routine.
+> **A number is also a row of switches.** Inside the machine, 13 is `1101`: four switches, three of them on. Look at numbers in that way, and some problems that seemed to need a set, a counter or an extra array need one variable.
+
+You have used this as a user of Android many times. `FLAG_ACTIVITY_NEW_TASK or FLAG_ACTIVITY_CLEAR_TASK` puts two yes/no settings into one `Int`. This chapter explains how that works, builds the small set of tricks from the reason each is needed, and then uses them on problems.
+
+You need arrays and hashing from chapters [04](04-arrays-and-strings.md) and [05](05-hashing.md). [Chapter 17](17-dynamic-programming.md#family-7--bitmask-dp) sent you here for sets stored as numbers; that is the section [Bitmask as a set](#bitmask-as-a-set).
+
+**First reading:** binary and negative numbers, the operators, the single-bit operations, the two lowest-bit tricks, XOR up to Missing Number, and the bitmask as a set, with worked problems 1–4. **Second reading:** Single Number II and III, submasks, arithmetic without operators, the practical idioms, and worked problems 5 and 6.
 
 **In this chapter:**
-[Decode the question](#decoding-a-bit-manipulation-question) ·
 [Binary & two's complement](#binary-and-twos-complement) ·
-[Kotlin's bitwise operators](#kotlins-bitwise-operators) ·
 [Truth tables](#truth-tables-and-what-each-operator-buys-you) ·
+[Kotlin's bitwise operators](#kotlins-bitwise-operators) ·
 [Essential idioms](#the-essential-idioms) ·
 [XOR toolkit](#xor-as-a-toolkit) ·
 [Bitmask as a set](#bitmask-as-a-set) ·
 [Arithmetic without operators](#arithmetic-without-operators) ·
 [More idioms](#more-practical-idioms) ·
 [When it matters](#where-bit-tricks-earn-their-keep) ·
+[Decode the question](#decoding-a-bit-manipulation-question) ·
+[Check yourself](#check-yourself) ·
 [Problem set](#-problem-set--bit-manipulation) ·
 [Problem index](#-problem-index)
-
----
-
-## Decoding a bit-manipulation question
-
-Treat the integer as a fixed-width representation before reaching for a trick.
-Ask whether the prompt cares about the **numeric value**, the **32/64 raw bits**,
-or a **set encoded by those bits**.
-
-| Inputs → Output | Constraints and clues in the wording | What the running state is | Target complexity | First safe approach |
-|---|---|---|---|---|
-| values paired except one/few → missing or unique value | exact multiplicities; `O(1)` extra space; "duplicates should cancel" | XOR tracks parity independently at every bit | `O(n)` | write the XOR identities, then XOR every value into one accumulator |
-| integer + bit index/mask → updated/tested bits | fixed width and valid index range; "set, clear, toggle, contains" | the candidate set is already compressed into one word | `O(1)` | build `(1 shl i)` with parentheses, then mask |
-| positive integer → bit count / power-of-two decision | signedness may matter and zero is an edge case; "set bits", "exactly one 1" | repeatedly removing one set bit shrinks the representation | `O(number of 1s)` or `O(1)` width | use `x and (x - 1)` and state the `x > 0` guard |
-| two integers, arithmetic operator banned → sum/division/product | two's-complement `Int` with specified overflow semantics; "without +, /, *" | carries, or binary place values — never decimal digits | `O(width)` to `O(width²)` | draw one binary column and generalise |
-| non-negative array → maximum pair XOR | `O(n²)` is too large; maximise the highest differing bit first | each trie level fixes one answer bit; 31–32 levels | `O(width · n)` | binary trie or prefix-set greedy |
-| small universe of choices → subsets / assignments | `n` small enough that `2^n` is intended; each bit says whether an item is chosen | the mask *is* the state; candidates are all masks/submasks | `O(2^n)` or `O(3^n)` | enumerate masks and decode each set bit |
-
-```mermaid
-flowchart TD
-    A["Prompt mentions bits or banned arithmetic"] --> B{"What does one bit represent?"}
-    B -->|"membership"| C["build a mask; AND/OR/XOR changes the set"]
-    B -->|"parity / difference"| D["XOR values so equal contributions cancel"]
-    B -->|"binary place value"| E["walk the most significant bit (MSB)<br/>down to the least significant bit (LSB),<br/>or carry to carry"]
-    C --> F["show the mask before and after"]
-    D --> F
-    E --> F
-    F --> G{"Signed value or raw bits?"}
-    G -->|"signed"| H["use shr and check overflow/sign"]
-    G -->|"raw bits"| I["use ushr and fixed width"]
-```
-
-**Representation check.** Always write one small binary example. It catches wrong
-shift direction, sign extension (a right shift copying the sign bit into the
-vacated top positions), missing parentheses, and the `0` power-of-two bug before
-code does.
-
-**How the chapter is ordered.** It builds in three stages: how an `Int` is
-actually stored, then the single-bit and XOR idioms that follow directly from that
-storage, then the problem families — bitmask sets, operator-free arithmetic, and
-the practical transforms — that combine them. Read it in order; each stage leans
-on the mechanism the one before it establishes.
-
-> 🧠 **Reframe:** **Where this fits:** In [17 · Dynamic Programming](17-dynamic-programming.md#family-7--bitmask-dp) you saw subsets packed into integers; this chapter opens the hood on that representation. An `Int` is not just a scalar — it is **32 parallel boolean registers** that bitwise operators transform in a single CPU cycle.
 
 ---
 
@@ -73,22 +29,15 @@ on the mechanism the one before it establishes.
 
 ### How integers are actually stored
 
-**In one line.** An `Int` is 32 fixed slots. For a **non-negative** value, bit `i`
-has weight `2^i`. For a signed two's-complement `Int`, bits `0..30` keep those
-positive weights and bit 31 has weight **`-2^31`**.
+In the number 352, the digits have places worth 100, 10 and 1: 3 · 100 + 5 · 10 + 2 · 1. Each place is worth ten times the one to its right, because there are ten digits. A computer has only two digits, 0 and 1, so each place is worth *twice* the one to its right: …, 16, 8, 4, 2, 1. A digit of this kind is a **bit**.
 
-If `bᵢ` is bit `i`, the signed value is
-`-b₃₁·2³¹ + Σ(i=0..30) bᵢ·2ⁱ`. Do not sum all 32 positions as positive powers
-unless you explicitly mean the unsigned `UInt` interpretation.
+**Reading** `1101`: 8 + 4 + 0 + 1 = 13.
 
-> 🌍 **Real-world analogy.** A row of 32 light switches with printed price tags:
-`…, 8, 4, 2, 1`. The number is the total of the tags under the switches that are
-ON. There is no "twelve" switch — you make 12 by flipping ON the 8 and the 4.
+**Writing** 13: which is the largest place that fits? 8, leaving 5. Then 4, leaving 1. 2 does not fit. 1 fits, leaving 0. So 1, 1, 0, 1. Or from the other side: divide by 2 again and again and note the remainders. 13 is odd → 1; 6 is even → 0; 3 is odd → 1; 1 is odd → 1. Read from the last to the first: `1101`.
 
-**🧠 Why it works.** Positional notation in base 2. Bit `i` (counting from the
-right, zero-based) carries weight `2^i`. So `0000_1100` is `2^3 + 2^2 = 8 + 4 =
-12`. Every non-negative integer has exactly one such representation, which is why
-bit tricks are *deterministic*: there is no ambiguity to trip over.
+Bits are numbered from the right, starting at 0, so bit `i` is worth `2^i`. In 13, the bits 0, 2 and 3 are 1. We say they are **set**. The rightmost bit is the *lowest* or least significant, and the leftmost the *highest*.
+
+A Kotlin `Int` always has 32 bits; in a small positive number most of them are zeros on the left. In Kotlin you can write a number in binary as `0b1101`, and print one with `13.toString(2)`. The code `0x` introduces hexadecimal, base 16, in which one digit stands for exactly four bits: `0xFF` is `1111_1111`, 255.
 
 | Kotlin type | Bits | Signed? | Range |
 |-------------|------|---------|-------|
@@ -97,24 +46,26 @@ bit tricks are *deterministic*: there is no ambiguity to trip over.
 | `Int`   | 32 | yes | −2,147,483,648 … 2,147,483,647 |
 | `Long`  | 64 | yes | −2⁶³ … 2⁶³−1 |
 
-Kotlin also has *unsigned* siblings (`UInt`, `ULong`, since 1.5) but interviews
-almost always use the signed `Int`/`Long`. **Assume `Int` = 32-bit signed unless
-told otherwise.**
-
 ### Two's complement: the mechanism
 
-The top bit (bit 31 for `Int`) is the **sign bit**. But the negative values are
-*not* "sign-and-magnitude" — they use **two's complement**, and the rule is
-mechanical:
+How can a row of switches be negative? One could use the leftmost bit as a minus sign. But then the machine would need a separate way to add when the signs differ, and there would be two zeros, +0 and −0.
 
-> **To negate `x`: flip every bit, then add 1.** That is exactly what
-> `x.inv() + 1` computes, and it is why in Kotlin `-x == x.inv() + 1`.
+Ask instead what −1 *should* be. It is the number that gives 0 when you add 1. With 8 bits, to keep the picture small:
 
-> 🌍 **Real-world analogy.** A car odometer that rolls over. Wind a six-digit
-odometer back one click from `000000` and it reads `999999` — which, in that
-wrap-around world, *is* "minus one". Two's complement does the same with 32 binary
-wheels: the patterns sitting just below the roll-over point are the negatives, so
-counting down past zero lands on them naturally.
+```text
+   ????_????
+ + 0000_0001
+ -----------
+   0000_0000
+```
+
+Try all ones. 1 + 1 is 2, which is `10` in binary: write 0, carry 1. The next column is again 1 + 1, so again 0, carry 1. The carry runs through all the columns and falls off the left end, because there is no ninth switch. What remains is `0000_0000`. So `1111_1111` *is* −1. It is the same as a kilometre counter: turn it back one step from 000000, and it shows 999999.
+
+How do we get −5? Flip every bit of 5. A number plus its flipped version has a 1 in every column, so the sum is all ones, which is −1. So (flipped 5) = −1 − 5 = −6, and one more is −5:
+
+> **To negate `x`, flip every bit and add 1.** In Kotlin, `-x == x.inv() + 1`.
+
+This way of storing negative numbers is called **two's complement**. Every negative number has a 1 in the leftmost bit, so that bit is called the **sign bit**. Put another way: in an `Int`, bit 31 is worth −2³¹ and all the others keep their usual positive value.
 
 ```mermaid
 flowchart LR
@@ -123,38 +74,20 @@ flowchart LR
     C --> D["result = -5"]
 ```
 
-**🤔 In plain English.**
-
-| Step | Bits (8-bit view) | Meaning |
-|------|-------------------|---------|
-| start `x = 5` | `0000_0101` | the positive value |
-| `x.inv()` | `1111_1010` | every bit flipped (this is `−6`, the "one's complement") |
-| `+ 1` | `1111_1011` | add one → this pattern **is** `−5` |
-| check | `0000_0101 + 1111_1011 = 1_0000_0000` | the `1` carries out past bit 7 and is dropped → `0`, confirming `5 + (−5) = 0` |
-
 ### 🧠 Why two's complement — it makes addition *uniform*
 
-This is the deep "why", and interviewers at systems-heavy shops love it. In an
-`n`-bit world, negative `x` is stored as `2ⁿ − x`. Now watch subtraction fall out
-of ordinary addition:
+The point of the design is that **one adder does everything**. To compute 7 − 5, add 7 and the pattern for −5:
 
 ```text
-a − b  ≡  a + (2ⁿ − b)  =  2ⁿ + (a − b)   (mod 2ⁿ)
+   0000_0111      7
+ + 1111_1011     -5
+ -----------
+ 1 0000_0010      2      (the 1 on the left falls off)
 ```
 
-The `2ⁿ` is a carry out of the top bit; the hardware simply **discards** it,
-leaving `a − b`. So **one adder circuit handles signed and unsigned, addition and
-subtraction, with no special cases** — subtracting is just "add the negation".
-Sign-and-magnitude would need a separate subtractor and has *two* zeros (`+0` and
-`−0`); two's complement has a single zero and one extra negative value
-(`Int.MIN_VALUE`), which is the price you pay.
+The machine never looks at the signs. That is why every ordinary processor stores integers in this way. In general, with `n` bits, −b is stored as `2ⁿ − b`, so `a + (2ⁿ − b)` is `a − b` with an extra `2ⁿ`. If the result is not negative, that extra falls off as the carry. If it is negative, as in 3 − 5, nothing falls off: 3 + 251 = 254, and 254 = 2⁸ − 2 is just the pattern for −2.
 
-**💡 Insight.** Two consequences you will use in problems:
-
-- `-x == x.inv() + 1` and equivalently `x.inv() == -x - 1` (so `5.inv() == -6`).
-- `Int.MIN_VALUE` (`1000…0`) is its own negation: `-Int.MIN_VALUE` overflows back
-  to `Int.MIN_VALUE`. This single asymmetry is the source of most overflow bugs
-  (see [Divide Two Integers](#-worked-6-divide-two-integers-29)).
+**The odd one out.** There are as many patterns with a leading 1 as with a leading 0, and zero belongs to the second group. So there is one more negative number than there are positive ones: −2,147,483,648 to 2,147,483,647. The smallest `Int` has no positive partner. `-Int.MIN_VALUE` overflows and gives `Int.MIN_VALUE` again, and so does `abs(Int.MIN_VALUE)`. Remember this one case; it is behind many overflow bugs, including the one in [Divide Two Integers](#-worked-6-divide-two-integers-29).
 
 **⚠️ Trap — overflow is silent.** Kotlin `Int` arithmetic **wraps** on overflow
 (no exception), exactly like Java. `Int.MAX_VALUE + 1 == Int.MIN_VALUE`. That
@@ -162,13 +95,55 @@ wrap is usually a bug — but it is precisely what makes the operator-free adder
 [Sum of Two Integers](#-worked-3-sum-of-two-integers-371) correct.
 
 > 🏭 **Where this is actually used.** Two's complement is the signed-integer format
-of essentially every modern CPU and of the `int`/`long` types in C, Java, Kotlin,
-Go and Rust — which is why one adder circuit serves signed and unsigned work
-alike. Its silent wraparound is equally the root of real integer-overflow bugs,
-and the reason security-sensitive code reaches for checked arithmetic.
+of essentially every modern CPU. A counter of milliseconds in an `Int` wraps round to a negative number after about 24.9 days, a bug that has been found in real products. Use `Long` for times and sizes, or `Math.addExact`, which throws an exception instead of wrapping.
 
 > 📖 **Go deeper:** [Two's complement (Wikipedia)](https://en.wikipedia.org/wiki/Two%27s_complement) ·
 > [Kotlin · Numbers](https://kotlinlang.org/docs/numbers.html)
+
+---
+
+## Truth tables and what each operator buys you
+
+Suppose an app keeps four settings in one number: bit 0 for dark mode, bit 1 for sound, bit 2 for sync, bit 3 for beta features. The value `1101` means dark mode, sync and beta. To switch one setting without disturbing the others, we need operations that treat every column by itself. There are three for two numbers and one for a single number:
+
+| a | b | `a and b` | `a or b` | `a xor b` | `a.inv()` (of a) |
+|---|---|-----------|----------|-----------|------------------|
+| 0 | 0 | 0 | 0 | 0 | 1 |
+| 0 | 1 | 0 | 1 | 1 | 1 |
+| 1 | 0 | 0 | 1 | 1 | 0 |
+| 1 | 1 | 1 | 1 | 0 | 0 |
+
+In words: `and` gives 1 if *both* are 1; `or` if *at least one* is; `xor` ("exclusive or") if they are *different*. `inv` turns every bit into its opposite. No column influences its neighbour, and nothing is carried.
+
+With `1101` and the pattern `0100`, which has a 1 only at sync:
+
+```text
+      1101           1101           1101
+  and 0100        or 0100       xor 0100
+  --------        -------       --------
+      0100           1101           1001
+   is sync on?    switch it on    flip it
+```
+
+A number that is built to pick out certain columns, like `0100`, is called a **mask**. `and` with a mask *keeps* those columns and clears the rest. `or` *switches them on*. `xor` *flips* them. Most tricks below consist of making the right mask.
+
+To make a mask, **shift** a 1 to the right place: `1 shl 2` moves it two places to the left and gives `100`. Each place to the left doubles the value, so `1 shl 5` is 32. Shifting right halves it: `1101 shr 1` is `110`, and the last bit falls off. There are two right shifts, which differ only for negative numbers: `shr` fills the free places on the left with copies of the sign bit, so a negative number stays negative; `ushr` fills them with zeros and treats the number as a plain row of 32 switches.
+
+| Operator | One-line job | Canonical use |
+|----------|--------------|---------------|
+| `and` | **keep / clear** bits — output 1 only where *both* are 1 | mask off unwanted bits (`x and 0xFF`), test a bit, clear a bit |
+| `or` | **set** bits — output 1 where *either* is 1 | turn a bit on, merge two bit-sets (union) |
+| `xor` | **toggle / compare** — output 1 where the two *differ* | flip a bit, find differences, cancel duplicates |
+| `inv()` | **complement** — flip every bit | build "all bits except these", form negatives |
+| `shl` | **× 2ⁿ / build masks** — slide left, zero-fill | `1 shl i` = a mask with only bit `i` set; multiply by powers of two |
+| `shr` | arithmetic right shift — slide right, sign-extend | divide a **non-negative** value by `2ⁿ`; for negatives it rounds down, not toward zero |
+| `ushr` | **÷ 2ⁿ (unsigned) / iterate bits** — slide right, zero-fill | walk 32 bits, average without overflow |
+
+> 🏭 **Where this is actually used.** Masking and shifting is how binary file and
+network formats get read: pulling the version, flags and TTL out of an IPv4
+header, or the exponent and mantissa out of a floating-point word, is exactly
+"select these bit columns". Graphics code does the same to pack and unpack the
+red, green, blue and alpha channels held in a single 32-bit pixel.
 
 ---
 
@@ -176,9 +151,7 @@ and the reason security-sensitive code reaches for checked arithmetic.
 
 ### ⚠ The Kotlin-specific stumble
 
-This is the single most common way a strong C/Java candidate looks shaky in a
-Kotlin interview. **Kotlin has no `&`, `|`, `^`, `~`, `<<`, `>>`, `>>>`
-operators.** They are named **infix functions** on `Int` and `Long`:
+Most articles on bits use C or Java. **Kotlin has no `&`, `|`, `^`, `~`, `<<`, `>>` or `>>>`.** It has functions with names, written between the two numbers:
 
 | Operation | C / Java | **Kotlin** | Kind |
 |-----------|----------|------------|------|
@@ -202,7 +175,7 @@ Notes that bite:
 - **There is no unsigned *left* shift.** `shl` is the only left shift — a left
   shift fills from the right with zeros regardless of sign, so no distinction is
   needed.
-- **Only `Int` and `Long` have these functions.** `Byte` and `Short` do **not**
+- **Of the ordinary number types, only `Int` and `Long` have all these functions.** (The unsigned types `UInt` and `ULong`, which have no negative numbers, have them too; there `shr` fills with zeros.) `Byte` and `Short` do **not**
   have `shl`/`shr`/`ushr` (and their `and`/`or`/`xor` usage is awkward); promote
   to `Int` first, e.g. `(b.toInt() and 0xFF)` to read a byte as unsigned 0–255.
 
@@ -222,8 +195,7 @@ fun main() {
 
 ### ⚠ Precedence — the parenthesis rule
 
-**All the bitwise infix functions sit at the *same*, low precedence level, below
-arithmetic.** Two concrete consequences:
+All of these functions have the same rank, below `+ - * /` and above comparisons such as `==`. Two consequences:
 
 1. **Arithmetic binds tighter than bitwise.** So `1 shl n - 1` parses as
    `1 shl (n - 1)`, *not* `(1 shl n) - 1`. These differ a lot:
@@ -264,53 +236,9 @@ exceed 31** — `1 shl 40` silently becomes `1 shl 8`.
 
 ---
 
-## Truth tables and what each operator buys you
-
-The four logical operators, bit by bit:
-
-| a | b | `a and b` | `a or b` | `a xor b` | `a.inv()` (of a) |
-|---|---|-----------|----------|-----------|------------------|
-| 0 | 0 | 0 | 0 | 0 | 1 |
-| 0 | 1 | 0 | 1 | 1 | 1 |
-| 1 | 0 | 0 | 1 | 1 | 0 |
-| 1 | 1 | 1 | 1 | 0 | 0 |
-
-> 🌍 **Real-world analogy.** A stencil laid over a sheet of paper. `and` is the
-stencil itself — only the cut-out holes let the page show through and everything
-else is blanked out. `or` is a rubber stamp that inks those holes on regardless of
-what was underneath. `xor` is a light switch beneath each hole: sweep the stencil
-across and exactly those positions flip state.
-
-Read the columns as *tools*, because that is how you pick one at the whiteboard:
-
-| Operator | One-line job | Canonical use |
-|----------|--------------|---------------|
-| `and` | **keep / clear** bits — output 1 only where *both* are 1 | mask off unwanted bits (`x and 0xFF`), test a bit, clear a bit |
-| `or` | **set** bits — output 1 where *either* is 1 | turn a bit on, merge two bit-sets (union) |
-| `xor` | **toggle / compare** — output 1 where the two *differ* | flip a bit, find differences, cancel duplicates |
-| `inv()` | **complement** — flip every bit | build "all bits except these", form negatives |
-| `shl` | **× 2ⁿ / build masks** — slide left, zero-fill | `1 shl i` = a mask with only bit `i` set; multiply by powers of two |
-| `shr` | arithmetic right shift — slide right, sign-extend | divide a **non-negative** value by `2ⁿ`; for negatives it rounds down, not toward zero |
-| `ushr` | **÷ 2ⁿ (unsigned) / iterate bits** — slide right, zero-fill | walk 32 bits, average without overflow |
-
-**💡 The mask mental model.** A *mask* is an `Int` you build to select bits. `and`
-with a mask **keeps** the masked bits and zeroes the rest; `or` with a mask
-**forces** those bits on; `xor` with a mask **flips** them. Almost every idiom
-below is "construct the right mask, then `and`/`or`/`xor` with it".
-
-> 🏭 **Where this is actually used.** Masking and shifting is how binary file and
-network formats get read: pulling the version, flags and TTL out of an IPv4
-header, or the exponent and mantissa out of a floating-point word, is exactly
-"select these bit columns". Graphics code does the same to pack and unpack the
-red, green, blue and alpha channels held in a single 32-bit pixel.
-
----
-
 ## The essential idioms
 
-These are the load-bearing tricks. Memorising them is fine, but the goal is to be
-able to **re-derive** each in ten seconds from the truth tables — that is what lets
-you handle a variant you have never seen.
+You could learn these by heart. It is better to be able to rebuild each from the reason it exists, because interviewers change the details.
 
 ### Single-bit operations (test / set / clear / toggle)
 
@@ -341,7 +269,11 @@ parentheses around `(1 shl i)` are **mandatory**. In Kotlin, named infix operato
 
 ### `x and (x - 1)` clears the lowest set bit
 
-**🧠 Why it works — the borrow mechanism.** Look at where the lowest set bit lives.
+**The need.** How many 1s does a number have? You can test all 32 places one after the other. But for `1000_0000_0000_0001`, nearly all of those steps look at zeros. It would be good to jump from one 1 to the next. For that, we need a way to *remove the lowest 1*, wherever it is.
+
+**The idea.** What happens when you subtract 1? With decimal numbers, 5000 − 1 = 4999: the zeros at the end turn into nines, and the last digit that is not zero falls by one. In binary, `1000 − 1 = 0111`: the zeros at the end turn into ones, and the lowest 1 turns into 0. Everything to the left stays as it was. So `x` and `x − 1` agree above the lowest 1, and are opposite from there down. `and` keeps the common part and clears the rest.
+
+**The same with symbols.** Look at where the lowest set bit lives.
 Write `x` as `⟨high⟩ 1 0…0` — some high bits, then the lowest `1`, then `k` zeros.
 Subtracting 1 forces a **borrow** that ripples through those `k` trailing zeros:
 
@@ -361,20 +293,14 @@ flowchart TD
     D --> E["the lowest set bit (value 4) is gone"]
 ```
 
-**🤔 In plain English.**
-
-| Expression | `0011_1100` example | What happened |
-|------------|---------------------|---------------|
-| `x` | 60 | lowest set bit is bit 2 (value 4) |
-| `x - 1` | 59 = `0011_1011` | bit 2 cleared, bits 1–0 set by the borrow |
-| `x and (x - 1)` | 56 = `0011_1000` | only bit 2 changed → it's now off |
-
 This one line powers **Brian Kernighan's popcount** (short for *population count*
 — the number of 1 bits in a value) and the **power-of-two test**.
 
 ### `x and (-x)` isolates the lowest set bit
 
-**🧠 Why it works — via two's complement.** `-x == x.inv() + 1`. Take the same
+**The need.** Sometimes you want that lowest 1 by itself, as a mask: to split numbers into two groups, or to try the free columns of a chessboard one by one.
+
+**🧠 Why it works.** Flip all the bits of `x`: the zeros at the end become ones, and the lowest 1 becomes 0. Add 1: the ones at the end carry over and become zeros again, and the carry stops exactly at the place of the lowest 1. So in `-x` the end looks as in `x`, and everything above is flipped. For 12 with 8 bits: `0000_1100` and `1111_0100`. Only one column has a 1 in both. With symbols: `-x == x.inv() + 1`. Take the same
 `x = ⟨high⟩ 1 0…0`. Flipping gives `⟨~high⟩ 0 1…1`; adding 1 makes the trailing
 `1`s carry, turning them back to `0` and flipping the lone `0` (at the lowest-set
 position) to `1`: `-x = ⟨~high⟩ 1 0…0`. The high bits of `x` and `-x` are
@@ -441,8 +367,7 @@ fun popcount(n: Int): Int {
 
 `x` is now 0, so the loop ends and the function returns **3**. ✓
 
-**⏱️ Complexity.** `O(set bits)`, not `O(32)`. For sparse numbers (few 1s) this
-beats scanning all 32 positions. Worst case (all ones) is 32 iterations.
+**⏱️ Complexity.** One round for each 1 in the number, at most 32. For numbers with few 1s this beats looking at all 32 places. (For a fixed width, both are O(1) on paper.)
 
 **⚠️** Use a `while (x != 0)`, not `while (x > 0)` — a negative `n` has the sign
 bit set and `x > 0` would skip it. Kernighan's loop with `!= 0` handles negatives
@@ -506,13 +431,11 @@ resizing, where capacities are deliberately kept to powers of two.
 
 ## XOR as a toolkit
 
-XOR (`xor`) is the workhorse of interview bit problems because of four properties
-that let terms **cancel**:
+A list holds the numbers of all the people who entered and left a building: `[7, 3, 9, 3, 7]`. Whoever came in and went out appears twice. Who is still inside?
 
-> 🌍 **Real-world analogy.** The two-way light switch on a staircase. Either switch
-flips the lamp, and flipping the same switch twice puts everything back exactly as
-it was — the second flip undoes the first, whatever anyone else did in between.
-That "apply it twice and it cancels" behaviour *is* XOR.
+**The slow way** looks for a partner for each number: O(n²). **With a hash set,** add a number when you meet it, and remove it if it is already there. At the end only 9 is left. That is O(n) time, but the set may hold n/2 numbers.
+
+**Do we need to store them?** All we want is that equal numbers *cancel*. An operation with which a number applied twice disappears would do. Look at XOR in one column: 1 xor 1 = 0 and 0 xor 0 = 0. So any number xor itself is 0. And a number xor 0 is itself. A light switch works in the same way: press it twice, and the lamp is as before.
 
 | Property | Statement | Consequence |
 |----------|-----------|-------------|
@@ -521,7 +444,7 @@ That "apply it twice and it cancels" behaviour *is* XOR.
 | Commutative | `a xor b == b xor a` | order does not matter |
 | Associative | `(a xor b) xor c == a xor (b xor c)` | grouping does not matter |
 
-Put together: **XOR-ing a whole list makes every value that appears an even number
+Because order and grouping do not matter, we may imagine the list sorted into pairs: `(7 xor 7) xor (3 xor 3) xor 9 = 0 xor 0 xor 9 = 9`. In general, **XOR-ing a whole list makes every value that appears an even number
 of times vanish, leaving the XOR of the odd-count values — regardless of order.**
 That single sentence — applied as an **XOR fold**, meaning one accumulator XOR-ed
 with every element in turn — solves an entire family.
@@ -564,9 +487,7 @@ fun singleNumberII(nums: IntArray): Int {
 `O(32n)` time, `O(1)` space. It generalises: swap `3` for any `k` where the odd
 one appears a number of times not divisible by `k`.
 
-**(b) The two-variable state machine.** Track two accumulators, `ones` and `twos`,
-holding the bits that have been seen 1× and 2× *modulo 3*. A bit is dropped once it
-reaches the third sighting:
+**(b) Two variables, one pass** *(second reading)*. For each column we only need the count *modulo 3*: 0, 1 or 2. That takes two bits. Keep the first bits of all 32 counters together in one number, `ones`, and the second bits in another, `twos`. Then a few operations update all the counters at once:
 
 ```kotlin
 fun singleNumberII(nums: IntArray): Int {
@@ -580,9 +501,7 @@ fun singleNumberII(nums: IntArray): Int {
 }
 ```
 
-**🧠 Why it works.** Think of each bit as a base-3 counter across the two
-variables: states `(twos,ones)` cycle `00 → 01 → 10 → 00` as that bit is seen
-0,1,2,3 times. After the loop, a bit that appeared `3k+1` times sits in `ones`.
+**🧠 Why it works.** In each column the pair (`twos`, `ones`) goes `00 → 01 → 10 → 00` when a 1 arrives, and stays the same when a 0 arrives. Read the first line as: flip `ones` if the bit is 1, but keep it 0 if the counter is already at 2. The second line does the same for `twos`, using the new `ones`. After all numbers, the columns of the lonely number stand at 1, so it is in `ones`.
 **Dry run** on the single bit of value `1`, fed three `1`s then it should reset:
 
 | step | x | new `ones` | new `twos` | state means |
@@ -639,8 +558,13 @@ overflow**, which is a nice thing to point out.
 
 ### XOR of a contiguous range 0..n
 
-XOR of `0,1,2,…,n` follows a period-4 pattern (because `4k xor (4k+1) xor (4k+2)
-xor (4k+3) == 0`):
+What is `0 xor 1 xor 2 xor … xor n`? You could loop. Work out the first few and look:
+
+| n | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| XOR up to n | 0 | 1 | 3 | 0 | 4 | 1 | 7 | 0 | 8 |
+
+After every fourth number it is 0 again. The reason: four numbers in a row starting at a multiple of 4 differ only in their last two bits, `00, 01, 10, 11`. Their higher bits are equal and appear four times, so they cancel; and `00 xor 01 xor 10 xor 11 = 00`. So only the numbers after the last multiple of 4 count:
 
 ```kotlin
 fun xorUpTo(n: Int): Int = when (n and 3) {   // n and 3 == n % 4 for n >= 0
@@ -678,12 +602,7 @@ fun xorQueries(numbers: IntArray, queries: Array<IntArray>): IntArray {
 
 ### Maximum XOR of Two Numbers (LC 421) — the trie
 
-Finding the pair `(a, b)` in an array maximising `a xor b` is the flagship XOR
-problem. Brute force is `O(n²)`. The `O(32n)` trick builds a **binary trie** of the
-numbers' bits, then for each number greedily walks toward the *opposite* bit at
-every level to maximise the XOR. Full worked solution
-[below](#-worked-5-maximum-xor-of-two-numbers-in-an-array-421); the trie itself is
-covered in [advanced data structures](20-advanced-data-structures.md).
+Which two numbers of a list give the largest XOR? Here nothing cancels; you want two numbers that *differ* in as many high places as possible. This needs a small tree of bits, and is [worked problem 5](#-worked-5-maximum-xor-of-two-numbers-in-an-array-421).
 
 > 🏭 **Where this is actually used.** RAID 5 stores the XOR of its data blocks as a
 parity block, so any one failed drive can be rebuilt by XOR-ing the survivors back
@@ -698,13 +617,9 @@ one-time pad, where encrypting and decrypting are the identical operation.
 
 ## Bitmask as a set
 
-**In one line.** An `Int` is a set over up to 32 elements (a `Long` over 64):
-"element `i` is present" ⇔ "bit `i` is 1". Set operations become single machine
-instructions.
+Return to the four settings in one number. They are nothing but a *set*: {dark mode, sync, beta} is `1101`. In the same way, any set of items numbered 0 to 31 fits into an `Int`, with bit `i` saying whether item `i` is in it, and up to 64 items into a `Long`.
 
-> 🌍 **Real-world analogy.** A 32-slot key ring where each slot is either holding a
-key or empty. Union two rings = `or`; the keys on both = `and`; symmetric
-difference = `xor`. You compare two whole key rings in one comparison.
+What is gained? Compare with a `HashSet<Int>`. Joining two sets is one instruction instead of a loop. The set takes 4 bytes instead of several hundred. And it is a plain number, so it can be an **index into an array**, which is what [bitmask DP](17-dynamic-programming.md#family-7--bitmask-dp) needs.
 
 | Set operation | Bitmask | Note |
 |---------------|---------|------|
@@ -779,10 +694,9 @@ all 64. Those masks are useful for set operations, but enumerating all `2³²` o
 
 ### Enumerating submasks of a mask
 
-Sometimes you need every subset **of a specific set** `mask` — a *submask*, i.e. a
-value whose set bits are all bits that `mask` owns — rather than every subset of
-the full universe. The idiom `submask = (submask - 1) and mask` walks them in the standard
-submask order:
+*Second reading.* Sometimes you need every subset **of one particular set**. Say that `mask` holds the tasks still to do, and you want to try every group of them for the next worker. A subset of `mask` is called a *submask*.
+
+**The slow way** runs through all numbers up to `mask` and skips those with a bit outside it. For `mask = 1000_0001`, which is 129, that is 129 numbers to find the three non-empty submasks. **The idea:** count *downwards*, and after each step delete the bits that do not belong to `mask`. The step `(submask - 1) and mask` jumps directly to the next submask:
 
 ```kotlin
 fun submasks(mask: Int): List<Int> {
@@ -850,13 +764,9 @@ chess engines all pack a set of yes/no facts into one integer for the same reaso
 
 ### Sum of Two Integers (LC 371) — a software full-adder
 
-Adding without `+` forces you to rebuild the hardware adder.
+*Second reading.* Add two numbers without using `+`. It sounds like a party game, but it shows what the machine does when *you* write `+`.
 
-> 🌍 **Real-world analogy.** Adding two numbers on paper the way you were taught at
-school. First write the column sums while ignoring every carry, then write the
-carries on a second row shifted one place to the left, then add those two rows
-together — repeating until there are no carries left. In binary the first row is
-`xor` and the carry row is `and` shifted left by one.
+Add 2 and 3 on paper, in binary: `010` and `011`. You go column by column and carry. Now do it in two separate steps. First add each column *without* carrying: `001`. Then write down only the carries, each one place to the left: `100`. The sum of these two lines is the answer, and they add up without a carry: `101`, 5.
 
 Two observations:
 - **Add ignoring carries** is exactly XOR: `1 + 1 = 0` (carry out), `1 + 0 = 1`,
@@ -1148,8 +1058,7 @@ near-duplicate images.
 
 ## Where bit tricks earn their keep
 
-Be honest with yourself (and your interviewer) about which of these is real
-engineering and which is showmanship.
+Some of this is engineering, and some is showmanship. It helps to know which is which.
 
 **✅ Where bit manipulation genuinely matters:**
 
@@ -1187,30 +1096,76 @@ derive an idiom*, not *did you memorise `0x55555555`*. Explain the mechanism alo
 
 ---
 
+## Decoding a bit-manipulation question
+
+For revision, once you have read the sections above. The first question is always *what does one bit stand for here?* A place value (the number is a number), membership (the number is a set), or parity (you only care whether something occurred an odd number of times).
+
+| Inputs → Output | Constraints and clues in the wording | What the running state is | Target complexity | First safe approach |
+|---|---|---|---|---|
+| values paired except one/few → missing or unique value | exact multiplicities; `O(1)` extra space; "duplicates should cancel" | XOR tracks parity independently at every bit | `O(n)` | write the XOR identities, then XOR every value into one accumulator |
+| integer + bit index/mask → updated/tested bits | fixed width and valid index range; "set, clear, toggle, contains" | the candidate set is already compressed into one word | `O(1)` | build `(1 shl i)` with parentheses, then mask |
+| positive integer → bit count / power-of-two decision | signedness may matter and zero is an edge case; "set bits", "exactly one 1" | repeatedly removing one set bit shrinks the representation | `O(number of 1s)` or `O(1)` width | use `x and (x - 1)` and state the `x > 0` guard |
+| two integers, arithmetic operator banned → sum/division/product | two's-complement `Int` with specified overflow semantics; "without +, /, *" | carries, or binary place values — never decimal digits | `O(width)` to `O(width²)` | draw one binary column and generalise |
+| non-negative array → maximum pair XOR | `O(n²)` is too large; maximise the highest differing bit first | each trie level fixes one answer bit; 31–32 levels | `O(width · n)` | binary trie or prefix-set greedy |
+| small universe of choices → subsets / assignments | `n` small enough that `2^n` is intended; each bit says whether an item is chosen | the mask *is* the state; candidates are all masks/submasks | `O(2^n)` masks, `O(n · 2^n)` if each is decoded; `O(3^n)` with submasks | enumerate masks and decode each set bit |
+
+```mermaid
+flowchart TD
+    A["Prompt mentions bits or banned arithmetic"] --> B{"What does one bit represent?"}
+    B -->|"membership"| C["build a mask; AND/OR/XOR changes the set"]
+    B -->|"parity / difference"| D["XOR values so equal contributions cancel"]
+    B -->|"binary place value"| E["walk the most significant bit (MSB)<br/>down to the least significant bit (LSB),<br/>or carry to carry"]
+    C --> F["show the mask before and after"]
+    D --> F
+    E --> F
+    F --> G{"Signed value or raw bits?"}
+    G -->|"signed"| H["use shr and check overflow/sign"]
+    G -->|"raw bits"| I["use ushr and fixed width"]
+```
+
+**Before coding,** write one small example in binary, with the result under it. This catches a shift in the wrong direction, `shr` where `ushr` was needed, missing parentheses, and the special case 0.
+
+---
+
+## Check yourself
+
+1. Write 45 in binary, and read `1001_0110` as a non-negative number.
+2. With 8 bits, what is the pattern of −3? Check it by adding 3.
+3. What does `1 shl 3 - 1` give in Kotlin, and what did the author probably want?
+4. `x and (x - 1)` is 0 for `x = 64` and also for `x = 0`. Which of them is a power of two, and what does the test need?
+5. A list contains every number exactly twice, except one that appears *three* times. What does the XOR of the whole list give? And if one number appears four times?
+6. Settings are kept in `flags`. Write the expressions for: switch on bits 1 and 4; switch off bit 4; is at least one of bits 1 and 4 on? Are both?
+7. How many submasks has a mask with `k` bits set? Why does that make the total over all masks 3ⁿ?
+8. A colleague replaces `HashSet<Int>` by a `Long` mask "because it is faster". The values are user IDs. What do you say?
+
+<details>
+<summary><b>Answers</b></summary>
+
+1. 45 = 32 + 8 + 4 + 1 = `10_1101`. `1001_0110` = 128 + 16 + 4 + 2 = 150.
+2. 3 is `0000_0011`; flipped `1111_1100`; plus 1: `1111_1101`. Adding `0000_0011` gives `1_0000_0000`, and the 1 on the left falls off: 0 ✓.
+3. Subtraction is done first, so it is `1 shl 2` = 4. The author probably wanted a mask of three ones: `(1 shl 3) - 1` = 7.
+4. 64. Zero has no bit set at all, so the test must be `x > 0 && (x and (x - 1)) == 0`.
+5. That number: an odd number of copies leaves one. With four copies everything cancels, and the result is 0, so XOR cannot find it.
+6. With `mask = (1 shl 1) or (1 shl 4)`: `flags or mask`; `flags and (1 shl 4).inv()`; `(flags and mask) != 0`; `(flags and mask) == mask`.
+7. 2ᵏ, because each of its bits is either kept or dropped. Over all masks, every one of the `n` items is in one of three situations: not in the mask; in the mask but not in the submask; in both. So there are 3 · 3 · … · 3 = 3ⁿ pairs.
+8. A `Long` has room only for items numbered 0 to 63. User IDs are far larger, and `1L shl 70` silently becomes `1L shl 6`, so different users would share a bit. For larger ranges of small whole numbers there is `java.util.BitSet`, which uses an array of `Long`s. For arbitrary IDs, keep the hash set.
+</details>
+
+---
+
 ## 📋 Problem set — bit manipulation
 
-Ordered easy → hard. ⭐ = must-do (high frequency in big-tech loops). Six get full
-worked solutions; the rest are one-line prompts to drill. Restatements are
-paraphrased.
-
-### Before you read each solution
-
-Write the four-line contract yourself first: what you are given, what you must
-return, the brute force, and the target complexity. Then compare it with the
-worked answer — the gap between your contract and the solution's is the thing
-worth studying.
+Easy → hard; ⭐ = must-do. Six are worked in full. Before reading each, write down the slow way and what a single bit stands for.
 
 ### 🧩 Worked: 1. Single Number (136)
 
 🔗 **[LeetCode 136 · Single Number](https://leetcode.com/problems/single-number/)** — *Easy*
 
-> 🌍 **Real-world framing:** Reconciling a ledger in which every entry should have a matching reversal — the one transaction that was never cancelled is what you are hunting.
+**The question.** Every number in a list appears exactly twice, except one, which appears once. Find it, without extra memory that grows with the input. `[4,1,2,1,2]` → 4.
 
-- **Difficulty & archetype.** **Easy** — the canonical XOR-cancellation problem and a near-universal warm-up.
-- **Restate.** Every value in `nums` appears exactly twice except one; return the one that appears once, in `O(1)` extra space.
-- **The trigger.** "Every element appears twice **except one**" + "**linear time, no extra memory**" → XOR fold. The moment duplicates must cancel, think XOR.
-- **Brute force.** Count with a `HashMap<Int,Int>` and return the key with count 1 → `O(n)` time but `O(n)` space, which violates the follow-up constraint. Sorting and scanning for the un-paired neighbour also works, at `O(n log n)`.
-- **Key insight.** `a xor a == 0` and `a xor 0 == a`. XOR-ing the entire array makes every paired value annihilate, leaving only the lonely one — and XOR's commutativity means the interleaving order is irrelevant.
+**The slow ways.** For each number, search for a partner: O(n²). Sort, and look at neighbours: O(n log n). Count in a map: O(n), but the map needs memory for n/2 numbers.
+
+**What is more than we need?** The map knows how often each number occurred. We only need the pairs to disappear. XOR does that: `a xor a = 0`, `a xor 0 = a`, and the order does not matter. So XOR everything into one variable.
 
 ```kotlin
 fun singleNumber(nums: IntArray): Int {
@@ -1232,9 +1187,11 @@ fun singleNumber(nums: IntArray): Int {
 
 Result **4**. ✓ (The two `1`s and two `2`s cancel in place.)
 
-**Complexity.** `O(n)` time, `O(1)` space. **Why it works:** the invariant is
-"`xorSoFar` holds the XOR of everything seen so far"; at the end, all even-count
-values have cancelled to 0, leaving the single odd-count value.
+At step 3 the variable is 7, which is no number of the list. That is fine: it is 4, 1 and 2 combined, and the two copies still to come remove the 1 and the 2.
+
+- **Why it is correct:** the order does not matter, so think of the list as sorted into pairs. Every pair gives 0, and 0 changes nothing.
+- **Complexity:** O(n) time, O(1) space.
+- **What it depends on:** the others must occur an *even* number of times. If the promise is broken, for example because two numbers are single, you get a number that may not be in the list at all, without any warning.
 
 **Variants.**
 
@@ -1254,13 +1211,11 @@ values have cancelled to 0, leaving the single odd-count value.
 
 🔗 **[LeetCode 338 · Counting Bits](https://leetcode.com/problems/counting-bits/)** — *Easy*
 
-> 🌍 **Real-world framing:** Building a lookup table once at start-up so that every later query is free — the same trade any precomputed cache makes.
+**The question.** For every number from 0 to `n`, how many 1s does it have in binary? For `n = 5`: `[0,1,1,2,1,2]`.
 
-- **Difficulty & archetype.** **Easy** — the cleanest "DP over the binary structure of a number" problem.
-- **Restate.** For every integer `0..n`, return an array whose `i`-th entry is the number of set bits in `i`.
-- **The trigger.** "For **every** number up to `n`" (not one number) + "count bits" → reuse an already-computed smaller answer, i.e. DP, rather than popcount-ing each of `n+1` numbers from scratch.
-- **Brute force.** Call `popcount(i)` (Kernighan) for each `i` → `O(n · bits)` ≈ `O(32n)`. Fine, but we can do `O(n)` by *relating* `i` to a smaller index.
-- **Key insight.** Every `i` is a smaller number plus one known bit. Removing the **lowest set bit** with `i and (i - 1)` gives a strictly smaller index whose bit count we already have — so `dp[i] = dp[i and (i-1)] + 1`. (Alternatively, removing the **low bit** via `i shr 1`: `dp[i] = dp[i shr 1] + (i and 1)`.)
+**The slow way** counts each number separately, up to 32 steps each.
+
+**What is repeated?** Take 13 = `1101` and 12 = `1100`. If you know that 12 has two, 13 needs no new count. In general, remove one 1 from `i`, and you have a *smaller* number, whose answer is already in the table. [`i and (i - 1)`](#x-and-x---1-clears-the-lowest-set-bit) removes exactly the lowest 1. So `count[i] = count[i and (i - 1)] + 1`. This is [dynamic programming](17-dynamic-programming.md): the state is the number, and the order is upwards.
 
 ```kotlin
 fun countBits(n: Int): IntArray {
@@ -1283,15 +1238,10 @@ fun countBits(n: Int): IntArray {
 
 Result `[0,1,1,2,1,2]`. ✓
 
-**Complexity.** `O(n)` time, `O(n)` output space (`O(1)` beyond the result). **Why
-it works:** `i and (i-1)` is a strictly smaller, already-solved subproblem — textbook
-optimal substructure with an `O(1)` transition.
-
-**Variants.** The `dp[i shr 1] + (i and 1)` recurrence trades "remove the lowest
-set bit" for "remove the last binary digit" and is also `O(n)`. Calling
-`Integer.bitCount` on every element is simpler but redoes fixed-width work per
-number for `O(32n)` — that contrast is the whole point of the problem. Both
-recurrences carry over to `Long` values unchanged.
+- **Why it is correct:** `i and (i - 1)` is smaller than `i`, so its cell is filled, and it has exactly one 1 fewer.
+- **Complexity:** O(n) time; the only memory is the result.
+- **Another recurrence:** cut off the last digit instead: `count[i] = count[i shr 1] + (i and 1)`. 13 = `1101` is `110` followed by a 1, so count[13] = count[6] + 1 = 3.
+- **In practice** `i.countOneBits()` is a single processor instruction, so the simple loop is as good. The recurrence is asked because it shows that you see one answer inside another.
 
 ---
 
@@ -1299,26 +1249,13 @@ recurrences carry over to `Long` values unchanged.
 
 🔗 **[LeetCode 371 · Sum of Two Integers](https://leetcode.com/problems/sum-of-two-integers/)** — *Medium*
 
-> 🌍 **Real-world framing:** This is literally what the adder circuit inside a processor does on every arithmetic instruction.
+**The question.** Add two `Int`s without `+` or `-`.
 
-- **Difficulty & archetype.** **Medium** — the classic "you understand two's complement" probe; add without `+`.
-- **Restate.** Return `a + b` using no `+` or `-` operators.
-- **The trigger.** "Without `+`/`-`" ⇒ rebuild addition from logic gates: XOR for the column sums, AND-then-shift for the carries.
-- **Brute force.** There isn't a meaningfully different one — the whole exercise is to simulate the adder; the naïve idea of looping `a` increments of `1` is `O(a)` and uses `+` anyway. Walking the 32 columns one at a time, carrying by hand, is equally correct but far more verbose than the loop below.
-- **Key insight.** `a + b` splits into **sum without carry** = `a xor b`, and **carry** = `(a and b) shl 1`. Re-add the carry to the partial sum; repeat until the carry is 0. Two's-complement wraparound makes this correct for negatives.
+**The slow way** walks through the 32 columns from right to left and keeps a carry, as on paper. It works, with a good deal of code.
 
-```kotlin
-fun getSum(a: Int, b: Int): Int {
-    var partialSum = a
-    var carries = b
-    while (carries != 0) {
-        val nextCarries = (partialSum and carries) shl 1
-        partialSum = partialSum xor carries
-        carries = nextCarries
-    }
-    return partialSum
-}
-```
+**The idea** is to handle all columns at the same time, in two halves. A column *without* its carry is 1 if exactly one of the two bits is 1: that is `xor`. A column *produces* a carry if both are 1: that is `and`, and the carry belongs one place further left, so `shl 1`. Now the task is to add those two results, which is the same task again. But the carries move left each time, so at some point there are none.
+
+The code is `getSum` [above](#sum-of-two-integers-lc-371--a-software-full-adder).
 
 **Dry run** `getSum(-1, 1)` = 0 (shows negatives work):
 
@@ -1332,13 +1269,12 @@ fun getSum(a: Int, b: Int): Int {
 The lone carry bit walks up 32 places, falls off the top (wrap), and `carries`
 hits 0 → returns **0**. ✓
 
-**Complexity.** `O(1)` — at most 32 iterations (`Int`). `O(1)` space. **Why it
-works:** each round moves every carry strictly left; after ≤ 32 rounds no carries
-remain, and XOR + carried-AND reproduces base-2 addition exactly.
+For small numbers it is over quickly; `getSum(2, 3)` is traced [above](#sum-of-two-integers-lc-371--a-software-full-adder) and takes two rounds.
 
-**Variants.** Subtraction: `getSum(a, getSum(b.inv(), 1))` (add `−b`). Multiply
-without `*` → shift-and-add. Same idea in Java, but if a language **traps** on
-overflow you must `and` with `0xFFFFFFFF.toInt()` each step.
+- **Why it is correct:** in each round `partialSum + carries` stays the same (as a 32-bit sum), and only its division into two parts changes. When `carries` is 0, the sum is all in `partialSum`.
+- **Why it ends:** after round `k`, the lowest `k` bits of `carries` are 0. After 32 rounds nothing is left.
+- **Negative numbers** need nothing extra, because [two's complement](#twos-complement-the-mechanism) adds them like any others.
+- **Variants:** `a - b` without operators is `getSum(a, getSum(b.inv(), 1))`. Multiplication is shifting and adding. In Python, whose integers have no fixed width, you must cut to 32 bits yourself.
 
 ---
 
@@ -1346,13 +1282,13 @@ overflow you must `and` with `0xFFFFFFFF.toInt()` each step.
 
 🔗 **[LeetCode 190 · Reverse Bits](https://leetcode.com/problems/reverse-bits/)** — *Easy*
 
-> 🌍 **Real-world framing:** Bit-order reversal is real work: serial links disagree over whether the least or most significant bit goes on the wire first, and fast Fourier transforms read their input in bit-reversed index order.
+**The question.** Turn the 32 bits of a number round: the first becomes the last, and so on. With 8 bits, `0000_0011` becomes `1100_0000`.
 
-- **Difficulty & archetype.** **Easy** (fiddly) — teaches `ushr` vs `shr` and treating an `Int` as raw bits.
-- **Restate.** Reverse the 32 bits of an unsigned integer (bit 0 ↔ bit 31, etc.) and return the result.
-- **The trigger.** "Reverse the **bits**" (not digits, not the number) → build the answer bit by bit while consuming the input from the low end.
-- **Brute force.** Convert to a 32-char binary string, reverse it, parse back → correct but wasteful and awkward with the sign bit.
-- **Key insight.** Pull the input's lowest bit and push it onto the *low* end of a result you keep shifting left. After 32 pulls, input bit 0 has been shifted 31 times → it lands at bit 31. **Use `ushr`** to pull bits: `shr` would smear the sign bit downward and corrupt negative inputs.
+**The slow way** makes a string of 32 characters, reverses it, and reads it back. It allocates objects and is awkward for negative numbers.
+
+**The idea.** Think of a pile of 32 cards. Take the top card and lay it on a new pile, again and again, and the new pile is in reverse order. Here: read the *lowest* bit of the input, shift the result left to make room, and put the bit in. Then shift the input right to bring up the next bit.
+
+For the input use `ushr`, because the number is just a row of switches. With `shr`, a negative number keeps filling up with ones. (Here both would give the right result, since exactly 32 bits are read before any filled-in bit arrives. But in a loop of the form `while (x != 0)`, `shr` never ends for a negative number.)
 
 ```kotlin
 fun reverseBits(n: Int): Int {
@@ -1380,15 +1316,12 @@ fun reverseBits(n: Int): Int {
 For the full 32-bit case the two low 1s end up at bits 31 and 30, so
 `reverseBits(0x0000_0003)` returns the bit pattern `0xC000_0000`. ✓
 
-**Complexity.** `O(1)` (exactly 32 iterations), `O(1)` space. **Why it works:** the
-invariant is "`result` holds the reverse of the bits consumed from `x` so far";
-each step shifts `result` left to make room and drops in the next input bit.
-
-**Variants.** Reverse only the low `k` bits by running the loop `k` times and
-leaving the high bits alone. `Integer.reverseBytes` reverses *byte* order rather
-than bit order — a different question that reads almost the same. If the function
-is called many times, precompute the reversal of all 256 byte values once and
-stitch four lookups together, which drops each call to `O(4)` work.
+- **Why it is correct:** after `k` steps, `result` holds the lowest `k` bits of the input in reverse order. After 32 steps, that is all of them.
+- **A frequent slip:** stopping when the input is 0. The remaining zeros must still be shifted in, or the result stays too far right. That is why the loop runs exactly 32 times.
+- **Complexity:** 32 steps, O(1) space.
+- **If it is called millions of times:** prepare the reversal of all 256 possible bytes once, and put four look-ups together. `Integer.reverse(n)` does it with a few masks and shifts: swap neighbouring bits, then neighbouring pairs, then groups of four, and so on. (`Integer.reverseBytes` is something else: it reverses the order of the four *bytes* and leaves each byte as it is.)
+- **Only the lowest `k` bits:** run the loop `k` times and put the untouched high bits back.
+- **Where it is needed:** some serial connections send the lowest bit first and others the highest; and the fast Fourier transform reads its input in the order of reversed indices.
 
 ---
 
@@ -1396,13 +1329,13 @@ stitch four lookups together, which drops each call to `O(4)` work.
 
 🔗 **[LeetCode 421 · Maximum XOR of Two Numbers in an Array](https://leetcode.com/problems/maximum-xor-of-two-numbers-in-an-array/)** — *Medium*
 
-> 🌍 **Real-world framing:** The same bit-by-bit trie descent that IP routers use for longest-prefix matching, re-aimed at maximising a difference instead of matching a prefix.
+**The question.** What is the largest XOR of any two numbers in a list of non-negative numbers? For `[3,10,5,25,2,8]` it is 28, from 5 and 25: `00101 xor 11001 = 11100`. Only the value is asked for, not the pair.
 
-- **Difficulty & archetype.** **Medium** — the marquee XOR problem; introduces the bit trie greedy.
-- **Restate.** Given non-negative integers, find the maximum value of `a xor b` over all pairs.
-- **The trigger.** "Maximise **XOR** over pairs" with `n` up to ~2·10⁵ (so `O(n²)` dies) → build a **binary trie** of the bit patterns and greedily chase opposite bits.
-- **Brute force.** Try every pair → `O(n²)`; ~4·10¹⁰ ops for large `n`. Too slow.
-- **Key insight.** XOR is maximised by making the **highest** bits differ. Insert each number into a trie keyed by bits from MSB to LSB. For a query number, at each level prefer the child holding the *opposite* bit (that sets this XOR bit to 1); if it's absent, follow the same bit. Greedy from the top is optimal because a higher bit outweighs all lower bits combined.
+**The slow way** tries all pairs: for 200,000 numbers, 20 billion.
+
+**What decides?** The highest bit is worth more than all the lower ones together (16 > 8 + 4 + 2 + 1). So for a given number, the best partner is found from the left. If any number differs from it in the highest bit, the partner must be one of those. *Among them*, look at the next bit, and so on. This is a [greedy choice](16-greedy.md#when-is-greedy-correct), and it is safe for exactly that reason.
+
+**What is still slow?** "Among them, which have a 1 in the next place?" We need the numbers sorted into groups by their first bit, each group into subgroups by the second, and so on. That is a tree in which every node has two children, one for 0 and one for 1, and each number is a path from the root. It is called a **binary trie**; tries are the first structure in [chapter 20](20-advanced-data-structures.md#-trie-prefix-tree). Walk down it, and at each node take the *opposite* bit if that child exists.
 
 ```kotlin
 class TrieNode {
@@ -1454,18 +1387,12 @@ under that prefix:
 | 1 | 0 | 1 | no, take 0 | `1110.` (28) | `1100.` |
 | 0 | 1 | 0 | no, take 1 | `11100` (**28**) | `11001` (25) |
 
-Thus `5 xor 25 = 00101 xor 11001 = 11100 = 28`. The table makes the greedy
-invariant explicit: after each level, the chosen prefix is the largest XOR prefix
-available in the trie.
+Read the partner from the last column: `11001` is 25, and 5 xor 25 = 28 ✓.
 
-**Complexity.** `O(31n)` time (insert + query, each 31 value bits), `O(31n)`
-space for the trie. **Why it works:** greedily maximising the most significant
-differing bit is optimal since `2ⁱ > 2ⁱ⁻¹ + … + 2⁰`.
-
-**Variants.** A slick `O(32n)` **prefix-set** version builds the answer bit by bit
-with a `HashSet`; **Maximum XOR With an Element From Array (LC 1707)** adds a
-value-≤ constraint (offline sort + trie). Trie internals:
-[advanced data structures](20-advanced-data-structures.md).
+- **Why it is correct:** at each level the walk keeps to those numbers that give the largest possible beginning of the XOR. A larger beginning beats any difference in the bits below it.
+- **Complexity:** O(31 · n) time, since every number takes 31 steps to insert and 31 to ask. Memory is up to 31 · n nodes, which is the weak point of the method; for 200,000 numbers that can be several million objects.
+- **With less memory:** build the answer bit by bit. Suppose the best beginning so far is known. Put the beginnings of all numbers into a `HashSet`, and test whether two of them XOR to the same beginning followed by a 1. (If `p xor q = wanted`, then `p xor wanted = q`, so one look-up for each `p` is enough.)
+- **Variant:** *Maximum XOR With an Element From Array* (1707) allows only partners up to a limit. Sort the questions by their limit, and insert the numbers as they become allowed.
 
 ---
 
@@ -1473,13 +1400,13 @@ value-≤ constraint (offline sort + trie). Trie internals:
 
 🔗 **[LeetCode 29 · Divide Two Integers](https://leetcode.com/problems/divide-two-integers/)** — *Medium*
 
-> 🌍 **Real-world framing:** How integer division gets implemented on processors that have no divide instruction — many small embedded cores shift and subtract exactly like this.
+**The question.** Divide two `Int`s without `*`, `/` or `%`, and cut off the fraction. 43 / 5 → 8, and −43 / 5 → −8. If the result does not fit into an `Int`, return the largest one.
 
-- **Difficulty & archetype.** **Medium** — division with no `/`, `*`, or `%`; a beloved overflow trap.
-- **Restate.** Compute `dividend / divisor` truncated toward zero (so `43 / 5` is `8` and `-43 / 5` is `-8`), without `*`, `/`, or `%`, clamping to the 32-bit signed range on overflow.
-- **The trigger.** "No division/multiplication" + "watch **overflow**" → repeated subtraction accelerated by **doubling the divisor via left shifts**.
-- **Brute force.** Subtract `divisor` from `dividend` one at a time, counting → `O(quotient)`, which is up to ~2·10⁹ subtractions. Too slow.
-- **Key insight.** Subtract the **largest shifted multiple** `divisor shl k` that still fits, add `1 shl k` to the quotient, and repeat. This is binary long division, but the shown code restarts its doubling search after every subtraction, so its worst case is `O(log² |dividend|)`. **⚠️ The overflow landmine:** `Int.MIN_VALUE / -1 = 2³¹` doesn't fit in an `Int`; special-case it. Also `abs(Int.MIN_VALUE)` overflows, so do the arithmetic in `Long`.
+**The slow way** subtracts 5 from 43 until less than 5 is left, and counts: 8 times. For 2,147,483,647 / 1, that is two billion subtractions.
+
+**The idea** is to subtract many fives at once. 5, 10, 20, 40 come from doubling, which is a shift. The largest that fits into 43 is 40, which is 8 fives. Take it off, count 8, and 3 is left. This is division as you learned it at school, in binary, where each digit of the result can only be 0 or 1.
+
+**The trap.** `Int.MIN_VALUE / -1` should be 2,147,483,648, one more than the largest `Int`. It is the *only* case that overflows. And `abs(Int.MIN_VALUE)` overflows as well, so the code works with `Long`.
 
 ```kotlin
 fun divide(dividend: Int, divisor: Int): Int {
@@ -1516,17 +1443,10 @@ fun divide(dividend: Int, divisor: Int): Int {
 
 Sign positive → **8**. ✓
 
-**Complexity.** `O((log n)²)` worst-case time for this clear implementation: an
-outer iteration removes the largest doubled chunk, but each iteration restarts
-doubling from `b`. There are `O(log n)` outer iterations and up to `O(log n)`
-inner doublings. Space is `O(1)`. A single scan of shifts from bit 31 down to 0
-avoids restarting and runs in `O(log n)`. **Why it works:** every step preserves
-`originalMagnitude = quotient · b + a` while removing the largest representable
-`b · 2ᵏ`; when `a < b`, `quotient` is exactly the truncated result.
-
-**Variants.** Return the remainder too (`a` at the end is `|remainder|`); do it
-purely in negative space to dodge `Long` (subtler); **Sqrt(x) (LC 69)** and other
-"no builtin" numeric problems share the doubling flavour.
+- **Why it is correct:** without the signs, at every moment, dividend = quotient · divisor + `a`. The loop ends when `a` is smaller than the divisor, and that is what "quotient" means. The sign is put on at the end.
+- **Complexity:** each round starts doubling again from the divisor, so up to about 31 rounds of up to 31 doublings: O(log² n). If you go through the shifts from the largest down only once, it is O(log n).
+- **Remainder:** what is left in `a` at the end is its size. Give it the sign of the dividend, and it agrees with Kotlin's `%`.
+- **Variant without `Long`:** work with negative numbers throughout. Every positive `Int` has a negative partner, but not the other way round.
 
 ---
 
