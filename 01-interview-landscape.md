@@ -1,29 +1,27 @@
 # 01 · The Interview Landscape
 
-> **How interview processes commonly differ—and how to prepare.** The algorithms
-> overlap; the *emphasis* may not. Recruiter-confirmed details should change how
-> you practise, pace yourself, and prioritise weaknesses.
+> **What happens between applying and an offer, how coding rounds are graded, and what
+> large companies say about their own process.** The algorithms are the same everywhere;
+> what differs is the format, the tools you may use, and the emphasis.
 
-> 🧠 **Reframe:** Candidates often treat "FAANG interviews" as one uniform exam. In
-> reality, an interview loop is a **multi-axis scorecard**: a silent optimal code dump
-> can fail on verification and communication, while a narrated, well-tested progression
-> from brute force to optimal passes comfortably.
+Picture two candidates solving the same array problem. The first types silently for
+twenty minutes, produces the fastest possible solution, and says "done". The second
+starts with a slow method, explains what it wastes, improves it, finds a mistake in her
+own code while tracing an example, and fixes it. The interviewer now has to fill in a
+form with evidence about each candidate. For the first there is one thing to write. For
+the second there are six. This chapter is about knowing what goes on that form.
 
-**Where this fits:** Read after [00 · How to Use This Guide](00-how-to-use-this-guide.md) to map out your target company's rounds, then move to [02 · The Problem-Solving Framework](02-problem-solving-framework.md) to learn the step-by-step routine for each coding round.
+Two words you will meet throughout: a **loop** is the full set of rounds one candidate
+goes through, and a **rubric** is the scoring sheet an interviewer fills in afterwards.
 
-> ⚠️ **Read this with appropriate scepticism.** Two words you will meet throughout: a
-> **loop** is the full set of rounds one candidate goes through, and a **rubric** is the
-> scoring sheet an interviewer fills in afterwards. Loop structure, round counts and
-> rubric names vary by **team, level, location, req (job requisition) type and year** —
-> and all of the big companies change their process.
->
-> Everything below is a **preparation model**, assembled from public company guidance
-> and recurring candidate reports—not a promise about your loop. **Your recruiter is
-> the authoritative source**: ask for the exact rounds, allowed languages, platform,
-> timing, and evaluation focus.
->
-> Company-specific notes with official links were rechecked in **September 2026**;
-> they can still change after that date.
+**First reading:** sections 1 and 2. Come back for sections 3–7 when you are choosing
+companies or have an interview date.
+
+> ⚠️ **Process details change.** They vary by team, level, location and year. The notes
+> with official links were read on **27 December 2026**. Statements without a link are a
+> preparation model based on commonly reported experience, not a promise. **Your
+> recruiter is the authoritative source** for your exact rounds, allowed languages,
+> tools and timing.
 
 **In this chapter:**
 [The generic loop](#1-the-generic-loop) ·
@@ -31,10 +29,12 @@
 [Round walkthrough](#a-scenario-based-coding-round) ·
 [Decode example](#worked-question-decoding-example) ·
 [Company by company](#3-company-by-company) ·
+[Android roles](#if-you-are-interviewing-as-an-android-engineer) ·
 [Levels](#4-levels-change-everything) ·
 [What is actually tested](#5-what-topics-actually-show-up) ·
 [Online assessments](#6-online-assessments-and-ai-assisted-rounds) ·
-[What this means for prep](#7-what-this-means-for-your-prep)
+[What this means for prep](#7-what-this-means-for-your-prep) ·
+[Check yourself](#check-yourself)
 
 ---
 
@@ -58,7 +58,23 @@ A software-engineering process may draw from these components:
 | **Coding / DSA** (data structures and algorithms) | Problem solving, implementation, testing | Number, duration, language, editor, and allowed tools |
 | **System or product design** | Trade-offs, scale, interfaces, judgement — how a whole service fits together, not one function | Expected scope and role level |
 | **Behavioural / values** | Past evidence, collaboration, decisions — questions about how you have actually worked, not about code | Competencies or values named in recruiter material |
-| **Domain / deep-dive** | Mobile, ML, security, language, or another specialty | Topics and depth for this exact role |
+| **Domain / deep-dive** | Mobile, machine learning (ML), security, language, or another specialty | Topics and depth for this exact role |
+
+**How long it takes.** Google says roughly 6–8 weeks is typical
+([How we hire](https://www.google.com/about/careers/applications/how-we-hire/)); Meta
+says about 2–3 months ([hiring process](https://www.metacareers.com/hiring-process/)).
+Both were read on 27 December 2026. Two practical consequences: apply to the companies
+you care about within a few weeks of each other if you want offers to overlap, and do not
+wait until you feel ready before applying to a process that takes two months.
+
+**After the last round.** Either a panel or the hiring manager reviews the written
+feedback. The result can be an offer, a rejection, an extra round to settle a doubt, or an
+offer at a lower level than you interviewed for. Some companies then match you to a team
+separately. Ask three questions early: who decides, whether team matching comes before or
+after the decision, and how long you must wait before applying again. For its mid-level engineer (SDE II)
+assessment, for example, Amazon suggests re-applying in six months
+([source](https://amazon.jobs/content/en/how-we-hire/sde-ii-oa-prep), read 27 December
+2026).
 
 > 💡 When interviewers submit written feedback or join a **debrief** — the meeting
 > where interviewers compare notes before a decision — legible reasoning is easier to
@@ -85,9 +101,11 @@ diagram as if every box were guaranteed.
 
 ## 2. The four scoring axes
 
-A useful coding-practice rubric uses these four axes. Several employer guides use
-similar categories, but names and weights vary. Understanding the axes tells you
-what evidence to practise showing.
+Most coding rounds are graded on something close to these four axes. Meta's published
+[full-loop guide](https://d3no4ktch0fdq4.cloudfront.net/public/course/files/Meta_SWE_full_loop_guide.pdf)
+(the file is dated July 2024) names exactly these: communication, problem solving,
+coding, and verification. Other companies use other names and weights. Knowing the axes
+tells you what evidence to show.
 
 > 🌍 **Real-world analogy.** A driving-test score sheet. The examiner does not record
 > one overall impression; observation, control and signalling are marked separately,
@@ -97,8 +115,8 @@ what evidence to practise showing.
 
 | Axis | The question being answered | How you win it |
 |------|------------------------------|----------------|
-| **Problem solving** | Can you get from an ambiguous statement to a correct approach — and reason about trade-offs? | Clarify first. State a brute force. Name the bottleneck. Justify the optimisation. |
-| **Coding** | Is the implementation correct, clean, and idiomatic? | Small functions, meaningful names, guard clauses, no half-finished code |
+| **Problem solving** | Can you get from an ambiguous statement to a correct approach — and reason about trade-offs? | Clarify first. State the brute force. Name the step that wastes the most work. Say why your improvement is safe. |
+| **Coding** | Is the implementation correct, clean, and idiomatic? | Small functions, meaningful names, special cases handled at the top, no half-finished code |
 | **Verification** | Do you find your own bugs? | Dry-run on a real example, out loud, *before* being asked |
 | **Communication** | Could a colleague follow your reasoning? | Narrate continuously; check in before coding; state complexity unprompted |
 
@@ -164,16 +182,7 @@ flowchart LR
 | **Verify** | Test normal, boundary, duplicate/empty, and adversarial cases | Candidate finds mistakes before declaring done |
 | **Follow-up** | Re-decode the changed constraint rather than patching blindly | Revised approach and complexity, even if code is not required |
 
-**Scenario.** The interviewer gives an array problem with one ambiguous guarantee.
-You ask whether values are non-negative; they say yes. You first describe an
-`O(n²)` enumeration, then explain that non-negativity makes window sums monotonic,
-which permits a linear
-[sliding window](06-two-pointers-and-sliding-window.md).
-
-Halfway through the dry run you notice your code updates the answer before shrinking
-an invalid window. You say so, move the update, and re-run the failing case. That
-self-correction creates positive verification signal; hiding the bug or waiting for a
-hint does not.
+The next example shows the middle of such a round on a real problem.
 
 ### Worked question-decoding example
 
@@ -187,38 +196,53 @@ elements.
 
 | Signal | What is known | Direction |
 |---|---|---|
-| **Given** | An array of non-negative values and a budget | Running sums only increase when the right edge expands |
+| **Given** | An array of non-negative values and a budget | Taking in another cost never lowers the total |
 | **Asked** | Maximum **length**, not the segment itself | Track the best length; reconstruction is unnecessary |
-| **Constraint** | `n ≤ 200_000` | Reject `O(n²)`; target `O(n log n)` or `O(n)` |
+| **Constraint** | `n ≤ 200_000` | Checking every pair of ends is too slow; aim for work that grows about in step with `n` |
 | **Guarantee** | Values are non-negative | Shrinking from the left cannot increase the sum |
-| **Hidden clue** | Contiguous + budget + monotonic sum | Sliding window is legal |
+| **Hidden clue** | Contiguous + budget + totals that never fall as you extend | One stretch can be adjusted instead of rebuilt |
 | **Verification target** | Empty input, one oversized value, zeros, exact-budget windows | These cases challenge update/shrink order |
 
-If negative values were allowed, the same window rule would be unsafe: removing a
-negative left value could increase the sum. The guarantee is not decoration; it is
-the proof obligation.
+If negative costs were allowed, the method below would be wrong: an over-budget stretch
+could come back under budget by including a negative cost. That is why "non-negative" is
+worth confirming aloud.
 
-#### Compare the plausible approaches
+#### Start slow, then find the repeated work
 
-Open the canonical chapters when learning these methods:
-[prefix sums](04-arrays-and-strings.md),
-[binary search](07-binary-search.md), and
-[sliding window](06-two-pointers-and-sliding-window.md).
+The direct method fixes a starting task and keeps adding costs until the budget breaks,
+then does the same from the next start:
 
-Those chapters carry the full definitions, question signals, proofs, Kotlin
-templates, complexity derivations, and failure cases; this chapter only applies them
-to interview behaviour.
+```text
+start 0:  2, 2+1=3, 3+1=4, 4+3=7 ✗     best length 3
+start 1:     1,     1+1=2, 2+3=5, 5+1=6 ✗   best length 3
+start 2:            1,     1+3=4, 4+1=5     length 3
+...
+```
 
-| Approach | Time | Space | Interview trade-off |
+It is correct, and it is `O(n²)`: 200,000 starts, each possibly walking to the end, is
+about 20 billion additions.
+
+Look at the first two rows. Row 0 already added `1 + 1 + 3` on its way to 7. Row 1 adds
+the same three numbers again from nothing. All that changed is that the `2` left. So
+instead of starting over, subtract the `2` from 7 and carry on from 5.
+
+That gives a stretch of the array with two moving ends, called a **sliding window**: the
+right end takes in one new task, and the left end lets go of tasks while the total is over
+budget. If one task alone is over budget, the left end moves past it
+and the window is empty for a moment. The right end never needs to move back. If a window starting at task 0 is
+already over budget, adding more tasks cannot fix it, because no cost is negative.
+
+| Approach | Time | Extra memory | What you would say about it |
 |---|---:|---:|---|
-| Enumerate every start/end pair with a running sum | `O(n²)` | `O(1)` | Clear baseline, but too slow |
-| [Prefix sums](04-arrays-and-strings.md) + [binary search](07-binary-search.md) per start | `O(n log n)` | `O(n)` | Valid because prefix sums are non-decreasing |
-| [Sliding window](06-two-pointers-and-sliding-window.md) | `O(n)` | `O(1)` | Best: each boundary moves right at most `n` times |
+| Every start, adding forward | `O(n²)` | fixed | "Correct baseline, too slow at 200,000" |
+| Store running totals, then search them for each start ([chapters 04](04-arrays-and-strings.md) and [07](07-binary-search.md)) | `O(n log n)` | `O(n)` | "Fast enough, but uses memory I do not need" |
+| Sliding window ([chapter 06](06-two-pointers-and-sliding-window.md)) | `O(n)` | fixed | "Each end moves right at most `n` times" |
 
 #### Walk through the chosen invariant
 
-Invariant: after shrinking, `[left, right]` is a valid window with sum at most `5`;
-`best` is the longest valid window seen so far.
+The **invariant**, the statement that is true after every step: `left..right` is the
+longest stretch ending at `right` whose total is at most `5`, and `best` is the longest
+such length so far. (The budget is assumed not to be negative, so an empty window always fits.)
 
 1. Start `left = 0`, `sum = 0`, and `best = 0`.
 2. Move `right` one step and add that value to `sum`.
@@ -235,13 +259,38 @@ Invariant: after shrinking, `[left, right]` is a valid window with sum at most `
 | `4 / 1` | 6 | Remove first `1` | `[1, 3, 1]`, sum 5 | 3 |
 
 **Round checkpoint:** before coding, say why both pointers move only forward.
+Then write it:
+
+```kotlin
+fun longestWithinBudget(costs: IntArray, budget: Long): Int {
+    var left = 0
+    var sum = 0L
+    var best = 0
+    for (right in costs.indices) {
+        sum += costs[right]
+        while (sum > budget && left <= right) sum -= costs[left++]
+        best = maxOf(best, right - left + 1)
+    }
+    return best
+}
+```
+
 After coding, dry-run `[6] → 0`, `[0, 0, 0] → 3`, and the worked input `→ 3`;
 then state `O(n)` time and `O(1)` extra space.
+
+Suppose that, during that dry run, you notice you had written the `best` line above the
+`while`, so an over-budget stretch was being counted. Say so, move the line, and re-run
+the failing case. Finding your own mistake is evidence for the *verification* axis;
+hiding it or waiting for a hint is not.
 
 **Pitfalls:** update `best` only after the window is valid; use `Long` for `sum`
 when costs may overflow `Int`; and reject this exact method if negative values are
 allowed. The [two-pointers chapter](06-two-pointers-and-sliding-window.md) explains
 the monotonicity requirement and alternatives.
+
+*If you are reading the guide in order, this is the place to stop: go on to
+[02 · The Problem-Solving Framework](02-problem-solving-framework.md) and return when you have a
+company in mind.*
 
 ---
 
@@ -251,71 +300,83 @@ Use the profiles below as **practice overlays**, not guaranteed process
 descriptions. Even within one company, two teams may use different round counts,
 question styles, and tools. Recalibrate from recruiter guidance.
 
-Read each card bottom-up if you are short of time: **Prepare differently** is the
-only row you act on; the rows above it merely explain why.
+The biggest current difference is not about algorithms. As of 27 December 2026, **Google
+says AI tools are not permitted in its interviews, while Meta says many of its interviews
+include a built-in AI assistant that candidates are expected to use.** Preparing for one
+in the other's style would be a mistake, so confirm the rule before every interview.
 
 ### 🔵 Google
 
-| | |
-|---|---|
-| **Loop** | The mix can include coding, behavioural, design, or role-specific conversations; confirm it with the recruiter |
-| **Question style** | For algorithmic coding rounds, prepare for decomposition, comparison of approaches, and follow-up changes to constraints |
-| **What they weight** | Clear reasoning on unfamiliar work, correct implementation, and adaptation to feedback |
-| **Distinctive** | Follow-ups may change the problem—for example, a compact input but an answer range up to `10⁹`, a stream, or an `O(1)`-space requirement |
-| **Prepare differently** | Practise **proofs and invariants**, then re-decode each follow-up instead of patching the first solution blindly |
+Google's [How we hire](https://www.google.com/about/careers/applications/how-we-hire/)
+page, read on 27 December 2026, says the process typically takes 6–8 weeks. It can include
+a workstyle questionnaire (the Google Hiring Assessment), a coding exercise, one or two
+recruiter conversations, sometimes project work, and then a panel of interviews by video
+or in person. Every candidate for a role is assessed with the same rubrics, questions are
+open-ended, and brainteasers are not used. It also states that AI tools are not permitted
+during interviews.
 
-> Google's rubric language around general cognitive ability (GCA) is about **learning agility** — solving
-> something you have *not* rehearsed. That is precisely why this guide makes
-> "Why it works" mandatory: rehearsed templates without understanding are exactly
-> what this axis is designed to detect.
+Follow-up questions commonly change the problem: the input becomes a stream, the values
+may be as large as `10⁹`, or no extra memory is allowed. **Prepare differently** by
+practising short correctness arguments, and by re-reading the changed problem from the
+beginning instead of patching the first solution.
 
 ### 🔷 Meta
 
-| | |
-|---|---|
-| **Loop** | Meta's [official SWE full-loop guide](https://d3no4ktch0fdq4.cloudfront.net/public/course/files/Meta_SWE_full_loop_guide.pdf), checked September 2026, describes **4–6 conversations** across coding, design, and behavioural areas; the recruiter confirms the exact mix |
-| **Question style** | Coding details, timing, and topic guidance are role-specific. Use the current preparation material sent for your interview |
-| **What they weight** | Clear problem solving, coding, and communication within the confirmed format |
-| **Distinctive** | The published guide explicitly directs candidates to their recruiter for the number and type of conversations |
-| **Prepare differently** | Practise the exact confirmed format. Do not treat rumours such as "Meta never asks DP" (dynamic programming) as universal; follow current role-specific recruiter material |
+Meta describes a recruiter conversation, an initial screen, and then a full loop, taking
+about 2–3 months in all. Its
+[hiring-process page](https://www.metacareers.com/hiring-process/), read on 27 December
+2026, says that many technical interviews now include an AI assistant inside the CoderPad
+editor, that candidates are expected to use it, that no outside AI tools are allowed, and
+that the AI-native coding interview supports Kotlin among other languages. It advises being
+comfortable reading, debugging and building on existing code. Candidates get role-specific
+material and a practice session in their Career Profile.
+
+The older [full-loop guide](https://d3no4ktch0fdq4.cloudfront.net/public/course/files/Meta_SWE_full_loop_guide.pdf)
+(file dated July 2024) describes 4–6 conversations of about 45 minutes across coding,
+design and behavioural areas. For its traditional coding interview it says to expect about
+two problems in roughly 40 minutes, that the interviewer will not compile your code, and
+that Meta does not ask dynamic-programming questions. That advice is over two years old
+and the format has since changed, so treat it as background and let your current material
+decide. **Prepare differently** by practising both styles: two short problems without
+running code, and extending an unfamiliar codebase with an assistant whose output you check.
 
 ### 🟠 Amazon
 
-| | |
-|---|---|
-| **Loop** | For SDE II, Amazon's [official online assessment (OA) preparation page](https://amazon.jobs/content/en/how-we-hire/sde-ii-oa-prep), checked September 2026, lists Coding, System Design, and Work Styles sections, plus an optional survey. Other roles can differ |
-| **Question style** | Expect the component-specific instructions in the invitation to control; do not assume an online assessment is coding-only |
-| **What they weight** | The SDE II material frames the assessment as a view of coding, systems thinking, and preferred ways of working |
-| **Distinctive** | One assessment may combine technical and work-style components with different response formats |
-| **Prepare differently** | Confirm every component, then prepare coding, design, and concise STAR (situation, task, action, result) examples as applicable. See [23 · Interview Playbook](23-mock-interview-playbook.md) |
+For SDE II, Amazon's
+[online assessment page](https://amazon.jobs/content/en/how-we-hire/sde-ii-oa-prep), read
+on 27 December 2026, says everyone completes an **online assessment (OA)** within seven days of the date it was sent. It has two coding questions in 90 minutes, a system-design section
+of about 15 minutes, a work-styles section of about 10 minutes, and an optional survey.
+Coding is the only timed part, answers must be real code rather than pseudocode, and the
+page suggests practising in HackerRank. Other roles can differ.
+
+Later rounds are known for asking about past work against the company's published
+[Leadership Principles](https://www.amazon.jobs/content/en/our-workplace/leadership-principles).
+**Prepare differently** by having concise examples ready in STAR form (situation, task,
+action, result), as shown in [23 · Interview Playbook](23-mock-interview-playbook.md).
 
 ### 🟩 Microsoft
 
-| | |
-|---|---|
-| **Loop** | [Microsoft Careers guidance](https://careers.microsoft.com/v2/global/en/hiring-tips), checked September 2026, says next steps vary by role and that most interviews include **2–4 conversations** with potential teammates and cross-functional colleagues |
-| **Question style** | Some roles ask candidates to write code; others may request portfolios or different work samples |
-| **What they weight** | Evidence that matches the role, including examples from past work, approaches to role tasks, problem solving, and collaboration |
-| **Distinctive** | The official guidance centres the role's requirements rather than one universal engineering loop |
-| **Prepare differently** | Use the job description and recruiter instructions to choose between coding, domain, portfolio, and experience preparation |
+[Microsoft's interview tips](https://careers.microsoft.com/v2/global/en/hiring-tips/interview-tips.html),
+read on 27 December 2026, say the steps vary by role: you may meet potential teammates and
+colleagues from other functions, and some roles include coding exercises, a portfolio
+review, or other work samples. Its
+[candidate code of conduct](https://careers.microsoft.com/v2/global/en/hiring-tips) says to
+show your own skills without outside help, including AI, unless it is explicitly allowed.
+**Prepare differently** by reading the job description closely and asking the recruiter
+which of those formats apply.
 
-### 🍎 Apple
+### 🍎 Apple and 🔴 Netflix
 
-| | |
-|---|---|
-| **Loop** | Highly **team- and role-dependent**; confirm whether the process includes coding, design, or a domain deep-dive |
-| **Question style** | Some roles combine DSA with **domain and language depth** such as memory, concurrency, systems, or a specific platform |
-| **What they weight** | Depth in the area you claim expertise in; practical engineering judgement |
-| **Prepare differently** | Prepare your **résumé depth** as seriously as your algorithms. Expect to defend technical choices on past projects in detail |
+I did not find a current official page describing either company's engineering loop, so
+these are commonly reported patterns only.
 
-### 🔴 Netflix
+**Apple** hiring is usually described as team-driven, with questions that mix data
+structures with depth in the team's area, such as memory, concurrency or a specific
+platform. Prepare to defend technical decisions on your own past projects in detail.
 
-| | |
-|---|---|
-| **Loop** | Many roles skew senior and may place substantial emphasis on culture and high-performance-team expectations; the actual loop is role-dependent |
-| **Question style** | Often more practical/real-world engineering than competitive-style DSA, though this varies by org |
-| **What they weight** | Seniority, judgement, autonomy, and clear cross-functional communication |
-| **Prepare differently** | For senior-leaning roles, make the *impact narrative* and system-level thinking as strong as the puzzle-solving |
+**Netflix** is usually described as hiring mostly experienced engineers, with practical
+problems and real weight on its published culture. Prepare examples that show judgement
+and independence as carefully as you prepare problem-solving.
 
 ### Others worth calibrating for
 
@@ -328,15 +389,39 @@ only row you act on; the rows above it merely explain why.
 | **High-volume hiring** | May include aptitude, basic coding, projects, or role checks | Follow the invitation instead of assuming a lower or higher algorithmic bar |
 
 > 📖 **Go deeper:** [23 · company by company](23-mock-interview-playbook.md#8-company-by-company) ·
-> [Google · how we hire](https://www.google.com/about/careers/applications/how-we-hire/) ·
-> [Meta Careers](https://www.metacareers.com/)
+> [Levels, below](#4-levels-change-everything)
+
+### If you are interviewing as an Android engineer
+
+A mobile role normally keeps one or more ordinary DSA rounds, which is what this guide
+prepares you for, and adds rounds this guide does not cover. Commonly reported ones are
+below; ask which apply.
+
+- **Platform knowledge.** Activity and process lifecycle, what survives a rotation or a
+  process death, coroutines and cancellation, Compose recomposition, memory leaks, and
+  how you would find the cause of a slow screen.
+- **Mobile system design.** For example "design the feed screen of a social app". The
+  interesting parts are not servers: they are paging, caching on the device, behaviour
+  when offline, syncing conflicting edits, battery and data use, and rolling out a change
+  to devices you cannot update instantly.
+- **Practical coding**, often called *machine coding* in India: build a small working
+  feature in 60–120 minutes, judged on structure and working behaviour rather than on an
+  algorithm.
+
+DSA still appears inside these. An image cache with a size limit is a variation on the
+least-recently-used cache in [chapter 05](05-hashing.md), with entries weighed by bytes. "At
+most 10 requests in any minute" can be a [sliding window](06-two-pointers-and-sliding-window.md)
+over request times. Working out an order in which to initialise app components that depend on
+each other is a [topological sort](13-graphs-fundamentals.md) of the dependency graph. Being able
+to point at the structure inside a familiar feature joins the two halves of your preparation.
 
 ---
 
 ## 4. Levels change everything
 
-The labels below are rough examples, not equivalent ranks across companies. Read
-the job description and recruiter material before inferring the interview mix.
+Companies number their engineering levels. The labels below are rough equivalents that
+candidates commonly use, not official ones. Your target level decides how much of the
+loop is coding.
 
 | Level | Google | Meta | Amazon | What changes |
 |-------|--------|------|--------|--------------|
@@ -345,9 +430,10 @@ the job description and recruiter material before inferring the interview mix.
 | **Senior** | L5 | E5 | SDE-III | Architecture, judgement, and influence usually carry more weight |
 | **Staff+** | L6+ | E6+ | Principal | Cross-team design and organisational impact often become central |
 
-> 💡 **Implication for prep:** do not allocate time from a generic percentage.
-> List the confirmed rounds for the exact role, then divide practice by their
-> importance and by your current weaknesses.
+Coding rounds do not disappear for senior candidates. What usually changes is that a
+correct solution is taken for granted, and that weak design or project-depth rounds can
+lower the level you are offered even when coding went well. So list the confirmed rounds,
+mark the one you would fail today, and spend most of your time there.
 
 > 📖 **Go deeper:** [22 · milestones and self-assessment](22-study-plan-and-problem-sets.md#6-milestones-and-self-assessment) ·
 > [levels.fyi](https://www.levels.fyi/)
@@ -356,10 +442,9 @@ the job description and recruiter material before inferring the interview mix.
 
 ## 5. What topics actually show up
 
-This is a default study order for general software-engineering (SWE) coding
-preparation, not a measured frequency distribution. Recruiter materials and
-role-specific guides override it. Read the tiers as a queue: finish one before
-opening the next.
+This is a default study order for coding rounds, not a measured frequency table; nobody
+outside the companies has reliable numbers. Read the tiers as a queue. The names are
+links to later chapters, so you are not expected to recognise them yet.
 
 | Tier | Topics | Why |
 |------|--------|-----|
@@ -369,8 +454,9 @@ opening the next.
 | **🧪 Specialist** | [Segment/Fenwick trees](20-advanced-data-structures.md), [max-flow](14-graphs-advanced.md), [advanced string structures](20-advanced-data-structures.md), [offline range-query techniques](20-advanced-data-structures.md), [heavy number theory](19-math-and-number-theory.md) | Mostly useful for competitive programming or specialist targets; defer unless needed |
 
 > ⚠️ **Do not start with dynamic programming (DP).** It feels like the "serious" topic,
-> but a candidate who is shaky on hashing and two pointers will fail far more interviews
-> than one who is shaky on [interval DP](17-dynamic-programming.md). Fix Tier 1 first.
+> but it builds on recursion and on recognising repeated work, and the core tier comes up
+> in more kinds of question. Fix the first tier before opening
+> [chapter 17](17-dynamic-programming.md).
 
 > 📖 **Go deeper:** [22 · the ~150-problem core set](22-study-plan-and-problem-sets.md#5-the-150-problem-core-set) ·
 > [21 · Pattern Recognition](21-pattern-recognition.md) ·
@@ -430,18 +516,18 @@ implementation, contest strategy, stress testing, and Kotlin I/O.
 > [24 · Competitive Programming](24-competitive-programming.md) ·
 > [Codeforces](https://codeforces.com/)
 
-**AI-assisted rounds** may appear in some processes, where you are permitted or
-expected to use an AI assistant. If your recruiter confirms one, expect your
-ability to direct and verify the tool to matter: prompt precisely, catch mistakes,
-and own the final design. Deployment and rules are inconsistent, so ask what is
-allowed and practise reviewing generated code critically rather than accepting it.
+**AI-assisted rounds** put an AI assistant in the interview editor and may allow or require you
+to use it. Meta confirms them on its own site and Google forbids AI tools ([details in section
+3](#3-company-by-company)), so ask whether the tool is required, optional or forbidden, and whether you can run code.
+Where a round includes an assistant, your
+ability to direct and check it becomes part of what is assessed.
 
 Use this beginner workflow only when the tool is explicitly allowed:
 
 1. Restate the task and decide the approach yourself.
 2. Ask for one bounded output, such as a helper or test list—not "solve everything."
 3. Read every generated line and compare it with your invariant.
-4. Run normal, boundary, and adversarial tests.
+4. Run normal, boundary, and adversarial tests, or trace them by hand if running code is not possible.
 5. Correct the code yourself and explain the final complexity.
 
 **Example:** if generated Kotlin stores a potentially large running total in
@@ -469,7 +555,7 @@ flowchart TD
 
 **The universal core — do this regardless of target:**
 
-1. **Master Tier 1 topics** until they are automatic.
+1. **Work through the core-first topics** until you can solve new problems with them.
 2. **Run the framework in [02](02-problem-solving-framework.md) on every problem**,
    so the process is muscle memory by interview day.
 3. **Narrate out loud from day one** using the scripts and examples in
@@ -486,9 +572,9 @@ flowchart TD
 
 | If you're targeting… | Add this |
 |---|---|
-| Google | [Proof/invariant fluency](02-problem-solving-framework.md); escalating-constraint follow-ups; occasional Tier 3–4 exposure |
-| Meta | Use the confirmed coding/design/behavioural mix; practise narrated coding with [23 · Interview Playbook](23-mock-interview-playbook.md) when included |
-| Amazon | Prepare the confirmed OA or interview components; use [chapter 23](23-mock-interview-playbook.md) for coding and STAR evidence |
+| Google | Short [correctness arguments](02-problem-solving-framework.md); follow-ups that change a constraint; no AI tools |
+| Meta | Both formats: narrated coding without running it, and working in an existing codebase with the built-in assistant |
+| Amazon | Two timed questions in 90 minutes for the SDE II OA; use [chapter 23](23-mock-interview-playbook.md) for coding and STAR evidence |
 | Microsoft/Apple | Maintainable [Kotlin](25-kotlin-toolkit.md) plus deep, honest résumé preparation from [chapter 23](23-mock-interview-playbook.md) |
 | Indian product cos | [Contest/OA practice](24-competitive-programming.md) for faster raw implementation |
 | Quant / HFT | [19 · Math](19-math-and-number-theory.md) probability & expectation, plus performance-aware coding |
@@ -518,6 +604,44 @@ actual calendar. Recruiter-confirmed information outranks every table in this
 chapter.
 
 ---
+
+## Check yourself
+
+1. A recruiter writes: *"You'll have a 60-minute coding interview in CoderPad with our AI
+   assistant enabled, a 45-minute mobile design conversation, and a 45-minute chat with the
+   hiring manager about past projects."* Write the one-line practice plan for each round,
+   and two questions you would send back.
+2. In a mock, your friend solved the problem optimally in 15 minutes, said nothing while
+   doing it, and answered "yes" when asked whether it was tested. Which axes have evidence?
+3. In the budget example, someone replaces the costs with `[4, -3, 4]` and budget `4`. What
+   does the sliding window return, and what is the right answer?
+
+<details>
+<summary><b>Answers</b></summary>
+
+1. Coding: practise extending and debugging a small multi-file project with an assistant,
+   reading every line it writes and running tests. Design: practise one mobile feature aloud,
+   covering paging, caching and offline use. Hiring manager: prepare two projects in depth,
+   including a decision you would now make differently. Good questions: "Is Kotlin available
+   in that environment, and is there a practice session?" and "Is the design round about the
+   app, the backend, or both?"
+2. Problem solving and coding have some evidence: the answer exists and is efficient.
+   Communication has almost none, and verification has only an unsupported "yes". The
+   interviewer cannot tell a derived solution from a remembered one.
+3. It returns 2. Reading `4` gives total 4, length 1; adding `-3` gives 1, length 2; adding
+   `4` gives 5, which is over budget, so it drops the first `4`, leaving `[-3, 4]`, total 1,
+   length 2. Here 2 happens to be correct. Change the array to `[5, -3, 2]`: reading `5` is
+   over budget, so the window empties, and it ends with length 2, while the whole array totals
+   4 and has length 3. One example that works is not evidence; the reason for the method
+   ("adding more cannot fix an over-budget window") is false once values can be negative.
+
+</details>
+
+---
+
+You can now say what each round is trying to observe and ask a recruiter the right
+questions. What is missing is a routine for producing that evidence on a problem you have
+never seen.
 
 ➡️ Next: **[02 · The Problem-Solving Framework](02-problem-solving-framework.md)** —
 the method you run on every problem.

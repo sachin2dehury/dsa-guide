@@ -1,19 +1,28 @@
 # 02 · The Problem-Solving Framework
 
-> **This is the most important chapter in the guide.** Algorithms are the
-> vocabulary; this is the grammar. A candidate with the framework and 8 patterns
-> beats a candidate with no framework and 40 patterns, because the framework is what
-> converts *"I have no idea"* into *"here is my next concrete step"* — reliably,
-> under pressure, on a problem nobody has seen.
+> **A routine for problems you have never seen.** Knowing algorithms is not enough if you
+> cannot get from a blank page to one of them. This chapter gives you six steps that turn
+> *"I have no idea"* into *"here is my next step"*, and shows them working on three
+> problems of increasing difficulty.
 
-> 🧠 **Reframe:** Beginners think strong solvers experience a flash of insight in the
-> first thirty seconds. In reality, strong solvers run a **mechanical reduction**: they
-> write down the dumbest correct brute force, name the exact work it repeats, and swap
-> in the data structure that eliminates that repetition.
+It is tempting to think strong solvers see the answer in the first thirty seconds.
+Mostly they do something duller. They write the slow solution that is certainly right,
+find the exact work it repeats, and arrange to do that work once.
 
-**Where this fits:** After seeing how interview rounds are scored in [01 · The Interview Landscape](01-interview-landscape.md), learn the six-step **CLEAR** loop here, then pair it with [03 · Complexity Analysis](03-complexity-analysis.md) to price every step and [21 · Pattern Recognition](21-pattern-recognition.md) to choose the upgrade tool.
+**Where this fits:** [00](00-how-to-use-this-guide.md) showed the routine once.
+[03 · Complexity Analysis](03-complexity-analysis.md), next, makes the counting precise.
+Until then you need only this: **O(n)** means the work grows in step with the input size
+`n`, **O(n²)** means that doubling the input makes about four times the work, and
+**O(1)** means a fixed amount whatever the size.
+
+**First reading:** the first worked example, the six steps, and the stuck protocol. The
+[window-maximum](#the-framework-end-to-end-on-a-real-problem) and
+[shipping](#second-example-when-the-first-idea-is-wrong) examples are full interview
+problems. They are explained from scratch, but they will feel easier after chapters
+[09](09-stacks-and-queues.md) and [07](07-binary-search.md).
 
 **In this chapter:**
+[A first worked example](#a-first-worked-example) ·
 [The framework](#the-framework-clear) ·
 [Step 1 Clarify](#step-1--clarify-3-5-min) ·
 [Step 2 Lay out a brute force](#step-2--lay-out-a-brute-force-2-4-min) ·
@@ -26,15 +35,95 @@
 [Second example](#second-example-when-the-first-idea-is-wrong) ·
 [How interviewers probe](#-how-interviewers-probe-the-framework-itself) ·
 [One-page summary](#the-one-page-summary) ·
+[Check yourself](#check-yourself) ·
 [Problem index](#-problem-index)
+
+---
+
+## A first worked example
+
+Your phone records steps per day, in thousands. You want the best three days in a row:
+
+```text
+day:      0  1  2  3  4  5
+steps:    2  1  5  1  3  2          three days in a row
+```
+
+**The slow way.** List every run of three days and add it up.
+
+```text
+days 0–2:  2 + 1 + 5 = 8
+days 1–3:  1 + 5 + 1 = 7
+days 2–4:  5 + 1 + 3 = 9   ← best
+days 3–5:  1 + 3 + 2 = 6
+```
+
+```kotlin
+fun bestRunSlow(steps: IntArray, days: Int): Long {
+    require(days in 1..steps.size)
+    var best = Long.MIN_VALUE
+    for (start in 0..steps.size - days) {
+        var total = 0L
+        for (offset in 0 until days) total += steps[start + offset]
+        best = maxOf(best, total)
+    }
+    return best
+}
+```
+
+This is correct. For six days it is also fast enough. Now imagine 100,000 readings and
+runs of 1,000: there are 99,001 runs with 1,000 additions each, about 99 million.
+
+**What is repeated?** Compare the first two lines. The total for days 0–2 contains
+`1 + 5`. The total for days 1–3 contains `1 + 5` again. Between one run and the next,
+only two things change: one day leaves on the left and one day joins on the right.
+
+**So keep the total and adjust it.** Days 1–3 is the previous 8, minus the 2 that left,
+plus the 1 that joined: 7.
+
+| Run | Leaves | Joins | Total | Best so far |
+|---|---:|---:|---:|---:|
+| 0–2 | – | – | 8 | 8 |
+| 1–3 | 2 | 1 | 8 − 2 + 1 = 7 | 8 |
+| 2–4 | 1 | 3 | 7 − 1 + 3 = 9 | **9** |
+| 3–5 | 5 | 2 | 9 − 5 + 2 = 6 | 9 |
+
+```kotlin
+fun bestRun(steps: IntArray, days: Int): Long {
+    require(days in 1..steps.size)
+    var total = 0L
+    for (day in 0 until days) total += steps[day]     // the first run, added in full
+    var best = total
+    for (joining in days until steps.size) {
+        total += steps[joining].toLong() - steps[joining - days]
+        best = maxOf(best, total)
+    }
+    return best
+}
+```
+
+The 100,000-reading case now needs 1,000 additions for the first run and two operations
+for each of the other 99,000, about 199,000 in all. That is roughly 500 times less work.
+
+**Why is it right?** Before every comparison with `best`, `total` is exactly the sum of
+the current run. That is true for the first run because we added it in full. It stays
+true because each step removes exactly the day that left and adds exactly the day that
+joined. Every run is considered once, so the best one cannot be missed.
+
+**Does it hold at the edges?** With `days = 1`, each run is one reading, and the answer is
+the largest reading. With `days = 6`, there is one run and the second loop never executes.
+With `days = 7` there is no such run, so the function refuses the input.
+
+Nothing in that needed inspiration. It was: pin down the question, do it slowly, find the
+repeated work, say why the shortcut is safe, write it, check it. Those are the six steps.
 
 ---
 
 ## The framework: **CLEAR**
 
-Six steps. Run them in order, out loud, on every problem — practice *and*
-interview. The mnemonic exists so you can recall it when your mind goes blank.
-The next six headings are those steps (C–V), not a second numbering scheme.
+Six steps, in order, out loud, on every problem in practice and in the interview. The
+name exists so that you can recall them when your mind goes blank. The sections after
+this one take the steps one at a time.
 
 > 🌍 **Real-world analogy.** A mechanic does not start by rebuilding the engine.
 > They ask what you heard (clarify), try the obvious check (brute force), find
@@ -50,8 +139,8 @@ The next six headings are those steps (C–V), not a second numbering scheme.
 | **R** | **Realise the code** | 15–20 min | Clean, complete implementation |
 | **V** | **Verify** | 5–7 min | Dry run (trace on a tiny input) + edge cases + complexity |
 
-*(The mnemonic keeps six steps under five letters — **CLEAR** plus **V**erify, which
-is the step people forget, so it gets to be the odd one out.)*
+*(The name covers five steps. The sixth, **Verify**, is the one people forget, so it
+stands apart on purpose.)*
 
 ```mermaid
 flowchart TD
@@ -79,12 +168,10 @@ flowchart LR
     Check -->|yes| Complexity["final time + space<br/>with justification"]
 ```
 
-> 💡 **Why brute force first, always.** Three reasons, and all three are scored:
-> (1) it guarantees you have *something* if you run out of time; (2) it proves you
-> understood the problem; (3) **the optimisation almost always comes from staring at
-> the brute force and asking what it wastes.** Skipping to the clever answer works
-> only on problems you've memorised — which is exactly the case the interviewer is
-> trying to exclude.
+> 💡 **Why brute force first, always.** (1) You have *something* if time runs out.
+> (2) It shows you understood the problem. (3) The faster method usually comes from
+> asking what the slow one wastes, as it did with the step counts. (4) It gives you a
+> trusted answer to test the fast version against.
 
 > 🏭 **Where this is actually used.** This is literally how engineers approach an
 > unfamiliar production bug: clarify the symptom, reproduce it the slow obvious
@@ -108,10 +195,10 @@ Never start solving the problem in front of you. Start solving the problem
 | Category | Ask |
 |----------|-----|
 | **Input shape** | Type? Nested? Is it sorted? Can it be empty or null? |
-| **Size** | What's the max n? (This is the **complexity target** — the slowest bound you can still afford. See [21](21-pattern-recognition.md#-the-constraint-table)) |
-| **Values** | Range? Negatives? Zeros? Duplicates? Integer or floating point? Unicode or ASCII? |
+| **Size** | What's the largest n? (It tells you the slowest method you can still afford. See [21](21-pattern-recognition.md#-the-constraint-table)) |
+| **Values** | Range? Negatives? Zeros? Duplicates? Whole numbers or decimals? Only English letters, or any language's characters (Unicode)? |
 | **Output** | Return the value, the index, the count, or the actual object? What if there are ties? |
-| **Behaviour** | What on invalid input — throw, return a sentinel, or "assume valid"? |
+| **Behaviour** | What on invalid input — throw, return a special value such as −1, or "assume valid"? |
 | **Guarantees** | Is a solution guaranteed to exist? Is the answer unique? |
 | **Constraints on you** | Can I mutate the input? Memory limit? Is it a stream (single pass)? |
 
@@ -120,8 +207,8 @@ Never start solving the problem in front of you. Start solving the problem
 > *"Before I start — can I confirm the input is an array of 32-bit integers, and
 > that it may contain duplicates and negatives?"*
 >
-> *"What's the maximum size of n? … 10⁵, so I should be aiming for something around
-> O(n log n) or better."*
+> *"What's the maximum size of n? … 10⁵, so comparing all pairs would be about
+> 5 billion steps. I need something much closer to a single pass."*
 >
 > *"If there are multiple valid answers, should I return any one of them, or is
 > there a tie-break rule?"*
@@ -131,9 +218,8 @@ Never start solving the problem in front of you. Start solving the problem
 > *"Let me restate the problem to make sure I have it: given …, I need to return …
 > Is that right?"*
 
-That last one — **restating the problem in your own words** — is the highest-value
-sentence in the whole interview. It catches misunderstandings while they are free
-to fix, and it demonstrably scores on the communication axis.
+The last one, **restating the problem in your own words**, is the most useful. It
+catches misunderstandings while they are still free to fix.
 
 ### Then write down 2–3 examples
 
@@ -160,7 +246,7 @@ invent guarantees.
 | **Given inputs** | Types, shape, ordering, mutability, value ranges |
 | **Expected answer** | Exact return value, tie rule, and one tiny input → output |
 | **Constraints / guarantees** | Maximum sizes, negatives/duplicates, existence, uniqueness |
-| **Clues in the wording** | Words such as *contiguous*, *sorted*, *in place*, *minimum feasible* |
+| **Clues in the wording** | Words such as *contiguous* (next to each other, no gaps), *sorted*, *in place* (reuse the input's memory), *smallest value that works* |
 | **Target complexity** | The slowest credible bound implied by the largest constraint |
 | **First safe move** | A correct baseline or tiny manual trace—not a guessed pattern |
 
@@ -191,13 +277,15 @@ improve it.
 | Find a pair/triple with a property | Nested loops over all pairs/triples |
 | Find the best subarray/substring | All O(n²) start/end pairs, evaluate each |
 | Find the best subset/arrangement | Enumerate all 2ⁿ subsets or n! orderings (recursion) |
-| Test reachability | Run depth-first / breadth-first search (**DFS**/**BFS**) with a `visited` set; each reachable vertex/edge is processed once |
-| List every valid path | Backtrack through all paths; output size may be exponential |
+| Can I get from A to B? | From A, visit every neighbour, then their neighbours, keeping a set of places already visited ([chapter 13](13-graphs-fundamentals.md)) |
+| List every valid path | Try each next step in turn, never revisiting a place already on the current path, and undo it afterwards ([chapter 15](15-recursion-and-backtracking.md)); there may be a huge number of paths |
 | Find a minimum/maximum value X | Try every candidate X and test feasibility |
 | Answer q queries | Answer each query independently from scratch |
 
-That last column is a complete list of "how to always have *something*". Each row is
-also the seed of the optimised solution — see the next step.
+Between them, those rows cover most interview problems, so you will nearly always have
+*something* correct to say. (`2ⁿ` counts the ways to choose or not choose each of `n`
+items; `n!` is `n × (n − 1) × … × 1`, the number of orders you can put them in.) Each
+row is also where the faster solution comes from, which is the next step.
 
 > 📖 **Go deeper:** [21 · From brute force to optimal](21-pattern-recognition.md#-from-brute-force-to-optimal)
 
@@ -206,16 +294,67 @@ also the seed of the optimised solution — see the next step.
 <a id="step-3-expose-the-bottleneck-the-optimisation-engine"></a>
 ## Step 3 — Expose the bottleneck (the optimisation engine)
 
-This is the step that people treat as magic. It isn't. The **bottleneck** is the
-operation that dominates the running time. **Optimisation is a small set of
-mechanical upgrades**, each triggered by a specific kind of waste.
+This is the step that looks like magic from outside. The **bottleneck** is the operation
+that accounts for most of the running time. Most improvements are one of a small set of
+upgrades, and each goes with a particular kind of waste.
 
 Ask exactly one question:
 
 > ### 🔑 *"What work is my brute force repeating or throwing away?"*
 
-Then match the answer to the table. **Memorise this table** — it is the single most
-reusable artefact in the guide.
+### A beginner-safe optimisation procedure
+
+Do not jump from “too slow” to a pattern name. Use the same five steps every time. On the
+step-count example they look like this:
+
+1. **Name the repeated operation.** “For every run, I add `days` readings from scratch.”
+2. **Count how often it repeats.** There are `n − days + 1` runs of `days` additions
+   each, so at most `n × days`.
+3. **Ask what you would need to remember to make it cheap.** The previous run's total.
+4. **Compare realistic ways to do that.** Adjusting one running total needs a single
+   extra variable. Storing the total of everything before each day
+   ([prefix sums, chapter 04](04-arrays-and-strings.md#prefix-sums-1d)) also works and
+   would allow runs of *different* lengths, but needs an array.
+5. **State why it is safe, and the new cost, before coding.** If you cannot explain why
+   the information you threw away is never needed, the idea is not ready.
+
+Step 3 is where the thinking happens. If you are stuck there, ask it backwards: *if I
+could have the answer to one question for free at each step, which question would I
+choose?* Then look for the structure that answers that question cheaply. For the run
+total the question was "what is the sum of the days I already know?". For the duplicate
+IDs in the [README](README.md) it was "have I seen this value?".
+
+### Say it out loud
+
+> *"The brute force recomputes the sum of every window from scratch — that's the
+> waste. Consecutive windows of `k` days differ by only two elements, so I can slide: add the
+> incoming element, subtract the outgoing one. That takes each window from O(k) to
+> O(1), so the whole thing becomes O(n)."*
+
+Notice the order: **waste → observation → mechanism → new cost.** An interviewer can write
+that down almost word for word.
+
+### Get buy-in before coding
+
+> *"So my plan is to keep one running total and slide it, O(n) time and O(1) space.
+> Does that sound reasonable, or would you like me to explore a different
+> direction before I start coding?"*
+
+This costs 5 seconds and can save you 15 minutes of coding the wrong thing. It also
+gives a well-disposed interviewer a natural moment to nudge you.
+
+### Reference: which waste goes with which tool
+
+These two tables name tools from the whole guide. On a first reading, look only at the
+first four rows of the first one. Return as you finish each chapter: by the end, each row
+should remind you of a problem you have solved.
+
+<details>
+<summary><b>Table 1 — the waste, the upgrade, and what it saves</b></summary>
+
+`k` is a window length or a number of items wanted, `q` a number of queries, `R` the size
+of a range of candidate answers, `L` a word length, and `log` is explained in
+[chapter 03](03-complexity-analysis.md#logarithms-how-many-times-can-you-halve-it).
 
 | The waste in the brute force | The upgrade | Cost change | Chapter |
 |---|---|---|---|
@@ -226,54 +365,19 @@ reusable artefact in the guide.
 | Repeatedly finding the min/max of a set | **Heap** | O(n·k) → O(n log k) | [12](12-heaps-and-priority-queues.md) |
 | Repeatedly finding the max in a *window* | **Monotonic deque** | O(n·k) → O(n) | [09](09-stacks-and-queues.md) |
 | Repeatedly scanning right for "next bigger" | **Monotonic stack** | O(n²) → O(n) | [09](09-stacks-and-queues.md) |
-| Solving the same subproblem again and again | **Memoisation → dynamic programming (DP)** | exponential → polynomial | [17](17-dynamic-programming.md) |
+| Solving the same subproblem again and again | **Memoisation → dynamic programming (DP)** | often exponential → number of *different* subproblems × work for each | [17](17-dynamic-programming.md) |
 | Trying every candidate answer in a **monotone** space (once true, it stays true) | **Binary search on the answer** | O(n·R) → O(n log R) | [07](07-binary-search.md) |
 | Comparing every element against every other | **Sort first** | O(n²) → O(n log n) | [08](08-sorting-and-intervals.md) |
 | Exploring branches that can't possibly win | **Pruning / branch & bound** | huge constant factor | [15](15-recursion-and-backtracking.md) |
-| Re-deriving group membership | **Union-Find** | O(n·m) → ~O(n α(n)) | [20](20-advanced-data-structures.md) |
+| Re-deriving group membership | **Union-Find** | for `n` items and `m` merges or questions: O(n·m) → almost O(n + m) | [20](20-advanced-data-structures.md) |
 | Re-walking string prefixes | **Trie** | O(n·L) lookups → O(L) | [20](20-advanced-data-structures.md) |
 | Range queries **with updates** | **Segment tree / Binary Indexed Tree (BIT)** | O(n) per op → O(log n) | [20](20-advanced-data-structures.md) |
-| Making a choice you can prove you'll never regret | **Greedy** | exponential → O(n log n) | [16](16-greedy.md) |
+| Making a choice you can prove you'll never regret | **Greedy** | often exponential → one sort plus one pass | [16](16-greedy.md) |
 
-```mermaid
-flowchart TD
-    BruteForce["Brute force written"] --> Waste{"What is it wasting?"}
-    Waste -->|"repeated lookups"| Hashing["hash map/set"]
-    Waste -->|"repeated range work"| Ranges["prefix sums / sliding window"]
-    Waste -->|"repeated subproblems"| Memoisation["memoisation → DP"]
-    Waste -->|"repeated min/max"| Heap["heap / monotonic structure"]
-    Waste -->|"scanning a monotone space"| BinarySearch["binary search on answer"]
-    Waste -->|"unordered comparisons"| Sort["sort first"]
-    Waste -->|"hopeless branches"| Prune["pruning"]
-    Hashing --> Complexity["State new complexity,<br/>check against size"]
-    Ranges --> Complexity
-    Memoisation --> Complexity
-    Heap --> Complexity
-    BinarySearch --> Complexity
-    Sort --> Complexity
-    Prune --> Complexity
-```
+</details>
 
-### A beginner-safe optimisation procedure
-
-Do not jump from “too slow” to a pattern name. Use the same five steps every time:
-
-1. **Name the repeated operation.** Example: “For every window, I scan `windowSize`
-   elements to find the maximum.”
-2. **Count how often it repeats.** There are `n-k+1` windows, so the scan costs
-   O(n·k).
-3. **Ask what state would make that operation cheap.** For a window maximum, keep
-   only values that could still become the maximum.
-4. **Compare realistic tools.** A lazy max-heap gives O(n log n); a monotonic deque
-   gives O(n). Both are correct, but the deque uses the stronger “dominated values
-   never recover” observation.
-5. **State the proof and new bound before coding.** If you cannot explain why
-   discarded information is permanently useless, the optimisation is not ready.
-
-Small example: for `[1,3,-1,-3,5]`, `windowSize = 3`, the expected maxima are `[3,3,5]`.
-When `5` arrives, index `1` (`3`) has already expired; `-3` and `-1` are still in
-range but are dominated by the newer `5`. This separates the two jobs a deque
-performs: **expire from the front, dominate from the back**.
+<details>
+<summary><b>Table 2 — when to prefer each tool, and how it goes wrong</b></summary>
 
 | Repeated work | Keep this state | Prefer it when | Alternative | Main pitfall |
 |---|---|---|---|---|
@@ -288,24 +392,7 @@ performs: **expire from the front, dominate from the back**.
 | Prefix-based string lookup | trie | Many keys share prefixes | hash set for whole-key lookup | Paying large memory overhead for a small data set |
 | Choice search | greedy or pruning | A choice can be proved safe, or a branch can be proved hopeless | DP/backtracking | Calling a heuristic “greedy” without an exchange/invariant proof |
 
-### Say it out loud
-
-> *"The brute force recomputes the sum of every window from scratch — that's the
-> waste. Consecutive windows differ by only two elements, so I can slide: add the
-> incoming element, subtract the outgoing one. That takes each window from O(k) to
-> O(1), so the whole thing becomes O(n)."*
-
-Notice the structure of that sentence: **waste → observation → mechanism → new
-complexity.** That is exactly what an interviewer needs to write in their feedback.
-
-### Get buy-in before coding
-
-> *"So my plan is a sliding window with a frequency map, O(n) time and O(k) space.
-> Does that sound reasonable, or would you like me to explore a different
-> direction before I start coding?"*
-
-This costs 5 seconds and can save you 15 minutes of coding the wrong thing. It also
-gives a well-disposed interviewer a natural moment to nudge you.
+</details>
 
 > 📖 **Go deeper:** [21 · From brute force to optimal](21-pattern-recognition.md#-from-brute-force-to-optimal) ·
 > [03 · Reading constraints backwards](03-complexity-analysis.md#8-reading-constraints-backwards)
@@ -316,10 +403,31 @@ gives a well-disposed interviewer a natural moment to nudge you.
 <a id="step-4--argue-correctness-13-min"></a>
 ## Step 4 — Argue correctness (1-3 min)
 
-**This is the step that separates good from great**, and it is the step almost
-nobody does unprompted. You do not need a formal proof. You need a
-**correctness argument**: one or two sentences naming *why* the shortcut is
-safe.
+Few candidates do this without being asked, and it is often what an interviewer probes
+next. You do not need a formal proof. You need one or two sentences saying *why* the
+shortcut cannot miss the answer. For the step counts it was: "`total` is always exactly
+the current run, and I look at every run."
+
+**How to build one.** Go through these five checks:
+
+1. **State the invariant in plain language.** An **invariant** is a fact that
+   stays true before and after every iteration. Name it.
+2. **Check the start.** Why is it true before any work?
+3. **Check one update.** Why does each branch preserve it?
+4. **Connect it to the answer.** When the loop stops, why does the invariant imply
+   the returned value is exactly right?
+5. **Try to break it.** Use the smallest awkward case: duplicates, all negatives,
+   one item, or an answer at a boundary.
+
+**Example.** You must find two positions in an unsorted list whose values add to `target`.
+You walk along the list keeping a map called `seen`, from each earlier value to its
+position, and at each value you look up `target − value`. The invariant is “`seen` contains exactly
+the earlier values.” It starts empty, inserting after the lookup preserves it, and
+a found complement uses two different indices. Inserting before looking up would
+break the proof when `target = 2 × value`, because the current element could match itself.
+
+<details>
+<summary><b>Reference: the sentence each technique needs</b> (come back as you learn them)</summary>
 
 | Technique | The sentence you need |
 |---|---|
@@ -333,30 +441,16 @@ safe.
 | **Monotonic stack** | "The stack holds indices with monotone values (increasing for next-smaller, decreasing for next-greater); anything popped has just found its answer and can never be an answer for anything later." |
 | **Heap for top-k** | "The min-heap's root is the smallest of the current best k; anything smaller than it can never be in the final k." |
 
-**Rubber-duck correctness check:**
+</details>
 
-1. **State the invariant in plain language.** An **invariant** is a fact that
-   stays true before and after every iteration. Name it.
-2. **Check the start.** Why is it true before any work?
-3. **Check one update.** Why does each branch preserve it?
-4. **Connect it to the answer.** When the loop stops, why does the invariant imply
-   the returned value is exactly right?
-5. **Try to break it.** Use the smallest awkward case: duplicates, all negatives,
-   one item, or an answer at a boundary.
-
-Example: in two-sum with a `seen` map, the invariant is “`seen` contains exactly
-the earlier values.” It starts empty, inserting after the lookup preserves it, and
-a found complement uses two different indices. Inserting before looking up would
-break the proof for `target = 2*value` because the current element could match itself.
-
-> 🎤 **The follow-up you should expect at Google:** *"How do you know that's
+> 🎤 **A follow-up to expect:** *"How do you know that's
 > correct?"* If you have already answered it unprompted, you have converted a
 > potential stumble into a strong signal.
 
 ⚠️ **This step is also your bug filter.** If you can't articulate why the approach
-is correct, there is a meaningful chance it isn't. Greedy especially: before
-committing, spend 30 seconds actively *hunting a counterexample*. See
-[16 · Greedy](16-greedy.md).
+is correct, there is a real chance it isn't. Be most careful with a **greedy** method, one
+that takes what looks best at each step and never reconsiders. Before committing, spend 30
+seconds trying to break it with a small input. See [16 · Greedy](16-greedy.md).
 
 > 📖 **Go deeper:** [16 · Greedy](16-greedy.md) ·
 > [07 · Binary search on the answer](07-binary-search.md#binary-search-on-the-answer)
@@ -384,6 +478,15 @@ committing, spend 30 seconds actively *hunting a counterexample*. See
    plain one.
 
 ### Bad vs good — the same algorithm
+
+The task here: find the length of the longest stretch of a string that uses at most a
+given number of *different* characters. In `"eceba"` with a limit of 2 the answer is 3, for
+`"ece"`. The method is a stretch with two moving ends: take in one character on the right,
+and while there are too many different characters, let go of characters on the left. A map
+holds how many of each character are inside; a character whose count reaches zero is removed
+from the map, so the map's size is the number of different characters. (The limit is assumed to be
+zero or more, and "character" means one Kotlin `Char`.) Read both versions and see how long it takes
+you to check each one.
 
 ```kotlin
 // 👎 Correct, but hard to follow — the interviewer can't verify it in their head
@@ -431,9 +534,8 @@ fun longestSubstringWithDistinctLimit(text: String, distinctLimit: Int): Int {
 }
 ```
 
-The second version costs you ten extra seconds of typing and buys you a materially
-better score on the **coding** axis — plus it makes Step 6 far easier, because you
-can actually read your own code while dry-running it.
+The second version takes a little longer to type. In return the interviewer can check it
+by reading, and so can you, which is what Step 6 needs.
 
 `?:` is Kotlin for "if this is null, use the default"; `!!` means "this key is
 present — crash if I am wrong." `getOrDefault` is the same idea with a named
@@ -481,10 +583,56 @@ drops `e` then `c` and leaves `"eb"`. At `right = 4` it drops `e` and leaves
 | **The answer** | no valid answer exists, multiple valid answers, answer at the boundary |
 | **Arithmetic** | overflow in a sum or a midpoint, division by zero, negative modulo |
 
+### When you can run code: compare with the brute force
+
+A hand trace checks the cases you thought of. When you are practising, or at work, you can
+also check the ones you did not. Keep the slow version, generate thousands of *small*
+random inputs, and stop at the first disagreement. This is called **stress testing**. (The two
+functions are repeated here, without their input checks, so that the block runs on its own.)
+
+```kotlin
+import kotlin.random.Random
+
+fun bestRunSlow(steps: IntArray, days: Int): Long =
+    (0..steps.size - days).maxOf { start -> (0 until days).sumOf { steps[start + it].toLong() } }
+
+fun bestRun(steps: IntArray, days: Int): Long {
+    var total = 0L
+    for (day in 0 until days) total += steps[day]
+    var best = total
+    for (joining in days until steps.size) {
+        total += steps[joining].toLong() - steps[joining - days]
+        best = maxOf(best, total)
+    }
+    return best
+}
+
+fun main() {
+    val random = Random(seed = 1)
+    repeat(100_000) {
+        val steps = IntArray(random.nextInt(1, 7)) { random.nextInt(-3, 4) }
+        val days = random.nextInt(1, steps.size + 1)
+        check(bestRun(steps, days) == bestRunSlow(steps, days)) { "${steps.toList()}, days=$days" }
+    }
+    println("no disagreement found")
+}
+```
+
+Three choices make it effective. The arrays are short, so a failing case is small enough
+to trace by hand. The values come from a tiny range that includes negatives and zero, so
+repeats and ties happen constantly. The seed is fixed, so a failure can be reproduced. To
+see it work, start `best` at `0L` instead of `total`: it fails almost at once on an array
+of negative numbers, a case that is easy to forget by hand.
+
+Passing does not prove the code is right. It makes a mistake on inputs *like these* unlikely.
+Invalid input, overflow and speed each need a test of their own.
+
 ### Close with complexity, unprompted
 
+For the two-ended method above, a good closing statement sounds like this:
+
 > *"Time is O(n): each of `left` and `right` moves forward at most n times, so
-> despite the nested while loop each character is added once and removed once.
+> despite the nested while loop each character is added once and removed at most once.
 > That is an **amortised** bound — some iterations do more work, but the total
 > across all of them is still O(n). Space is O(k) (where k = distinctLimit) for the map — at most k+1
 > keys at any moment."*
@@ -499,8 +647,9 @@ most n times" is the reasoning that earns the point.
 
 ## The stuck protocol
 
-You will get stuck. The difference between candidates is whether being stuck looks
-like *panic* or like *method*. Run this ladder, out loud.
+You will get stuck. What matters is having a next thing to do. Work down this
+list, out loud. It names tools from later chapters; until you know them, steps 1–3 and 6
+are the ones to use.
 
 ```mermaid
 flowchart TD
@@ -513,13 +662,13 @@ flowchart TD
     BruteForce --> Hint["7. Ask for a hint<br/>— specifically"]
 ```
 
-- **1. Re-read the constraints.** `n ≤ 20` screams bitmask/backtracking. `n ≤ 10⁵`
-  screams O(n log n). `1 ≤ nums[i] ≤ n` screams cyclic sort or index-as-hash. The
-  constraints are often a coded message about the intended solution — see the table in
+- **1. Re-read the constraints.** `n ≤ 20` suggests trying every combination. `n ≤ 10⁵`
+  suggests sorting or a single pass. `1 ≤ nums[i] ≤ n` suggests using values as array
+  positions. The limits often tell you which solution was intended — see the table in
   [21 · Pattern Recognition](21-pattern-recognition.md).
 - **2. Do a tiny example by hand, then introspect.** Solve size = 3 or size = 4 manually,
-  then ask: *"what did my brain just do?"* Your intuition already ran an algorithm —
-  your job is to name it. This is remarkably effective and badly underused.
+  then ask: *"what did I just do, exactly?"* You have already carried out some procedure;
+  your job is to describe it precisely enough to code.
 - **3. Solve an easier version.** What if the array were sorted? What if there were no
   duplicates? What if limit = 1? What if it were a tree instead of a graph? Solving the
   easy version usually reveals the structure, and the general case is often the easy
@@ -530,8 +679,7 @@ flowchart TD
   feasibility check inside a binary search.
 - **5. Walk the toolbox out loud.** Ten seconds each: *"Would sorting help? Would a
   hash map help? Is there a monotone quantity I could binary search on? Is this
-  secretly a graph?"* Interviewers explicitly like this — it shows a systematic mind
-  rather than a lucky one.
+  secretly a graph?"* It also lets the interviewer see where you are and nudge you.
 - **6. Brute force it and attack the waste.** Fall back to Steps 2–3. It always
   produces *something*.
 - **7. Ask for a hint — specifically.** Not *"I'm stuck"*, but:
@@ -550,7 +698,9 @@ That question demonstrates progress, self-awareness and a hypothesis. It reads a
 > 📖 **Go deeper:** [21 · Constraint table](21-pattern-recognition.md#-the-constraint-table) ·
 > [23 · Asking for a hint](23-mock-interview-playbook.md#asking-for-a-hint-gracefully)
 
-*Let's put all six steps together on a classic interview problem so you can hear what the full CLEAR loop sounds like in real time.*
+*The next two sections run all six steps on full interview problems. If this is your first
+time through the guide, you can go to the [one-page summary](#the-one-page-summary) and
+[check yourself](#check-yourself), and return here after chapters 07 and 09.*
 
 ---
 
@@ -560,6 +710,11 @@ That question demonstrates progress, self-awareness and a hypothesis. It reads a
 the maximum value in every contiguous window of size `windowSize`, as an array.
 
 **Expected result:** `[1,3,-1,-3,5,3,6,7]`, `windowSize = 3` → `[3,3,5,5,6,7]`.
+
+It looks like the step-count problem, and the first idea is to reuse that trick. It does
+not work: when a value leaves a *sum* you can subtract it, but when the largest value
+leaves a window, the old maximum tells you nothing about what the new one is. So we need
+to remember something else.
 
 > 🌍 **Real-world framing:** Imagine tracking the peak CPU load over a rolling 3-minute
 > monitoring window. When a new spike of `5` arrives, any older, smaller reading still
@@ -572,7 +727,7 @@ the maximum value in every contiguous window of size `windowSize`, as an array.
 | **Expected answer** | One maximum per length-`windowSize` contiguous window; output length `n-windowSize+1` |
 | **Constraints / guarantees** | `1 ≤ windowSize ≤ n`, negatives allowed, `n ≤ 10⁵` |
 | **Clues** | *contiguous windows*, adjacent windows overlap, repeatedly need a maximum |
-| **Target complexity** | O(n log n) is viable; O(n) is preferable; O(n·k) is not |
+| **Target complexity** | Scanning every window, O(n·k) where `k` is the window size, is too slow. O(n) is best; O(n log n), a little more than O(n), would pass |
 | **First safe move** | Enumerate each window and scan it for a maximum |
 
 ### C — Clarify
@@ -586,8 +741,9 @@ Example: `numbers = [1,3,-1,-3,5,3,6,7]`, `windowSize = 3` → `[3,3,5,5,6,7]`.
 ### L — Lay out a brute force
 
 > *"For each of the n − windowSize + 1 windows, scan its windowSize elements for the max. That's
-> O(n·k) — with n = 10⁵ and windowSize = 10⁵ that's one window of 10⁵ elements (10⁵ operations), not 10¹⁰. Mid-size windows are the expensive case: windowSize ≈ n/2 is about 2.5×10⁹ operations, far too slow. But it's
-> correct, so it's my baseline."*
+> O(n·k). The worst case is a window of about half the array: with n = 10⁵ that is about
+> 50,000 windows of 50,000 elements, 2.5×10⁹ steps, far too slow. But it's correct, so
+> it's my baseline."*
 
 ### E — Expose the bottleneck
 
@@ -595,12 +751,29 @@ Example: `numbers = [1,3,-1,-3,5,3,6,7]`, `windowSize = 3` → `[3,3,5,5,6,7]`.
 > rescan all of them. I need the max of a set that changes by one insertion and one
 > deletion per step."*
 >
+Before choosing a structure, look at which values could still matter. Take the window
+`1, 3, -1`. The `1` arrived before the `3` and is smaller. Every later window that still
+contains the `1` also contains the `3`, because the `3` leaves later. So the `1` is never
+needed again, and you can forget it. (If the two were equal, the older one would be just as
+unnecessary: the newer one gives the same maximum for longer.) The `-1` is different: it is smaller than the
+`3` but will still be there after the `3` has gone, so it must be kept.
+
+The rule: **an element is useless as soon as a newer element at least as large arrives.**
+What survives is a list in arrival order whose values get smaller and smaller, and its
+first entry is the current maximum. We remove from both ends of that list: useless values
+from the back, and expired ones from the front. A list that allows cheap adding and
+removing at both ends is called a **deque** (say "deck"; short for double-ended queue).
+Because its values only go down, this one is called a *monotonic* deque.
+
+Said aloud in an interview, including the alternative (a **heap** is a structure that
+always hands you its largest or smallest item; see [chapter 12](12-heaps-and-priority-queues.md)):
+
 > *"Option A: a max-heap. Insert is O(log n), but removing the outgoing element is
 > O(n) in a binary heap — unless I use lazy deletion and only pop stale entries from
 > the top, which gives O(n log n). That would pass."*
 >
 > *"Option B: a monotonic deque. Here's the observation — **if `numbers[earlier] ≤ numbers[later]`
-> and `earlier < later`, then `numbers[earlier]` can never be the maximum of any window that contains
+> and `earlier < later`, then `numbers[earlier]` is never needed in any window that contains
 > `later`**, because `later` is in every future window that `earlier` is in, and it's at least as
 > big. So `numbers[earlier]` is permanently useless and I can discard it. That leaves a deque
 > of indices whose values are strictly decreasing, and the front is always the
@@ -609,9 +782,10 @@ Example: `numbers = [1,3,-1,-3,5,3,6,7]`, `windowSize = 3` → `[3,3,5,5,6,7]`.
 ### A — Argue correctness
 
 > *"Invariant: the deque holds indices from the current window, in increasing index
-> order, with strictly decreasing values. The front is therefore the maximum of the
+> order, with strictly decreasing values, and every index still inside the window that I dropped early
+> has a newer value at least as large in the deque. The front is therefore the maximum of the
 > window. It's maintained because (a) I pop from the back anything ≤ the incoming
-> value — by the observation above those can never be a future max — and (b) I pop
+> value — by the observation above those are never needed again — and (b) I pop
 > from the front any index that has fallen out of the window. Every index is pushed
 > once and popped at most once, so the total work is O(n) amortised."*
 
@@ -621,7 +795,7 @@ Example: `numbers = [1,3,-1,-3,5,3,6,7]`, `windowSize = 3` → `[3,3,5,5,6,7]`.
 
 ```kotlin
 fun maxSlidingWindow(numbers: IntArray, windowSize: Int): IntArray {
-    if (numbers.isEmpty() || windowSize <= 0) return IntArray(0)
+    require(windowSize in 1..numbers.size) { "window must fit inside the array" }
 
     val result = IntArray(numbers.size - windowSize + 1)
     // Holds INDICES, values strictly decreasing front → back.
@@ -685,7 +859,8 @@ Output `[3,3,5,5,6,7]` ✅
 **Edge cases:** `windowSize = 1` → deque never holds more than one useful index, output equals
 the input ✅. `windowSize = n` → one window, the deque converges to the global max ✅. All
 equal values → the `<=` in the back-pop keeps only the newest index, still correct ✅.
-Empty array → guarded ✅.
+An empty array or a window longer than the array is rejected by `require`; ask
+what the interviewer wants there ✅.
 
 **Complexity:** *"O(n) time — each index is added to the deque exactly once and
 removed at most once, so the inner while loop is amortised O(1). O(k) space for the
@@ -706,12 +881,13 @@ realistic interview and the one nobody practises.
 in order) and `days`, find the minimum ship capacity such that all packages ship
 within `days` days, shipping in the given order.
 
-**Expected result:** `weights = [1,2,3,1,1]`, `days = 4` → minimum capacity `3`.
+**Expected result:** `weights = [1,2,3,1,1]`, `days = 2` → minimum capacity `5`: day one
+carries `1 + 2`, day two carries `3 + 1 + 1`.
 
 > 🌍 **Real-world framing:** You are booking a cargo ship for a fixed conveyor belt of
 > parcels. If a ship with capacity `10` can clear the belt in 4 days, a larger ship with
-> capacity `11` or `12` can definitely clear it in 4 days too—that monotone threshold is
-> what unlocks binary search on the capacity.
+> capacity `11` or `12` can definitely clear it in 4 days too—that one-way
+> behaviour is what we will use.
 
 | Question decoding | Extracted information |
 |---|---|
@@ -719,12 +895,12 @@ within `days` days, shipping in the given order.
 | **Expected answer** | The smallest integer capacity that finishes on time |
 | **Constraints / guarantees** | Contiguous daily loads, no reordering; `n` around `5×10⁴` |
 | **Clues** | *minimum feasible value* and increasing capacity can only help |
-| **Target complexity** | About O(n log range); scanning every capacity is too slow |
+| **Target complexity** | A few dozen simulations is fine; one simulation per possible capacity is not |
 | **First safe move** | Simulate shipping for one proposed capacity, then try all capacities |
 
 ### C — Clarify
 
-> *"Order is fixed, so I'm partitioning the array into `days` contiguous groups.
+> *"Order is fixed, so I'm partitioning the array into at most `days` contiguous groups.
 > Weights are positive. n up to ~5×10⁴. Capacity must be at least the largest single
 > weight, or that package can never ship."*
 
@@ -753,6 +929,22 @@ is a positive signal. Silently guessing and hoping is not.
 
 ### E — Expose the bottleneck
 
+Write out what the brute force finds on the example, with `days = 2`:
+
+| Capacity | Loads per day | Days needed | Within 2 days? |
+|---:|---|---:|---|
+| 3 | `1+2`, `3`, `1+1` | 3 | no |
+| 4 | `1+2`, `3+1`, `1` | 3 | no |
+| 5 | `1+2`, `3+1+1` | 2 | **yes** |
+| 6 | `1+2+3`, `1+1` | 2 | yes |
+| 7 | `1+2+3+1`, `1` | 2 | yes |
+| 8 | everything | 1 | yes |
+
+The last column says no, no, then yes for ever. After seeing "yes" at 6 there was no need
+to test 7 or 8. So test one in the middle: a "yes" rules out everything larger as the
+*smallest* answer, and a "no" rules out everything smaller. Each test removes half of what
+is left. That is **binary search**, applied to possible answers rather than to an array.
+
 > *"The brute force tries every capacity linearly. But notice: **if capacity `capacity`
 > works, then any capacity larger than `capacity` also works** — more room can never
 > require more days. So `canShip(capacity)` is a monotone boolean: false, false, …, false,
@@ -760,13 +952,11 @@ is a positive signal. Silently guessing and hoping is not.
 
 ### A — Argue correctness
 
-> *"Two claims. First, monotonicity: with capacity `largerCapacity > capacity`, run the same greedy —
-> every day can carry at least what it carried before, so the number of days is
-> non-increasing. Hence the feasible set is an upward-closed interval and binary
-> search is valid. Second, `canShip` itself: loading greedily until the next package
-> would overflow is optimal for a fixed capacity, because deliberately leaving room
-> on a day can never let you finish sooner — you'd just be pushing the same suffix
-> further right. Search range is `[max(weights), sum(weights)]`."*
+> *"Two claims. First, monotonicity: take any schedule that works with some capacity. The very
+> same schedule works with a larger one. So once a capacity is feasible, every larger one is, and
+> binary search is valid. Second, `canShip` itself: loading each day until the next package
+> would not fit is optimal for a fixed capacity, because after every day it has shipped at least
+> as many packages as any other schedule could have. Search range is `[max(weights), sum(weights)]`."*
 
 ### R — Realise the code
 
@@ -814,27 +1004,24 @@ private fun canShip(weights: IntArray, days: Int, capacity: Long): Boolean {
 
 ### V — Verify
 
-**Dry run** on the stated example `weights = [1,2,3,1,1]`, `days = 4`.
+**Dry run** on the stated example `weights = [1,2,3,1,1]`, `days = 2`.
 `low = 3` (heaviest package), `high = 8` (sum). Midpoint is `low + (high - low) / 2`.
 
 | low | high | middle | canShip(middle)? | new range |
 |----|----|-----|---------------|-----------|
 | 3 | 8 | 5 | ✅ (2 days) | [3, 5] |
-| 3 | 5 | 4 | ✅ (3 days) | [3, 4] |
-| 3 | 4 | 3 | ✅ (3 days) | [3, 3] |
+| 3 | 5 | 4 | ❌ (3 days) | [5, 5] |
 
-`low == high == 3` ✅ — matches the expected result.
-
-`canShip(3)` packs day 1 as `1+2`, day 2 as `3`, day 3 as `1+1`. Three days
-fit in four, and nothing smaller can carry the weight-3 package.
+`low == high == 5` ✅ — matches the table above after two simulations instead of three.
+The saving grows with the range: a range of a million capacities needs about 20.
 
 **Edge cases:** `days = 1` → `low` converges to `sum` ✅. `days ≥ n` → converges to
 `max(weights)` ✅. Single package ✅. **Overflow:** `sum` of 5×10⁴ packages of weight
 500 is 2.5×10⁷, comfortably inside `Int` — but *"if weights could be up to 10⁹ I'd
 use `Long` for the sum"* is worth saying.
 
-**Complexity:** *"O(n log(sum − max + 1)) time — each feasibility check is O(n)
-and we do log(range size) of them. O(1) extra space."*
+**Complexity:** *"O(n log(sum − max + 1)) time — each check is O(n), and the number of
+checks is how many times the range can be halved, which is what `log` means. O(1) extra space."*
 
 > 📖 **Go deeper:** [07 · Binary search on the answer](07-binary-search.md#binary-search-on-the-answer) ·
 > [07 · Overflow-safe midpoint](07-binary-search.md#overflow-safe-midpoint) ·
@@ -850,7 +1037,7 @@ and we do log(range size) of them. O(1) extra space."*
 | *"Why is that correct?"* | Depth vs memorisation | The invariant, in one sentence (Step 4) |
 | *"What's the space complexity?"* | Completeness | Count every allocation, including the recursion stack |
 | *"What if the input doesn't fit in memory?"* | Scaling instinct | Streaming, external sort, chunking, sketch structures |
-| *"What if there are concurrent updates?"* | Real-world instinct | Segment tree / BIT, or locking/immutability trade-offs |
+| *"What if the data changes between questions?"* | Whether you notice that precomputed results go stale | A structure that supports updates, such as a segment tree ([20](20-advanced-data-structures.md)). If several *threads* are involved, that is a separate problem: say who owns the data, and use a lock or immutable snapshots |
 | *"Would you change anything for production?"* | Judgement | Input validation, naming, tests, and *"I'd keep the O(n log n) version if it's clearer and n is small"* |
 
 ---
@@ -868,6 +1055,44 @@ and we do log(range size) of them. O(1) extra space."*
 
 ---
 
+## Check yourself
+
+Work these on paper. For each, write the brute force, name the repeated work, and say why
+your improvement is safe.
+
+1. You are given daily temperatures and asked, for many pairs of days `(a, b)`, for the sum
+   of temperatures from day `a` to day `b`. The brute force adds them up for each question.
+   What is repeated, and what would you store?
+2. `bestRun` is changed to find the best run of *at least* `days` days. Does sliding one
+   total still consider every candidate? If not, which candidates are missed?
+3. You have unlimited coins worth `1, 3, 4` and want to make an amount with as *few* coins as
+   possible. A friend's plan is "always take the largest
+   coin that fits". Find an amount where it uses too
+   many.
+4. *(After reading the window-maximum example.)* Trace the deque for `[4, 2, 2, 1]` with window size 2.
+
+<details>
+<summary><b>Answers</b></summary>
+
+1. Every question re-adds days that other questions already added. Store `upTo[i]`, the
+   total of all days before day `i`. The answer is `upTo[b + 1] − upTo[a]`: everything up to
+   and including `b`, minus everything before `a`. It is safe because the days before `a`
+   appear in both totals and cancel. One pass to build, then one subtraction per question.
+2. No. Sliding one fixed-length total only ever looks at runs of exactly `days` days. With
+   `[5, 5, 5]` and `days = 2` it answers 10, but the whole array gives 15. Every start with
+   every sufficient length is a candidate, so a different quantity must be remembered: for
+   each end, the *smallest* `upTo` value at least `days` positions earlier.
+3. Amount 6. The rule takes `4 + 1 + 1`, three coins, while `3 + 3` uses two. One small
+   counterexample is enough to reject a rule.
+4. Positions, with values in brackets: after index 0, `[0(4)]`. Index 1: `2` is smaller, so
+   keep both, `[0(4), 1(2)]`, output 4. Index 2: position 0 has expired, and the older `2`
+   is no larger than the new one, so it goes too: `[2(2)]`, output 2. Index 3:
+   `[2(2), 3(1)]`, output 2. Result `[4, 2, 2]`.
+
+</details>
+
+---
+
 ## 📇 Problem Index
 
 Every problem referenced in this chapter, sorted by problem number, with its canonical statement and [AlgoMonster](https://algo.monster/) walkthrough side by side.
@@ -881,8 +1106,11 @@ Every problem referenced in this chapter, sorted by problem number, with its can
 
 ---
 
-➡️ Next: **[03 · Complexity Analysis](03-complexity-analysis.md)** — the language you
-need to make Steps 2, 3 and 6 precise.
+You can now take an unfamiliar problem from its statement to a checked solution, and you
+have something to do when you are stuck. So far "too slow" has been a rough count.
+
+➡️ Next: **[03 · Complexity Analysis](03-complexity-analysis.md)** makes steps 2, 3 and 6
+precise.
 
 ---
 

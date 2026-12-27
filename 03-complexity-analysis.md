@@ -1,19 +1,24 @@
 # 03 · Complexity Analysis
 
-> **Complexity is the language interviews are conducted in.** Every design decision
-> you make in [the framework](02-problem-solving-framework.md) is justified by a
-> complexity claim, and every claim will be probed. This chapter makes you able to
-> *derive* a bound rather than recall one — including the awkward cases (amortised,
-> recursive, expected-vs-worst) where most candidates get vague and lose points.
+> **How to say, before you run it, whether a piece of code is fast enough.** The chapter
+> starts by counting steps with ordinary arithmetic, explains logarithms from halving, and
+> only then introduces the notation. After that it covers the cases that need more care:
+> recursion, costs that average out, and memory.
 
-> 🧠 **Reframe:** Beginners treat Big-O as an after-the-fact label you tack onto finished
-> code. Experienced solvers use complexity **in reverse before writing a line**: the input
-> constraint (`n ≤ 10⁵`) sets an operation budget (~10⁷–10⁸ ops), which immediately rules
-> out O(n²) and points straight to the family of legal algorithms.
+You write a function that finds duplicate contacts. On your phone, with 200 contacts, it
+is instant. A customer with 50,000 contacts reports that the app freezes. Nothing is broken;
+the function simply does far more work on a bigger list, and it was possible to know that
+on the day you wrote it. This chapter is how.
 
-**Where this fits:** Prerequisite for every data-structure chapter (`04`–`20`). Pair this chapter with [02 · The Problem-Solving Framework](02-problem-solving-framework.md) to price your brute-force baseline and [21 · Pattern Recognition](21-pattern-recognition.md) to turn `n` into a shortlist of tools.
+**First reading:** from here to the end of section 4, then the short opening of section 5 ("First, what
+a function calling itself does"), then section 7 up to "Space of common sorts", then section 8. That is enough for chapters 04–07. Read section 6 when chapter 04
+talks about growing lists, and section 5 with
+[15 · Recursion](15-recursion-and-backtracking.md) or before merge sort in
+[08](08-sorting-and-intervals.md). Section 9 is a lookup table.
 
 **In this chapter:**
+[Counting steps](#start-by-counting-steps) ·
+[Logarithms](#logarithms-how-many-times-can-you-halve-it) ·
 [Why it matters](#1-why-it-actually-matters) ·
 [The notations](#2-the-notations-o-omega-theta) ·
 [Deriving a bound](#3-deriving-a-bound-mechanically) ·
@@ -31,54 +36,155 @@
 
 ---
 
+## Start by counting steps
+
+Take the simplest loop there is, adding up a list:
+
+```kotlin
+fun sum(values: IntArray): Long {
+    var total = 0L                      // 1 step
+    for (value in values) {
+        total += value                  // 1 step for each value
+    }
+    return total                        // 1 step
+}
+```
+
+For 5 values that is 1 + 5 + 1 = 7 steps. For 1,000 values it is 1,002. For `n` values it
+is `n + 2`. What counts as "one step" is a choice; you could also charge for moving to the
+next value and get `2n + 2`. Hold on to that thought, because it is the reason the notation
+in section 2 looks the way it does.
+
+Now a loop inside a loop. This counts pairs of equal values:
+
+```kotlin
+fun equalPairs(values: IntArray): Long {
+    var pairs = 0L
+    for (first in values.indices) {
+        for (second in first + 1 until values.size) {
+            if (values[first] == values[second]) pairs++      // how often does this run?
+        }
+    }
+    return pairs
+}
+```
+
+With 5 values, the first is compared with 4 others, the next with 3, then 2, 1 and 0:
+4 + 3 + 2 + 1 = 10 comparisons. To get a formula for any `n`, write the sum forwards and
+backwards and add the columns:
+
+```text
+     4  +  3  +  2  +  1
+  +  1  +  2  +  3  +  4
+  =  5  +  5  +  5  +  5   =  4 × 5 = 20,  which is the sum twice, so the sum is 10
+```
+
+There are `n − 1` columns, each adding to `n`, so the number of comparisons is
+`n(n − 1)/2`. This sum appears everywhere, so it is worth being able to rebuild it.
+
+Now compare two step counts, one for a method with a fixed start-up cost and one for the pair loop:
+
+| `n` | `3n + 100` | `n(n − 1)/2` |
+|---:|---:|---:|
+| 10 | 130 | **45** |
+| 100 | **400** | 4,950 |
+| 1,000 | **3,100** | 499,500 |
+| 100,000 | **300,100** | 4,999,950,000 |
+
+At `n = 10` the pair loop is the cheaper one. At 100,000 it does more than ten thousand
+times as much work. The 3 and the 100 made a difference only while the input was small;
+after that the *shape* of the formula decided everything. When `n` doubles, the first
+formula roughly doubles and the second roughly quadruples.
+
+That is the idea behind all of complexity analysis: ignore the details that stop mattering
+and describe how the count grows.
+
+**Quick check.** How many times does `work++` run?
+(a) `for (i in 0 until n) for (j in 0 until 5) work++`
+(b) `for (i in 0 until n) work++` followed by `for (j in 0 until n) work++`
+(c) `for (i in 0 until n) for (j in 0 until n) work++`
+
+<details>
+<summary><b>Answers</b></summary>
+
+(a) `5n`: five times for each of `n`. Two loops, but it only doubles when `n` doubles.
+(b) `2n`: one loop finishes before the other begins, so the counts add.
+(c) `n²`: the inner loop runs in full for every value of the outer one, so they multiply.
+
+</details>
+
+### Logarithms: how many times can you halve it?
+
+Someone picks a number from 1 to 16 and tells you "higher" or "lower" after each guess.
+Guess the middle and half the numbers are gone: 16 → 8 → 4 → 2 → 1. After four halvings one
+number is left.
+
+That count, *how many times can I halve `n` before reaching 1*, is the **logarithm** of `n`
+in base 2, written `log₂ n`. So `log₂ 16 = 4`. Read the other way, it says that four 2s
+multiplied together make 16: `2 × 2 × 2 × 2 = 2⁴ = 16`. If a number is not a power of two, you
+get a fraction: `log₂ 10 ≈ 3.32`. When counting steps we round, because you cannot do a third
+of a halving.
+
+What makes logarithms useful is how slowly they grow:
+
+| `n` | Halvings, about | Because |
+|---:|---:|---|
+| 16 | 4 | 2⁴ = 16 |
+| 1,000 | 10 | 2¹⁰ = 1,024 |
+| 1,000,000 | 20 | 2²⁰ = 1,048,576 |
+| 1,000,000,000 | 30 | 2³⁰ = 1,073,741,824 |
+
+Multiplying the input by a thousand adds only ten steps. If a method halves what is left at
+each step, a billion items is not much harder than a thousand. Remember "a thousand is ten
+halvings" and you can estimate the rest: 200,000 is a bit under 2¹⁸ = 262,144, so about 18.
+
+Two more facts cover nearly every use:
+
+- **It works for doubling too.** Starting from 1 and doubling, you pass `n` after about
+  `log₂ n` steps, because doubling is halving played backwards.
+- **`n log n` means doing about `log n` work for each of `n` items.** For a million items
+  that is 1,000,000 × 20 = 20 million: closer to one pass over the data than to
+  comparing all pairs, which would be 500 billion. Good sorting algorithms cost this much.
+
+You may have met logarithms in base 10, which count divisions by ten. They differ only by a
+fixed factor: `log₂ n` is always about 3.32 times `log₁₀ n`. Since we are about to ignore fixed
+factors, we just write `log n`.
+
+---
+
 ## 1. Why it actually matters
 
-Three distinct reasons, and only the first is obvious:
+Counting steps gives you three things:
 
-1. **It tells you if your idea is viable** — *before* you spend 15 minutes coding it.
-2. **It is the vocabulary of the optimisation step.** "This is O(n²) because I rescan
-   the window" is simultaneously the diagnosis and the fix.
-3. **It is directly scored.** Stating time *and* space unprompted, with a
-   justification, is a checkbox on the rubric. Saying "it's O(n) I think" is not.
+1. **You can judge an idea before coding it.** Fifteen minutes of typing is a high price for
+   discovering that a method is too slow.
+2. **You can say what is wrong.** "This grows with the square of the input, because I
+   re-scan the list for every item" is a diagnosis that already contains the fix.
+3. **In an interview, people ask.** An answer with a reason ("each item is added once and
+   removed once") carries weight that "it's fast, I think" does not.
 
-> 💡 **The single most useful skill here** is going *backwards*: reading `n ≤ 10⁵`
-> and concluding "the intended solution is O(n log n)". That inference alone
-> eliminates most wrong directions before you take them. See
+> 💡 You will also use it *backwards*. If a problem says there may be 100,000 items, then
+> 5 billion pairs is too many, so the intended solution does not compare all pairs. You know
+> that before having any idea what the solution is. See
 > [§8](#8-reading-constraints-backwards).
 
-> 🏭 **Where this is actually used.** Outside interviews, complexity is how capacity
-planning and service-level-objective (SLO) budgeting are argued: "requests grow 10×
-next quarter, so does this stay inside the 200 ms budget?" is a growth-rate question.
-A database query planner picks an index (O(log n) descent) over a full table scan
-(O(n)) on exactly this reasoning, and the O(n²) log parser that was fine on a
-developer laptop with 5,000 lines is what falls over on a 5,000,000-line production
-file. Big-O is also the shared shorthand in design reviews — it lets two engineers
-compare two designs in a sentence instead of a benchmark.
-
-### Reusable question-decoding box
-
-Complexity analysis starts with the contract, not the loops. Use this before
-choosing an algorithm:
-
-| Decode field | What to record |
-|---|---|
-| **Given inputs** | Independent sizes (`n`, `m`, `V`, `E`, value range), data shape, mutability |
-| **Expected answer** | Value/index/count/collection, plus one tiny input → output |
-| **Constraints / guarantees** | Maximum sizes, sortedness, uniqueness, value bounds, number of queries |
-| **Clues** | *all pairs*, *contiguous*, *many queries*, *stream*, *minimum feasible* |
-| **Target complexity** | Candidate bounds that fit the largest case, including body and I/O costs |
-| **First safe move** | Write the obvious correct method and count its operations before optimising |
-
-> Keep sizes separate until the end. A loop over `n` items nested inside a loop
-> over `m` items is O(n·m), not automatically O(n²).
+> 🏭 **Where this is actually used.** "Requests will grow 10× next quarter; does this stay
+> inside the 200 ms budget?" is a growth question. A log parser that takes `n²` steps feels
+> fine on a developer's 5,000-line file and falls over on a 5,000,000-line one: a thousand
+> times the input, a million times the work.
 
 ---
 
 ## 2. The notations: O, Omega, Theta
 
-All three symbols describe **asymptotic** behaviour — how the running time grows as
-`n` heads towards infinity, ignoring machine speed and one-off setup costs. They
-answer *"what shape is the curve?"*, never *"how many milliseconds?"*.
+We want a short way to write "grows like `n`" or "grows like `n²`" that does not depend on
+how fast the machine is or on whether we charged one step or two for something. That is all
+this notation does. It describes the shape of the curve for large inputs (the word is
+**asymptotic**) and never a number of milliseconds.
+
+So `n + 2`, `2n + 2` and `3n + 100` are all written **O(n)**, read "order n" or "big O of n".
+The pair count `n(n − 1)/2 = n²/2 − n/2` is **O(n²)**. A fixed number of steps, whatever the
+input, is **O(1)**.
 
 > 🌍 **Real-world analogy.** Three ways to describe your commute. *"It never takes
 more than an hour"* is an upper bound: **O**. *"It always takes at least twenty
@@ -88,15 +194,24 @@ last one is actually useful to someone planning their day.
 
 | Notation | Means | Plain English | Interview usage |
 |----------|-------|---------------|-----------------|
-| **O(f)** | Upper bound | "grows *no faster than* f" | What you almost always say |
-| **Ω(f)** | Lower bound | "grows *at least as fast as* f" | Used for "you can't do better than…" arguments |
-| **Θ(f)** | Tight bound | "grows *exactly like* f" | The precise thing you usually mean by O |
+| **O(f)** ("big O") | Upper bound | "grows *no faster than* f" | What you almost always say |
+| **Ω(f)** ("omega") | Lower bound | "grows *at least as fast as* f" | Used for "you can't do better than…" arguments |
+| **Θ(f)** ("theta") | Tight bound | "grows *exactly like* f" | The precise thing you usually mean by O |
 
-Formally, `T(n) = O(f(n))` means there exist constants `c > 0` and `n₀` such that
-`T(n) ≤ c·f(n)` for all `n ≥ n₀`. Two consequences worth internalising:
+Here is the exact definition, with `T(n)` standing for the step count. `T(n) = O(f(n))` means
+you can find a fixed multiplier `c` and a starting size `n₀` such that `T(n) ≤ c·f(n)` for
+every `n` from `n₀` onwards.
 
-- **Constants are dropped.** `3n + 100` is O(n). *(But see the warning in §10 —
-  constants can still decide whether you pass.)*
+Try it on `3n + 100`, claiming it is O(n). Choose `c = 4`. We need `3n + 100 ≤ 4n`, which is
+the same as `100 ≤ n`. So from `n₀ = 100` onwards it holds, and the claim is proved. Now try to
+claim that `n²` is O(n): we would need `n² ≤ c·n`, that is `n ≤ c`, for *every* large `n`. No
+fixed `c` can manage that, so the claim is false. That is precisely the sense in which a
+square is a different kind of thing from a straight line.
+
+Two consequences:
+
+- **Constants are dropped**, because `c` can absorb them. *(On a real machine they still
+  matter; see the warning in §10.)*
 - **Only the dominant term survives.** The **dominant term** is the one that grows
   fastest, so past some input size it dwarfs everything else: `n² + 1000n + 10⁶` is
   O(n²), because at `n = 10⁶` the `n²` part is about a thousand times the rest.
@@ -116,11 +231,14 @@ ask "what's the complexity?", answer with Θ even though you'll say the letter O
 | Case | Meaning | Where it matters |
 |------|---------|------------------|
 | **Best** | Luckiest input | Almost never useful; don't lead with it |
-| **Average** | Averaged over *inputs*, assuming a distribution | Hash tables (O(1) average lookup) |
+| **Average** | Averaged over *inputs*, assuming they are typical | Hash tables: looking up a key takes a fixed number of steps on average |
 | **Worst** | Adversarial input | What you should default to quoting |
 | **Expected** | Averaged over the algorithm's *own randomness* | Randomised quicksort, quickselect, skip lists |
 
-The last distinction is a genuinely good follow-up answer:
+The last two are easy to confuse. *Average* trusts the input to be ordinary; *expected*
+trusts only the algorithm's own dice. Quickselect, which finds the k-th smallest value by
+picking an element at random and discarding everything on the wrong side of it, is the usual
+example ([chapter 08](08-sorting-and-intervals.md)):
 
 > *"Randomised quickselect is **expected** O(n) — the expectation is over my random
 > pivot choices, not over the input, so no adversary can force the bad case by
@@ -153,7 +271,7 @@ unqualified worst-case guarantee.
 
 ## 3. Deriving a bound mechanically
 
-You don't need intuition. You need four rules.
+Four rules cover code without recursion. Each is a tidier form of the counting you did above.
 
 ### Rule 1 — Sequential code adds (so the max wins)
 
@@ -188,8 +306,9 @@ fun rectangularWork(n: Int, m: Int): Int {
 }
 ```
 
-⚠️ **But count the *actual* iterations, not the loop nesting depth.** This is where
-people go wrong:
+⚠️ **But count the *actual* iterations, not the loop nesting depth.** The next two both have
+a loop inside a loop. The first is the pair loop again. In the second the inner loop
+continues from where it last stopped, and that changes everything:
 
 ```kotlin
 fun triangularWork(n: Int): Int {
@@ -204,7 +323,7 @@ fun triangularWork(n: Int): Int {
 
 ```kotlin
 // `shouldAdvance` stands in for whatever the window's own test is. The bound does
-// not depend on it — only on where `j` is declared.
+// not depend on how often it says yes, as long as each test is one step.
 fun totalInnerSteps(n: Int, shouldAdvance: (Int) -> Boolean): Int {
     var j = 0                                   // declared OUTSIDE the outer loop
     for (i in 0 until n) {
@@ -216,7 +335,12 @@ fun totalInnerSteps(n: Int, shouldAdvance: (Int) -> Boolean): Int {
 // This is the two-pointer / sliding-window argument. Say it out loud.
 ```
 
-> 🎯 **The tell**: if an inner pointer never resets, the nested loop is **linear**,
+Suppose `n = 4`. If the test says yes every time, the inner loop runs 4 times when `i` is 0 and never
+again: 4 inner steps in all, not 16. If the test depends on something else in the program that changes as
+`i` moves, the steps may be spread out, say 3, then 0, then 1, then 0. The total still cannot pass 4,
+because `j` climbs from 0 to `n` once and nothing sends it back.
+
+> 🎯 **What to look for**: if an inner pointer never resets, the nested loop is **linear**,
 > not quadratic. This one insight is why [sliding window](06-two-pointers-and-sliding-window.md)
 > and [monotonic stack](09-stacks-and-queues.md) are O(n) despite looking O(n²).
 
@@ -231,17 +355,16 @@ fun halvingSteps(n: Int): Int {
 }
 ```
 
-Any process that multiplies or divides the remaining work by a constant factor runs
-`log n` times. That's binary search, heap sift-down, and the depth of a balanced
-tree.
+For `n = 10` the values are 10, 5, 2, 1, 0: four steps. Any process that divides the
+remaining work by a fixed factor each time runs about `log n` times, whether the factor is
+2 or 10.
 
-**Log base doesn't matter in O-notation** — `log₂ n` and `log₁₀ n` differ by a
-constant factor. But say "log base 2" when describing a mechanism, because it
-communicates the *halving*.
+Compare that with subtracting: `remaining -= 2` would take `n/2` steps, which is O(n).
+Dividing gives a logarithm; subtracting a fixed amount does not.
 
 ### Rule 4 — The cost of the body counts
 
-The most common error in the room:
+A line of code is not always one step. Library calls hide loops:
 
 ```kotlin
 // 👎 Looks O(n). Is O(n²).
@@ -272,7 +395,12 @@ fun copyByBuilder(text: String): String {
 }
 ```
 
-Other body costs that are silently non-constant: `list.removeAt(0)` (O(n)),
+To see how much this costs, build a 5-character string with `+=`. Java and Kotlin strings
+cannot be changed, so each `+=` makes a new one and copies the old characters into it: 0,
+then 1, 2, 3, 4 characters copied, 10 in all, which is the `n(n − 1)/2` sum again. A
+`StringBuilder` keeps spare room and usually just writes the new character.
+
+Other library calls that are not one step: `list.removeAt(0)` (O(n)),
 `list.contains(x)` (O(n)), `set.toList()` (O(n)), copying an array into a result
 (O(n)), `PriorityQueue.remove(obj)` (O(n)), comparing two strings (O(L)).
 
@@ -317,13 +445,79 @@ An alternative implementation that uses counting sort may be Θ(n+k), but only
 when keys lie in a small range of size `k`. The pitfall is replacing a real body
 cost with O(1) because the source line looks short.
 
-> 📖 **Go deeper:** [Sedgewick · Analysis of Algorithms](https://algs4.cs.princeton.edu/14analysis/) —
-> the doubling experiment, which measures order of growth empirically when you cannot
-> derive it · [06 · Two Pointers & Sliding Window](06-two-pointers-and-sliding-window.md)
+### Checking your answer by doubling the input
+
+Sometimes you cannot read the code, or you want to confirm that you counted correctly. Run it
+at size `n`, then `2n`, then `4n`, and look at the **ratio** of consecutive times:
+
+| Time multiplies by about | Growth |
+|---:|---|
+| 1 | O(1) or O(log n) |
+| 2 | O(n), or O(n log n) (slightly above 2) |
+| 4 | O(n²) |
+| 8 | O(n³) |
+
+The reason is simple arithmetic: `(2n)² = 4n²`, whatever constant is in front. This harness
+measures the pair loop and the library sort:
+
+```kotlin
+import kotlin.random.Random
+import kotlin.system.measureNanoTime
+
+// Safe for the values used below (0 to 999,999, few close pairs); widen to Long for arbitrary input.
+fun closePairs(values: IntArray): Int {
+    var close = 0
+    for (i in values.indices)
+        for (j in i + 1 until values.size)
+            if (values[i] - values[j] in -1..1) close++
+    return close
+}
+
+var checksum = 0        // using every result stops the JVM from skipping the work as pointless
+
+fun bestMillis(size: Int, work: (IntArray) -> Int): Double {
+    val random = Random(size)
+    val input = IntArray(size) { random.nextInt(1_000_000) }
+    repeat(3) { checksum += work(input.copyOf()) }     // warm-up: let the JVM compile the code
+    return (1..5).minOf {
+        val copy = input.copyOf()
+        measureNanoTime { checksum += work(copy) }
+    } / 1e6
+}
+
+fun main() {
+    for (size in listOf(20_000, 40_000, 80_000)) println("pairs $size: ${bestMillis(size) { closePairs(it) }} ms")
+    for (size in listOf(2_000_000, 4_000_000, 8_000_000)) println("sort $size: ${bestMillis(size) { it.sort(); it[0] }} ms")
+    println("(checksum $checksum)")
+}
+```
+
+One run on a desktop JVM gave these times. Yours will differ; the ratios should not differ
+much.
+
+| Pair loop | ms | Ratio | | `IntArray.sort()` | ms | Ratio |
+|---:|---:|---:|---|---:|---:|---:|
+| 20,000 | 47 | | | 2,000,000 | 101 | |
+| 40,000 | 198 | 4.2 | | 4,000,000 | 208 | 2.1 |
+| 80,000 | 765 | 3.9 | | 8,000,000 | 437 | 2.1 |
+
+Another run of the same program took 117 ms for the first row, giving a ratio of 1.6: the JVM had not finished optimising
+the loop. So never trust a single run. The ratios wobble around 4 and 2, because other programs, processor caches and the
+JVM's compiler all interfere. Three habits keep such measurements honest: warm the code up
+first, take the best of several runs, and use sizes large enough to take tens of
+milliseconds. For decisions that matter at work, use a benchmarking library (JMH on the JVM,
+Jetpack Microbenchmark on Android), which handles these problems and others for you.
+
+> 📖 **Go deeper:** [Sedgewick · Analysis of Algorithms](https://algs4.cs.princeton.edu/14analysis/) ·
+> [06 · Two Pointers & Sliding Window](06-two-pointers-and-sliding-window.md)
 
 ---
 
 ## 4. The complexity zoo, with a feel for scale
+
+These are the growth classes you will meet, from slowest-growing to fastest-growing. The
+numbers are step counts, ignoring constants. The "typical source" column names things from
+later chapters; the part to absorb now is how the right-hand columns explode.
 
 | Class | Typical source | n = 10 | n = 1,000 | n = 10⁶ |
 |-------|----------------|--------|-----------|---------|
@@ -342,10 +536,11 @@ flowchart LR
     A["O(1)"] --> B["O(log n)"] --> C["O(√n)"] --> D["O(n)"] --> E["O(n log n)"] --> F["O(n²)"] --> G["O(n³)"] --> H["O(2ⁿ)"] --> I["O(n!)"]
 ```
 
-> 💡 **The rule of thumb**: a modern judge or interview machine does roughly **10⁸
-> simple operations per second** (order-of-magnitude; JVM with boxing can be several
-> times slower, tight `IntArray` loops several times faster). Use it to sanity-check,
-> never as a precise budget.
+> 💡 **The rule of thumb**: plan for about **10⁸ simple operations per second**. It is
+> deliberately cautious. The pair loop measured above did 3.2 billion comparisons in 0.8
+> seconds, because it is a tight loop over an `IntArray`. Code that follows references,
+> allocates objects or hashes keys can be far slower per step. Use 10⁸ to rule ideas out,
+> not to predict a time.
 
 ### Making it visceral
 
@@ -359,19 +554,58 @@ For **n = 10⁶**:
 | O(n √n) | 10⁹ | ~10 s — too slow |
 | O(n²) | 10¹² | ~3 hours — hopeless |
 
-**That gap between O(n log n) and O(n²)** — 0.2 seconds versus 3 hours — is the
-entire reason this subject exists.
+Going from O(n²) to O(n log n) turns three hours into a fifth of a second. No faster
+computer does that for you.
 
 ---
 
 ## 5. Recursive complexity: trees and the Master Theorem
 
-Counting loops stops working the moment a function calls itself, because the number
-of repetitions is no longer written anywhere in the code. Instead you write a
+### First, what a function calling itself does
+
+**Recursion** means a function calls itself on a smaller input. Here is a sum written that way:
+
+```kotlin
+fun sumTo(n: Int): Int {
+    if (n == 0) return 0          // the base case: small enough to answer directly
+    return n + sumTo(n - 1)       // solve a smaller problem, then use its answer
+}
+```
+
+`sumTo(3)` cannot finish until `sumTo(2)` has an answer, which waits for `sumTo(1)`, which
+waits for `sumTo(0)`:
+
+```text
+sumTo(3)
+  waits for sumTo(2)
+    waits for sumTo(1)
+      waits for sumTo(0) → 0
+    1 + 0 → 1
+  2 + 1 → 3
+3 + 3 → 6
+```
+
+Two things can be counted. The **number of calls** is `n + 1`, and each does a fixed amount of
+work, so the time is O(n). The **number of calls waiting at once** also reaches `n + 1`. Each
+waiting call occupies some memory, so this uses O(n) memory even though the code creates no
+list. Section 7 returns to that.
+
+*(On a first pass, go to
+[section 7](#7-space-complexity-including-the-part-everyone-forgets) from here. The rest of this section is
+for merge sort in chapter 08 and recursion in chapter 15.)*
+
+### Writing the cost as an equation
+
+Counting loops stops working when a function calls itself, because the number
+of repetitions is no longer written in the code. Instead you write a
 **recurrence** — an equation defining the cost at size `n` in terms of the cost of
 the smaller sizes the call delegates to, plus the work the call does itself.
 
-Merge sort's recurrence `T(n) = 2T(n/2) + O(n)` reads literally as: *"sorting n
+For `sumTo` it is `T(n) = T(n − 1) + 1`: the cost at `n` is the cost at `n − 1` plus one step.
+
+**Merge sort** is the standard example of a function that calls itself twice. To sort a list,
+it sorts the left half, sorts the right half, and then merges the two sorted halves by
+repeatedly taking the smaller front item. Its recurrence `T(n) = 2T(n/2) + O(n)` reads: *"sorting n
 items costs two sorts of half the items, plus O(n) to merge the two halves back
 together."* Solving a recurrence means turning that self-reference into a plain
 growth class.
@@ -414,7 +648,8 @@ flowchart TD
 | … | … | … | n |
 | log₂n | n | 1 | n |
 
-**log n levels × n work each = O(n log n).** ✅
+**About log n levels × n work each = O(n log n).** ✅ (Exactly, `log₂ n` halvings make
+`log₂ n + 1` levels, counting the bottom one.)
 
 **Now draw it concretely for `n = 8`.** Each box is one call; the number inside is
 how many elements that call is responsible for. The right-hand column is the level's
@@ -457,31 +692,36 @@ completely different — the tree is *unbalanced* and its subproblems *repeat*:
    fib(2) fib(1) fib(1) fib(0) ...
 ```
 
-Depth is `n` (the left spine subtracts 1 each time) and each node spawns about two
-children, so the node count is roughly `2ⁿ`. The precise bound is O(φⁿ) ≈ O(1.618ⁿ),
-where `φ` is the golden ratio — slightly under `2ⁿ` because the right child shrinks
-by 2, not 1. Saying that is a nice touch.
+The left edge subtracts 1 each time, so the tree is about `n` calls deep. Each call makes two more, so the
+number of calls is certainly no more than about `2ⁿ`. The true number is smaller, because the right-hand child
+shrinks by 2: it grows like `φⁿ`, where `φ ≈ 1.618` is the *golden ratio*. That is Θ(φⁿ). It is still hopeless,
+just less so: for `n = 40` it is hundreds of millions of calls rather than a trillion.
 
 The drawing also shows the fix: `fib(3)` is computed twice, `fib(2)` three times.
-Remembering each result collapses the tree to **O(n)** because only `n` distinct
-subproblems exist — this is the entire idea of
+Remembering each result collapses the tree to **O(n)** because only `n + 1` distinct
+subproblems exist, `fib(0)` to `fib(n)` — this is the entire idea of
 [dynamic programming](17-dynamic-programming.md).
 
 ### Method 2 — The Master Theorem
+
+*This is second-reading material: the tree method above is enough for almost every interview
+question.*
 
 **In one line.** The **Master Theorem** is a lookup table that solves the recursion
 tree for you, for the one shape that keeps recurring: a problem split into `a` equal
 subproblems of size `n/b`, plus `f(n)` work to split and recombine.
 
 For `T(n) = a·T(n/b) + f(n)` with `a ≥ 1`, `b > 1`, compare `f(n)` against
-`n^(log_b a)`:
+`n^(log_b a)`. Here `log_b a` is "how many times you multiply `b` by itself to get `a`", so
+`log₂ 8 = 3`. In the table, `ε` stands for any small positive number: it means the difference
+must be a real power of `n`, not merely a logarithm.
 
 1. Read `a` as the number of recursive calls and `b` as the shrink factor.
 2. Compute the leaf-growth term `n^(log_b a)`.
 3. Compare `f(n)` with that term.
 4. Use the matching case only if the recurrence has the required form.
 
-**Where `n^(log_b a)` comes from.** The tree has `log_b n` levels, and level `k`
+**Where `n^(log_b a)` comes from.** Dividing by `b` takes `log_b n` steps to reach size 1, and level `k`
 holds `a^k` nodes. The bottom level therefore holds `a^(log_b n)` leaves, which
 rearranges to exactly `n^(log_b a)`. So that term is simply **the work done at the
 leaves**. The whole theorem is one comparison: do the leaves outweigh the root's
@@ -500,28 +740,29 @@ node count by 8 but divides the work per node by only 4, so each level costs **t
 the level above it**: `n²`, `2n²`, `4n²`, … The bottom level swamps everything, and
 the answer is the leaf term: **Θ(n³)**.
 
-**Case 2 worked — every level ties: `T(n) = 2T(n/2) + O(n)`** (merge sort). `a = 2`,
+**Case 2 worked — every level ties: `T(n) = 2T(n/2) + Θ(n)`** (merge sort). `a = 2`,
 `b = 2`, `log₂ 2 = 1`, so the leaf term is `n`. The root's `f(n) = n` matches it
 exactly — which is precisely what the `n = 8` drawing above showed: 8 units of work
 on *every* level. Multiply the shared level cost by the number of levels:
 **Θ(n log n)**.
 
-**Case 3 worked — the root dominates: `T(n) = 2T(n/2) + O(n²)`.** `a = 2`, `b = 2`,
+**Case 3 worked — the root dominates: `T(n) = 2T(n/2) + Θ(n²)`.** `a = 2`, `b = 2`,
 leaf term `n`. The root does `n²`, polynomially more. Level 1 does
 `2 · (n/2)² = n²/2`; level 2 does `4 · (n/4)² = n²/4`. Each level is **half** the one
 above, so the total is a geometric series `n²(1 + ½ + ¼ + …) < 2n²`, dominated by its
 first term: **Θ(n²)**. That steady shrinking is what the "regularity condition"
-requires — it is what stops the lower levels from ever catching up.
+requires: for some fixed `c < 1`, the work one level down, `a·f(n/b)`, is at most `c·f(n)`. It stops the
+lower levels from ever catching up.
 
 | Recurrence | log_b a | Case | Result | Example |
 |---|---|---|---|---|
-| `T(n) = 2T(n/2) + O(n)` | 1 | 2 | **O(n log n)** | Merge sort |
+| `T(n) = 2T(n/2) + Θ(n)` | 1 | 2 | **O(n log n)** | Merge sort |
 | `T(n) = 2T(n/2) + O(1)` | 1 | 1 | **O(n)** | Tree traversal |
-| `T(n) = T(n/2) + O(1)` | 0 | 2 | **O(log n)** | Binary search |
-| `T(n) = T(n/2) + O(n)` | 0 | 3 | **O(n)** | Quickselect (best case) |
-| `T(n) = 2T(n/2) + O(n log n)` | 1 | — | **O(n log² n)** | *(gap case — Master Theorem doesn't apply)* |
+| `T(n) = T(n/2) + Θ(1)` | 0 | 2 | **O(log n)** | Binary search |
+| `T(n) = T(n/2) + Θ(n)` | 0 | 3 | **O(n)** | Quickselect (best case) |
+| `T(n) = 2T(n/2) + Θ(n log n)` | 1 | — | **O(n log² n)** | *(gap case — Master Theorem doesn't apply)* |
 | `T(n) = 8T(n/2) + O(n²)` | 3 | 1 | **O(n³)** | Naive matrix multiply |
-| `T(n) = 7T(n/2) + O(n²)` | ≈2.807 | 1 | **O(n^2.807)** | Strassen |
+| `T(n) = 7T(n/2) + O(n²)` | log₂ 7 ≈ 2.807 | 1 | **O(n^(log₂ 7))** | Strassen |
 
 > 🎤 **Interview reality:** you will rarely be asked to *apply* the Master Theorem by
 > name, but you will often be asked "why is merge sort n log n?" The **recursion
@@ -595,9 +836,13 @@ those subresults is the same fix.
 
 ## 6. Amortised analysis
 
-**Amortised** = the average cost per operation over a *worst-case sequence* of
-operations. It is not the same as average-case: there's no probability involved and
-no assumption about the input. It's a guarantee.
+You add 100,000 items to a list one at a time. Most additions are instant. Now and then the
+list is full, and has to move everything to a bigger array first. Is adding to a list fast or
+slow? Quoting the slowest addition would be misleading, because it is so rare.
+
+**Amortised** cost is the total for a long sequence of operations, divided by the number of
+operations, in the *worst* such sequence. No luck or typical input is assumed, so it is
+a guarantee about the total, not an average over cases.
 
 > 🌍 **Real-world analogy.** You pay your car insurance once a year, not per journey.
 The day the bill lands is expensive, but nobody says "driving costs £600 per trip" —
@@ -630,7 +875,7 @@ That's a geometric series, so **total work for n appends is O(n)**, giving
 
 ```mermaid
 flowchart LR
-    A["append ×1<br/>copy 1"] --> B["append ×2<br/>copy 2"] --> C["append ×4<br/>copy 4"] --> D["append ×8<br/>copy 8"] --> E["…sum &lt; 2n"]
+    A["full at 1<br/>copy 1"] --> B["full at 2<br/>copy 2"] --> C["full at 4<br/>copy 4"] --> D["full at 8<br/>copy 8"] --> E["… all copies<br/>together &lt; 2n"]
 ```
 
 **Don't take that on trust — count it.** Charge 1 unit per element written and 1 unit
@@ -652,9 +897,9 @@ Read the last column, not the third. Individual appends cost 1, 2, 3, 1, 5, 1, 1
 9 — spiky and unbounded. But the **average never escapes 3**, and it never will.
 
 **Why it can't.** The resize that copies `c` elements only happens when the array is
-full at capacity `c`, and the previous resize left it half full at `c/2`. So at
-least `c/2` cheap appends happened since the last resize, and there are more than
-enough of them to fund the `c` copies — at 2 units each. Every expensive append
+full at capacity `c`, and the previous resize left it half full at `c/2`. So `c/2` items have been
+added since then, counting the one that triggered that resize. If each of them sets aside 2 units,
+that pays for the `c` copies. Every expensive append
 arrives pre-paid.
 
 ⚠️ The worst case for *one* append is still Θ(n): append 9 above really did cost 9
@@ -676,7 +921,8 @@ analysis “average case”; no probability assumption is involved.
 > resizes at 10, 20, 30, … and total copy work `10 + 20 + … + n = O(n²)` — an
 > arithmetic series, so **O(n) amortised per append**. Multiplicative growth is what
 > makes the series geometric and therefore bounded. This is a genuinely common
-> follow-up; the answer is "geometric series converges, arithmetic doesn't."
+> follow-up; the answer is "doubling sizes add up to less than twice the
+> last one; evenly spaced sizes add up to something quadratic."
 
 ### The accounting (banker's) method
 
@@ -694,12 +940,21 @@ the final pop from B. Every unit of work is then prepaid. **O(1) amortised.**
 | Structure / technique | Operation | Amortised | Why |
 |---|---|---|---|
 | Dynamic array | append | O(1) | Doubling → geometric series |
-| Hash map | insert | O(1) | Rehash amortised over insertions |
+| Hash map | insert | O(1) on average | Rehashing is amortised; the bucket lookup is an average, given well-spread keys |
 | Two-stack queue | pop | O(1) | Each element transferred once |
 | [Monotonic stack](09-stacks-and-queues.md) | per element | O(1) | Pushed once, popped once |
 | [Sliding window](06-two-pointers-and-sliding-window.md) | per element | O(1) | Each pointer only moves right |
 | [Union-Find](20-advanced-data-structures.md) | find/union | O(α(n)) ≈ O(1) | Path compression + union by rank |
-| [Binary heap](12-heaps-and-priority-queues.md) | build (heapify) | O(n) total | Most nodes are shallow |
+| [Binary heap](12-heaps-and-priority-queues.md) | build (heapify) | O(n) total | Most nodes sit near the bottom and move very little |
+
+The last row deserves its arithmetic, because "`n` items, each moving up to `log n` levels" suggests
+O(n log n). A heap is a tree filled level by level, so only the last level can be incomplete. With 15 items every level is
+full: 8 are at the bottom
+and cannot move down at all, 4 can move 1 level, 2 can move 2, and 1 can move 3:
+`8×0 + 4×1 + 2×2 + 1×3 = 11` moves, fewer than 15. In general half the items move 0 levels, a
+quarter at most 1, an eighth at most 2, and those fractions add up to less than 1 move per
+item. (Strictly this is a careful total for one operation rather than an amortised bound, but
+the lesson is the same: add up what really happens instead of multiplying the worst step.)
 
 > 🎤 **The follow-up:** *"Is that worst case?"* The honest answer for a monotonic
 > stack is: *"a single step can be O(n) if it pops everything, but across the whole
@@ -709,8 +964,8 @@ the final pop from B. Every unit of work is then prepaid. **O(1) amortised.**
 > 🏭 **Where this is actually used.** Growable buffers rely on this proof: `ArrayList`,
 Go slices, C++ `std::vector`, and the resizing of a `HashMap`'s bucket table. It is
 also why latency dashboards report p99 as well as a
-mean — an amortised-O(1) structure has a genuinely slow tail, and a request unlucky
-enough to trigger the resize is the one that shows up in the p99.
+mean. (*p99* is the time that 99% of requests beat.) An amortised-O(1) structure still has a
+slow step now and then, and the request that triggers the resize is the one that lands there.
 
 > 📖 **Go deeper:** [Amortized analysis (Wikipedia)](https://en.wikipedia.org/wiki/Amortized_analysis) ·
 > [09 · Stacks & Queues](09-stacks-and-queues.md) ·
@@ -720,8 +975,10 @@ enough to trigger the resize is the one that shows up in the p99.
 
 ## 7. Space complexity, including the part everyone forgets
 
-Space complexity is **auxiliary space**: extra memory your algorithm allocates
-beyond the input.
+**Space complexity** is counted the same way as time, but for memory. In interviews it
+usually means **auxiliary space**: the extra memory your algorithm uses beyond its input.
+Reversing an array by swapping its ends needs three variables whatever the length, so it is
+O(1) extra. Building a reversed copy needs a second array, so it is O(n) extra.
 
 Audit it in this order:
 
@@ -731,10 +988,8 @@ Audit it in this order:
 4. Maximum recursion depth × per-call state.
 5. Required output, stated separately by convention.
 
-Example: recursive DFS on a chain of `n` nodes has Θ(n) stack space; iterative DFS
-replaces that with an explicit Θ(n) stack. The alternative avoids JVM stack
-overflow but does **not** change the asymptotic memory bound. A common pitfall is
-calling recursion “free” because no collection was allocated in the source.
+The step people miss is number 4. `sumTo(n)` from section 5 creates no collection, yet it
+keeps `n + 1` calls waiting, so it uses O(n) memory.
 
 | Source | Counts? | Note |
 |--------|---------|------|
@@ -752,6 +1007,10 @@ in-progress function call must return to, along with its parameters and locals. 
 `mutableListOf()` allocates a list — you simply never see the allocation written
 down, which is exactly why people forget to count it.
 
+Here is a function that visits a **tree**: items called nodes, each with up to two children
+below it ([chapter 11](11-trees-and-bst.md)). The height `h` is the length of the longest path
+from the top to the bottom.
+
 ```kotlin
 class TreeNode(val value: Int, var left: TreeNode? = null, var right: TreeNode? = null)
 
@@ -766,11 +1025,12 @@ This is **O(h)** space where `h` is the tree height — **O(log n)** for a balan
 tree, **O(n)** for a degenerate chain. Saying "O(1) space, it's just recursion" is
 wrong and interviewers catch it.
 
-⚠️ **Practical JVM consequence:** the default thread stack overflows at roughly
-10⁴ frames. With `n = 10⁵` a linear-depth recursion (a path graph, a skewed tree, a
-long linked list) will `StackOverflowError`. The interview-safe answers are: convert
-to an explicit stack, or note the risk aloud and say you'd increase the stack size in
-production.
+⚠️ **Practical JVM consequence:** each thread has a stack of fixed size, often around 1 MB
+or less, so recursion that goes some tens of thousands of calls deep can fail with
+`StackOverflowError`. The exact depth depends on the device and on how much each call stores.
+With `n = 10⁵`, recursion whose depth grows with `n` is a real risk. The safe fix is to keep
+your own stack in an `ArrayDeque` and loop. That uses the same *amount* of memory in O terms,
+but takes it from the much larger heap.
 
 ### Space of common sorts
 
@@ -780,20 +1040,20 @@ production.
 | Merge sort (linked list) | O(log n) | Recursion only — no buffer needed |
 | Quicksort | O(log n) | Recursion depth, if you recurse on the smaller side |
 | Heapsort | O(1) | Fully in place |
-| Counting sort | O(k) | k = value range |
+| Counting sort | O(k), or O(n + k) when it must keep equal items in order | k = value range |
 | Kotlin `IntArray.sort()` | O(log n) typical (may allocate O(n) on run-merge paths) | Dual-pivot quicksort |
 | Kotlin `sortedBy` / `Array<T>.sort()` | O(n) | TimSort |
 
 ### The time–space trade-off, stated well
 
 > *"I can do this in O(n) time with O(n) space using a hash set, or in O(n log n)
-> time with O(1) extra space by sorting in place. Which do you prefer? If memory is
+> time with O(1) extra space using an in-place sort such as heapsort. Which do you prefer? If memory is
 > the binding constraint I'd sort; otherwise the hash set is better."*
 
 That sentence is worth real points. It shows you know there *is* a trade-off and
 that the right answer depends on context. ("**In place**" means the algorithm
-rearranges the input itself rather than building a copy, so its auxiliary space is
-O(1) — or O(log n) once you count a recursion stack.)
+rearranges the input rather than building a copy. Check the sort you actually call: the table above
+shows that Kotlin's own sorts may use O(log n) or O(n) extra memory.)
 
 > 📖 **Go deeper:** [08 · Sorting & Intervals](08-sorting-and-intervals.md) ·
 > [Big-O Cheat Sheet](https://www.bigocheatsheet.com/)
@@ -802,13 +1062,32 @@ O(1) — or O(log n) once you count a recursion stack.)
 
 ## 8. Reading constraints backwards
 
-⭐ **The highest-leverage table in this guide.** The constraints tell you the
-intended solution.
+Problem statements include limits such as "at most 100,000 items". They are there because the
+author has a particular growth class in mind, so you can read them as a hint.
 
 > 🎯 **The decision rule, in one line.** Divide your operation budget (≈10⁸ simple
 > operations per second) by `n`, and whatever is left over is how much work you are
 > allowed to do *per element*. If `n = 10⁵`, that is roughly a thousand operations
 > each — plenty for a `log n` lookup, nowhere near enough for another full scan.
+
+### Reusable question-decoding box
+
+Complexity analysis starts with the contract, not the loops. Use this before
+choosing an algorithm:
+
+| Decode field | What to record |
+|---|---|
+| **Given inputs** | Independent sizes (`n`, `m`, `V`, `E`, value range), data shape, mutability |
+| **Expected answer** | Value/index/count/collection, plus one tiny input → output |
+| **Constraints / guarantees** | Maximum sizes, sortedness, uniqueness, value bounds, number of queries |
+| **Clues** | *all pairs*, *contiguous*, *many queries*, *stream*, *minimum feasible* |
+| **Target complexity** | Candidate bounds that fit the largest case, including body and I/O costs |
+| **First safe move** | Write the obvious correct method and count its operations before optimising |
+
+> Keep sizes separate until the end. A loop over `n` items nested inside a loop
+> over `m` items is O(n·m), not automatically O(n²).
+
+### From a limit to a list of candidates
 
 Use constraints as an elimination process:
 
@@ -818,9 +1097,13 @@ Use constraints as an elimination process:
 4. Compare remaining algorithms on memory, worst-case guarantees, and constants.
 5. Recheck hidden costs such as output size and string length.
 
-Example: with `n = 100,000`, all pairs mean about `10¹⁰` checks, so Θ(n²) is out.
+Example: with `n = 100,000`, all pairs mean about `5 × 10⁹` checks, so Θ(n²) is out.
 Sorting at about `n log₂n ≈ 1.7×10⁶` comparisons remains plausible, and a hash
 scan is even cheaper if extra memory and average-case hashing are acceptable.
+
+The table lists common pairings. The right-hand column names techniques you will meet later;
+for now, use the first two. At the top of the smallest ranges the raw count is already high
+(`12!` is 479 million), so those rows assume cheap steps or that many branches are cut short.
 
 | Constraint on n | Target complexity | Likely technique |
 |---|---|---|
@@ -832,7 +1115,7 @@ scan is even cheaper if extra memory and average-case hashing are acceptable.
 | n ≤ 10⁵ | **O(n log n)** | [Sort](08-sorting-and-intervals.md), [heap](12-heaps-and-priority-queues.md), [binary search](07-binary-search.md), [segment tree](20-advanced-data-structures.md), [Dijkstra](14-graphs-advanced.md) |
 | n ≤ 10⁶ | **O(n)** or O(n log n) | [Two pointers](06-two-pointers-and-sliding-window.md), [prefix sums](04-arrays-and-strings.md), counting, [hashing](05-hashing.md), sieve |
 | n ≤ 10⁷–10⁸ | O(n) with a small constant | Single tight pass, `IntArray` only, no boxing |
-| Huge numeric/search range supplied compactly—not 10⁹ materialised items | O(log range) or O(1) | [Binary search on the answer](07-binary-search.md), math/closed form, matrix exponentiation |
+| Huge numeric/search range supplied compactly—not 10⁹ materialised items | O(log range) checks, times the cost of one check; or O(1) | [Binary search on the answer](07-binary-search.md), math/closed form, matrix exponentiation |
 
 **Other coded messages in constraints:**
 
@@ -859,7 +1142,7 @@ Here is that elimination as a decision trace for `n = 100,000`:
 ```mermaid
 flowchart TD
     C["n = 100,000<br/>budget roughly 10^7–10^8 simple ops"] --> A{"candidate"}
-    A -->|"all pairs: ~10^10"| N["reject O(n²)"]
+    A -->|"all pairs: ~5*10^9"| N["reject O(n²)"]
     A -->|"sort: ~1.7*10^6 comparisons"| S["keep O(n log n)"]
     A -->|"one scan / hash / pointers: ~10^5"| L["prefer O(n) when valid"]
     A -->|"binary search × scan: n log R"| B["keep if feasibility is monotone"]
@@ -929,7 +1212,8 @@ reads `prefix[4] - prefix[1] = 8 - 3 = 5`. `LongArray` protects the accumulated
 sum even though each input element is an `Int`.
 
 **Complexity.** O(n+q) time and O(n) auxiliary space, plus O(q) required output.
-The lower bound is Ω(n+q): the algorithm must read the array and every query.
+No method can beat this in the worst case, Ω(n+q): it must read every query, and queries that
+together cover the array force it to read every value.
 
 > 🏭 **Where this is actually used.** This is the reading that capacity planning runs
 on: "peak traffic triples at Christmas" is a constraint, and the question of whether
@@ -947,6 +1231,12 @@ exists.
 
 ## 9. Complexity of every operation you will use
 
+These tables are for looking things up. Each chapter derives its own rows, so do not try to
+memorise them here.
+
+<details>
+<summary><b>Data structures and algorithms: time and space</b></summary>
+
 ### Data structures
 
 **Operation costs.**
@@ -954,7 +1244,7 @@ exists.
 | Structure | Access | Search | Insert | Delete |
 |---|---|---|---|---|
 | Array | O(1) | O(n) | O(n) | O(n) |
-| Dynamic array | O(1) | O(n) | O(1)* | O(n) |
+| Dynamic array | O(1) | O(n) | O(1)* at the end, O(n) elsewhere | O(n) |
 | Singly linked list | O(n) | O(n) | O(1)† | O(1)¶ |
 | Doubly linked list | O(n) | O(n) | O(1)† | O(1)† |
 | Stack / Deque | O(1) ends | O(n) | O(1)* | O(1)* |
@@ -985,8 +1275,7 @@ exists.
 | Fenwick tree / binary indexed tree (BIT) | O(n) | custom |
 | Sparse table | O(n log n) | custom |
 
-\* amortised · † given a pointer to the node · ‡ O(log n) worst in Java 8+ once a
-bucket treeifies · § idempotent operations only (min/max/gcd), no updates ·
+\* amortised · † given a pointer to the node · ‡ O(log n) in Java 8+ once a bucket becomes a tree, if the keys can be ordered · § idempotent operations only (min/max/gcd), no updates ·
 ¶ **singly**-linked delete is O(1) only at the head or given the *predecessor* —
 deleting an arbitrary node you hold a pointer to is O(n), because you must find
 the node before it · L = key length · Σ = alphabet size · N = number of keys ·
@@ -1019,10 +1308,16 @@ the node before it · L = key length · Σ = alphabet size · N = number of keys
 | [Longest common subsequence (LCS) / edit distance](17-dynamic-programming.md) | O(n·m) | O(min(n,m)) | |
 | [Longest increasing subsequence (LIS)](17-dynamic-programming.md) | O(n log n) | O(n) | Patience/binary-search version |
 
-> ⚠️ **"Pseudo-polynomial"** is a great word to know. 0/1 knapsack is O(n·W), which
-> looks polynomial — but `W` is a *value*, and its size in bits is log W, so the
-> runtime is exponential in the input *length*. That's why knapsack is NP-hard
-> despite the DP. Dropping this term in an interview is a genuine differentiator.
+</details>
+
+**One entry needs a warning: O(n·W) for the knapsack problem.** You have `n` items and a bag
+that holds weight `W`; the standard method fills a table with `n × W` cells. That looks as
+harmless as O(n·m), but `W` is not a count of anything in the input. It is a single number, and
+writing one more zero on the end of it makes the table ten times bigger while the input grew by
+one character. A cost that is polynomial in the *value* of a number but exponential in the
+number of *digits* needed to write it is called **pseudo-polynomial**. This is why knapsack can
+have a table method and still be classed among the problems with no known fast algorithm in
+general (NP-hard). In practice: check the size of `W` before choosing that method.
 
 > 📖 **Go deeper:** [Big-O Cheat Sheet](https://www.bigocheatsheet.com/) ·
 > [26 · Templates](26-templates.md) ·
@@ -1037,12 +1332,12 @@ the node before it · L = key length · Σ = alphabet size · N = number of keys
 | 1 | "Two nested loops ⇒ O(n²)" | Not if the inner pointer never resets — that's O(n) |
 | 2 | Forgetting the recursion stack in space | O(h) minimum; O(n) for a skewed tree |
 | 3 | Ignoring the cost of the loop body | `substring`, `+=` on strings, `removeAt(0)`, `contains` on a list |
-| 4 | Quoting hash map as O(1) worst case | It's O(1) **average**; worst is O(n) (O(log n) after treeify) |
-| 5 | Saying heapify is O(n log n) | It's **O(n)** — most nodes are near the bottom |
+| 4 | Quoting hash map as O(1) worst case | It's O(1) **average**; worst is O(n) (O(log n) in Java 8+ when keys can be ordered) |
+| 5 | Saying heapify is O(n log n) | It's **O(n)** — most nodes are near the bottom ([counted in §6](#6-amortised-analysis)) |
 | 6 | Forgetting the copy in backtracking | Subsets is O(n·2ⁿ), not O(2ⁿ) |
 | 7 | Saying quicksort is O(n log n) flatly | Average/expected; worst case is O(n²) |
 | 8 | Confusing average-case with expected | Average is over inputs; expected is over the algorithm's randomness |
-| 9 | Dropping constants that matter | O(n) with a 64× constant can lose to O(n log n). Mention it when it's real |
+| 9 | Ignoring constants that matter | For `n = 10⁶`, `log n` is about 20, so an O(n) method with 64 slow steps per item loses to an O(n log n) one with 1 |
 | 10 | Not counting the output space | Say your convention explicitly |
 | 11 | Using n for two different things | In graphs, be explicit: **V** and **E**, not "n" |
 | 12 | Forgetting the input-reading cost | If you must read all input, you cannot beat O(n) |
@@ -1055,13 +1350,14 @@ the node before it · L = key length · Σ = alphabet size · N = number of keys
 > (TLE)** verdict. A `HashMap<Int, Int>`
 > boxes every key and value and can be several times slower than an `IntArray` of the same
 > asymptotic complexity. When an interviewer asks *"would this pass?"*, the answer
-> may be about constants, not asymptotics — and noticing that is a senior signal.
+> may be about constants rather than growth.
 
 ---
 
 ## 11. Drills
 
-Analyse each. Answers below — cover them first.
+Work out time and extra space for each before opening the answers. A and B need only section
+3. C, D, E and H test hidden costs. F and G need section 5.
 
 ```kotlin
 // A
@@ -1092,14 +1388,14 @@ fun c(s: String): List<String> {
 
 // D
 fun d(nums: IntArray, target: Int): Boolean {
-    val seen = HashSet<Int>()
-    for (x in nums) { if (target - x in seen) return true; seen.add(x) }
+    val seen = HashSet<Long>()
+    for (x in nums) { if (target.toLong() - x in seen) return true; seen.add(x.toLong()) }
     return false
 }
 
-// E
+// E — nums holds no negative values
 fun e(nums: IntArray): Int {
-    var left = 0; var best = 0; var sum = 0
+    var left = 0; var best = 0; var sum = 0L
     for (right in nums.indices) {
         sum += nums[right]
         while (sum > 100) { sum -= nums[left]; left++ }
@@ -1129,7 +1425,7 @@ fun g(grid: Array<IntArray>): Int {
     return count
 }
 
-// H
+// H — words are lowercase English
 fun h(words: List<String>): Map<String, List<String>> =
     words.groupBy { String(it.toCharArray().sortedArray()) }
 ```
@@ -1162,12 +1458,12 @@ fun h(words: List<String>): Map<String, List<String>> =
   the loop and only ever increases. Over the whole run it can advance at most `n`
   times **in total**, so the inner `while` contributes `n` steps overall rather than
   `n` per iteration. Total `n + n = Θ(n)`. This is the exception from §3 Rule 2.
-- **F — Θ(φⁿ) ≈ Θ(1.618ⁿ) time, Θ(n) space.**
-  Each call spawns two more, so the tree roughly doubles per level — but the right
-  child shrinks by 2 rather than 1, making it slightly thinner than `2ⁿ`. The node
+- **F — Θ(φⁿ) time with φ ≈ 1.618, Θ(n) space.**
+  Each call spawns two more, so `2ⁿ` is certainly an upper bound, but a loose one, because the right
+  child shrinks by 2 rather than 1. The node
   count obeys the Fibonacci recurrence itself, whose growth rate is the golden ratio
   `φ = (1 + √5)/2 ≈ 1.618`. Space is the deepest single live path,
-  `f(n) → f(n−1) → … → f(0)`, so `n` stack frames. Memoising leaves only `n` distinct
+  `f(n) → f(n−1) → … → f(1)`, so `n` stack frames. Memoising leaves only `n + 1` distinct
   subproblems: Θ(n) time and Θ(n) space.
 - **G — Θ(R·C) time, Θ(R·C) space.**
   The double loop touches each of the `R·C` cells once. `dfsFlood` looks like extra
@@ -1178,7 +1474,8 @@ fun h(words: List<String>): Map<String, List<String>> =
 - **H — Θ(N·L log L) time, Θ(N·L) space.** ⚠️ hidden cost in the body.
   `N` words, and for each one `sortedArray()` sorts its `L` characters in `O(L log L)`.
   The `log L` is easy to miss because it hides inside a library call on a short-looking
-  line. Space stores every word plus its key. Counting the 26 letters instead of
+  line. Space is one key per word (the groups refer to the original words). A comparison sort is assumed; the JVM may
+  sort a long `CharArray` by counting instead. Counting the 26 letters instead of
   sorting produces the same grouping key in `O(L)`, improving the total to Θ(N·L).
 
 </details>
@@ -1193,15 +1490,19 @@ fun h(words: List<String>): Map<String, List<String>> =
 | *"And space?"* | Every allocation, **including the recursion stack**, and your convention on output space |
 | *"Is that the worst case?"* | Distinguish worst / average / amortised / expected explicitly |
 | *"Can you do better?"* | Either the next upgrade, or a lower-bound argument: *"we must examine every element, so Ω(n) is a floor."* |
-| *"Why is heapify O(n)?"* | Most nodes are shallow: `Σ (n/2^(h+1))·h` converges to O(n) |
+| *"Why is heapify O(n)?"* | Most nodes are near the bottom and can move only a level or two; the total is `Σ (n/2^(h+1))·h`, summed over heights `h`, which stays below `n` |
 | *"Why does the dynamic array double?"* | Geometric series → O(1) amortised; constant growth gives an arithmetic series → O(n) amortised |
 | *"Would this pass with n = 10⁶?"* | Do the arithmetic out loud against the ~10⁸ ops/sec heuristic, and mention constants (boxing, allocation) if relevant |
 
 ---
 
-➡️ Foundations done. Next: **[04 · Arrays & Strings](04-arrays-and-strings.md)** —
-or jump to **[21 · Pattern Recognition](21-pattern-recognition.md)** if you want the
-decision engine first.
+You can now count the steps in a piece of code, name how they grow, check your answer by
+doubling the input, and read a limit such as `n ≤ 10⁵` as a hint about which methods are worth
+considering.
+
+➡️ Next: **[04 · Arrays & Strings](04-arrays-and-strings.md)** puts this to work on the
+simplest data structure there is, and shows how much repeated work you can remove without
+using anything more complicated than an array.
 
 ---
 

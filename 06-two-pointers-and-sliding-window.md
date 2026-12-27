@@ -1,80 +1,33 @@
 # 06 · Two Pointers & Sliding Window
 
-> **Two pointers turn O(n²) into O(n).** Instead of re-examining every pair or
-> re-summing every window, you keep one or two indices that *only ever move
-> forward*, carrying just enough state to avoid redundant work. The catch is
-> knowing **when the technique is provably correct** — that hinges on a
-> *monotonicity* property most people never articulate. This chapter makes it
-> explicit, because "why is the sweep correct?" is the follow-up that separates
-> pattern-matchers from problem-solvers.
+> **How two positions in an array can replace a loop inside a loop.** Instead of re-examining every pair or
+> re-adding every stretch, you keep one or two positions that never move backwards. The technique is short to
+> write and easy to misuse, so this chapter spends as much time on *when it is correct* as on the code.
+
+You have already used both ideas in this chapter. In
+[chapter 00](00-how-to-use-this-guide.md#a-concrete-learning-loop-walkthrough) two positions closed in from the ends
+of a sorted list to find a pair with a given sum. In
+[chapter 02](02-problem-solving-framework.md#a-first-worked-example) a stretch of three days slid along a list of
+step counts. Here we find out how far each idea goes and exactly where it stops working.
+
+**First reading:** everything up to and including "Window with a frequency map", then worked problems 1, 2 and 4.
+**Second reading:** the exactly-k trick, and worked problems 3, 5 and 6.
 
 **In this chapter:**
-[Question decoding](#question-decoding) ·
 [Opposite-direction pointers](#opposite-direction-two-pointers) ·
 [Same-direction / fast-slow](#same-direction--fast-slow-pointers) ·
+[Merging & intersection](#merging-two-sorted-arrays--intersection) ·
 [Fixed-size window](#fixed-size-sliding-window) ·
 [Variable-size window](#variable-size-sliding-window) ·
+[Amortised analysis](#-amortised-analysis-why-a-nested-while-is-still-on) ·
 [The monotonicity requirement](#the-monotonicity-requirement-the-crux) ·
 [Window with a frequency map](#window-with-a-frequency-map) ·
 [Exactly-k trick](#the-exactly-k--atmostk--atmostk1-trick) ·
-[Merging & intersection](#merging-two-sorted-arrays--intersection) ·
-[Amortised analysis](#-amortised-analysis-why-a-nested-while-is-still-on) ·
 [Choosing the right sweep](#two-pointers-vs-sliding-window-vs-prefix-sum) ·
+[Question decoding](#question-decoding) ·
 [Problem set](#-problem-set--two-pointers--sliding-window) ·
 [References](#-references--further-reading) ·
 [Problem index](#-problem-index)
-
----
-
-## Question decoding
-
-First decide what each index does. It may point to a possible answer, mark one end
-of the current window, or mark a prefix used in a prefix-sum difference. This
-simple check prevents choosing the wrong pattern.
-
-**The words this chapter uses constantly.** Learn these nine now; every later section
-assumes them.
-
-| Term | What it means here |
-|------|--------------------|
-| **contiguous** | Elements that sit next to each other with no gaps — `[2,1,5]` inside `[9,2,1,5,4]`. |
-| **subarray / substring** | A *contiguous* slice. **Subsequence** keeps order but may skip items, so no window can track it. |
-| **window** | The slice `[left, right]` you are currently looking at, plus a small summary of it. |
-| **expand / shrink** | Move `right` forward to let one element *in*; move `left` forward to push one element *out*. |
-| **invariant** | A fact that is still true after every pointer move, e.g. "the window holds no repeated character". |
-| **monotone** | Changes in only one useful direction. With non-negative values, expanding can only raise the window sum, never lower it. |
-| **frequency map** | A `value → how many times it is in the window` counter, bumped `+1` on entry and `−1` on exit. |
-| **amortised** | "Averaged over the whole run." A step that is occasionally slow is still cheap *on average* — see [the analysis section](#-amortised-analysis-why-a-nested-while-is-still-on). |
-| **two pointers vs fast-slow** | Two pointers may start at opposite ends and converge; **fast-slow** start together and move the same way at different speeds. |
-
-| Decode | Questions to ask | Consequence |
-|--------|------------------|-------------|
-| **Inputs** | Sorted array, unsorted array, string, two sorted sequences, or linked structure? | Sorted order may let one comparison remove many choices. A contiguous array/string may support a window. |
-| **Expected return/output** | Pair/triplets, maximum length/area, shortest covering window, subarray count, or changing the input array directly (in place)? | Decide whether to stop on a match, update a best answer, add `right-left+1`, or write through `slow`. |
-| **Guarantees** | Positive/non-negative values? Fixed window size? Sorted? Unique result? Small alphabet? | These facts may make window validity monotone or make each state update O(1). |
-| **Constraint clues** | Would checking every pair or subarray cost O(n²)? Is O(n) expected? | Look for pointers that only move forward and never need to undo a safe decision. |
-| **Legality conditions** | Does moving a pointer remove only impossible choices? Does shrinking always move the window toward valid? | If not, do not use a plain window. Try prefix sums (running totals), hashing, a double-ended queue (`deque`), or dynamic programming. |
-| **Target complexity** | O(n), O(n log n) including sorting, O(m+n), O(1) extra space? | Include sorting time and any map/count-array space. |
-| **Initial candidates** | Opposite pointers, slow/fast, fixed window, variable window, prefix sum, or a deque kept in increasing/decreasing order? | Choose by how the state must change, not just because the prompt says “subarray.” |
-
-```mermaid
-flowchart TD
-    A["include numbers at right"] --> B{"fixed width?"}
-    B -->|yes| C["remove numbers at right-k"]
-    B -->|no| D{"constraint violated?"}
-    D -->|yes| E["remove numbers at left, left++"]
-    E --> D
-    D -->|no| F["record or count valid window"]
-    C --> F
-    F --> G["right++"]
-    G --> A
-```
-
-This shows the state change. `right` adds one item. `left` removes items only when
-they are too old or make the window invalid. The stored sum, counts, or map must
-always match the current interval exactly.
-
-> 🧠 **Reframe:** A two-pointer or sliding-window algorithm is a **guided elimination machine**. Instead of testing all O(n²) pairs or subarrays, each comparison proves that an entire row or prefix of candidates is impossible, letting `left` and `right` march forward without ever backtracking.
 
 ---
 
@@ -82,19 +35,22 @@ always match the current interval exactly.
 
 ### Converging from both ends of a sorted array
 
-**In one line.** Start one pointer at the left, one at the right; based on a
-comparison, move the one that *can only make things worse if left alone* — the
-answer is guaranteed to survive inside the shrinking interval.
+**The problem.** In the sorted array `[2,7,11,15]`, find the positions of two values that add up to 9.
 
-> 🌍 **Real-world analogy.** Two people tuning a duet from opposite ends of a piano.
-If the chord is too low, only the low player can help by moving up; if too high,
-only the high player moves down. Neither ever moves in a way that could skip the
-perfect chord — they close in on it.
+**The slow way** tries pairs until one fits, up to all six when none does. In general that is O(n²).
 
-**🧠 Why it works — the invariant + exchange argument.** For sorted-array pair
+**What is repeated?** Put the smallest value with every partner: `2+7`, `2+11`, `2+15`. They only get larger, because
+the array is sorted. So one look at an *extreme* pair settles many others. `2 + 15 = 17` is too large; 2 is the smallest
+value there is, so 15 with *anything* is too large, and all three pairs containing 15 are finished. If the answer were not there, the slow
+method would compute the other two anyway.
+
+**In one line.** Start one position (a **pointer**) at each end; after each comparison, move the one whose value can no
+longer be part of any answer.
+
+**🧠 Why it works — the invariant.** For sorted-array pair
 problems (e.g. "find `numbers[i] + numbers[j] = target`"), maintain the invariant:
 
-> **If a valid pair exists using any index in `[left, right]`, it uses two indices still
+> **If the array contains a valid pair at all, then some valid pair has both its indices
 > inside `[left, right]`.**
 
 Suppose `numbers[left] + numbers[right] < target`. Because the array is sorted, `numbers[right]` is the
@@ -103,7 +59,7 @@ undershoots, then **`numbers[left]` cannot be part of any valid pair** — every
 partner is `≤ numbers[right]`, so every sum with `numbers[left]` is `< target`. We can safely
 discard `left` (move it right) *without discarding any valid answer*. Symmetric
 argument when the sum overshoots: `numbers[right]` is too big to pair with anyone remaining,
-so discard `right`. **This is the exchange argument** — each move provably eliminates
+so discard `right`. Each move provably eliminates
 only impossible candidates, so the invariant is preserved and the search is
 correct. Because `left` only rises and `right` only falls, it terminates in ≤ n steps.
 
@@ -171,10 +127,13 @@ indices must be different.
 O(n) expected time but uses O(n) space. Sorting first enables two pointers, but it
 loses original indices unless you store them with the values.
 
+The next three subsections apply the same reasoning to harder questions. Each gives the argument; the full problem, starting
+from the slow method and with code and a trace, is in the problem set. On a first reading, read the first one and then go on
+to [same-direction pointers](#same-direction--fast-slow-pointers).
+
 ### Container With Most Water — proving the move rule
 
-The move rule is subtler when you're **maximising**, so it's a favourite. You have
-heights; area between `left` and `right` is `min(heights[left], heights[right]) × (right − left)`. Rule: **move
+You have a row of upright boards with given heights and choose two of them to hold water between them. The area between `left` and `right` is `min(heights[left], heights[right]) × (right − left)`. Rule: **move
 the pointer at the shorter line.**
 
 **🧠 Why moving the shorter side is correct.** The area is bounded by the *shorter*
@@ -185,59 +144,24 @@ what you already recorded; you lose nothing by discarding it. Moving the **short
 pointer is the only move that has a *chance* of finding a taller bound to offset the
 lost width. So the greedy move provably never skips the optimum.
 
-```kotlin
-// Container With Most Water (LC 11)
-fun maxArea(heights: IntArray): Int {
-    var left = 0; var right = heights.size - 1; var best = 0
-    while (left < right) {
-        best = maxOf(best, minOf(heights[left], heights[right]) * (right - left))
-        if (heights[left] < heights[right]) left++ else right--  // move the shorter line
-    }
-    return best
-}
-```
-
-The complete problem contract, alternatives, and pointer trace are in
+The slow version, the code and a full trace are in
 [Worked problem 1](#-worked-1-container-with-most-water-).
 
 ### 3Sum with dedup
+
+The question is to find all *different* triples of values that add to zero.
 
 **🧠 Why sort + two pointers.** Sorting lets you (a) run the O(n) two-pointer sweep
 for each fixed first element and (b) **skip duplicates** cleanly (equal values are
 adjacent). Fix `numbers[i]`; find pairs in `numbers[i+1..n-1]` summing to `−numbers[i]` with converging
 pointers. Total **O(n²)**, beating the O(n³) triple loop.
 
-```kotlin
-// 3Sum (LC 15): all unique triplets summing to 0.
-fun threeSum(numbers: IntArray): List<List<Int>> {
-    numbers.sort()
-    val result = ArrayList<List<Int>>()
-    for (i in 0 until numbers.size - 2) {
-        if (i > 0 && numbers[i] == numbers[i - 1]) continue         // skip dup first element
-        if (numbers[i] > 0) break                                   // sorted: no positive triple sums to 0
-        var left = i + 1; var right = numbers.size - 1
-        while (left < right) {
-            val sum = numbers[i].toLong() + numbers[left].toLong() + numbers[right].toLong()
-            when {
-                sum < 0L -> left++
-                sum > 0L -> right--
-                else -> {
-                    result.add(listOf(numbers[i], numbers[left], numbers[right]))
-                    left++; right--
-                    while (left < right && numbers[left] == numbers[left - 1]) left++     // skip dup left
-                    while (left < right && numbers[right] == numbers[right + 1]) right-- // skip dup right
-                }
-            }
-        }
-    }
-    return result
-}
-```
-
 The complete deduplication procedure and trace are in
 [Worked problem 2](#-worked-2-3sum-).
 
 ### Trapping Rain Water — why the smaller known maximum is safe
+
+Now every board is a solid column, and rain fills the dips between them. How much water stays?
 
 **🧠 The invariant.** Water above column `i` is `min(maxLeft[i], maxRight[i]) −
 heights[i]`. The two-pointer version tracks `leftMax` and `rightMax` while converging. Key
@@ -247,27 +171,6 @@ smaller side is `leftMax`. Hence it is safe to advance `left` and calculate that
 column. The same reasoning works from the right.
 Each column is resolved exactly once → O(n), O(1) space (vs the O(n)-space
 precomputed-arrays version).
-
-```kotlin
-// Trapping Rain Water (LC 42), two-pointer O(1) space.
-fun trap(heights: IntArray): Int {
-    if (heights.isEmpty()) return 0
-    var left = 0; var right = heights.size - 1
-    var leftMax = heights[left]; var rightMax = heights[right]; var water = 0
-    while (left < right) {
-        if (leftMax <= rightMax) {
-            left++
-            leftMax = maxOf(leftMax, heights[left])
-            water += leftMax - heights[left]
-        } else {
-            right--
-            rightMax = maxOf(rightMax, heights[right])
-            water += rightMax - heights[right]
-        }
-    }
-    return water
-}
-```
 
 The complete state invariant and water-accumulation trace are in
 [Worked problem 3](#-worked-3-trapping-rain-water-).
@@ -295,10 +198,36 @@ pair-sum is the loudest signal.
 - *"3Sum closest?"* → track the minimal `|sum − target|` while sweeping (LC 16).
 - *"Trapping rain water in O(1) space?"* → the two-pointer leftMax/rightMax version.
 
-> 🏭 **Where this is actually used.** Converging pointers over sorted data are the merge
-comparison inside external sort and inside log-merging pipelines, and the same
-"discard one endpoint per comparison" idea drives capacity and threshold tuning in
-[binary search on the answer](07-binary-search.md#binary-search-on-the-answer).
+> 🏭 **Where this is actually used.** Matching two sorted lists of amounts so that they balance, or picking two items that together
+use up a limit, are the everyday forms.
+
+### Counting a whole block of pairs at once
+
+Discarding one value per step also lets you *count* without visiting every pair. How many pairs in `[1,3,4,7]` add up to
+less than 8?
+
+Start with `1 + 7 = 8`: not less, so 7 pairs with nothing and `right` moves to 4. Now `1 + 4 = 5` is less. Everything
+between them is smaller than 4, so 1 also works with 3. That is `right − left = 2` pairs settled by one comparison: add 2
+and move `left`. Then `3 + 4 = 7` is less: add 1. The total is 3: `(1,3)`, `(1,4)`, `(3,4)`.
+
+```kotlin
+fun countPairsBelow(sorted: IntArray, limit: Int): Long {
+    var left = 0; var right = sorted.size - 1
+    var count = 0L
+    while (left < right) {
+        if (sorted[left].toLong() + sorted[right] < limit) {
+            count += right - left       // left works with every index in left+1..right
+            left++
+        } else {
+            right--
+        }
+    }
+    return count
+}
+```
+
+There may be `n²/2` such pairs, yet this takes O(n) steps. The same move, *one comparison decides a whole range, so add its
+size*, returns in the sliding-window counting problems below.
 
 > 📖 **Go deeper:** [Two pointers (USACO Guide)](https://usaco.guide/silver/two-pointers) ·
 > [Prefix sums (1D)](04-arrays-and-strings.md#prefix-sums-1d) ·
@@ -309,6 +238,9 @@ comparison inside external sort and inside log-merging pipelines, and the same
 ## Same-direction / fast-slow pointers
 
 ### Two pointers moving the same way at different speeds (or conditions)
+
+In the last section the two positions moved towards each other. Here both start at the left and move right, one ahead of the
+other. You met this in chapter 04 as the write pointer.
 
 **In one line.** A **write/slow** pointer marks a boundary while a **read/fast**
 pointer scans ahead; or a fast pointer moves 2× a slow one to find midpoints and
@@ -355,6 +287,10 @@ fun compactMatching(numbers: IntArray, predicate: (Int) -> Boolean): Int {
 |-------|--------------|------------------------------------|-----------|
 | **Read/write** | compacts, removes, or partitions in place | one pass, keep chosen items, input may be changed | everything before `slow` is already the correct output prefix |
 | **Fast at 2× slow** | finds a midpoint or detects a cycle | linked path; `fast` can safely check one/two next links | after `t` steps, slow moved `t` links and fast moved `2t` links |
+
+The two functions above use `slow` slightly differently. In `removeDuplicates` it is the *last kept* position, so it moves first and
+then writes. In `compactMatching` it is the *next free* position, so it writes first and then moves. Either is fine; mixing them is an
+off-by-one bug. The steps below follow `removeDuplicates`.
 
 **Read/write procedure.**
 
@@ -441,17 +377,136 @@ pseudorandom-number sequences.
 
 ---
 
+## Merging two sorted arrays / intersection
+
+So far both positions were in one array. They can also walk two arrays, one each.
+
+**The slow way** to combine two sorted arrays is to join them and sort again, O((n+m) log(n+m)). That ignores the work already
+done: both are in order, so the smallest remaining value must be at the front of one of them, and there are only two places
+to look.
+
+**In one line.** Walk both sorted sequences at once, always consuming from whichever
+side currently shows the smaller value.
+
+> 🌍 **Real-world analogy.** Two people each holding a pile of alphabetised index
+cards, building one combined pile. Nobody re-reads their stack: each time, whoever's
+top card comes first alphabetically plays it and reveals the next. The merged pile
+comes out sorted after a single pass through both hands.
+
+**🧠 Why two pointers merge in O(n+m).** With both arrays sorted, the next element
+of the merged output is always the smaller of the two pointers' current values —
+because everything behind each pointer is already emitted and everything ahead is
+larger. Advance the pointer you consumed. Each step uses up one element → O(n+m),
+no re-scan. Same logic yields **intersection** (advance the smaller; on a tie,
+record and advance both).
+
+```kotlin
+// Intersection of two sorted arrays (values present in both).
+fun intersectSorted(first: IntArray, second: IntArray): List<Int> {
+    var i = 0; var j = 0; val result = ArrayList<Int>()
+    while (i < first.size && j < second.size) {
+        when {
+            first[i] < second[j] -> i++
+            first[i] > second[j] -> j++
+            else -> { result.add(first[i]); i++; j++ }   // equal → in both
+        }
+    }
+    return result
+}
+
+// Merge Sorted Array in place (LC 88): fill from the BACK to avoid overwrites.
+fun merge(first: IntArray, m: Int, second: IntArray, n: Int) {
+    var i = m - 1; var j = n - 1; var k = m + n - 1
+    while (j >= 0) {
+        first[k--] = if (i >= 0 && first[i] >= second[j]) first[i--] else second[j--]
+    }
+}
+```
+
+**Numbered procedure for in-place merge.**
+
+1. Point `i` and `j` at the last real values of the two arrays.
+2. Point `k` at the final free slot in `first`.
+3. Write the larger of `first[i]` and `second[j]` at `k`, then move the pointer that
+   supplied it.
+4. Continue until `second` is exhausted. Any remaining `first` values are already
+   in the correct places.
+
+**State trace** for `first = [1,3,0,0]`, `m = 2`, `second = [2,4]`, `n = 2`:
+
+| `i,j,k` | larger value written | `first` after write |
+|---------|----------------------|---------------------|
+| `1,1,3` | 4 from `second` | `[1,3,0,4]` |
+| `1,0,2` | 3 from `first` | `[1,3,3,4]` |
+| `0,0,1` | 2 from `second` | `[1,2,3,4]` |
+
+Expected final array: `[1,2,3,4]`.
+
+For intersection, move only the pointer with the smaller value. On equality,
+record the value and move both. For example,
+`[1,2,2,4] ∩ [2,2,3] → [2,2]` when duplicates must be kept.
+
+> **Merge Sorted Array in place** is a classic: writing from the **front** would
+> overwrite unprocessed `first` values; writing from the **back** (largest first)
+> uses the free tail space safely. A frequently-missed trick.
+
+**One more use: is one text hidden inside another, in order?** Is `"ace"` a subsequence of `"abcde"`? Walk through the long
+text with one position, and advance the position in the short one whenever the letters match. `a` matches, `b` does not, `c`
+matches, `d` does not, `e` matches: yes.
+
+```kotlin
+fun isSubsequence(short: String, long: String): Boolean {
+    var matched = 0
+    for (character in long)
+        if (matched < short.length && short[matched] == character) matched++
+    return matched == short.length
+}
+```
+
+Taking the *earliest* match is always safe. Any solution that uses a later `a` still works if you swap in the earlier one,
+because that leaves at least as much text for the rest. Swapping a choice into someone else's solution without breaking it
+is a standard way to justify a choice, called an **exchange argument**; [chapter 16](16-greedy.md) builds on it.
+
+**⏱️ Complexity.** O(n + m) time; O(1) extra for the in-place merge (output aside).
+
+**🎯 How to recognise it.** "Merge / intersect **sorted** sequences", "merge step of
+merge sort", "combine k sorted lists" (heap generalisation, see
+[heaps](12-heaps-and-priority-queues.md)).
+
+**🐛 Bugs & edge cases.** In-place merge must go back-to-front. Intersection with
+duplicates: LC 350 keeps multiplicity (advance both on tie), LC 349 wants unique
+(skip dups). One array exhausted before the other.
+
+**🎤 How interviewers probe it.** *"Merge k sorted lists?"* (LC 23) → min-heap of heads, O(N
+log k). *"Intersection preserving counts?"* → advance both on equal (LC 350);
+unsorted → hashmap of counts.
+
+> 🏭 **Where this is actually used.** This is the merge step of external sort, so it
+runs whenever a database sorts more data than fits in memory, and it is how
+log-aggregation tools interleave timestamped files into one stream. Search engines
+intersect sorted posting lists the same way to answer multi-term queries.
+
+> 📖 **Go deeper:** [Merge Sorted Array (LC 88)](https://leetcode.com/problems/merge-sorted-array/) ·
+> [Heaps & priority queues](12-heaps-and-priority-queues.md) ·
+> [In-place algorithms](https://en.wikipedia.org/wiki/In-place_algorithm)
+
+---
+
 ## Fixed-size sliding window
 
 ### A window of constant width k, slid in O(1) per step
+
+A **window** is a run of consecutive elements that you are currently looking at, from `left` to `right`, together with a small
+summary of what is inside it. The [step-count example](02-problem-solving-framework.md#a-first-worked-example) was a window of
+fixed size, and it was derived there from the slow version. This section states the general form.
 
 **In one line.** Maintain a window summary, such as a sum or frequency count, over
 exactly `k` consecutive elements. To slide, **add the entering element and remove
 the leaving one** — no re-scan.
 
 > 🌍 **Real-world analogy.** A moving average on a stock chart. To get the next 5-day
-average you don't re-add five prices — you add today's and drop the price from six
-days ago. One in, one out.
+average you don't re-add five prices — you add today's and drop the price from five
+days ago, which was the oldest in the old average. One in, one out.
 
 **🧠 Why it works.** The window `[i, i+k)` and `[i+1, i+k+1)` share `k−1`
 elements. Recomputing from scratch wastes that shared work (O(k) per step, O(nk)
@@ -529,6 +584,22 @@ the `+arriving − leaving` update shown above.
 
 ### Grow the right, shrink the left to maintain a constraint
 
+**The problem.** In `[2,1,3,1]`, what is the longest run of consecutive values whose sum is at most 5? The length is no longer
+given; it is what we are asked for.
+
+**The slow way.** From each start, extend until the sum passes 5:
+
+```text
+start 0:  2, 3, 6 ✗          length 2
+start 1:     1, 4, 5         length 3
+start 2:        3, 4         length 2
+start 3:           1         length 1
+```
+
+**What is repeated?** Start 0 already found that `2+1+3 = 6`. Start 1 adds `1 + 3` again, although it is just 6 − 2. More than
+that: from start 0 we know `1 + 3` fits inside 6, and it turns out to fit the limit, so start 1 never needs to look at a run
+shorter than that one. When we move the left end, the right end can stay where it is.
+
 **In one line.** Expand the window by advancing `right`; whenever the window
 **violates** the constraint, advance `left` until it's valid again — recording the
 best valid (or counting) as you go.
@@ -550,9 +621,12 @@ flowchart TD
     A["right++ (include numbers at right)"] --> B{"window valid?"}
     B -->|no| C["left++ (shrink) until valid"]
     C --> B
-    B -->|yes| D["update answer<br/>(longest / count / min)"]
+    B -->|yes| D["update answer<br/>(longest or count)"]
     D --> A
 ```
+
+For a *shortest* window the inner loop runs while the window is **good enough**, not while it is broken; the code for that form follows
+the trace.
 
 **Kotlin template (the one skeleton to remember).** The three numbered comments are
 the whole skeleton; everything else is filled in per problem. Here it is filled in
@@ -589,10 +663,10 @@ allowed, check the monotonicity section before using the template.
 **Numbered procedure.**
 
 1. Move `right` forward and add `numbers[right]` to the state.
-2. While the window is invalid, remove `numbers[left]` and move `left` forward.
-3. Once valid, update the longest answer or count all valid starts.
-4. For a shortest valid window, record the answer *before each shrink* while the
-   window is still valid.
+2. *Longest or count:* while the window is invalid, remove `numbers[left]` and move `left` forward. Then record the
+   length, or count all valid starts.
+3. *Shortest:* instead of step 2, while the window **is** valid, record its length, then remove `numbers[left]` and move
+   `left` forward.
 
 **State trace** on `longestWindowWithSumAtMost([2,1,3,1], limit = 5)`:
 
@@ -608,6 +682,41 @@ Returns `3`. ✓
 **Complexity.** O(n) time because `right` moves `n` times and `left` also moves at
 most `n` times in total. Space is O(1) for a sum, or O(number of distinct values)
 for a frequency map.
+
+**The other two forms, in code.** Two small changes turn "longest" into "shortest" or "how many". All values must still be
+non-negative.
+
+```kotlin
+// Shortest run with sum >= target, or 0 if there is none.
+fun shortestWindowWithSumAtLeast(numbers: IntArray, target: Long): Int {
+    require(target > 0)
+    var left = 0; var sum = 0L; var best = Int.MAX_VALUE
+    for (right in numbers.indices) {
+        sum += numbers[right]
+        while (sum >= target) {                  // still good enough: record, then try shorter
+            best = minOf(best, right - left + 1)
+            sum -= numbers[left++]
+        }
+    }
+    return if (best == Int.MAX_VALUE) 0 else best
+}
+
+// How many runs have sum <= limit?
+fun countWindowsWithSumAtMost(numbers: IntArray, limit: Long): Long {
+    require(limit >= 0)
+    var left = 0; var sum = 0L; var count = 0L
+    for (right in numbers.indices) {
+        sum += numbers[right]
+        while (sum > limit) sum -= numbers[left++]
+        count += right - left + 1                // runs ending here: start at left, left+1, …, right
+    }
+    return count
+}
+```
+
+On `[2,1,3,1]`, the first with target 4 returns 2 (for `[1,3]` or `[3,1]`). The second with limit 5 adds 1, 2, 2 and 3, giving 8:
+of the ten runs, only `[2,1,3]` and the whole array are over 5. To count runs with sum *at least* some positive target, count all
+`n(n+1)/2` runs (as a `Long`) and subtract those with sum at most `target − 1`.
 
 > The three variants are just *which line changes*: **longest** valid window updates
 > in step 3 (shrink only while invalid); **shortest** valid window updates *inside*
@@ -626,12 +735,81 @@ streaming systems' watermarking both grow and shrink a live interval the same wa
 
 ---
 
+## ⏱ Amortised analysis: why a nested `while` is still O(n)
+
+**The apparent paradox.** Sliding-window and two-pointer code often has a `for`
+loop with a **nested `while`** — which *looks* O(n²). It isn't. **Both pointers only
+ever move forward, and each moves at most `n` times total across the entire run.**
+
+**"Amortised" means averaged over the whole run**, not per step. An amortised O(1)
+step may occasionally be expensive, as long as those expensive steps are paid for by
+cheap ones and the *total* across `n` steps stays O(n). It is a statement about the
+whole sequence of operations, never about any single one.
+
+> 🌍 **Real-world analogy.** A monthly travel pass. One journey might be a three-hour
+trip across the city and another a single stop, but you paid once for the month, so
+the cost *per journey* is the monthly fee divided by however many trips you took —
+not the price of the longest trip multiplied by the number of days. Charging the
+worst trip to every day is exactly the mistake "`for` × `while` = O(n²)" makes.
+
+**🧠 The argument (aggregate method).** Charge the work to pointer movements.
+`right` advances exactly `n` times (once per `for` iteration). `left` advances only
+inside the `while`, and it can never pass `right + 1` (an empty window), so across *all* iterations it
+advances at most `n` times **in total** — not `n` times *per* outer step. Total
+pointer movements ≤ `2n` → **O(n)**. The inner `while` doesn't multiply the cost; it
+just redistributes a fixed budget of `left`-advances. This is the same amortised
+reasoning behind [dynamic-array appends](04-arrays-and-strings.md#dynamic-array-growth--amortised-o1-append)
+and the [cyclic sort's](04-arrays-and-strings.md#cyclic-sort-and-the-index-as-hash-trick)
+nested loop.
+
+**Count the inner iterations yourself.** Run
+`longestWindowWithSumAtMost([5,1,1,5,1,1], limit = 5)` and tally how many times the
+`while` body actually executes:
+
+| `right` | sum after add | inner `while` iterations | `left` after | running total of inner steps |
+|---------|---------------|--------------------------|--------------|------------------------------|
+| 0 | 5 | 0 | 0 | 0 |
+| 1 | 6 | 1 | 1 | 1 |
+| 2 | 2 | 0 | 1 | 1 |
+| 3 | 7 | 2 | 3 | 3 |
+| 4 | 6 | 1 | 4 | **4** |
+| 5 | 2 | 0 | 4 | **4** |
+
+The worst single step ran the inner loop twice, but the **total** over all six steps
+is 4 — and 4 is simply where `left` finished. That is the whole proof made concrete:
+the running total of inner iterations is always exactly `left`, and `left` can never
+pass `n`. Six outer steps plus four inner steps is `O(n)`, not `6 × 6`.
+
+```mermaid
+flowchart LR
+    R["right: 0 → n-1<br/>(n moves)"] --- L["left: 0 → at most n<br/>(≤ n moves TOTAL)"]
+    L --> T["total ≤ 2n moves → O(n)"]
+```
+
+**🤔 In plain English.**
+
+| Looks like | Actually | Reason |
+|------------|----------|--------|
+| `for` × `while` = O(n²) | O(n) | `left` has a *global* budget of n advances, not per-step |
+
+**🎤 How interviewers probe it.** *"Your solution has a loop inside a loop — isn't
+that O(n²)?"* → No: amortised O(n) because each pointer advances ≤ n times total.
+Saying this crisply is a strong signal.
+
+> 📖 **Go deeper:** [Dynamic array growth & amortised O(1) append](04-arrays-and-strings.md#dynamic-array-growth--amortised-o1-append) ·
+> [Amortised analysis (Wikipedia)](https://en.wikipedia.org/wiki/Amortized_analysis) ·
+> [Minimum queue (CP-Algorithms)](https://cp-algorithms.com/data_structures/stack_queue_modification.html)
+
+---
+
 ## The monotonicity requirement (the crux)
 
-**⭐ This is the section that matters most.** The variable-size sliding window is *not* a
-universal hammer. While a **fixed-size** window works even with negative numbers (because both pointers step in lockstep), a **variable-size** two-pointer sweep is correct **only when the constraint is monotone in the window** — and getting this wrong is the most common silent bug in the technique.
+The variable window relied on one fact we have not examined: when the sum is too big, taking in more values cannot fix it, and
+letting go of values can. That is true only because no value was negative. While a **fixed-size** window works even with negative numbers (because both pointers step in lockstep), a **variable-size** two-pointer sweep is correct **only when the constraint is monotone in the window** — and nothing crashes when it is not: you just get a wrong answer.
 
-**In one line.** A forward-only sweep is correct exactly when *shrinking the window
+(**Monotone** means "changes in only one direction".)
+
+**In one line.** A forward-only sweep is correct when *shrinking the window
 can only help and growing it can only hurt* — because then `left` never has a reason
 to go back.
 
@@ -754,11 +932,9 @@ sound.
   deque, not a window (LC 862).
 
 > 🏭 **Where this is actually used.** This is the check an engineer makes before
-trusting a windowed aggregate in production. Counting *requests* in a time window is
-monotone and safe to slide; summing *signed* values such as account credits and
-debits, or latency deltas that can be negative, is not — those are computed from
-cumulative totals instead, which is the prefix-sum answer wearing production
-clothes.
+trusting a windowed aggregate in production. A total over the last five minutes can always be slid, even for
+signed values, because its length is fixed. "The longest period in which the net change stayed under a limit" cannot when
+credits and debits mix; that needs running totals instead.
 
 > 📖 **Go deeper:** [Subarray-sum-equals-k with a hashmap](04-arrays-and-strings.md#subarray-sum-equals-k-with-a-hashmap) ·
 > [Monotonic queue (CP-Algorithms)](https://cp-algorithms.com/data_structures/stack_queue_modification.html) ·
@@ -799,38 +975,14 @@ or satisfy a requirement; removing can undo it. A map plus a small counter answe
 1. Add the new right character to the chosen state.
 2. Update the small summary used for validity: last index, map size, or satisfied
    type count.
-3. Jump or shrink `left` until the required rule holds.
-4. Record the length, count, or best window.
+3. For a longest window or a count, move `left` until the rule holds again, then record.
+4. For a shortest window, record and move `left` for as long as the rule holds.
 
-```kotlin
-// Longest Substring Without Repeating Characters (LC 3)
-fun lengthOfLongestSubstring(text: String): Int {
-    val lastIndex = HashMap<Char, Int>()      // char -> most recent index seen
-    var left = 0; var best = 0
-    for (right in text.indices) {
-        val character = text[right]
-        // if character was seen inside the window, jump left past its previous occurrence
-        lastIndex[character]?.let { if (it >= left) left = it + 1 }
-        lastIndex[character] = right
-        best = maxOf(best, right - left + 1)
-    }
-    return best
-}
-```
-
-**Small state trace** for `text = "abba"`:
-
-| `right` / char | previous index | `left` after update | valid window | best |
-|----------------|----------------|---------------------|--------------|------|
-| `0 / a` | none | 0 | `"a"` | 1 |
-| `1 / b` | none | 0 | `"ab"` | 2 |
-| `2 / b` | 1 inside window | 2 | `"b"` | 2 |
-| `3 / a` | 0 before `left` | 2 | `"ba"` | **2** |
-
-Expected output: `2`. The old `a` at index 0 does not move `left` backward.
-
-The **at-most-k-distinct** shape is the workhorse; internalise it, because the
-[exactly-k trick](#the-exactly-k--atmostk--atmostk1-trick) is built on it:
+The first row of the table is worked in full, with code and two traces, in
+[Worked problem 4](#-worked-4-longest-substring-without-repeating-characters-).
+The second row, **at most k different characters**, is written out here, because the
+[exactly-k trick](#the-exactly-k--atmostk--atmostk1-trick) is built on it. On `"eceba"` with `k = 2` it returns 3, for
+`"ece"`; [chapter 02](02-problem-solving-framework.md#the-dry-run-table) traces that input.
 
 ```kotlin
 // Longest substring with at most k distinct chars (LC 340).
@@ -861,35 +1013,7 @@ distinct required chars are currently satisfied. When `formed == required` the
 window is valid; then **shrink from the left while still valid**, recording the
 minimum. The single counter avoids re-scanning the whole map each step → O(n).
 
-```kotlin
-// Minimum Window Substring (LC 76)
-fun minWindow(text: String, pattern: String): String {
-    if (pattern.isEmpty() || text.length < pattern.length) return ""
-    val need = HashMap<Char, Int>()
-    for (character in pattern) need.merge(character, 1, Int::plus)
-    val required = need.size
-    val window = HashMap<Char, Int>()
-    var formed = 0                                      // required chars fully covered
-    var left = 0
-    var bestLen = Int.MAX_VALUE
-    var bestStart = 0                                   // start index of the best window
-    for (right in text.indices) {
-        val character = text[right]
-        window.merge(character, 1, Int::plus)
-        if (window[character] == need[character]) formed++ // this char now fully covered
-        while (formed == required) {                    // valid → try to shrink
-            if (right - left + 1 < bestLen) { bestLen = right - left + 1; bestStart = left }
-            val leftChar = text[left]
-            window.merge(leftChar, -1, Int::plus)
-            if (window[leftChar]!! < (need[leftChar] ?: 0)) formed--  // dropped below need
-            left++
-        }
-    }
-    return if (bestLen == Int.MAX_VALUE) "" else text.substring(bestStart, bestStart + bestLen)
-}
-```
-
-The full coverage example and shrink trace are in
+The slow version, the code and a complete trace are in
 [Worked problem 5](#-worked-5-minimum-window-substring-).
 
 **⏱️ Complexity.** All O(n) time (each of `left`, `right` advances ≤ n). Space
@@ -909,7 +1033,7 @@ anagram in a string" (fixed window + counts, LC 567/438).
 
 **🎤 How interviewers probe it.**
 - *"Min window — why is it O(n) not O(n²) despite the inner while?"* → amortised:
-  `left` advances at most n times total (next section).
+  `left` advances at most n times total ([shown above](#-amortised-analysis-why-a-nested-while-is-still-on)).
 - *"Permutation in string?"* → fixed-size window of `|p|` + count match (LC 567).
 - *"At most k distinct vs exactly k distinct?"* → the subtraction trick below.
 
@@ -944,7 +1068,8 @@ one before.
    shrinking to move you *toward* validity. "Exactly k distinct" has a limit on
    **both** sides: `[1,3]` has exactly 2 distinct and is valid, but shrink once more
    to `[3]` and it has only 1 — invalid again, from the *other* direction. Validity
-   flickers off at both ends, so there is no single stopping point for `left`.
+   flickers off at both ends, so there is no single stopping point for `left`. (You can keep two windows with different
+   left ends, which is what subtracting two counts amounts to.)
 2. **"At most k" has only one limit, so it is monotone.** Removing an element can
    only lower the distinct count, never raise it. Shrinking therefore always moves
    toward validity, `left` never backtracks, and the standard template applies.
@@ -983,13 +1108,13 @@ flowchart LR
 
 ```kotlin
 // Subarrays with K Different Integers (LC 992)
-fun subarraysWithKDistinct(numbers: IntArray, k: Int): Int =
+fun subarraysWithKDistinct(numbers: IntArray, k: Int): Long =
     atMost(numbers, k) - atMost(numbers, k - 1)
 
-private fun atMost(numbers: IntArray, k: Int): Int {
+private fun atMost(numbers: IntArray, k: Int): Long {      // Long: n values have n(n+1)/2 runs
     if (k < 0) return 0                // guards the atMost(k-1) call when k == 0
     val count = HashMap<Int, Int>()
-    var left = 0; var result = 0
+    var left = 0; var result = 0L
     for (right in numbers.indices) {
         count.merge(numbers[right], 1, Int::plus)
         while (count.size > k) {
@@ -1038,165 +1163,6 @@ percentile backends are built on the same cancellation.
 
 ---
 
-## Merging two sorted arrays / intersection
-
-**In one line.** Walk both sorted sequences at once, always consuming from whichever
-side currently shows the smaller value.
-
-> 🌍 **Real-world analogy.** Two people each holding a pile of alphabetised index
-cards, building one combined pile. Nobody re-reads their stack: each time, whoever's
-top card comes first alphabetically plays it and reveals the next. The merged pile
-comes out sorted after a single pass through both hands.
-
-**🧠 Why two pointers merge in O(n+m).** With both arrays sorted, the next element
-of the merged output is always the smaller of the two pointers' current values —
-because everything behind each pointer is already emitted and everything ahead is
-larger. Advance the pointer you consumed. Each element is looked at once → O(n+m),
-no re-scan. Same logic yields **intersection** (advance the smaller; on a tie,
-record and advance both).
-
-```kotlin
-// Intersection of two sorted arrays (values present in both).
-fun intersectSorted(first: IntArray, second: IntArray): List<Int> {
-    var i = 0; var j = 0; val result = ArrayList<Int>()
-    while (i < first.size && j < second.size) {
-        when {
-            first[i] < second[j] -> i++
-            first[i] > second[j] -> j++
-            else -> { result.add(first[i]); i++; j++ }   // equal → in both
-        }
-    }
-    return result
-}
-
-// Merge Sorted Array in place (LC 88): fill from the BACK to avoid overwrites.
-fun merge(first: IntArray, m: Int, second: IntArray, n: Int) {
-    var i = m - 1; var j = n - 1; var k = m + n - 1
-    while (j >= 0) {
-        first[k--] = if (i >= 0 && first[i] >= second[j]) first[i--] else second[j--]
-    }
-}
-```
-
-**Numbered procedure for in-place merge.**
-
-1. Point `i` and `j` at the last real values of the two arrays.
-2. Point `k` at the final free slot in `first`.
-3. Write the larger of `first[i]` and `second[j]` at `k`, then move the pointer that
-   supplied it.
-4. Continue until `second` is exhausted. Any remaining `first` values are already
-   in the correct places.
-
-**State trace** for `first = [1,3,0,0]`, `m = 2`, `second = [2,4]`, `n = 2`:
-
-| `i,j,k` | larger value written | `first` after write |
-|---------|----------------------|---------------------|
-| `1,1,3` | 4 from `second` | `[1,3,0,4]` |
-| `1,0,2` | 3 from `first` | `[1,3,3,4]` |
-| `0,0,1` | 2 from `second` | `[1,2,3,4]` |
-
-Expected final array: `[1,2,3,4]`.
-
-For intersection, move only the pointer with the smaller value. On equality,
-record the value and move both. For example,
-`[1,2,2,4] ∩ [2,2,3] → [2,2]` when duplicates must be kept.
-
-> **Merge Sorted Array in place** is a classic: writing from the **front** would
-> overwrite unprocessed `first` values; writing from the **back** (largest first)
-> uses the free tail space safely. A frequently-missed trick.
-
-**⏱️ Complexity.** O(n + m) time; O(1) extra for the in-place merge (output aside).
-
-**🎯 How to recognise it.** "Merge / intersect **sorted** sequences", "merge step of
-merge sort", "combine k sorted lists" (heap generalisation, see
-[heaps](12-heaps-and-priority-queues.md)).
-
-**🐛 Bugs & edge cases.** In-place merge must go back-to-front. Intersection with
-duplicates: LC 350 keeps multiplicity (advance both on tie), LC 349 wants unique
-(skip dups). One array exhausted before the other.
-
-**🎤 How interviewers probe it.** *"Merge k sorted lists?"* (LC 23) → min-heap of heads, O(N
-log k). *"Intersection preserving counts?"* → advance both on equal (LC 350);
-unsorted → hashmap of counts.
-
-> 🏭 **Where this is actually used.** This is the merge step of external sort, so it
-runs whenever a database sorts more data than fits in memory, and it is how
-log-aggregation tools interleave timestamped files into one stream. Search engines
-intersect sorted posting lists the same way to answer multi-term queries.
-
-> 📖 **Go deeper:** [Merge Sorted Array (LC 88)](https://leetcode.com/problems/merge-sorted-array/) ·
-> [Heaps & priority queues](12-heaps-and-priority-queues.md) ·
-> [In-place algorithms](https://en.wikipedia.org/wiki/In-place_algorithm)
-
----
-
-## ⏱ Amortised analysis: why a nested `while` is still O(n)
-
-**The apparent paradox.** Sliding-window and two-pointer code often has a `for`
-loop with a **nested `while`** — which *looks* O(n²). It isn't. **Both pointers only
-ever move forward, and each moves at most `n` times total across the entire run.**
-
-**"Amortised" means averaged over the whole run**, not per step. An amortised O(1)
-step may occasionally be expensive, as long as those expensive steps are paid for by
-cheap ones and the *total* across `n` steps stays O(n). It is a statement about the
-whole sequence of operations, never about any single one.
-
-> 🌍 **Real-world analogy.** A monthly travel pass. One journey might be a three-hour
-trip across the city and another a single stop, but you paid once for the month, so
-the cost *per journey* is the monthly fee divided by however many trips you took —
-not the price of the longest trip multiplied by the number of days. Charging the
-worst trip to every day is exactly the mistake "`for` × `while` = O(n²)" makes.
-
-**🧠 The argument (aggregate method).** Charge the work to pointer movements.
-`right` advances exactly `n` times (once per `for` iteration). `left` advances only
-inside the `while`, and it can never exceed `right`, so across *all* iterations it
-advances at most `n` times **in total** — not `n` times *per* outer step. Total
-pointer movements ≤ `2n` → **O(n)**. The inner `while` doesn't multiply the cost; it
-just redistributes a fixed budget of `left`-advances. This is the same amortised
-reasoning behind [dynamic-array appends](04-arrays-and-strings.md#dynamic-array-growth--amortised-o1-append)
-and the [cyclic sort's](04-arrays-and-strings.md#cyclic-sort-and-the-index-as-hash-trick)
-nested loop.
-
-**Count the inner iterations yourself.** Run
-`longestWindowWithSumAtMost([5,1,1,5,1,1], limit = 5)` and tally how many times the
-`while` body actually executes:
-
-| `right` | sum after add | inner `while` iterations | `left` after | running total of inner steps |
-|---------|---------------|--------------------------|--------------|------------------------------|
-| 0 | 5 | 0 | 0 | 0 |
-| 1 | 6 | 1 | 1 | 1 |
-| 2 | 2 | 0 | 1 | 1 |
-| 3 | 7 | 2 | 3 | 3 |
-| 4 | 6 | 1 | 4 | **4** |
-| 5 | 2 | 0 | 4 | **4** |
-
-The worst single step ran the inner loop twice, but the **total** over all six steps
-is 4 — and 4 is simply where `left` finished. That is the whole proof made concrete:
-the running total of inner iterations is always exactly `left`, and `left` can never
-pass `n`. Six outer steps plus four inner steps is `O(n)`, not `6 × 6`.
-
-```mermaid
-flowchart LR
-    R["right: 0 → n-1<br/>(n moves)"] --- L["left: 0 → ≤ n-1<br/>(≤ n moves TOTAL)"]
-    L --> T["total ≤ 2n moves → O(n)"]
-```
-
-**🤔 In plain English.**
-
-| Looks like | Actually | Reason |
-|------------|----------|--------|
-| `for` × `while` = O(n²) | O(n) | `left` has a *global* budget of n advances, not per-step |
-
-**🎤 How interviewers probe it.** *"Your solution has a loop inside a loop — isn't
-that O(n²)?"* → No: amortised O(n) because each pointer advances ≤ n times total.
-Saying this crisply is a strong signal.
-
-> 📖 **Go deeper:** [Dynamic array growth & amortised O(1) append](04-arrays-and-strings.md#dynamic-array-growth--amortised-o1-append) ·
-> [Amortised analysis (Wikipedia)](https://en.wikipedia.org/wiki/Amortized_analysis) ·
-> [Minimum queue (CP-Algorithms)](https://cp-algorithms.com/data_structures/stack_queue_modification.html)
-
----
-
 ## Two pointers vs sliding window vs prefix sum
 
 All three use indices, but each stores different information.
@@ -1221,10 +1187,64 @@ All three use indices, but each stores different information.
 
 ---
 
+## Question decoding
+
+First decide what each index does. It may point to a possible answer, mark one end
+of the current window, or mark a prefix used in a prefix-sum difference. This
+simple check prevents choosing the wrong pattern.
+
+**The words this chapter used**, collected in one place:
+
+| Term | What it means here |
+|------|--------------------|
+| **contiguous** | Elements that sit next to each other with no gaps — `[2,1,5]` inside `[9,2,1,5,4]`. |
+| **subarray / substring** | A *contiguous* slice. **Subsequence** keeps order but may skip items, so it is not itself a window. |
+| **window** | The slice `[left, right]` you are currently looking at, plus a small summary of it. |
+| **expand / shrink** | Move `right` forward to let one element *in*; move `left` forward to push one element *out*. |
+| **invariant** | A fact that is still true after every pointer move, e.g. "the window holds no repeated character". |
+| **monotone** | Changes in only one useful direction. With non-negative values, expanding can only raise the window sum, never lower it. |
+| **frequency map** | A `value → how many times it is in the window` counter, bumped `+1` on entry and `−1` on exit. |
+| **amortised** | "Averaged over the whole run." A step that is occasionally slow is still cheap *on average* — see [the analysis section](#-amortised-analysis-why-a-nested-while-is-still-on). |
+| **two pointers vs fast-slow** | Two pointers may start at opposite ends and converge; **fast-slow** start together and move the same way at different speeds. |
+
+| Decode | Questions to ask | Consequence |
+|--------|------------------|-------------|
+| **Inputs** | Sorted array, unsorted array, string, two sorted sequences, or linked structure? | Sorted order may let one comparison remove many choices. A contiguous array/string may support a window. |
+| **Expected return/output** | Pair/triplets, maximum length/area, shortest covering window, subarray count, or changing the input array directly (in place)? | Decide whether to stop on a match, update a best answer, add `right-left+1`, or write through `slow`. |
+| **Guarantees** | Positive/non-negative values? Fixed window size? Sorted? Unique result? Small alphabet? | These facts may make window validity monotone or make each state update O(1). |
+| **Constraint clues** | Would checking every pair or subarray cost O(n²)? Is O(n) expected? | Look for pointers that only move forward and never need to undo a safe decision. |
+| **Legality conditions** | Does moving a pointer remove only impossible choices? Does shrinking always move the window toward valid? | If not, do not use a plain window. Try prefix sums (running totals), hashing, a double-ended queue (`deque`), or dynamic programming. |
+| **Target complexity** | O(n), O(n log n) including sorting, O(m+n), O(1) extra space? | Include sorting time and any map/count-array space. |
+| **Initial candidates** | Opposite pointers, slow/fast, fixed window, variable window, prefix sum, or a deque kept in increasing/decreasing order? | Choose by how the state must change, not just because the prompt says “subarray.” |
+
+The diagram shows fixed windows and the *longest / at most* form. For the *shortest* form the loop is the other way round: while the
+window is good enough, record it and then remove from the left.
+
+```mermaid
+flowchart TD
+    A["include numbers at right"] --> B{"fixed width?"}
+    B -->|yes| C["once right >= k:<br/>remove numbers at right-k"]
+    B -->|no| D{"over the limit?"}
+    D -->|yes| E["remove numbers at left, left++"]
+    E --> D
+    D -->|no| F["record or count valid window"]
+    C --> H{"full width?<br/>right >= k-1"}
+    H -->|yes| F
+    H -->|no| G
+    F --> G["right++"]
+    G --> A
+```
+
+This shows the state change. `right` adds one item. `left` removes items only when
+they are too old or make the window invalid. The stored sum, counts, or map must
+always match the current interval exactly.
+
+---
+
 ## 📋 Problem set — Two Pointers & Sliding Window
 
-Ordered easy → hard. ⭐ = must-do. Six problems are worked end to end; the rest are
-drill cards that explain the idea without handing you the code.
+⭐ = do these first. Six problems are worked end to end; the rest are drill cards that explain the idea and leave the code to
+you.
 
 > Before reading any solution below, write its four-line contract yourself: what you
 > are given, what you must return, the brute force, and the target complexity. Then
@@ -1234,16 +1254,29 @@ drill cards that explain the idea without handing you the code.
 
 🔗 **[LeetCode 11 · Container With Most Water](https://leetcode.com/problems/container-with-most-water/)** — *Medium* — the cleanest "prove the greedy pointer move" problem.
 
-> 🌍 **Real-world framing:** Choosing which two of a row of upright boards to span with a sheet so the trough holds the most water — the shorter board always sets the water level, however far apart the pair is.
+**The question.** Board heights are `[1,8,6,2,5,4,8,3,7]`, one unit apart. Choose two boards so that the water held between them is
+as large as possible. The water level is set by the shorter board, so the amount is *shorter height × distance*. The answer is 49:
+the boards at positions 1 and 8, `min(8, 7) × 7`.
 
-| Decode Field | Details |
-|---|---|
-| **Restated** | Given bar heights, pick two bars forming a container; maximise `min(height) × width` of water held. |
-| **Sample / Expected Output** | For `[1,8,6,2,5,4,8,3,7]`, return `49`, produced by the bars at indices `1` and `8`. |
-| **Constraints & Clues** | "Two boundaries", "maximise area/volume between them", non-negative heights, and an O(n) target suggest proving that one endpoint can be removed after each comparison. |
-| **Brute Force** | All pairs → **O(n²)**. |
-| **Key Insight** | [Proved above](#container-with-most-water--proving-the-move-rule): move the **shorter** pointer inward — keeping the shorter line can never beat the current area (width only shrinks, height still capped by the short side). |
-| **Competing Algorithms** | Checking all pairs is simple but O(n²). Sorting is illegal because width depends on original indices. Precomputed maxima do not tell which two boundaries maximise the product. The converging sweep wins because one endpoint can be proved useless after every comparison. |
+**The slow way.** Compute the area for every pair: O(n²).
+
+```kotlin
+fun maxAreaSlow(heights: IntArray): Int {
+    var best = 0
+    for (left in heights.indices)
+        for (right in left + 1 until heights.size)
+            best = maxOf(best, minOf(heights[left], heights[right]) * (right - left))
+    return best
+}
+```
+
+**What is wasted?** Start from the widest pair: positions 0 and 8, heights 1 and 7, area `1 × 8 = 8`. Now keep the short board (height
+1) and try any other partner. The distance can only shrink, and the level can never rise above 1. So no other pair containing
+position 0 can beat 8. The slow version computes seven of them. After one comparison, position 0 can be dropped for good.
+
+That argument never used the particular numbers: **of the current two boards, the shorter one has already had its best partner.** Drop
+it and repeat. Sorting is not an option here, because the distances depend on the original positions. Nor does knowing the tallest board on each side
+help, as it will in the rainwater problem: height alone ignores the distance.
 
 ```kotlin
 fun maxArea(heights: IntArray): Int {
@@ -1256,8 +1289,8 @@ fun maxArea(heights: IntArray): Int {
 }
 ```
 
-**Correctness invariant.** Before each loop, the best pair is either already in
-`best` or still uses two indices inside `[left,right]`. Removing the shorter endpoint is
+**Correctness invariant.** Before each loop, the largest area is either already in
+`best` or belongs to a pair inside `[left,right]`. Removing the shorter endpoint is
 safe: every future pair using it has less width and cannot have a taller limiting
 side.
 
@@ -1274,8 +1307,11 @@ side.
 | 0 | 8 | 1 | 7 | 8 | left++ (1<7) |
 | 1 | 8 | 8 | 7 | **49** | right-- (8>7) |
 | 1 | 7 | 8 | 3 | 18 | right-- |
-| 1 | 6 | 8 | 8 | 40 | right-- |
-| … | … | … | … | ≤49 | … |
+| 1 | 6 | 8 | 8 | 40 | right-- (equal: either may go) |
+| 1 | 5 | 8 | 4 | 16 | right-- |
+| 1 | 4 | 8 | 5 | 15 | right-- |
+| 1 | 3 | 8 | 2 | 4 | right-- |
+| 1 | 2 | 8 | 6 | 6 | right--, and they meet |
 
 Answer **49**. ✓
 
@@ -1293,16 +1329,21 @@ becomes "the lowest cell on the boundary", so a min-heap replaces the pointers.
 
 🔗 **[LeetCode 15 · 3Sum](https://leetcode.com/problems/3sum/)** — *Medium* — the archetypal "sort then two-pointer with dedup" problem.
 
-> 🌍 **Real-world framing:** Reconciling a ledger: finding every group of three entries whose credits and debits cancel out exactly, reporting each distinct group once however many times those amounts appear.
+**The question.** Find every different set of three values, at three different positions, that adds to zero. `[-1,0,1,2,-1,-4]`
+gives `[[-1,-1,2],[-1,0,1]]`. A set is listed once even if its values occur several times.
 
-| Decode Field | Details |
-|---|---|
-| **Restated** | Find all **unique** value triplets summing to zero. |
-| **Sample / Expected Output** | For `[-1,0,1,2,-1,-4]`, return `[[-1,-1,2],[-1,0,1]]`; triplet order is not important. |
-| **Constraints & Clues** | "Triplet sum = target", "unique triplets", and no need to keep input order → sort first. Then a small sum tells us to move left, a large sum tells us to move right, and duplicates sit next to each other. |
-| **Brute Force** | Three nested loops + a set to dedup → **O(n³)**. |
-| **Key Insight** | Sort. Fix `numbers[i]`; two-pointer the rest for `−numbers[i]`. Sorting makes duplicates adjacent so you can skip them in O(1), and lets you `break` once `numbers[i] > 0`. |
-| **Competing Algorithms** | Three loops plus a result set is O(n³). Fixing one value and hashing complements is O(n²) expected but needs careful duplicate checks in every pass and O(n) extra space. Sort + two pointers always takes O(n²), uses O(1) extra space beyond sorting/output, and keeps duplicate checks local. |
+**The slow way.** Three nested loops, plus a set to remove repeats: O(n³).
+
+**What is repeated?** Fix the first value, say −1. The two inner loops are now looking for *a pair that adds to 1*. That is a problem
+we have solved: if the array is sorted, closing in from both ends does it in O(n). The order of the input does not matter here, so we
+may sort. One pair search for each first value gives O(n²).
+
+**Avoiding repeats.** Sorting helps a second time, because equal values now sit side by side. If the first value is the same as the
+one just used, it would find the same sets again, so skip it. After recording a set, step both positions past equal neighbours for the
+same reason. And once the first value is positive, stop: three positive numbers cannot add to zero.
+
+Using a hash set for the inner pair search is also O(n²) on average and avoids sorting, but it needs O(n) extra memory and removing repeats is harder to get
+right.
 
 ```kotlin
 fun threeSum(numbers: IntArray): List<List<Int>> {
@@ -1366,16 +1407,42 @@ more outer loop → O(n³). 3Sum Smaller (LC 259) → count pairs `< target`.
 
 🔗 **[LeetCode 42 · Trapping Rain Water](https://leetcode.com/problems/trapping-rain-water/)** — *Hard* — the two-pointer O(1)-space version and why the smaller known maximum is safe to process.
 
-> 🌍 **Real-world framing:** Estimating how much rainwater a row of rooftops of differing heights holds before it drains — each gap fills only up to the lower of the tallest roof to its left and the tallest to its right.
+**The question.** Columns have heights `[0,1,0,2,1,0,1,3,2,1,2,1]`. Rain fills the dips. How many units of water stay? The answer
+is 6.
 
-| Decode Field | Details |
-|---|---|
-| **Restated** | Given non-negative bar heights, compute the total units of rainwater held above the bars. |
-| **Sample / Expected Output** | For `[0,1,0,2,1,0,1,3,2,1,2,1]`, return `6`. |
-| **Constraints & Clues** | "Water trapped between bars", each column depends on the lower of its best left and right walls, and O(1) extra space → calculate the side whose known maximum is lower, then move inward. |
-| **Brute Force** | For each column, scan left and right for the max walls → **O(n²)**. Precomputed `leftMax[]`/`rightMax[]` arrays → O(n) time but O(n) space. |
-| **Key Insight** | [Proved above](#trapping-rain-water--why-the-smaller-known-maximum-is-safe): converge two pointers. When `leftMax <= rightMax`, the next left column's water is fixed by `leftMax`, so advance left and calculate it. Otherwise do the symmetric step from the right. |
-| **Competing Algorithms** | Scanning left and right for every column costs O(n²). Precomputed `leftMax` and `rightMax` arrays are easy to understand and take O(n) time, but also O(n) space. A stack of decreasing bar heights is O(n), but its basin calculations are harder to explain. Two pointers keep O(n) time and use only O(1) extra space. |
+**Think about one column first.** At position 5 the height is 0. The tallest column anywhere to its left is 2, and the tallest to its
+right is 3. Water rises until it spills over the lower of those two, so it stands at 2, and 2 units sit on this column. In general:
+
+```text
+water above a column = min(tallest up to here from the left, tallest from here to the right) − its own height
+(both include the column itself, so the result is never negative)
+```
+
+**The slow way.** For each column, scan left and scan right for the two tallest: O(n²).
+
+**What is repeated?** The scan to the left of position 6 looks at everything the scan for position 5 did, plus one more column. "The
+tallest so far" is a running value, like the cheapest price in chapter 04. So make one pass from the left and one from the right, and
+store both:
+
+```kotlin
+fun trapWithArrays(heights: IntArray): Int {
+    if (heights.isEmpty()) return 0
+    val leftMax = heights.copyOf()
+    for (i in 1 until heights.size) leftMax[i] = maxOf(leftMax[i - 1], heights[i])
+    val rightMax = heights.copyOf()
+    for (i in heights.size - 2 downTo 0) rightMax[i] = maxOf(rightMax[i + 1], heights[i])
+    return heights.indices.sumOf { i -> minOf(leftMax[i], rightMax[i]) - heights[i] }
+}
+```
+
+That is O(n) time and O(n) memory, and in many interviews it is a complete answer.
+
+**Can we drop the arrays?** The formula takes a *minimum*, so we need only the smaller of the two maxima, not both. Walk in from both
+ends, keeping the tallest seen on each side. If the left maximum is 1 and there is already a column of height 2 somewhere on the right,
+then the exact right maximum does not matter: the minimum is 1. So the side with the smaller maximum can always be settled now.
+
+(There is also an O(n) solution that keeps a stack of columns waiting for a taller one on their right and fills the water in
+horizontal layers. [Chapter 09](09-stacks-and-queues.md) teaches that kind of stack; for this problem its arithmetic is harder to explain.)
 
 ```kotlin
 fun trap(heights: IntArray): Int {
@@ -1393,8 +1460,9 @@ fun trap(heights: IntArray): Int {
 }
 ```
 
-**Correctness invariant.** Every column outside `[left,right]` has been counted once and
-will never change. If `leftMax <= rightMax`, a right wall at least as high as
+**Correctness invariant.** `leftMax` and `rightMax` include the columns the two positions stand on, so no column ever adds a
+negative amount. Every column outside `[left,right]` has its final amount in the total. The column where they meet is reached from both
+sides, but one side stops only on its own tallest column, which holds no water, so nothing is counted twice. If `leftMax <= rightMax`, a right wall at least as high as
 `rightMax` already exists, so the next left column is limited by `leftMax`. The
 same reasoning works from the right.
 
@@ -1402,9 +1470,9 @@ same reasoning works from the right.
 1. Start with `leftMax` and `rightMax` equal to the two endpoint heights.
 2. If `leftMax <= rightMax`, move `left` inward, update `leftMax`, and add the water
    above that new column.
-3. Otherwise do the same from the right. Never revisit a resolved column.
+3. Otherwise do the same from the right. Neither position ever moves back outwards.
 
-**Dry run** on `[0,1,0,2,1,0,1,3,2,1,2,1]` (zero-addition rows compressed):
+**Dry run** on `[0,1,0,2,1,0,1,3,2,1,2,1]`, leaving out columns that add 0:
 
 | resolved index | side | side max after update | water added | total |
 |----------------|------|-----------------------|-------------|-------|
@@ -1416,8 +1484,8 @@ same reasoning works from the right.
 
 Every omitted resolved column adds `0`; the final total is **6**. ✓
 
-**Complexity.** O(n) time, O(1) space. **Why:** each column is resolved once from
-the side with the smaller known maximum.
+**Complexity.** O(n) time, O(1) space. **Why:** the two positions only move towards
+each other, at most `n − 1` moves in all, and each move settles one column.
 
 **Variants.** Precomputed-arrays version (simpler to derive, O(n) space). Trapping
 Rain Water II (2D, LC 407) → min-heap on the boundary. Container With Most Water
@@ -1429,16 +1497,29 @@ Rain Water II (2D, LC 407) → min-heap on the boundary. Container With Most Wat
 
 🔗 **[LeetCode 3 · Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/)** — *Medium* — the canonical variable window + last-seen map.
 
-> 🌍 **Real-world framing:** Measuring the longest run of consecutive page views in a browsing session before the visitor revisited a page they had already seen in that run — a standard "unique streak" metric in analytics.
+**The question.** Find the length of the longest stretch of a string in which no character repeats. For `"abcabcbb"` it is 3
+(`"abc"`).
 
-| Decode Field | Details |
-|---|---|
-| **Restated** | Return the length of the longest contiguous substring whose characters are all distinct. |
-| **Sample / Expected Output** | For `"abcabcbb"`, return `3` (for example, `"abc"`). |
-| **Constraints & Clues** | "Longest substring", "no repeats", and contiguous characters → use a variable window. Adding a repeated character can only break the rule; removing characters can only help. A last-seen map lets `left` jump directly. |
-| **Brute Force** | All substrings, check distinctness → **O(n²)** or worse. |
-| **Key Insight** | Keep a window `[left, right]` with no repeats. On seeing `text[right]`, if it occurred at index `≥ left`, jump `left` to just past that occurrence. A `char → last index` map makes the jump O(1). |
-| **Competing Algorithms** | Enumerating starts and extending with a set is O(n²). A frequency-window version is also O(n) but may move `left` one step at a time. A fixed-size alphabet can use an index array instead of a map for lower constants; the map is safer for arbitrary characters. |
+**The slow way.** From each start, extend until a character repeats, using a set to notice it. That is O(n²) in the worst case.
+
+```text
+start 0:  a b c a✗        length 3
+start 1:    b c a b✗      length 3
+start 2:      c a b c✗    length 3
+```
+
+**What is repeated?** From start 0 we learnt that `b c` contains no repeat. Start 1 checks `b` and `c` again. The right end never has to
+go back.
+
+**A second saving.** At start 0 we stopped because of the second `a`, and the first `a` was at position 0. Any stretch that still
+includes both is hopeless. So the left end can go straight to the position after the *earlier copy*, without passing through the starts
+in between. All we need is the last position of each character: a map.
+
+A repeat outside the current stretch must be ignored. That is what `it >= left` checks in the code, and the second trace shows why.
+
+Two variations: keep *counts* instead of positions and move `left` one step at a time, which is also O(n) and adapts better to rules such
+as "at most two copies"; or, for a small known alphabet, use an `IntArray` of last positions, filled with −1 at the start,
+instead of a map, which is faster.
 
 ```kotlin
 fun lengthOfLongestSubstring(text: String): Int {
@@ -1479,6 +1560,17 @@ window valid again.
 
 Answer **3**. ✓
 
+**A second trace,** on `"abba"`, where an old copy must not pull `left` backwards:
+
+| `right` / char | last seen | `left` after | stretch | best |
+|---|---|---:|---|---:|
+| 0 / a | – | 0 | `a` | 1 |
+| 1 / b | – | 0 | `ab` | 2 |
+| 2 / b | 1, inside | 2 | `b` | 2 |
+| 3 / a | 0, before `left` | 2 | `ba` | **2** |
+
+Without the check, `left` would jump back to 1 on the last row, and the stretch `bba` would be counted as valid.
+
 **Complexity.** O(n) time, O(min(n, alphabet)) space. **Why:** `left` and `right`
 each advance ≤ n times (amortised O(n)); distinctness monotone → window correct.
 
@@ -1495,16 +1587,20 @@ the state gains a running maximum frequency.
 
 🔗 **[LeetCode 76 · Minimum Window Substring](https://leetcode.com/problems/minimum-window-substring/)** — *Hard* — the flagship "shrink-while-valid" window with a coverage counter.
 
-> 🌍 **Real-world framing:** Finding the tightest slice of a log file that still contains every error code you are investigating, so you can read the smallest possible excerpt and still see the whole incident.
+**The question.** Find the shortest stretch of `text` that contains every character of `pattern`, including repeats, in any order. For
+`"ADOBECODEBANC"` and `"ABC"` it is `"BANC"`. If there is none, return an empty string.
 
-| Decode Field | Details |
-|---|---|
-| **Restated** | Return the shortest substring of `text` whose character multiset covers all characters of `pattern`; return `""` if no such window exists. |
-| **Sample / Expected Output** | For `text = "ADOBECODEBANC"` and `pattern = "ABC"`, return `"BANC"`. |
-| **Constraints & Clues** | "Smallest/shortest window containing all of …", each repeated character in `pattern` must be included the required number of times, and order does not matter → grow until covered, then shrink while coverage remains valid. |
-| **Brute Force** | All substrings, check coverage → **O(n²·|pattern|)**. |
-| **Key Insight** | Expand `right` until the window covers `pattern` (`formed == required`), then **shrink `left` while still covered**, recording the minimum. A `formed` counter tracks how many required characters are fully satisfied, so validity is O(1). |
-| **Competing Algorithms** | Checking every substring is quadratic or worse. Rechecking the entire frequency map at each pointer move adds an alphabet factor. An array replaces maps for a known small alphabet, but the `formed`/`required` logic is the same. The variable window wins because coverage grows monotonically on expansion and can be restored by shrinking. |
+**The slow way.** Check every stretch, counting its characters each time: there are about `n²/2` stretches, each up to `n` long, so
+recounting makes it O(n³).
+
+**What is repeated?** Neighbouring stretches differ by one character, so the counts can be adjusted. And the rule is one-directional:
+adding a character never stops a stretch from covering the pattern, and removing one never makes it start. So the forward-only window is
+allowed: grow until the pattern is covered, then shrink while it stays covered, noting the shortest.
+
+**The remaining cost.** After each step we must ask "is the pattern covered now?". Comparing all the counts each time would be repeated
+work of its own. Only one count changed, so keep a single number, `formed`: how many *different* characters currently have enough
+copies. It goes up only when a count reaches what is needed, and down only when it falls below. (For a small known alphabet, two `IntArray`s can replace the maps; the counter works the same
+way.)
 
 ```kotlin
 fun minWindow(text: String, pattern: String): String {
@@ -1528,8 +1624,8 @@ fun minWindow(text: String, pattern: String): String {
 
 **Correctness invariant.** `formed` is the number of required character types whose
 needed count is currently met. When `formed == required`, the window covers `pattern`.
-Shrinking until coverage breaks finds the shortest valid window ending at this
-`right`.
+A start is dropped only after its shortest covering window has been recorded; with a later `right`, any window from that
+start would be longer. So the shortest one overall is always recorded.
 
 **Kotlin/state walkthrough.**
 1. Build target counts and include `text[right]`; increment `formed` only when a
@@ -1541,11 +1637,17 @@ Shrinking until coverage breaks finds the shortest valid window ending at this
 
 **Dry run** on `text = "ADOBECODEBANC"`, `pattern = "ABC"` (required = 3):
 
-| phase | window | formed | best so far |
-|-------|--------|--------|-------------|
-| expand to `ADOBEC` | A,B,C covered | 3 | "ADOBEC" (6) |
-| shrink → `DOBEC`… | drop A → formed 2 | 2 | — |
-| expand to `…BANC` | covers A,B,C | 3 | "BANC" (4) |
+| Step | Window (positions) | `formed` | Best |
+|---|---|---:|---|
+| Grow until covered | `ADOBEC` (0–5) | 3 | `ADOBEC`, 6 |
+| Drop `A` (0) | `DOBEC` (1–5) | 2 | 6 |
+| Grow until covered | `DOBECODEBA` (1–10) | 3 | 6 (this one is 10) |
+| Drop `D`, `O`, then the first `B`: a second `B` remains | `ECODEBA` (4–10) | 3 | 6 (this one is 7) |
+| Drop `E` | `CODEBA` (5–10) | 3 | 6 (equal) |
+| Drop `C` | `ODEBA` (6–10) | 2 | 6 |
+| Grow until covered | `ODEBANC` (6–12) | 3 | 6 (this one is 7) |
+| Drop `O`, `D`, `E` | `BANC` (9–12) | 3 | **`BANC`, 4** |
+| Drop `B`; the text is finished | `ANC` (10–12) | 2 | 4 |
 
 Answer **"BANC"**. ✓
 
@@ -1563,34 +1665,18 @@ in String (LC 567) — fixed window + exact count match. Min window subsequence
 
 🔗 **[LeetCode 992 · Subarrays with K Different Integers](https://leetcode.com/problems/subarrays-with-k-different-integers/)** — *Hard* — the "exactly k = atMost(k) − atMost(k−1)" transformation.
 
-> 🌍 **Real-world framing:** Counting how many consecutive stretches of a request trace touched exactly `k` different services — useful for spotting how often a call path fans out to a given number of dependencies.
+**The question.** Count the runs of consecutive values that contain **exactly** `k` different values. For `[1,2,1,2,3]` and `k = 2` the
+answer is 7.
 
-| Decode Field | Details |
-|---|---|
-| **Restated** | Count contiguous subarrays containing **exactly** `k` distinct integer values. |
-| **Sample / Expected Output** | For `[1,2,1,2,3]` and `k = 2`, return `7`. |
-| **Constraints & Clues** | "Exactly `k` distinct", contiguous subarrays, and a large input rule out O(n²). "Exactly" is hard to maintain directly: adding one value may move the count below, to, or above `k`. "At most `k`" has a simple window, so count two at-most cases and subtract. |
-| **Brute Force** | All subarrays, count distinct each → **O(n²)**. |
-| **Key Insight** | [Proved above](#the-exactly-k--atmostk--atmostk1-trick): `exactly(k) = atMost(k) − atMost(k−1)`, and `atMost` counts via a monotone window adding `right − left + 1` per position. |
-| **Competing Algorithms** | Trying every start is O(n²). A one-pass method can keep two different left pointers and count exactly `k` directly, but it is harder to write and prove. Prefix sums help with exact numeric sums, not exact distinct counts. Two `atMost` passes are still O(n) and reuse the same simple helper. |
+**The slow way.** From each start, extend to the right with a set of values seen, counting while its size is exactly `k`: O(n²).
 
-```kotlin
-fun subarraysWithKDistinct(numbers: IntArray, k: Int): Int = atMost(numbers, k) - atMost(numbers, k - 1)
-private fun atMost(numbers: IntArray, k: Int): Int {
-    if (k < 0) return 0
-    val count = HashMap<Int, Int>(); var left = 0; var result = 0
-    for (right in numbers.indices) {
-        count.merge(numbers[right], 1, Int::plus)
-        while (count.size > k) {
-            val leftValue = numbers[left]
-            if (count.merge(leftValue, -1, Int::plus) == 0) count.remove(leftValue)
-            left++
-        }
-        result += right - left + 1
-    }
-    return result
-}
-```
+**Why the usual window fails.** For the start of a run to be allowed to only move right, shrinking must always move us towards a valid
+run. Here a run can have too many different values or too *few*, so shrinking can both repair and break it. For one right end there may
+be several valid starts with invalid ones on both sides.
+
+**The way round.** Counting runs with *at most* `k` different values has no such problem. And a run with exactly 2 is one that has at
+most 2 but not at most 1. So count both and subtract. The [section above](#the-exactly-k--atmostk--atmostk1-trick) shows the
+cancellation on a small example and has the code, which is used here unchanged.
 
 **Correctness invariant.** After shrinking for one `right`, `left` is the earliest
 valid start with at most `k` distinct values. Every later start is also valid, so
@@ -1647,36 +1733,10 @@ explain *why* it is correct to someone else, then go and write it yourself.
   (`while (left < right && !text[left].isLetterOrDigit()) left++`), or you will index past the end
   on a string of pure punctuation.
 
-#### [26 · Remove Duplicates from Sorted Array](https://leetcode.com/problems/remove-duplicates-from-sorted-array/) ⭐ — Easy
-
-- **What it asks.** Given a sorted array, move the distinct values to the front, in
-  order, modifying the array itself, and return how many there are.
-- **Signal.** "In place" plus "sorted" plus "unique" — a write pointer, not a set.
-- **Approach.** Because the array is sorted, every copy of a value sits next to its
-  twins, so a duplicate is always equal to the value immediately before it. Keep
-  `slow` at the last position you have committed to the output prefix and let `fast`
-  read ahead. When `numbers[fast]` differs from `numbers[slow]`, it is a new value: advance
-  `slow` and write it there. The prefix `numbers[0..slow]` is always the correct answer so
-  far, which is the invariant that makes one pass enough. The code is in
-  [same-direction pointers](#same-direction--fast-slow-pointers).
-- **Complexity.** O(n) time, O(1) space.
-- **Watch out.** The answer is `slow + 1`, a *length*, not the final index.
-
-#### [283 · Move Zeroes](https://leetcode.com/problems/move-zeroes/) ⭐ — Easy
-
-- **What it asks.** Given an array, shift every zero to the end while keeping the
-  non-zero values in their original relative order, modifying the array in place.
-- **Signal.** "Keep the order", "in place", "push one category to one end" — a stable
-  partition.
-- **Approach.** Treat it as "compact the non-zeros to the front, then the tail must be
-  zeros". `slow` marks the next slot a non-zero should occupy; `fast` scans. On each
-  non-zero, swap it into `slow` and advance `slow`. Because non-zeros are written in
-  the order they were met, their relative order survives — that is what "stable"
-  means — and everything `fast` has passed over that was not written is a zero, so
-  the tail fills with zeros for free.
-- **Complexity.** O(n) time, O(1) space.
-- **Watch out.** A two-pass "write non-zeros, then fill zeros" version is equally
-  valid and often easier to argue; the swap version is just one pass.
+**Already met in [chapter 04](04-arrays-and-strings.md#the-write-pointer-stable-partition-idiom).**
+[Remove Duplicates from Sorted Array](https://leetcode.com/problems/remove-duplicates-from-sorted-array/) (26) and
+[Move Zeroes](https://leetcode.com/problems/move-zeroes/) (283) are both the slow/fast pattern. Write them again without looking; in the
+first, the answer is a *length*, `slow + 1`, not the last index.
 
 #### [88 · Merge Sorted Array](https://leetcode.com/problems/merge-sorted-array/) ⭐ — Easy
 
@@ -1709,20 +1769,6 @@ explain *why* it is correct to someone else, then go and write it yourself.
 - **Complexity.** O(n) time, O(1) space.
 - **Watch out.** The problem is 1-based; return `left + 1` and `right + 1`.
 
-#### [15 · 3Sum](https://leetcode.com/problems/3sum/) ⭐ — Medium
-
-- **What it asks.** Given an integer array, return every distinct triplet of values
-  that sums to zero.
-- **Signal.** "Triplet with a target sum" plus "unique results" plus order does not
-  matter → sort, then sweep.
-- **Approach.** Sorting buys two things at once: the two-pointer sweep becomes legal
-  for the inner pair search, and equal values become adjacent so duplicates can be
-  skipped in O(1). Fix each `numbers[i]` and hunt for a pair summing to `−numbers[i]`.
-  Fully derived in [Worked problem 2](#-worked-2-3sum-).
-- **Complexity.** O(n²) time, O(1) space beyond the sort and the output.
-- **Watch out.** Dedup in all three places — the fixed value, and both pointers after
-  recording a hit.
-
 #### [75 · Sort Colors](https://leetcode.com/problems/sort-colors/) ⭐ — Medium
 
 - **What it asks.** Given an array containing only the values `0`, `1` and `2`, sort
@@ -1740,20 +1786,6 @@ explain *why* it is correct to someone else, then go and write it yourself.
 - **Watch out.** Advancing `mid` after a `2`-swap is the classic bug — it skips an
   unclassified value.
 
-#### [3 · Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/) ⭐ — Medium
-
-- **What it asks.** Return the length of the longest stretch of a string in which no
-  character repeats.
-- **Signal.** "Longest substring" plus a composition rule → variable window with a
-  map.
-- **Approach.** Distinctness is monotone: removing characters can only help, so `left`
-  never needs to go back. A `char → last index` map lets `left` jump straight past a
-  repeat instead of shuffling one step at a time. Worked in full at
-  [Worked problem 4](#-worked-4-longest-substring-without-repeating-characters-).
-- **Complexity.** O(n) time, O(min(n, alphabet)) space.
-- **Watch out.** Only jump when the stored index is `>= left`; an older sighting has
-  already fallen out of the window.
-
 #### [209 · Minimum Size Subarray Sum](https://leetcode.com/problems/minimum-size-subarray-sum/) ⭐ — Medium
 
 - **What it asks.** Given an array of **positive** integers and a target, return the
@@ -1763,12 +1795,12 @@ explain *why* it is correct to someone else, then go and write it yourself.
   values are positive** — that guarantee is what makes a window legal at all.
 - **Approach.** With positive values the sum is monotone: growing raises it, shrinking
   lowers it. So expand `right` until the sum reaches the target, then shrink `left`
-  **while the window is still valid**, recording the length before each removal. That
-  finds the shortest qualifying window ending at each `right`, and the best of those
-  is the global answer. This is the *shortest* variant of the template: the answer is
+  **while the window is still valid**, recording the length before each removal. A
+  start is dropped only after its shortest qualifying window has been recorded; any later window from that start would be longer, so
+  nothing better is lost. This is the *shortest* variant of the template: the answer is
   recorded inside the shrink loop, not after it.
 - **Complexity.** O(n) time, O(1) space.
-- **Watch out.** Drop the positivity guarantee and this becomes LC 862 below, where
+- **Watch out.** Allow negative values and this becomes LC 862 below, where
   the same code is **wrong**. Return `0`, not `Int.MAX_VALUE`, when nothing qualifies.
 
 #### [424 · Longest Repeating Character Replacement](https://leetcode.com/problems/longest-repeating-character-replacement/) — Medium
@@ -1784,9 +1816,9 @@ explain *why* it is correct to someone else, then go and write it yourself.
   frequency, and shrink whenever the cost exceeds the budget.
 - **Complexity.** O(n) time, O(alphabet) space.
 - **Watch out.** The running `maxFrequency` is deliberately never decreased when the
-  window shrinks. That is safe, not a bug: a stale `maxFrequency` stops the window
-  from *shrinking* (sliding at fixed max length instead), and the best length only
-  increases when a genuinely higher `maxFrequency` is found.
+  window shrinks. That is safe. No recorded length exceeds `maxFrequency + k`, and some earlier stretch really did contain
+  `maxFrequency` equal characters. Widening that stretch to the recorded length leaves at most `k` others to replace, so a window
+  of that length is genuinely possible.
 
 #### [438 · Find All Anagrams in a String](https://leetcode.com/problems/find-all-anagrams-in-a-string/) — Medium
 
@@ -1804,47 +1836,21 @@ explain *why* it is correct to someone else, then go and write it yourself.
 - **Watch out.** Only start recording once the window has reached full width; earlier
   windows are shorter than `pattern` and can never match.
 
-#### [76 · Minimum Window Substring](https://leetcode.com/problems/minimum-window-substring/) ⭐ — Hard
-
-- **What it asks.** Return the shortest substring of `text` containing every character of
-  `pattern`, counting repeats, or `""` if there is none.
-- **Signal.** "Smallest window covering all of `pattern`" — grow until covered, then shrink
-  while still covered.
-- **Approach.** Coverage is monotone, so one forward sweep works. A single `formed`
-  counter — how many *required characters* are currently fully satisfied — turns the
-  validity test into one integer comparison. Worked in full at
-  [Worked problem 5](#-worked-5-minimum-window-substring-).
-- **Complexity.** O(|text| + |pattern|) time, O(alphabet) space.
-- **Watch out.** Adjust `formed` only when a count crosses its requirement exactly,
-  not on every increment, or surplus copies will inflate it.
-
-#### [992 · Subarrays with K Different Integers](https://leetcode.com/problems/subarrays-with-k-different-integers/) ⭐ — Hard
-
-- **What it asks.** Count the contiguous subarrays containing exactly `k` distinct
-  values.
-- **Signal.** "**Exactly** k" where "at most k" would be easy → subtract two at-most
-  counts.
-- **Approach.** "Exactly k" is bounded on both sides and cannot be windowed directly,
-  but "at most k" is monotone and can. Every subarray with fewer than `k` distinct
-  values is counted by both `atMost(k)` and `atMost(k−1)` and cancels in the
-  subtraction. Derived step by step in
-  [the exactly-k trick](#the-exactly-k--atmostk--atmostk1-trick).
-- **Complexity.** O(n) time (two passes), O(k) space.
-- **Watch out.** Guard `atMost` against a negative `k` so the `k = 0` case does not
-  misbehave, and remember counting uses `result += right − left + 1`, not a maximum.
-
 #### [862 · Shortest Subarray with Sum at Least K](https://leetcode.com/problems/shortest-subarray-with-sum-at-least-k/) — Hard
 
 - **What it asks.** Given an array that **may contain negative values**, return the
   length of the shortest contiguous subarray whose sum is at least `K`, or `-1`.
 - **Signal.** It looks exactly like LC 209 above — and that is the trap. The moment
   negatives are allowed, the window is wrong.
-- **Approach.** With negatives the running sum is not monotone, so a forward-only
-  `left` can discard a start that was still useful — demonstrated in
+- **Approach.** With negatives the running sum is not monotone, so the shrink loop can
+  stop too early and miss a shorter run further on — demonstrated in
   [the monotonicity section](#-the-counterexample-negatives-break-it). Work with
   prefix sums instead: a subarray sum is the difference of two prefix totals, so you
-  want the nearest earlier prefix that is at least `K` smaller. A deque holding prefix
-  indices in increasing order of value finds it in amortised O(1) per step.
+  want the nearest earlier prefix that is at least `K` smaller. Keep a deque of prefix indices whose totals increase, starting with
+  index 0 for the empty prefix, total 0. For each new
+  total: while it exceeds the front total by at least `K`, record the length and remove the front, since any later end would give a
+  longer run. Then, while the back total is at least the new one, remove the back: the new index is later and no larger, so it is
+  better in every way. Then add the new index at the back. Each index enters once and leaves at most once, so this is amortised O(1) per step.
 - **Complexity.** O(n) time, O(n) space.
 - **Watch out.** Recognising that this is *not* a sliding-window problem is most of
   the credit in an interview. Say so explicitly.
@@ -1882,16 +1888,16 @@ Every problem referenced in this chapter, sorted by problem number, with its can
 
 | # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
 |---:|---|---|---|---|
-| 3 | [Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/) | [AlgoMonster #3](https://algo.monster/liteproblems/3) | Medium | ⭐ 🧩 Worked + drill — variable window with last-seen index map |
+| 3 | [Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/) | [AlgoMonster #3](https://algo.monster/liteproblems/3) | Medium | ⭐ 🧩 Worked — variable window with last-seen index map |
 | 11 | [Container With Most Water](https://leetcode.com/problems/container-with-most-water/) | [AlgoMonster #11](https://algo.monster/liteproblems/11) | Medium | ⭐ 🧩 Worked + code example — opposite-end pointers, move shorter wall |
-| 15 | [3Sum](https://leetcode.com/problems/3sum/) | [AlgoMonster #15](https://algo.monster/liteproblems/15) | Medium | ⭐ 🧩 Worked + drill — sort + outer anchor + deduplicated two-pointer sweep |
+| 15 | [3Sum](https://leetcode.com/problems/3sum/) | [AlgoMonster #15](https://algo.monster/liteproblems/15) | Medium | ⭐ 🧩 Worked — sort + outer anchor + deduplicated two-pointer sweep |
 | 16 | [3Sum Closest](https://leetcode.com/problems/3sum-closest/) | [AlgoMonster #16](https://algo.monster/liteproblems/16) | Medium | Variant of 15 — track minimum `abs(sum − target)` while sweeping |
 | 18 | [4Sum](https://leetcode.com/problems/4sum/) | [AlgoMonster #18](https://algo.monster/liteproblems/18) | Medium | Variant of 15 — add one outer loop before the two-pointer sweep |
 | 23 | [Merge k Sorted Lists](https://leetcode.com/problems/merge-k-sorted-lists/) | [AlgoMonster #23](https://algo.monster/liteproblems/23) | Hard | Merge probe — k-way merge via a min-heap of list heads |
-| 26 | [Remove Duplicates from Sorted Array](https://leetcode.com/problems/remove-duplicates-from-sorted-array/) | [AlgoMonster #26](https://algo.monster/liteproblems/26) | Easy | ⭐ Drill + code example — slow/fast in-place sorted deduplication |
+| 26 | [Remove Duplicates from Sorted Array](https://leetcode.com/problems/remove-duplicates-from-sorted-array/) | [AlgoMonster #26](https://algo.monster/liteproblems/26) | Easy | ⭐ Code example, revisit from chapter 04 — slow/fast in-place sorted deduplication |
 | 42 | [Trapping Rain Water](https://leetcode.com/problems/trapping-rain-water/) | [AlgoMonster #42](https://algo.monster/liteproblems/42) | Hard | ⭐ 🧩 Worked + code example — two-pointer `leftMax`/`rightMax` water trap |
 | 75 | [Sort Colors](https://leetcode.com/problems/sort-colors/) | [AlgoMonster #75](https://algo.monster/liteproblems/75) | Medium | ⭐ Drill — three-way partition (`low`/`middle`/`high`) in one pass |
-| 76 | [Minimum Window Substring](https://leetcode.com/problems/minimum-window-substring/) | [AlgoMonster #76](https://algo.monster/liteproblems/76) | Hard | ⭐ 🧩 Worked + drill — variable window with `have == need` frequency counts |
+| 76 | [Minimum Window Substring](https://leetcode.com/problems/minimum-window-substring/) | [AlgoMonster #76](https://algo.monster/liteproblems/76) | Hard | ⭐ 🧩 Worked — variable window with `have == need` frequency counts |
 | 88 | [Merge Sorted Array](https://leetcode.com/problems/merge-sorted-array/) | [AlgoMonster #88](https://algo.monster/liteproblems/88) | Easy | ⭐ Drill + code example — merge from the back into the first array's buffer |
 | 125 | [Valid Palindrome](https://leetcode.com/problems/valid-palindrome/) | [AlgoMonster #125](https://algo.monster/liteproblems/125) | Easy | ⭐ Drill — converging pointers skipping non-alphanumerics |
 | 142 | [Linked List Cycle II](https://leetcode.com/problems/linked-list-cycle-ii/) | [AlgoMonster #142](https://algo.monster/liteproblems/142) | Medium | Fast/slow probe — Floyd's cycle detection + entry-point reset |
@@ -1900,7 +1906,7 @@ Every problem referenced in this chapter, sorted by problem number, with its can
 | 209 | [Minimum Size Subarray Sum](https://leetcode.com/problems/minimum-size-subarray-sum/) | [AlgoMonster #209](https://algo.monster/liteproblems/209) | Medium | ⭐ Drill — shortest valid window over positive numbers |
 | 239 | [Sliding Window Maximum](https://leetcode.com/problems/sliding-window-maximum/) | [AlgoMonster #239](https://algo.monster/liteproblems/239) | Hard | Fixed-window contrast — requires a monotonic deque, not running sum |
 | 259 | [3Sum Smaller](https://leetcode.com/problems/3sum-smaller/) 🔒 | [AlgoMonster #259](https://algo.monster/liteproblems/259) | Medium | Variant of 15 — count whole pointer ranges where `sum < target` |
-| 283 | [Move Zeroes](https://leetcode.com/problems/move-zeroes/) | [AlgoMonster #283](https://algo.monster/liteproblems/283) | Easy | ⭐ Drill — slow/fast compaction preserving non-zero order |
+| 283 | [Move Zeroes](https://leetcode.com/problems/move-zeroes/) | [AlgoMonster #283](https://algo.monster/liteproblems/283) | Easy | ⭐ Revisit from chapter 04 — slow/fast compaction preserving non-zero order |
 | 340 | [Longest Substring with At Most K Distinct Characters](https://leetcode.com/problems/longest-substring-with-at-most-k-distinct-characters/) 🔒 | [AlgoMonster #340](https://algo.monster/liteproblems/340) | Medium | Code example + variant of 3 — frequency map capped at `k` distinct |
 | 349 | [Intersection of Two Arrays](https://leetcode.com/problems/intersection-of-two-arrays/) | [AlgoMonster #349](https://algo.monster/liteproblems/349) | Easy | Merge/intersection contrast — unique intersection of two arrays |
 | 350 | [Intersection of Two Arrays II](https://leetcode.com/problems/intersection-of-two-arrays-ii/) | [AlgoMonster #350](https://algo.monster/liteproblems/350) | Easy | Code example — sorted two-pointer intersection preserving multiplicity |
@@ -1913,8 +1919,16 @@ Every problem referenced in this chapter, sorted by problem number, with its can
 | 727 | [Minimum Window Subsequence](https://leetcode.com/problems/minimum-window-subsequence/) 🔒 | [AlgoMonster #727](https://algo.monster/liteproblems/727) | Hard | Variant of 76 — order-sensitive window requiring DP / two-pointer hybrid |
 | 862 | [Shortest Subarray with Sum at Least K](https://leetcode.com/problems/shortest-subarray-with-sum-at-least-k/) | [AlgoMonster #862](https://algo.monster/liteproblems/862) | Hard | Drill + monotonicity trap — prefix sums + monotonic deque under negatives |
 | 876 | [Middle of the Linked List](https://leetcode.com/problems/middle-of-the-linked-list/) | [AlgoMonster #876](https://algo.monster/liteproblems/876) | Easy | Code example — fast/slow (`2×`/`1×`) middle-node finder |
-| 992 | [Subarrays with K Different Integers](https://leetcode.com/problems/subarrays-with-k-different-integers/) | [AlgoMonster #992](https://algo.monster/liteproblems/992) | Hard | ⭐ 🧩 Worked + drill — `atMost(k) − atMost(k − 1)` exact-count reduction |
+| 992 | [Subarrays with K Different Integers](https://leetcode.com/problems/subarrays-with-k-different-integers/) | [AlgoMonster #992](https://algo.monster/liteproblems/992) | Hard | ⭐ 🧩 Worked — `atMost(k) − atMost(k − 1)` exact-count reduction |
 | 1248 | [Count Number of Nice Subarrays](https://leetcode.com/problems/count-number-of-nice-subarrays/) | [AlgoMonster #1248](https://algo.monster/liteproblems/1248) | Medium | Variant of 992 — map odd/even to `1`/`0`, then `atMost(k) − atMost(k − 1)` |
+
+---
+
+You can now replace many nested loops with two positions that only move forward, and you can say in one sentence whether that is
+allowed. Both ideas throw away one candidate at a time. When a sorted order or a one-way rule lets you throw away *half* the candidates at
+once, you can do much better than O(n).
+
+➡️ Next: **[07 · Binary Search](07-binary-search.md)**.
 
 ---
 

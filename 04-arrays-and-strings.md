@@ -1,42 +1,38 @@
 # 04 · Arrays & Strings
 
-> **Arrays are the substrate everything else is built on.** Memory and pointer idioms
-> show up across a large share of interview loops: "move zeroes" warm-ups to "median of two sorted
-> arrays" closers. Learn *why* tricks work; rebuild them under pressure rather
-> than recall templates.
+> **A row of values, and how much you can do with just that.** Arrays and strings are the
+> simplest data structures and the ones interviews use most. This chapter explains why some
+> array operations are instant and others are slow, then teaches a handful of ideas that remove
+> repeated scanning without needing any extra structure.
+
+A sensor writes one temperature reading a second into an array. Reading "the value at second
+3,000" is instant. Deleting one bad reading near the start is slow. Asking for the total between
+two times is slow the first way you write it, and instant the second way. All three facts follow
+from how an array sits in memory, so that is where we start.
+
+You need [03 · Complexity Analysis](03-complexity-analysis.md) up to section 4 for this
+chapter: counting steps, and the notation O(1), O(n) and O(n²).
+
+**First reading:** the memory model, Kotlin arrays and strings, integer overflow, the
+write-pointer, reversal, prefix sums up to range sums, Kadane, and frequency arrays, with worked
+problems 1–3. **Second reading:** difference arrays, matrices, expand-around-centre, cyclic sort, majority vote and next
+permutation.
 
 **In this chapter:**
-[Question decoding](#question-decoding) · [Memory model](#the-memory-model) ·
+[Memory model](#the-memory-model) ·
 [Kotlin arrays & strings](#kotlin-arrays-and-strings) ·
+[Integer overflow](#-integer-overflow-and-the-int-vs-long-decision) ·
 [Write-pointer idiom](#the-write-pointer-stable-partition-idiom) ·
 [Reversal & rotation](#reversal-and-rotate-by-k) · [Prefix sums](#prefix-sums-1d) ·
 [Difference arrays](#difference-arrays-range-update) ·
 [2D matrices](#2d-matrices) ·
 [Kadane](#kadanes-algorithm) · [Strings](#string-specific-techniques) ·
 [Cyclic sort & index-as-hash](#cyclic-sort-and-the-index-as-hash-trick) ·
-[Integer overflow](#-integer-overflow-and-the-int-vs-long-decision) ·
+[Majority vote & next permutation](#two-more-array-ideas) ·
+[Question decoding](#question-decoding) ·
 [Problem set](#-problem-set--arrays--strings) ·
 [References](#-references--further-reading) ·
 [Problem index](#-problem-index)
-
-## Question decoding
-
-Decode before picking a pattern:
-
-| Decode field | What to record |
-|---|---|
-| **Given inputs** | Array/string type, sizes, order, alphabet/value range, mutable? |
-| **Expected answer** | Value/index/count/transformed data, ties, tiny input → output |
-| **Constraints / guarantees** | Empty? negatives? duplicates? sorted? guaranteed answer? |
-| **Clues** | *contiguous* (no gaps), *in place* (reuse input storage), *many ranges*, *1..n*, *preserve order* |
-| **Target complexity** | Bound from `n`, query count, memory limit |
-| **First safe move** | Trace a tiny case; try a scan or nested loops |
-
-**Subarray ≠ subsequence:** a subarray has no gaps; a subsequence may skip elements
-but keeps their order. **Indices** may forbid sorting; **negatives** may rule out a
-variable sliding window. Decode these facts before choosing a template.
-
-> 🧠 **Reframe:** An array is not just a list of items — it is a **constant-time address calculator** (`base + index × elementSize`). Every O(n) trick in this chapter (write-pointers, three-reversal rotation, prefix sums, difference arrays, and cyclic sort) works by turning what looks like a search or shift into direct arithmetic on indices.
 
 ---
 
@@ -53,9 +49,9 @@ To visit house #47 you don't knock on every door — you know the first house's
 location and each house is the same width, so you walk straight to
 `start + 47 × width`. That single multiply-and-add is the whole magic.
 
-**🧠 Why it works.** The address of element `index` is `base + index × elementSize`. This
-is a **constant-time formula** independent of `index` and independent of the array's
-length. The **invariant** (a fact that stays true) is: **every element occupies
+**🧠 Why it works.** The address of element `index` is `base + index × elementSize`. If an array of 4-byte `Int`s starts at address 1000, element 3 is at 1000 + 3 × 4 = 1012. One
+multiplication and one addition give the answer for any index and any length of array, which is
+what **O(1)** means here. The **invariant** (a fact that stays true) is: **every element occupies
 the same number of bytes and they are laid out back-to-back with no gaps.**
 
 Break either property (variable-size elements, or gaps) and the formula dies — which is
@@ -71,8 +67,10 @@ Two consequences fall straight out of this:
 
   A linear scan can therefore be much faster than a linked-list walk of the same
   length even though both are O(n): fewer cache misses can improve the constant
-  factor by an order of magnitude or more. **Interviewers love this**: "both are O(n), so why is the
-  array faster?" The answer is *spatial locality*.
+  factor by an order of magnitude or more. **A common interview question** is
+  "both are O(n), so why is the array faster?" The answer is this effect, called *spatial
+  locality*. (A **linked list** stores each value in its own object with a reference to the next
+  one, so consecutive values can be anywhere in memory; see [chapter 10](10-linked-lists.md).)
 
 ```mermaid
 flowchart LR
@@ -98,18 +96,19 @@ dense buffers, combining direct indexed access with cache-friendly sequential sc
 
 ### Why insert-in-the-middle is O(n)
 
-**🧠 Why it works (against you).** The "no gaps" invariant is a straitjacket. To
+**🧠 Why it works (against you).** Having no gaps is what makes reading fast, and it is also
+what makes inserting slow. To
 insert at index `k` in an array of length `n`, every element from `k` to `n-1`
 must **shift one slot right** to open a hole — that's `n - k` moves, O(n) in the
 worst case (insert at front). Deletion is the mirror image: shift left to close
-the gap. **There is no cheaper way** while preserving contiguity.
+the gap. There is no cheaper way while keeping the elements next to each other and in order.
 
 This is the fundamental array trade-off:
 
 | Operation | Array | Why |
 |-----------|-------|-----|
 | Read/write by index | **O(1)** | Address is computed. |
-| Append (amortised: averaged over a sequence of operations) | **O(1)** | Usually free space at the end (see below). |
+| Append, for a growable list (amortised: averaged over a sequence of operations) | **O(1)** | Usually free space at the end (see below). A plain array cannot grow. |
 | Insert/delete at front/middle | **O(n)** | Must shift the tail to keep contiguity. |
 | Search (unsorted) | O(n) | No structure to exploit. |
 | Search (sorted) | O(log n) | [Binary search](07-binary-search.md). |
@@ -135,13 +134,14 @@ resize, resizes get rarer exponentially.
 
 In the simple **doubling model**, insert `n` elements starting from capacity 1.
 Copies occur at old capacities
-`1, 2, 4, 8, …`, each `< n`; their sum is `< 2n`. So `n` writes plus all resize
+`1, 2, 4, 8, …`, each `< n`; their sum is `< 2n`. For 9 insertions that is 1 + 2 + 4 + 8 = 15
+copies, fewer than 18. So `n` writes plus all resize
 copies still cost `O(n)` total → **O(1) amortised per append.**
 
 > 💡 The key is the **geometric** series. If you grew by a *constant* (say +10
 > each time) instead, resizes at 10, 20, 30, … copy `10 + 20 + … + n ≈ n²/20`
-> total → **O(n) amortised**, quadratic overall. Growth *factor*, not growth
-> *amount*, is what buys amortised O(1). Java's `ArrayList` grows ~1.5×, Kotlin's
+> total → **O(n) amortised**, quadratic overall. Growing by a *factor* rather than by a fixed
+> *amount* is what gives amortised O(1). Java's `ArrayList` grows ~1.5×, Kotlin's
 > `ArrayList` (it *is* `java.util.ArrayList`) the same; both are geometric.
 
 ```mermaid
@@ -161,8 +161,8 @@ flowchart LR
 | Averaged over many appends | **O(1)** | amortised |
 
 **⏱️ Complexity.** Access O(1); append amortised O(1) (worst-case single append
-O(n) during a resize); insert/delete at position O(n). Space O(n), with up to ~2×
-transient overhead during a resize.
+O(n) during a resize); insert/delete at position O(n). Space O(n). While a doubling resize copies, the old
+array and the new one exist together, about three times the old size in total.
 
 **🎯 How to recognise it matters.** Any time you're asked "why is `ArrayList.add`
 sometimes slow?", "what's the cost of building a list by appending in a loop?", or
@@ -221,17 +221,17 @@ header + the int, reached via a *reference*). `IntArray` stores the 4-byte ints
 contiguously — perfect cache locality, no indirection.
 
 `Array<Int>` stores *references* to `Integer` objects scattered on the heap:
-each access is a pointer chase (cache miss), each element carries ~16 bytes of
-object overhead, and creating them stresses the garbage collector.
+each access follows a reference, which may miss the cache; each boxed value is typically a
+16-byte object (small values such as −128 to 127 are shared rather than created again), and creating them gives the garbage collector more objects to track.
 
 | | `IntArray` | `Array<Int>` |
 |---|-----------|--------------|
 | Backing | `int[]` (primitive) | `Integer[]` (boxed) |
-| Per-element memory | 4 bytes | ~16+ bytes (object) |
+| Per-element memory | 4 bytes | a 4- or 8-byte reference, plus typically 16 bytes per boxed object |
 | Cache behaviour | contiguous ints | pointer chase per element |
 | Create | `IntArray(size)`, `intArrayOf(1,2)` | `Array(size) { 0 }`, `arrayOf(1,2)` |
 | Default value | `0` | must supply (`Array(size){0}`) |
-| Use when | numbers, hot loops (**default**) | you truly need `null` or generics |
+| Use when | numbers, hot loops (**default**) | generics; use `Array<Int?>` if you need `null` |
 
 ```kotlin
 val numbers = IntArray(5)                 // [0,0,0,0,0] primitive, fast
@@ -241,8 +241,8 @@ val rowCount = 2; val colCount = 3
 val grid = Array(rowCount) { IntArray(colCount) }  // 2D: array of primitive rows ✅
 ```
 
-> ⚠️ **Interview default: reach for `IntArray`/`LongArray`/`CharArray`.** Only use
-> `Array<Int>` when you need `null`s or a generic type. Also note `List<Int>` (e.g.
+> ⚠️ **Interview default: reach for `IntArray`/`LongArray`/`CharArray`.** Use a boxed array
+> only for a generic type or, as `Array<Int?>`, when entries may be `null`. Also note `List<Int>` (e.g.
 > from `buildList`) is boxed too — fine for clarity, but for a tight numeric inner
 > loop prefer `IntArray`.
 
@@ -318,7 +318,8 @@ flowchart TD
 - `String.toCharArray()` copies; mutating it does **not** change the string
   (strings are immutable — there's nothing to mutate).
 - Kotlin has no `char`↔`int` implicit conversion like Java; be explicit with
-  `.code` and `Char(codePoint)` / `codePoint.toChar()`.
+  `.code` and `Char(code)`. A `Char` holds one 16-bit unit, so characters outside the basic range,
+  such as most emoji, take two; build those with `String(Character.toChars(codePoint))`.
 
 **🎤 How interviewers probe it.**
 - *"Is Kotlin's `substring` O(1)?"* → No, O(n) since Java 7u6; it copies.
@@ -334,7 +335,8 @@ flowchart TD
 2. Use `Array<T>` when elements are objects, nullable, or generic.
 3. Use `StringBuilder` when output grows piece by piece.
 4. Use `CharArray` when characters must be changed in place.
-5. Treat `substring`, `toCharArray`, sorting, and collection conversions as copies.
+5. Treat `substring`, `toCharArray`, `sorted()` and collection conversions as copies. `sort()` is different: it
+   changes the array you call it on.
 
 Example: building `"abcd"` one character at a time should use four
 `StringBuilder.append` calls and one final `toString()`, for Θ(n) total work.
@@ -350,9 +352,100 @@ arrays to avoid boxing their input values.
 
 ---
 
+## ⚠ Integer overflow and the `Int` vs `Long` decision
+
+Most techniques in this chapter add numbers up, so settle this before using them.
+
+**The trap.** Kotlin `Int` is a 32-bit signed integer: range `−2,147,483,648 …
+2,147,483,647` (`Int.MIN_VALUE`/`Int.MAX_VALUE`). It uses **two's complement**:
+the top bit contributes `−2³¹`, while the other bits contribute positive powers
+of two. **Arithmetic silently wraps around** on overflow — no exception, just a
+wrong (often negative) answer. This bites in three classic places:
+
+1. **Sums of many/large values.** `prefix` sums, subarray sums, "sum of the whole
+   array" — 10⁵ elements each up to 10⁹ overflow `Int` (~2.1×10⁹) instantly. **Use
+   `Long`.**
+2. **The midpoint of two large positions**, which you will need in
+   [binary search](07-binary-search.md). `(low + high) / 2` overflows when `low + high >
+   Int.MAX_VALUE`. For ordinary non-negative array indices,
+   `low + (high - low) / 2` or `(low + high) ushr 1` is safe. If endpoints may span the
+   full signed `Int` range, widen before subtracting — see
+   [binary search](07-binary-search.md#overflow-safe-midpoint).
+3. **Products.** `first * second` overflows far sooner than sums (two 10⁵ values overflow).
+   Cast to `Long` *before* multiplying: `first.toLong() * second`, not `(first * second).toLong()`
+   (the latter overflows first, then widens the garbage).
+
+> 💡 **Unsigned shift note:** Kotlin spells unsigned right shift `ushr`: shift bits right and fill with zeroes, unlike `shr`, which copies the sign bit. That is why the midpoint shortcut above can recover a non-negative average even if `low + high` wrapped.
+
+**🧠 Why `Long` isn't a free default.** `Long` is 64-bit — it doubles memory in
+large arrays and is marginally slower. So the decision is: **use `Int` by default;
+switch to `Long` the moment accumulation or multiplication can exceed ~2.1×10⁹.**
+
+When even `Long` (~9.2×10¹⁸) can overflow (huge products, factorials), you need
+`BigInteger` or **modular arithmetic** (see
+[math](19-math-and-number-theory.md#modular-arithmetic)).
+
+**🤔 In plain English.**
+
+| Situation | Type | Why |
+|-----------|------|-----|
+| Index, small count, single element | `Int` | fits easily, cheaper |
+| Prefix/subarray/whole-array **sum** | `Long` | n × maxVal blows past `Int` |
+| **Product** of two ints | `Long` (cast first) | products overflow fast |
+| Binary-search midpoint | `Int` but `low + (high-low)/2` | avoid `low+high` overflow |
+| Factorials, giant products | `BigInteger` / mod | exceeds `Long` too |
+
+**Numbered overflow check:**
+
+1. Estimate the largest sum as `count × maxAbsValue`.
+2. Estimate products before writing the expression.
+3. Widen an operand **before** multiplication.
+4. Use an overflow-safe midpoint for binary search.
+5. If even `Long` is too small, choose `BigInteger` or the required modulus.
+
+```kotlin
+val first = 100_000; val second = 100_000
+// ❌ overflows: the multiply happens in Int, THEN the wrong result is widened
+val bad: Long = (first * second).toLong()
+// ✅ widen first before multiplying → the whole multiply is in Long
+val good: Long = first.toLong() * second
+
+// Safe even when signed Int endpoints are far apart:
+val low = Int.MIN_VALUE; val high = Int.MAX_VALUE
+val middle = (low.toLong() + (high.toLong() - low.toLong()) / 2L).toInt()
+```
+
+These declarations give `bad = 1,410,065,408`, `good = 10,000,000,000`, and
+`middle = -1`. The incorrect multiplication is deliberately labelled ❌.
+
+> 💡 **Concrete scale check:** `100,000` values of `1,000,000,000` can sum to `10¹⁴`; the expected type is `Long`, not `Int`. `LongArray` costs more memory, so `Int` remains the better choice for indices and proven-small values. The pitfall is widening after the overflow has already happened: `(first*second).toLong()` is too late.
+
+**🎤 How interviewers probe it.** *"Constraints say `numbers.length ≤ 10⁵`,
+`numbers[index] ≤ 10⁴` — does your sum fit in an `Int`?"* (10⁵ × 10⁴ = 10⁹ fits, provided the values are not below −10⁴ either; with
+values up to 10⁹ it would not). Always **do the multiplication `n × maxVal` in your
+head** and pick the type accordingly. Say the estimate aloud when you choose the type.
+
+> 📖 **Go deeper:** [Kotlin numbers and overflow](25-kotlin-toolkit.md#8-numbers-overflow-modulo-and-bits) · [Safe midpoints](07-binary-search.md#overflow-safe-midpoint)
+
+---
+
 ## The write-pointer ("stable partition") idiom
 
 ### In-place filtering with a slow/fast pointer
+
+**The problem.** Move all the zeroes in `[0,1,0,3,12]` to the end, keeping the other values in
+order: `[1,3,12,0,0]`.
+
+**The slow way.** Walk along the array; whenever you meet a zero, remove it by shifting
+everything after it one place left, and put the zero at the end. (Then look at the same position again, since a
+new value has moved into it, and do not walk into the zeroes already at the end.) Each removal is the "delete from
+the middle" operation from the memory section, so it moves up to `n` values. With many zeroes that
+is O(n²): 10,000 zeroes at the front of 20,000 values cost over 100 million moves.
+
+**What is repeated?** The value `12` is shifted once for every zero before it: from index 4 to 3,
+then from 3 to 2. It only needed to travel once, straight to index 2. And we know where it belongs
+as soon as we reach it: right after the values already kept. So keep one number, *how many values I
+have kept so far*, and use it as the position to write the next one.
 
 **In one line.** A **write pointer** is an index for "where the next kept element goes".
 Keep a **read index** scanning ahead; copy kept elements to the write index.
@@ -368,7 +461,7 @@ exactly the kept elements seen so far, in their original relative order, and eve
 index `< write` is finalised.** Each step, `read` inspects one element; if it
 passes the keep-test (predicate), we write it at `write` and advance `write`.
 
-Because `write ≤ read` always, we never overwrite an unread element — that makes
+Because `write ≤ read` whenever we are about to write, we never overwrite an unread element — that makes
 the in-place move safe. When `read` reaches the end, `write` is the kept count.
 The heading's **stable partition** means grouping without changing relative
 order; this filtering variant preserves the kept group and discards the rest.
@@ -390,7 +483,7 @@ flowchart LR
 |---------|------|-----------|
 | `write` | next slot for a kept element | everything before it is final & kept |
 | `read` | current element under inspection | `write ≤ read` always |
-| gap `read − write` | number of skipped elements so far | never negative |
+| gap `read − write`, before each step | number of skipped elements so far | never negative |
 
 **Numbered steps:**
 
@@ -471,17 +564,18 @@ requirement.
 
 **🐛 Bugs & edge cases.**
 - Empty array (`removeDuplicates` must guard `write = 1` start).
-- Using `write` vs `write-1` for the comparison in the dedup variant — compare
-  against the **last kept** element (`numbers[write-1]`), not `numbers[read-1]`.
+- In the dedup variant, compare with the **last kept** element, `numbers[write-1]`, not `numbers[write]`,
+  which has not been filled yet.
 - Forgetting to zero-fill the tail in "move zeroes" (the values after `write` are
   stale).
 - The "keep at most 2 of each" variant (LC 80): compare against `numbers[write-2]`.
 
 **🎤 How interviewers probe it.**
 - *"Can you do it without extra space?"* → yes, that's the whole point.
-- *"Minimise the number of writes."* → swap only when `read != write` (skip
-  self-copies), relevant for wear-levelling/flash storage framings.
-- *"Keep at most limit duplicates."* → compare against `numbers[write - limit]`.
+- *"Reduce the number of writes."* → skip the copy when `read == write`, relevant for wear-levelling/flash storage framings.
+- *"Keep at most `limit` copies of each"* (with `limit` at least 1) → keep the value if `write < limit`, or if it differs from
+  `numbers[write - limit]`. That entry is `limit` places back in the kept part, so equality means `limit` copies are
+  already there.
 
 > 🏭 **Where this is actually used.** Batch-processing code compacts valid records
 in reusable buffers before writing them out, avoiding a second full-sized buffer.
@@ -493,6 +587,25 @@ in reusable buffers before writing them out, avoiding a second full-sized buffer
 ## Reversal and rotate-by-k
 
 ### The three-reversal rotation trick
+
+**The problem.** Rotate `[1,2,3,4,5,6,7]` right by 3, giving `[5,6,7,1,2,3,4]`, without a second
+array.
+
+**The slow way.** Rotate by one, three times: save the last value, shift everything right, and put
+it at the front. Each round moves `n` values, so rotating by `k` costs O(n·k), and every value is
+moved again and again on its way to a place we could have calculated.
+
+**How would you find something better?** Compare the input and the output as blocks:
+
+```text
+input:    1 2 3 4 | 5 6 7
+output:   5 6 7 | 1 2 3 4
+```
+
+The blocks swap places, and inside each block the order is unchanged. Is there any cheap operation
+that moves the last block to the front? Reversing the whole array does: `7 6 5 | 4 3 2 1`. The
+blocks are now in the right places, but each is backwards. And we know how to fix something that is
+backwards: reverse it again.
 
 **In one line.** To rotate an array right by `rotation`, **reverse the whole thing, then
 reverse the first `rotation`, then reverse the rest** — three linear reversals, O(1)
@@ -566,7 +679,7 @@ private fun reverse(numbers: IntArray, low: Int, high: Int) {
 ```
 
 **⏱️ Complexity.** Time **O(n)** (three reversals, each ≤ n/2 swaps). Space
-**O(1)** — in place. The naive "copy to a new array at `(index+rotation)%size`" is also O(n) time
+**O(1)** — in place. The naive "copy each value to position `(index + shift) % size` of a new array" is also O(n) time
 but **O(n) space**; the juggling/GCD-cycles method is O(n)/O(1) too but far more
 error-prone — the three-reversal trick is the interview favourite.
 
@@ -579,11 +692,11 @@ error-prone — the three-reversal trick is the interview favourite.
   the intermediate addition when `size` is large.
 - `rotation % size == 0` → return early. Without the early return the reversals still cancel,
   but they do two unnecessary full passes.
-- Left-rotate by `rotation` = right-rotate by `size - rotation`.
+- Left-rotate by `rotation`: normalise first to get `shift`, then right-rotate by `size - shift`.
 
 **🎤 How interviewers probe it.**
 - *"O(1) space?"* → three-reversal or cyclic-juggle; not the copy method.
-- *"Left vs right rotation?"* → adjust the split point (`size - rotation`).
+- *"Left vs right rotation?"* → adjust the split point (`size - shift`, after normalising).
 - *"What if `rotation` is huge or negative?"* → normalise with `Math.floorMod(rotation, size)`.
 
 > 🏭 **Where this is actually used.** Cyclic shifts align periodic samples or reorder
@@ -597,6 +710,17 @@ second buffer. A ring buffer can instead move a logical start index.
 ## Prefix sums (1D)
 
 ### Range sums in O(1) after O(n) preprocessing
+
+**The problem.** You have daily sales `[3,-1,4,2]` (a negative day is a refund) and must answer many
+questions of the form "what was the total from day `left` to day `right`?".
+
+**The slow way.** Add up the days for each question. With 100,000 days and 100,000 questions, that
+is up to 10 billion additions.
+
+**What is repeated?** The question "days 0–3" adds days 0, 1 and 2, and so does "days 0–2". Different
+questions keep re-adding the same early days. Suppose you had already written the running total
+after each day: 3, 2, 6, 8. Then "days 1–3" is the total up to day 3 minus the total up to day 0:
+8 − 3 = 5. No adding up at all.
 
 **In one line.** A **prefix sum** totals everything before a position. Precompute
 these cumulative sums once; then **any** range sum is a single subtraction.
@@ -660,6 +784,41 @@ many date-range queries over unchanged transaction or sensor histories.
 
 ### Subarray-sum-equals-k with a hashmap
 
+**The problem.** Count the subarrays (runs with no gaps) of `[1,-1,1]` whose sum is exactly 1.
+
+**The slow way.** Try every start and extend it to every end, keeping a running sum:
+
+```kotlin
+fun subarraySumSlow(numbers: IntArray, target: Int): Long {
+    var count = 0L
+    for (start in numbers.indices) {
+        var sum = 0L
+        for (end in start until numbers.size) {
+            sum += numbers[end]
+            if (sum == target.toLong()) count++
+        }
+    }
+    return count
+}
+```
+
+It finds `[1]`, `[1,-1,1]` and the last `[1]`, so 3. There are about `n²/2` start–end pairs, so it is
+O(n²).
+
+**What is repeated?** Fix the end of the run and ask which starts work. By the prefix-sum rule, the
+sum from `start` to `end` is *(total through `end`) − (total before `start`)*. We need that to equal
+`target`, so we need a start with
+
+```text
+total before start  =  total through end − target
+```
+
+The slow version searches all earlier starts for that number, again and again for each end. But "how
+many earlier totals had exactly this value?" is a question we can answer in one step if we keep a
+tally of the totals seen so far. A `HashMap` is such a tally: it stores a value for each key and finds
+a key in about constant time however many it holds. [Chapter 05](05-hashing.md) explains how; here we
+only use it.
+
 **In one line.** Count subarrays summing to `target` in O(n), even with negative values.
 
 > 🌍 **Real-world analogy.** Write the running total of coins earned or spent on a
@@ -715,8 +874,7 @@ stores frequencies, not merely membership, and why `{0:1}` must exist before the
 scan.
 
 **⏱️ Complexity.** Build O(n)/O(n). Range query O(1). Subarray-sum-equals-k O(n)
-time, O(n) space (the hashmap). This beats the O(n²) "try every subarray" brute
-force decisively.
+time, O(n) space (the hashmap). The slow version was O(n²).
 
 **🎯 How to recognise it.** "Sum of range `[left, right]`" asked **many times** →
 precompute prefix. "Count/find subarrays with sum = target" (works with **negatives**,
@@ -754,6 +912,16 @@ withdrawals make some entries negative.
 ## Difference arrays (range update)
 
 ### Batch range-add in O(1) each, materialise once
+
+**The problem.** Five hotel nights start with no guests. Booking A adds 2 guests to nights 1–3, and
+booking B adds 1 guest to nights 2–4. How many guests are there each night?
+
+**The slow way.** For each booking, add to every night it covers. With `q` bookings of up to `n`
+nights that is O(q·n).
+
+**What is repeated?** For booking A we write "+2" on nights 1, 2 and 3, although only two things
+happen: two people arrive on night 1 and leave before night 4. So record just the changes, `+2` at
+night 1 and `−2` at night 4, and walk through the nights once at the end keeping a running count.
 
 **In one line.** A **difference array** stores changes between neighbouring values,
 the *inverse* of prefix sums. To add a value throughout `[left, right]`, touch just **two**
@@ -847,7 +1015,10 @@ point". LC 1109 (Corporate Flight Bookings), LC 1094 (Car Pooling), LC 370
   array vs O(q·n) naive.
 - *"What if reads are interleaved with updates?"* → then a
   [Fenwick tree / segment tree](20-advanced-data-structures.md) with range-update.
-- *"2D range increments?"* → 2D difference array, `+value` and `−value` at four corners.
+- *"2D range increments?"* → 2D difference array. To add `value` to rows `top..bottom`, columns `left..right`,
+  use a table with one extra row and column, and change four corners: `+value` at `(top, left)`, `−value` at `(top, right+1)`, `−value` at `(bottom+1, left)`, and
+  `+value` at `(bottom+1, right+1)`. At the end, take running totals along every row and then down every column. For a
+  1 over the top-left 2×2 of a 3×3 grid: `+1` at (0,0), `−1` at (0,2), `−1` at (2,0), `+1` at (2,2).
 
 > 🏭 **Where this is actually used.** Offline booking and capacity reports record
 start/end changes, then reconstruct occupancy per time slot or journey segment.
@@ -928,8 +1099,8 @@ strip, then its right, bottom and left strips. Each removed strip leaves a
 smaller rectangle. If only one row or column remains, take it once, not twice.
 
 **🧠 Why it works — the shrinking-boundary invariant.** Maintain four walls:
-`top, bottom, left, right`. The invariant: **all un-visited cells lie strictly
-inside `[top..bottom] × [left..right]`.** Walk the top row L→R then `top++`; right
+`top, bottom, left, right`. The invariant: before each round, **the unvisited cells are exactly the
+rectangle `[top..bottom] × [left..right]`, edges included.** Walk the top row L→R then `top++`; right
 column T→B then `right--`; bottom row R→L then `bottom--`; left column B→T then
 `left++`.
 
@@ -981,6 +1152,11 @@ without obstacles.
 > 📖 **Go deeper:** [Spiral Matrix practice](https://leetcode.com/problems/spiral-matrix/)
 
 ### Rotate-in-place: transpose + reflect = 90°
+
+**The slow way** is only wasteful in memory: copy every cell `(row, col)` into a second grid at its new
+position. Look at where the top row of a 3×3 grid goes when you turn it clockwise: it becomes the
+right-hand *column*. Rows turning into columns is what swapping `(row, col)` with `(col, row)` does.
+That swap alone puts the top row in the *left* column, so a left–right flip finishes the job.
 
 **In one line.** To rotate an `n × n` image 90° clockwise in place, **transpose**
 it (mirror across the main diagonal), then **reverse each row**.
@@ -1127,18 +1303,40 @@ rectangle-based image features.
 
 ### Maximum-sum contiguous subarray, derived as DP
 
-**In one line.** **Kadane's algorithm** is the rolling-DP method for maximum
-subarray sum: sweep once, tracking the **best sum ending exactly here**;
-the answer is the max of those over all positions.
+**The problem.** Daily gains and losses are `[-2, 1, -3, 4, -1, 2, 1, -5, 4]`. Find the largest total
+over any run of consecutive days. The answer is 6, from `[4, -1, 2, 1]`.
+
+**The slow way.** Try every start, extend it day by day, and remember the best total. That is the same
+double loop as before, O(n²).
+
+**What is repeated?** Look at all the runs that end on day 3, where the value is 4:
+
+```text
+[-2, 1, -3, 4] = 0      [1, -3, 4] = 2      [-3, 4] = 1      [4] = 4
+```
+
+Each is "some run ending on day 2" plus 4, except the last, which starts fresh. Since every one of them
+gains the same 4, the best run ending on day 3 is either the best run ending on day 2 plus 4, or 4
+alone. The other runs ending on day 2 can be forgotten: they were worse before the 4 and are worse
+after it. The best run ending on day 2 totals −2, so carrying it along would only hurt, and we start
+fresh.
+
+So one number is enough to carry from day to day: the best total of a run that ends *here*.
+
+**In one line.** **Kadane's algorithm** sweeps once, tracking the **best sum ending exactly
+here**; the answer is the largest of those over all positions.
 
 > 🌍 **Real-world analogy.** Walking a trail tracking your best "recent hot streak"
 of net elevation gain. At each step you decide: *extend* the current streak, or —
 if the streak has gone negative and is dragging you down — *abandon it and start
 fresh from here*. The best streak you ever held is the answer.
 
-**🧠 Why it works — DP with optimal substructure.** Let `best[index]` = the maximum sum
+**🧠 Why it works.** (This is a small case of *dynamic programming*, or **DP**: building each answer from
+the answer to a smaller version of the same question. [Chapter 17](17-dynamic-programming.md) is about
+it.) Let `best[index]` = the maximum sum
 of a subarray **ending at index `index`** (it must include `numbers[index]`). Any such subarray
-either is just `numbers[index]` alone, or extends the best subarray ending at `index-1`. So:
+either is just `numbers[index]` alone, or extends *some* subarray ending at `index-1`. Adding the same value to each of
+those does not change which is largest, so only the best one matters. So:
 
 ```text
 best[index] = max(numbers[index], best[index-1] + numbers[index])
@@ -1146,12 +1344,12 @@ best[index] = max(numbers[index], best[index-1] + numbers[index])
 ```
 
 The invariant is that `best[index]` is *exactly* the best sum ending at `index` — proven by
-induction: it's optimal at `index-1`, and any subarray ending at `index` either starts at
+induction: it's optimal at `index-1`, and a *best* subarray ending at `index` either starts at
 `index` or is (best-ending-at-`index-1`) + `numbers[index]`, and we take the better. The global answer
 is `max over index of best[index]`.
 
 We only ever need `best[index-1]`, so we collapse the DP array into one rolling
-variable → **O(1) space**. That collapse is the "Kadane" packaging of a plain DP.
+variable → **O(1) space**.
 
 ```mermaid
 flowchart LR
@@ -1250,8 +1448,16 @@ sample and run this maximum-subarray scan.
 
 ### Frequency arrays of size 26, anagrams & palindromes
 
-**In one line.** For lowercase-ASCII problems, a **26-slot `IntArray`** indexed by
-`character - 'a'` is a perfect O(1) hashmap — faster and simpler than a real `HashMap`.
+**The problem.** Decide whether `"listen"` and `"silent"` are **anagrams**, that is, whether they use the
+same letters the same number of times.
+
+**The slow way.** For each letter of the first word, search the second for an unused copy and cross it
+out. For words of length `n` that is O(n²). The searching is repeated because we ask *where* a letter
+is, when all that matters is *how many* there are. Count each word's letters instead and compare the
+counts.
+
+**In one line.** When the text contains only `a`–`z`, a **26-slot `IntArray`** indexed by
+`character - 'a'` counts letters with no searching at all.
 
 > 🌍 **Real-world analogy.** Sort letter tiles into labelled bowls, one per letter.
 Two handfuls can spell the same words when their bowl counts match, regardless
@@ -1261,7 +1467,7 @@ strip folded in half: the paired marks must line up.
 **🧠 Why it works.** A count of characters is order-independent, so two strings are
 **anagrams exactly when their frequency vectors are equal**. Mapping `'a'..'z'` to `0..25`
 via `character - 'a'` (a `Char` minus a `Char` yields an `Int` in Kotlin) gives a dense,
-collision-free index — a hashmap with a perfect hash and zero overhead.
+index that is different for every letter.
 
 For **palindromes**, symmetry means `text[i] == text[n-1-i]` for all `i`; two pointers from
 the ends inward verify it in one pass.
@@ -1379,12 +1585,12 @@ following pages, even if an internal page looks like another cover. The count,
 not a page's contents, identifies the next boundary.
 
 **🧠 Why length-prefixing works.** To serialise a list of arbitrary strings into
-one string (LC 271), you can't use a delimiter — any delimiter could appear in the
-data. Instead prefix each string with its **length and a separator**:
+one string (LC 271), you can't simply join with a delimiter, because any delimiter could appear in the
+data. (Marking, or *escaping*, each delimiter inside the data also works; stating the length is simpler to get right.) Instead prefix each string with its **length and a separator**:
 `"5#hello5#world"`. Decoding reads a number up to `#`, then takes exactly that many
 characters — **unambiguous regardless of content**.
 
-This "length-prefix framing" is how real network protocols avoid delimiter injection.
+Many real network protocols frame their messages this way.
 
 **Numbered steps:**
 
@@ -1438,8 +1644,8 @@ of `substring` inside tight nested loops.
 - *"Anagram with full Unicode?"* → `HashMap<Int, Int>` on code points, not 26.
 - *"Longest palindromic substring faster than O(n²)?"* → Manacher's O(n) (name it;
   rarely required to code).
-- *"Why not split on a comma to decode?"* → data may contain commas; length-prefix
-  is injection-proof.
+- *"Why not split on a comma to decode?"* → data may contain commas; with a length
+  in front, nothing in the data can be mistaken for a boundary. You must still check that the stated length fits.
 - *"Group anagrams — sorted key vs count key?"* → sorted key O(k log k) per word,
   count key O(k); trade simplicity vs speed.
 
@@ -1454,6 +1660,14 @@ this Kotlin example counts UTF-16 code units.
 ## Cyclic sort and the index-as-hash trick
 
 ### Numbers in `1..n` belong at index `value − 1`
+
+**The problem.** An array of length 8 should contain each number from 1 to 8, but some are missing and
+others repeated: `[4,3,2,7,8,2,3,1]`. Which are missing?
+
+**The slow way.** For each number from 1 to 8, scan the whole array for it: O(n²). A separate checklist
+of "seen" flags makes it O(n), but uses O(n) extra memory. Now notice that the array already has
+exactly one slot per possible number. If the value `k` sat at index `k − 1`, a wrong value in a slot
+would tell you immediately what is missing. The array can be its own checklist.
 
 **In one line.** **Cyclic sort** swaps each value into its designated "home" index.
 For an array containing `1..n` in some order (a permutation, or near-permutation),
@@ -1559,8 +1773,9 @@ fun findDisappearedNumbers(numbers: IntArray): List<Int> {
 }
 ```
 
-Example: `[4,3,2,7,8,2,3,1]` leaves positions for values `5` and `6` positive, so
-the expected answer is `[5,6]`. Sign marking does less rearrangement than cyclic
+Example: on `[4,3,2,7,8,2,3,1]`, reading 4 negates index 3, reading 3 negates index 2, reading 2 negates index 1,
+and so on. The second 2 and the second 3 find their cells already negative and change nothing. The array ends as
+`[-4,-3,-2,-7,8,2,-3,-1]`. Indices 4 and 5 are still positive, so nobody asked for them: 5 and 6 are missing. Sign marking does less rearrangement than cyclic
 sort, but it destroys signs and cannot represent “seen” by negating zero.
 
 **🤔 In plain English.**
@@ -1609,104 +1824,146 @@ the input may be modified or later restored.
 
 ---
 
-## ⚠ Integer overflow and the `Int` vs `Long` decision
+## Two more array ideas
 
-**The trap.** Kotlin `Int` is a 32-bit signed integer: range `−2,147,483,648 …
-2,147,483,647` (`Int.MIN_VALUE`/`Int.MAX_VALUE`). It uses **two's complement**:
-the top bit contributes `−2³¹`, while the other bits contribute positive powers
-of two. **Arithmetic silently wraps around** on overflow — no exception, just a
-wrong (often negative) answer. This bites in three classic places:
+*Second reading.* Neither of these fits the families above, and both are hard to invent under time
+pressure, so it helps to have worked through them once.
 
-1. **Sums of many/large values.** `prefix` sums, subarray sums, "sum of the whole
-   array" — 10⁵ elements each up to 10⁹ overflow `Int` (~2.1×10⁹) instantly. **Use
-   `Long`.**
-2. **Midpoint in binary search.** `(low + high) / 2` overflows when `low + high >
-   Int.MAX_VALUE`. For ordinary non-negative array indices,
-   `low + (high - low) / 2` or `(low + high) ushr 1` is safe. If endpoints may span the
-   full signed `Int` range, widen before subtracting — see
-   [binary search](07-binary-search.md#overflow-safe-midpoint).
-3. **Products.** `first * second` overflows far sooner than sums (two 10⁵ values overflow).
-   Cast to `Long` *before* multiplying: `first.toLong() * second`, not `(first * second).toLong()`
-   (the latter overflows first, then widens the garbage).
+### Majority vote
 
-> 💡 **Unsigned shift note:** Kotlin spells unsigned right shift `ushr`: shift bits right and fill with zeroes, unlike `shr`, which copies the sign bit. That is why the midpoint shortcut above can recover a non-negative average even if `low + high` wrapped.
+**The problem.** One value fills more than half of an array. Find it using O(1) extra memory. For
+`[2,2,1,1,1,2,2]` the answer is 2, which appears 4 times out of 7.
 
-**🧠 Why `Long` isn't a free default.** `Long` is 64-bit — it doubles memory in
-large arrays and is marginally slower. So the decision is: **use `Int` by default;
-switch to `Long` the moment accumulation or multiplication can exceed ~2.1×10⁹.**
+Counting each value takes O(n) memory for the counts. To do without them, imagine pairing off two
+*different* values and removing both. Each pair removes at most one copy of the majority value and at least
+one copy of something else. Since the majority had more copies than all the others together, the others
+run out first. Whatever survives must be the majority.
 
-When even `Long` (~9.2×10¹⁸) can overflow (huge products, factorials), you need
-`BigInteger` or **modular arithmetic** (see
-[math](19-math-and-number-theory.md#modular-arithmetic)).
-
-**🤔 In plain English.**
-
-| Situation | Type | Why |
-|-----------|------|-----|
-| Index, small count, single element | `Int` | fits easily, cheaper |
-| Prefix/subarray/whole-array **sum** | `Long` | n × maxVal blows past `Int` |
-| **Product** of two ints | `Long` (cast first) | products overflow fast |
-| Binary-search midpoint | `Int` but `low + (high-low)/2` | avoid `low+high` overflow |
-| Factorials, giant products | `BigInteger` / mod | exceeds `Long` too |
-
-**Numbered overflow check:**
-
-1. Estimate the largest sum as `count × maxAbsValue`.
-2. Estimate products before writing the expression.
-3. Widen an operand **before** multiplication.
-4. Use an overflow-safe midpoint for binary search.
-5. If even `Long` is too small, choose `BigInteger` or the required modulus.
+You do not need to remove anything. Keep a `candidate` and a `lead`, the number of its copies not yet
+paired off. An equal value raises the lead; a different one lowers it; when the lead is zero, the next
+value becomes the candidate.
 
 ```kotlin
-val first = 100_000; val second = 100_000
-// ❌ overflows: the multiply happens in Int, THEN the wrong result is widened
-val bad: Long = (first * second).toLong()
-// ✅ widen first before multiplying → the whole multiply is in Long
-val good: Long = first.toLong() * second
-
-// Safe even when signed Int endpoints are far apart:
-val low = Int.MIN_VALUE; val high = Int.MAX_VALUE
-val middle = (low.toLong() + (high.toLong() - low.toLong()) / 2L).toInt()
+fun majorityValue(numbers: IntArray): Int {
+    var candidate = 0
+    var lead = 0
+    for (value in numbers) {
+        if (lead == 0) candidate = value
+        if (value == candidate) lead++ else lead--
+    }
+    return candidate
+}
 ```
 
-These declarations give `bad = 1,410,065,408`, `good = 10,000,000,000`, and
-`middle = -1`. The incorrect multiplication is deliberately labelled ❌.
+| value | 2 | 2 | 1 | 1 | 1 | 2 | 2 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `candidate` | 2 | 2 | 2 | 2 | 1 | 1 | 2 |
+| `lead` after | 1 | 2 | 1 | 0 | 1 | 0 | 1 |
 
-> 💡 **Concrete scale check:** `100,000` values of `1,000,000,000` can sum to `10¹⁴`; the expected type is `Long`, not `Int`. `LongArray` costs more memory, so `Int` remains the better choice for indices and proven-small values. The pitfall is widening after the overflow has already happened: `(first*second).toLong()` is too late.
+O(n) time, O(1) memory. The guarantee matters: on `[1,2,3]` the method returns 3, which is no
+majority. If a majority is not promised, make a second pass and count the candidate.
 
-**🎤 How interviewers probe it.** *"Constraints say `numbers.length ≤ 10⁵`,
-`numbers[index] ≤ 10⁴` — does your sum fit in an `Int`?"* (10⁵ × 10⁴ = 10⁹, just fits —
-but if `numbers[index] ≤ 10⁹`, no). Always **do the multiplication `n × maxVal` in your
-head** and pick the type accordingly. Stating this unprompted signals seniority.
+### Next permutation
 
-> 📖 **Go deeper:** [Kotlin numbers and overflow](25-kotlin-toolkit.md#8-numbers-overflow-modulo-and-bits) · [Safe midpoints](07-binary-search.md#overflow-safe-midpoint)
+**The problem.** Rearrange the digits `1 3 5 4 2` into the next larger number that uses the same digits.
+
+Listing all arrangements in order costs `n!`. Instead ask what the smallest possible increase looks
+like. We want to leave as much of the front untouched as possible. The tail `5 4 2` is already in
+descending order, so it is the largest arrangement of those digits, and no change inside it alone can
+increase the number. The first digit that can grow is the one just before that tail: `3`.
+
+1. Scan from the right for the first value smaller than its right neighbour: the `3` at index 1.
+2. Replace it with the smallest larger value in the tail: `4`. Swap them: `1 4 5 3 2`.
+3. The tail `5 3 2` is still descending. Reverse it to make it as small as possible: `1 4 2 3 5`.
+
+```kotlin
+fun nextPermutation(digits: IntArray) {
+    if (digits.size < 2) return
+    var pivot = digits.size - 2
+    while (pivot >= 0 && digits[pivot] >= digits[pivot + 1]) pivot--
+    if (pivot >= 0) {
+        var larger = digits.size - 1
+        while (digits[larger] <= digits[pivot]) larger--
+        val saved = digits[pivot]; digits[pivot] = digits[larger]; digits[larger] = saved
+    }
+    digits.reverse(pivot + 1, digits.size)
+}
+```
+
+If every digit is already descending there is no larger arrangement; `pivot` ends at −1 and the whole
+array is reversed to the smallest one, which is what most versions of the problem ask for. O(n) time,
+O(1) memory. The scan in step 2 can take the first larger value from the right because the tail never
+increases from left to right, so that value is the smallest one that is larger. With repeated digits it also picks the
+rightmost copy, which keeps the tail in order after the swap.
+
+---
+
+## Question decoding
+
+You now have the techniques. The remaining skill is noticing which one a question wants.
+Decode before picking a pattern:
+
+| Decode field | What to record |
+|---|---|
+| **Given inputs** | Array/string type, sizes, order, alphabet/value range, mutable? |
+| **Expected answer** | Value/index/count/transformed data, ties, tiny input → output |
+| **Constraints / guarantees** | Empty? negatives? duplicates? sorted? guaranteed answer? |
+| **Clues** | *contiguous* (no gaps), *in place* (reuse input storage), *many ranges*, *1..n*, *preserve order* |
+| **Target complexity** | Bound from `n`, query count, memory limit |
+| **First safe move** | Trace a tiny case; try a scan or nested loops |
+
+**Subarray ≠ subsequence:** a subarray has no gaps; a subsequence may skip elements
+but keeps their order. **Indices** may forbid sorting; **negatives** may rule out a
+variable sliding window. Decode these facts before choosing a template.
 
 ---
 
 ## 📋 Problem set — Arrays & Strings
 
-Ordered easy → hard. ⭐ = must-do (high frequency in big-tech loops). Full
-worked solutions for the six most instructive; compact drill cards follow.
+⭐ = do these first. Six problems are worked in full; short drill cards follow. Before reading a
+solution, spend about half an hour on the problem yourself and write down at least the slow version.
 
 ### 🧩 Worked: 1. Two Sum ⭐
 
 🔗 **[LeetCode 1 · Two Sum](https://leetcode.com/problems/two-sum/)** — *Easy* — the single most common warm-up in existence; sets up hashing.
 
-> 🌍 **Real-world framing:** Pick two listed items that exactly spend a gift-card balance.
+**The question.** Given `numbers` and a `target`, return the positions of the two numbers that add up to
+the target. There is exactly one answer, and you cannot use the same position twice. For
+`[2,7,11,15]` and target 9 the answer is `[0,1]`. Think of finding two items that exactly use up a gift
+card.
 
-| Decode Field | Details |
-|---|---|
-| **Restated** | Given `numbers` and a `target`, return the indices of the two numbers that add to `target` (exactly one solution, can't reuse an index). |
-| **Sample / Expected Output** | `numbers = [2,7,11,15]`, `target = 9` → `[0,1]` (either index order is acceptable if the contract allows it). |
-| **The Trigger** | "Find a **pair** that sums to a target" + "return **indices**" (so you can't sort freely) → complement lookup in a hashmap. |
-| **Brute Force** | Two nested loops testing every pair → **O(n²)** time, O(1) space. |
-| **Key Insight** | For each `value`, its partner is `target - value`. If we remember every number we've already seen (value → index), we can check for the complement in **O(1)** as we go — one pass. |
+**The slow way.** For each number, look through the rest for its partner.
 
-| Approach | Time | Space | Why choose/reject it |
-|---|---:|---:|---|
-| Test every pair | O(n²) | O(1) | Safe baseline, too slow for large `n` |
-| Sort + two pointers | O(n log n) | depends | Good for values, but original indices require extra bookkeeping |
-| One-pass complement map | O(n) average | O(n) | Preserves indices and matches the target bound |
+```kotlin
+fun twoSumSlow(numbers: IntArray, target: Int): IntArray {
+    for (first in numbers.indices)
+        for (second in first + 1 until numbers.size)
+            if (numbers[first].toLong() + numbers[second] == target.toLong()) return intArrayOf(first, second)
+    return intArrayOf()
+}
+```
+
+That is up to `n(n − 1)/2` checks, O(n²).
+
+**What is repeated?** Once you stand on a number, you know exactly which partner you need: for 7 it is
+`9 − 7 = 2`. The inner loop scans the array to find out whether that one value is there, and it scans the
+same values again for the next number. So keep a record of what you have passed. We need positions, not
+just presence, so the record maps *value → position*. A `HashMap` keeps such pairs, a *key* and the value stored for it,
+and finds a key in O(1) on average. How it manages that is the subject of chapter 05.
+
+**The better idea.** Walk once. At each number ask the map for the partner; if it is not there, add the
+current number and move on. Whichever of the two answer numbers comes second will find the first one
+waiting in the map.
+
+What about sorting first and closing in from both ends, as in
+[chapter 00](00-how-to-use-this-guide.md#a-concrete-learning-loop-walkthrough)? That finds the *values*
+with less memory, but sorting moves the numbers, and here we must return the original positions.
+
+| Approach | Time | Extra memory |
+|---|---:|---:|
+| Test every pair | O(n²) | O(1) |
+| Sort + two pointers, keeping original positions | O(n log n) | O(n) |
+| One pass with a map | O(n) average | O(n) |
 
 **Algorithm steps.**
 
@@ -1763,21 +2020,30 @@ we never pair an element with itself.
 
 🔗 **[LeetCode 121 · Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/)** — *Easy* — teaches the "track the best-so-far while sweeping" pattern behind Kadane.
 
-> 🌍 **Real-world framing:** Find the best buy-then-sell opportunity in historical prices.
+**The question.** You have a list of daily prices. Buy on one day and sell on a later day for the largest
+profit, or return 0 if no profit is possible. `[7,1,5,3,6,4]` gives 5 (buy at 1, sell at 6);
+`[7,6,4,3,1]` gives 0.
 
-| Decode Field | Details |
-|---|---|
-| **Restated** | One buy and one later sell; maximise profit, or `0` if no profit is possible. |
-| **Sample / Expected Output** | `[7,1,5,3,6,4]` → `5`, from buying at `1` and selling later at `6`; `[7,6,4,3,1]` → `0`. |
-| **The Trigger** | "Buy before sell", "single pass", "max difference where the smaller index comes first". |
-| **Brute Force** | Every `(buy, sell)` pair → **O(n²)**. |
-| **Key Insight** | The best profit selling on day `i` is `prices[i] − (min price before i)`. Track the running minimum; the answer is the max of `prices[i] − min`. |
+**The slow way.** Try every buying day with every later selling day: O(n²).
 
-| Approach | Time | Space | Why choose/reject it |
-|---|---:|---:|---|
-| Try every buy/sell pair | O(n²) | O(1) | Correct baseline |
-| Sort prices | O(n log n) | varies | Wrong: sorting destroys “buy before sell” |
-| Running minimum | O(n) | O(1) | Retains order and keeps exactly the needed history |
+```kotlin
+fun maxProfitSlow(prices: IntArray): Long {
+    var best = 0L
+    for (buy in prices.indices)
+        for (sell in buy + 1 until prices.size)
+            best = maxOf(best, prices[sell].toLong() - prices[buy])
+    return best
+}
+```
+
+**What is repeated?** Turn it round and fix the *selling* day. If you sell at 6 on day 4, which day should
+you have bought on? The cheapest one before it. The slow version compares all four earlier days to find
+that out, and for day 5 it compares the same four again plus one more. The cheapest price so far is a
+single number that you can update as you walk.
+
+**Why not just take the minimum and maximum of the whole list?** Because the minimum may come after the
+maximum. In `[7,6,4,3,1]` that would "earn" 6 by selling before buying. Sorting has the same problem: it
+destroys the order of the days.
 
 **Algorithm steps.**
 
@@ -1820,6 +2086,9 @@ function also handles differences spanning the full signed `Int` range.
 
 Answer **5** (buy @1, sell @6). ✓
 
+The minimum is updated before today's sale is tried, so the code also considers buying and selling on the same
+day. That earns 0, which is the same as not trading, so it does no harm here.
+
 **Complexity.** O(n)/O(1). **Why:** invariant — `minSoFar` is the cheapest buy in
 `prices[0..i]`, so `price − minSoFar` is the best sale ending today; the max over days
 is optimal.
@@ -1838,21 +2107,30 @@ is optimal.
 
 🔗 **[LeetCode 238 · Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/)** — *Medium* — the canonical "prefix *and* suffix" problem; and "no division".
 
-> 🌍 **Real-world framing:** Recalculate stacked discounts with each multiplier left out.
+**The question.** For each position, return the product of all the *other* numbers, without using
+division. `[1,2,3,4]` gives `[24,12,8,6]`, and `[1,2,0,4]` gives `[0,0,8,0]`.
 
-| Decode Field | Details |
-|---|---|
-| **Restated** | Return `result[index]` = product of all elements **except** `numbers[index]`, without using division, in O(n). |
-| **Sample / Expected Output** | `[1,2,3,4]` → `[24,12,8,6]`; `[1,2,0,4]` → `[0,0,8,0]`. |
-| **The Trigger** | "Product/sum of everything except me" + "no division" → prefix from the left × suffix from the right. |
-| **Brute Force** | For each `index`, multiply all others → **O(n²)**. Division approach is O(n) but **breaks on a zero** and is banned here. |
-| **Key Insight** | `result[index] = (product of everything left of index) × (product of everything right of index)`. Compute the left products in one pass, then fold in the right products in a second pass using a running variable → **O(1) extra space** (output array doesn't count). |
+**The slow way.** For each position, multiply everything else: `n` products of `n − 1` numbers, O(n²).
 
-| Approach | Time | Extra space | Why choose/reject it |
-|---|---:|---:|---|
-| Multiply all other elements for each `index` | O(n²) | O(1) | Correct baseline |
-| Divide total product by `numbers[index]` | O(n) | O(1) | Banned and fails around zeros without case analysis |
-| Left products + rolling right product | O(n) | O(1) excluding output | Handles zeros naturally and satisfies the contract |
+**What is repeated?** Write out the four products and leave a gap where the missing number was:
+
+```text
+position 0:   [ ] · 2 · 3 · 4
+position 1:    1 · [ ] · 3 · 4
+position 2:    1 · 2 · [ ] · 4
+position 3:    1 · 2 · 3 · [ ]
+```
+
+`3 · 4` is computed for position 0 and again for position 1. `1 · 2` is computed for positions 2 and 3.
+Every product is a piece on the left of the gap times a piece on the right. The left pieces are 1, 1,
+1·2, 1·2·3: each is the previous one times one more number. So one pass from the left produces all the
+left pieces, and one pass from the right produces all the right pieces.
+
+(Dividing the total product by each number would also be O(n), but it is forbidden here, and it fails
+when a number is zero.)
+
+**Saving memory.** Two extra arrays would do. We can manage with none: write the left pieces straight into
+the output, then sweep from the right with a single running product.
 
 **Algorithm steps.**
 
@@ -1912,50 +2190,23 @@ is exactly (left product)×(right product), computed by two directional sweeps.
 
 🔗 **[LeetCode 53 · Maximum Subarray](https://leetcode.com/problems/maximum-subarray/)** — *Medium* — see the [full derivation above](#kadanes-algorithm). The interview gold is (a) recognising it as DP and (b) the all-negative seed.
 
-> 🌍 **Real-world framing:** Find the consecutive days with the largest net gain.
+**The question.** Return the largest sum of a non-empty run of consecutive values.
+`[-2,1,-3,4,-1,2,1,-5,4]` gives 6; `[-3,-1,-2]` gives −1, because the run may not be empty.
 
-| Decode Field | Details |
-|---|---|
-| **Restated** | Largest sum of a non-empty contiguous subarray. |
-| **Sample / Expected Output** | `[-2,1,-3,4,-1,2,1,-5,4]` → `6`, produced by `[4,-1,2,1]`; `[-3,-1,-2]` → `-1`. |
-| **Brute Force** | All subarrays via prefix sums → **O(n²)**. |
-| **Key Insight** | A subarray ending at `index` either starts there or extends one ending at `index-1`. Thus `best[index] = max(numbers[index], best[index-1] + numbers[index])`; take the maximum over `index`. Only the previous state is needed, so collapse to O(1) space. |
+The [Kadane section](#kadanes-algorithm) derives the solution from the brute force, with code and a full
+trace. Before opening it, try to rebuild it from this question alone: *what is the best run that ends
+exactly here, if I already know the best run that ended one step earlier?*
 
-| Approach | Time | Space | Why choose/reject it |
+| Approach | Time | Extra memory | What it wastes |
 |---|---:|---:|---|
-| Re-sum every subarray | O(n³) | O(1) | Simplest baseline but repeats sums |
-| Prefix sum + all `(left,right)` pairs | O(n²) | O(n) | Removes re-summing, still enumerates every range |
-| Kadane rolling DP | O(n) | O(1) | Keeps only the best extendable suffix |
+| Add up every run from scratch | O(n³) | O(1) | Re-adds the same values for each run |
+| Prefix sums, then every start and end | O(n²) | O(n) | Each sum is instant, but every range is still tried |
+| Extend each start one value at a time | O(n²) | O(1) | Keeps extending starts that can no longer be best |
+| Best run ending here | O(n) | O(1) | Nothing: one update per value |
 
-**Algorithm steps.**
-
-1. Seed `best` and `answer` with `numbers[0]`.
-2. For each later value, restart at it or extend the previous best-ending sum.
-3. Update the global answer.
-4. Return `answer`.
-
-```kotlin
-fun maxSubArray(numbers: IntArray): Long {
-    var best = numbers[0].toLong(); var answer = best
-    for (index in 1 until numbers.size) {
-        best = maxOf(numbers[index].toLong(), best + numbers[index])
-        answer = maxOf(answer, best)
-    }
-    return answer
-}
-```
-
-**Code/state walkthrough.** `best` is not the best answer so far; it is the best
-sum that **must end at the current index**, so it remains extendable. `answer` is the
-best completed answer anywhere in the prefix. Both use `Long`, as in the template.
-
-When the scan reaches `4` after a running `best = -2`, restart (`4 > -2 + 4`);
-the next values change `best`
-`4 → 3 → 5 → 6`, and `answer` follows `4 → 4 → 5 → 6`.
-
-**Complexity.** O(n)/O(1). **Why:** `best` is provably the max sum ending at `index`
-(optimal substructure); the global max of those is the answer. Dry run is
-[in the Kadane section](#kadanes-algorithm).
+Two mistakes to check for in your own version. Starting `answer` at 0 returns 0 for an all-negative array.
+Returning the running value instead of the best one returns 5 on the example, because the last few values
+pull it down from 6.
 
 **Variants.**
 - Circular (LC 918) → a wrapping answer excludes a minimum-sum middle interval,
@@ -1972,44 +2223,20 @@ the next values change `best`
 
 🔗 **[LeetCode 48 · Rotate Image](https://leetcode.com/problems/rotate-image/)** — *Medium* — the transpose+reflect proof is a favourite "explain why it works".
 
-> 🌍 **Real-world framing:** Turn a square photograph without allocating another pixel grid.
+**The question.** Turn an `n × n` grid 90° clockwise without a second grid. `[[1,2,3],[4,5,6],[7,8,9]]`
+becomes `[[7,4,1],[8,5,2],[9,6,3]]`.
 
-| Decode Field | Details |
-|---|---|
-| **Restated** | Rotate an `n × n` matrix 90° clockwise **in place**. |
-| **Sample / Expected Output** | `[[1,2,3],[4,5,6],[7,8,9]]` → `[[7,4,1],[8,5,2],[9,6,3]]`. |
-| **The Trigger** | "In place" + "square matrix" + "rotate" → transpose then reverse rows. |
-| **Brute Force** | Copy into a new matrix mapping `(row,col) → (col, n-1-row)` → O(n²) time **and space**. |
-| **Key Insight** | [Proved above](#rotate-in-place-transpose--reflect--90): transpose (`(row,col)→(col,row)`) then reverse each row (`(row,col)→(row,n-1-col)`) composes to `(row,col)→(col,n-1-row)` — the rotation — using O(1) extra space. |
+**The slow way** is to copy each cell to its new place in a second grid. Its time, O(n²), is already the
+best possible, since every cell must move except the centre of an odd-sized grid. What it wastes is O(n²) memory.
 
-| Approach | Time | Extra space | Why choose/reject it |
-|---|---:|---:|---|
-| Write into a new matrix | O(n²) | O(n²) | Easiest mapping, violates “in place” |
-| Rotate layer-by-layer in 4-way swaps | O(n²) | O(1) | Valid, but index arithmetic is easier to get wrong |
-| Transpose + reverse rows | O(n²) | O(1) | Two simple, provable transformations |
+**How to get there in place.** The [section above](#rotate-in-place-transpose--reflect--90) works out
+that turning rows into columns (a *transpose*) and then flipping each row left to right sends `(row, col)`
+to `(col, n−1−row)`, which is a clockwise quarter-turn. The code is there too. The detail that breaks most
+attempts is in the first loop: `col` starts at `row + 1`. If it started at 0, each pair would be swapped
+twice and the grid would end up unchanged.
 
-**Algorithm steps.**
-
-1. Transpose by swapping only cells above the diagonal with their mirror.
-2. Reverse every row.
-3. Return nothing because the input matrix now holds the answer.
-
-```kotlin
-fun rotate(matrix: Array<IntArray>) {
-    val size = matrix.size
-    for (row in 0 until size) for (col in row + 1 until size) {   // upper triangle only!
-        val savedCell = matrix[row][col]
-        matrix[row][col] = matrix[col][row]; matrix[col][row] = savedCell
-    }
-    for (row in 0 until size) matrix[row].reverse()
-}
-```
-
-**Code walkthrough.** The transpose loop visits only `col > row`; visiting both
-triangles would swap each pair twice and undo the work. After transpose, each
-original row has become a column. Reversing every row moves that column to its
-clockwise destination. No extra matrix is allocated; `savedCell` holds
-one cell while its symmetric partner is copied into its place.
+Another O(1)-memory method moves cells in groups of four around each ring of the grid. It works, but the
+index arithmetic is much easier to get wrong.
 
 **Dry run** on `[[1,2,3],[4,5,6],[7,8,9]]`:
 
@@ -2036,47 +2263,19 @@ itself if repeated) compose to the rotation mapping.
 
 🔗 **[LeetCode 560 · Subarray Sum Equals K](https://leetcode.com/problems/subarray-sum-equals-k/)** — *Medium* — the prefix-sum + hashmap pattern that generalises to dozens of problems and works with negatives.
 
-> 🌍 **Real-world framing:** Count transaction stretches with a target net balance change.
+**The question.** Count the runs of consecutive values whose sum is exactly `target`. Values may be
+negative. `[1,1,1]` with target 2 gives 2; `[1,-1,1]` with target 1 gives 3.
 
-| Decode Field | Details |
-|---|---|
-| **Restated** | Count contiguous subarrays whose sum equals `target` (values may be negative). |
-| **Sample / Expected Output** | `[1,1,1]`, `target = 2` → `2`; `[1,-1,1]`, `target = 1` → `3`. |
-| **The Trigger** | "Count subarrays with sum = target" + **negatives allowed** → prefix sum + hashmap (sliding window would be wrong here). |
-| **Brute Force** | All subarrays with running sums → **O(n²)**. |
-| **Key Insight** | `sum(left..right) = target` ⇔ `prefix[right+1] − prefix[left] = target` ⇔ `prefix[left] = prefix[right+1] − target`. Sweep the running prefix; count how many earlier prefixes equal `running − target` using a frequency map seeded with `{0: 1}`. |
+The [section above](#subarray-sum-equals-k-with-a-hashmap) derives the solution from the double loop:
+keep a tally of the running totals seen so far, and at each position ask how many equal
+`running − target`. Here is a second trace, on an input where the seed entry matters. The tally starts as
+`{0: 1}`, standing for "before the first value the total was 0". Without it, the run starting at index 0
+would be missed.
 
-| Approach | Time | Space | Why choose/reject it |
-|---|---:|---:|---|
-| Enumerate all starts/ends with a running sum | O(n²) | O(1) | Correct baseline |
-| Variable sliding window | O(n) | O(1) | **Wrong with negatives**: expanding can decrease the sum |
-| Prefix-frequency map | O(n) average | O(n) | Counts every valid earlier boundary, including duplicates |
-
-**Algorithm steps.**
-
-1. Seed frequency `0 → 1`.
-2. Extend the running prefix with the current value.
-3. Add the number of earlier prefixes equal to `running-target`.
-4. Record the current prefix for future endpoints.
-
-```kotlin
-fun subarraySum(numbers: IntArray, target: Int): Long {
-    val frequency = HashMap<Long, Int>().apply { put(0L, 1) }
-    var running = 0L; var count = 0L
-    for (value in numbers) {
-        running += value
-        count += frequency.getOrDefault(running - target, 0)
-        frequency.merge(running, 1, Int::plus)
-    }
-    return count
-}
-```
-
-**Code walkthrough.** `running` is the prefix sum through the current element.
-Every earlier prefix equal to `running-target` defines a different valid start, so
-`count` increases by a **frequency**, not a boolean. Only after counting do we add
-the current prefix to `frequency`; this preserves the interpretation “earlier cut
-positions” and avoids accidentally counting an empty subarray when `target = 0`.
+It is tempting to use two moving ends instead, as in the budget example in
+[chapter 01](01-interview-landscape.md#worked-question-decoding-example). That needs every value to be
+non-negative, so that a longer run never has a smaller sum. With negative values it silently gives wrong
+counts.
 
 **Dry run** on `[1, 1, 1]`, `target = 2`:
 
@@ -2318,7 +2517,6 @@ Every problem referenced in this chapter, sorted by problem number, with its can
 | # | Problem | AlgoMonster | Difficulty | Role in This Chapter |
 |---:|---|---|---|---|
 | 1 | [Two Sum](https://leetcode.com/problems/two-sum/) | [AlgoMonster #1](https://algo.monster/liteproblems/1) | Easy | ⭐ 🧩 Worked — one-pass complement map |
-| 4 | [Median of Two Sorted Arrays](https://leetcode.com/problems/median-of-two-sorted-arrays/) | [AlgoMonster #4](https://algo.monster/liteproblems/4) | Hard | Intro closer — median of two sorted arrays benchmark |
 | 5 | [Longest Palindromic Substring](https://leetcode.com/problems/longest-palindromic-substring/) | [AlgoMonster #5](https://algo.monster/liteproblems/5) | Medium | Code example — expand-around-centre palindromic substring |
 | 15 | [3Sum](https://leetcode.com/problems/3sum/) | [AlgoMonster #15](https://algo.monster/liteproblems/15) | Medium | Variant of Two Sum — fix one value, two-pointer the rest |
 | 18 | [4Sum](https://leetcode.com/problems/4sum/) | [AlgoMonster #18](https://algo.monster/liteproblems/18) | Medium | Variant of Two Sum — fix two values, two-pointer the rest |
@@ -2358,6 +2556,15 @@ Every problem referenced in this chapter, sorted by problem number, with its can
 | 974 | [Subarray Sums Divisible by K](https://leetcode.com/problems/subarray-sums-divisible-by-k/) | [AlgoMonster #974](https://algo.monster/liteproblems/974) | Medium | Variant of 560 — prefix remainders modulo `k` |
 | 1094 | [Car Pooling](https://leetcode.com/problems/car-pooling/) | [AlgoMonster #1094](https://algo.monster/liteproblems/1094) | Medium | Difference-array trio — passenger capacity sweep |
 | 1109 | [Corporate Flight Bookings](https://leetcode.com/problems/corporate-flight-bookings/) | [AlgoMonster #1109](https://algo.monster/liteproblems/1109) | Medium | Difference-array trio + code example — flight-seat range updates |
+
+---
+
+You can now recognise work that a scan repeats and remove it with a position, a running total, or the
+array itself. Two Sum and Subarray Sum already needed a `HashMap`, which we used without asking how it
+finds a key so quickly, or when it does not.
+
+➡️ Next: **[05 · Hashing](05-hashing.md)** opens it up. Come back for the second-reading sections
+(difference arrays, matrices, cyclic sort) after chapter 07.
 
 ---
 
