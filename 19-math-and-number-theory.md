@@ -67,8 +67,8 @@ fun overflowDemo() {
 }
 ```
 
-`addExact`, `subtractExact`, `multiplyExact`, `negateExact`, `incrementExact`,
-`toIntExact` all exist for both `Int` and `Long`. `negateExact(Int.MIN_VALUE)`
+`addExact`, `subtractExact`, `multiplyExact`, `negateExact`, `incrementExact`
+and `decrementExact` all exist for both `Int` and `Long`; `toIntExact` turns a `Long` into an `Int`. `negateExact(Int.MIN_VALUE)`
 throws — because `−Int.MIN_VALUE` is not representable (see Pow below).
 
 **2 — Prevent it: widen to `Long`, or restructure the arithmetic.** The classic is
@@ -318,7 +318,7 @@ returned triple.
 
 **Bézout → the Water and Jug Problem (LC 365).** You have jugs of capacity `x` and
 `y`; each move fills, empties, or pours between them. Which target amounts `z` are
-reachable? Filling, emptying and pouring only ever add or remove whole jugs, so every amount you can have is some `a·x + b·y`, a multiple of `g = gcd(x, y)`. So anything else is impossible.
+reachable? Let `g = gcd(x, y)`. At the start both jugs hold 0, a multiple of `g`. Filling makes a jug hold `x` or `y`, and emptying makes it 0: multiples again. Pouring moves either everything in the first jug or exactly the free space in the second, and both are differences of multiples of `g`. So whatever you do, each jug always holds a multiple of `g`, and anything else is impossible.
 
 And can every multiple of `g` up to `x + y` really be reached? Yes, with one simple routine. Say that `x` is the smaller jug. Fill it, pour it into the larger one, and whenever the larger is full, empty it. After each round, the larger jug holds the remainder of `x, 2x, 3x, …` after division by `y`, and these remainders run through all the multiples of `g` below `y`. With 3 and 5 litres: 3, then 1 (3 + 3 − 5), then 4, then 2, then 0. For a target of `y` or more, get `z − y` in the larger jug if necessary, pour it into the other one, and fill the larger. Therefore `z` is reachable exactly when `z = 0`, or `z ≤ x + y` **and** `z` is divisible by `gcd(x, y)`.
 
@@ -350,7 +350,7 @@ Euclid.
 - *"Prove `gcd(a,b) = gcd(b, a mod b)`."* — the common-divisor set argument above.
 - *"Reduce a fraction to lowest terms."* — divide numerator and denominator by
   their GCD.
-- *"Why divide before multiplying in LCM?"* — overflow. A frequent Amazon follow-up.
+- *"Why divide before multiplying in LCM?"* — overflow.
 - *"Which volumes can two jugs measure?"* — multiples of the GCD; explain via Bézout.
 
 > 🏭 **Where this is actually used.** Mechanical engineers use GCD/LCM to work out gear
@@ -522,15 +522,17 @@ overflow; sieving with `Int` multiples near `Int.MAX`; off-by-one in "primes bel
 - *"Count divisors of n!"* — Legendre's formula per prime (see Trailing Zeroes).
 - *"Test primality for numbers too huge for O(√n) trial division."* — the
   **Miller–Rabin primality test** (developed by Gary Miller and Michael Rabin),
-  a probabilistic test running in O(k log³ n) time.
+  a probabilistic test running in O(k log³ n) time for `k` rounds. Each random round
+  lets a composite number through with probability at most 1/4. For numbers below 2⁶⁴ no
+  luck is needed: using the first twelve primes, 2 to 37, as bases always gives the right answer.
 - *"Factorise massive composites beyond trial division."* — **Pollard's rho
   algorithm** (invented by John Pollard), an expected O(n^(1/4)) cycle-finding method.
 
 > 🏭 **Where this is actually used.** Cryptographic key generation (RSA, DSA) sieves out
 small prime factors before spending time on an expensive probabilistic primality test,
 and the difficulty of factorising a large semiprime is the security assumption RSA
-rests on. Hash functions and hash-table sizes are chosen as primes for the same
-divisibility reasons.
+rests on. Some hash tables use a prime size, so that keys with a common factor do
+not pile up in a few places. (Java's `HashMap` uses powers of two instead and mixes the bits of the hash.)
 
 > 📖 **Go deeper:** [Sieve of Eratosthenes (CP-Algorithms)](https://cp-algorithms.com/algebra/sieve-of-eratosthenes.html) · [CSES · Mathematics](https://cses.fi/problemset/) · [05 · Hashing](05-hashing.md)
 
@@ -1051,7 +1053,8 @@ so it is chosen with probability `weights[index]/total`. See
 ### Shuffle an Array / Fisher–Yates (LC 384) — and the bias trap
 
 The algorithm was designed by English statistician **Ronald Fisher** and British
-mathematician **Frank Yates** in 1938.
+mathematician **Frank Yates** in 1938, for use with pencil and paper. Richard Durstenfeld
+published the version below, which works inside the array, in 1964.
 
 How would you shuffle cards with a random number generator? Put all the cards in a hat, draw one, and lay it down as the last card. Draw one of the rest, and lay it before that one. Every order is equally likely, because at each step all the remaining cards have the same chance. The code does the same without a hat: the front part of the array holds the cards not yet drawn, and drawing means swapping with the last of them.
 
@@ -1081,7 +1084,7 @@ cannot split `27` sequences equally into `6` outcomes, some permutations are
 strictly more likely than others.
 
 Fisher–Yates picks `j ∈ [0, i]`, producing exactly `n·(n−1)···1 = n!` equally likely
-sequences, one per permutation. This "why is my shuffle wrong?" question is a
+sequences, one per permutation. (That assumes a perfect source of chance. `java.util.Random` has only 2⁴⁸ possible inner states, far fewer than the 52! ≈ 2²²⁶ orders of a pack of cards, and its next values can be predicted. Where money or security depends on the result, use `java.security.SecureRandom`.) This "why is my shuffle wrong?" question is a
 frequent follow-up in interviews.
 
 ### Implement Rand10() Using Rand7() (LC 470) — rejection sampling
@@ -1240,7 +1243,7 @@ fun convertToTitle(columnNumber: Int): String {
 
 The `remainingColumnNumber--` is the whole trick: ordinary base-26 has digits `0..25`, but columns run
 `1..26` (`Z` is `26`, then `AA` is `27`), so each place is offset by one. Miss it and
-`Z` wrongly becomes `A0`.
+`Z` wrongly becomes `BA`.
 
 ### Roman numerals both directions
 
@@ -1391,6 +1394,8 @@ fun mySqrt(value: Int): Int {
 | 2 | 4 | 16 > 8 (yes) | (4 + 8/4) / 2 = 6 / 2 | 3 |
 | 3 | 3 | 9 > 8 (yes) | (3 + 8/3) / 2 = 5 / 2 | 2 |
 | 4 | 2 | 4 > 8 (no) | — | loop ends; return `2` ✓ |
+
+**Why it never drops below the answer.** The two numbers `root` and `x/root` have the product `x`, and the average of two positive numbers is never smaller than the root of their product: `((a + b)/2)² − ab = ((a − b)/2)² ≥ 0`. So the exact average is at least √x, and rounded down it is at least `⌊√x⌋` (cutting off the fraction of `x/root` first, as the code does, gives the same whole number). And while `root² > x`, `x/root` is smaller than `root`, so each step goes down. The loop must therefore stop exactly at `⌊√x⌋`.
 
 While `root` is far too large, each step about halves it. Once it is near the answer, each step roughly **doubles the number of correct digits**. For an `Int`, that is at most about 20 steps. The `Long` start guards `root * root` from overflowing.
 
@@ -1613,7 +1618,7 @@ Selected lower-hull events:
 | `(2,0)` | `-2` | pop `(1,1)`, then push | `[(0,0),(1,-1),(2,0)]` |
 | `(2,2)` | `+2` | left turn, keep | `[(0,0),(1,-1),(2,0),(2,2)]` |
 
-The reverse sweep builds the upper chain `[(2,2),(0,0)]`; points `(1,1)`,
+The reverse sweep builds the upper chain `[(2,2),(0,0)]`; points `(2,0)`, `(1,1)`,
 `(1,0)`, and `(1,-1)` are popped because they are collinear with or below the
 upper boundary. After dropping duplicate endpoints, the expected counter-clockwise
 hull is:
@@ -2077,7 +2082,8 @@ Best from anchor 0 is **3** (`(1,1),(2,2),(3,3)`) ✓.
   the middle digit).
 - **Complexity.** `O(log₁₀ n)` time, `O(1)` space.
 - **Watch out.** Check `x < 0 || (x % 10 == 0 && x != 0)` up front, otherwise `10`
-  falsely matches `x = 1`.
+  is wrongly accepted: the loop ends with `remaining = 0` and `reversedHalf = 1`, and
+  `1 / 10` is 0 as well.
 
 #### [13 · Roman to Integer](https://leetcode.com/problems/roman-to-integer/) ⭐ — Easy
 
@@ -2164,6 +2170,8 @@ Best from anchor 0 is **3** (`(1,1),(2,2),(3,3)`) ✓.
   pointers simultaneously deduplicates numbers with multiple prime factors (like
   `6 = 2 × 3 = 3 × 2`).
 - **Complexity.** `O(n)` time, `O(n)` space to store the sequence.
+- **Watch out.** The numbers grow quickly. The 1,690th, the largest that LeetCode asks for,
+  is 2,123,366,400, close to the top of `Int`. For more, compute the products as `Long`.
 
 #### [279 · Perfect Squares](https://leetcode.com/problems/perfect-squares/) — Medium
 
@@ -2217,7 +2225,8 @@ Best from anchor 0 is **3** (`(1,1),(2,2),(3,3)`) ✓.
 - **Approach.** An `m`-digit number times an `n`-digit number has at most `m + n`
   digits. Allocate an array `pos` of size `m + n`. In grade-school multiplication,
   multiplying digit `num1[i]` by `num2[j]` contributes to indices `i + j` and
-  `i + j + 1`. Multiply each digit pair:
+  `i + j + 1`. Go through both numbers from their last digit to the first, so that
+  carries move into places that are still to be finished, and multiply each digit pair:
   `product = (num1[i] - '0') * (num2[j] - '0') + pos[i + j + 1]`. Update
   `pos[i + j + 1] = product % 10` and add carry `pos[i + j] += product / 10`. After
   processing all pairs, skip leading zeros and build the result string.
@@ -2271,7 +2280,7 @@ Best from anchor 0 is **3** (`(1,1),(2,2),(3,3)`) ✓.
 - **Watch out.** Handle `target == 0` immediately (always true), and reject
   `target > x + y`.
 
-**⭐ Must-do core:** [9 · Palindrome Number](https://leetcode.com/problems/palindrome-number/), [13 · Roman to Integer](https://leetcode.com/problems/roman-to-integer/), [69 · Sqrt(x)](https://leetcode.com/problems/sqrtx/), [202 · Happy Number](https://leetcode.com/problems/happy-number/), [264 · Ugly Number II](https://leetcode.com/problems/ugly-number-ii/), [973 · K Closest Points to Origin](https://leetcode.com/problems/k-closest-points-to-origin/).
+**⭐ Must-do core:** the starred worked problems 1, 3, 4 and 5, and [9 · Palindrome Number](https://leetcode.com/problems/palindrome-number/), [13 · Roman to Integer](https://leetcode.com/problems/roman-to-integer/), [69 · Sqrt(x)](https://leetcode.com/problems/sqrtx/), [202 · Happy Number](https://leetcode.com/problems/happy-number/), [264 · Ugly Number II](https://leetcode.com/problems/ugly-number-ii/), [973 · K Closest Points to Origin](https://leetcode.com/problems/k-closest-points-to-origin/).
 
 > 💡 **Pattern radar.** See **"32-bit / overflow / reverse digits"** → guard against
 > `MAX/10` before multiplying. See **"modulo 1e9+7"** → reduce after every multiply,
@@ -2317,7 +2326,7 @@ Every problem referenced in this chapter, sorted by problem number, with its can
 | 50 | [Pow(x, n)](https://leetcode.com/problems/powx-n/) | [AlgoMonster #50](https://algo.monster/liteproblems/50) | Medium | ⭐ 🧩 Worked — `O(log n)` binary exponentiation widening `n` to `Long` for `Int.MIN_VALUE` |
 | 69 | [Sqrt(x)](https://leetcode.com/problems/sqrtx/) | [AlgoMonster #69](https://algo.monster/liteproblems/69) | Easy | ⭐ Drill & fast-numeric section — integer square root via binary search or Newton iteration |
 | 96 | [Unique Binary Search Trees](https://leetcode.com/problems/unique-binary-search-trees/) | [AlgoMonster #96](https://algo.monster/liteproblems/96) | Medium | Drill & combinatorics section — Catalan number recurrence / closed form counting BST shapes |
-| 149 | [Max Points on a Line](https://leetcode.com/problems/max-points-on-a-line/) | [AlgoMonster #149](https://algo.monster/liteproblems/149) | Hard | 🧩 Worked — exact collinearity via GCD-reduced `(dy, dx)` canonical slope pairs |
+| 149 | [Max Points on a Line](https://leetcode.com/problems/max-points-on-a-line/) | [AlgoMonster #149](https://algo.monster/liteproblems/149) | Hard | 🧩 Worked — exact collinearity via GCD-reduced `(dx, dy)` canonical direction pairs |
 | 166 | [Fraction to Recurring Decimal](https://leetcode.com/problems/fraction-to-recurring-decimal/) | [AlgoMonster #166](https://algo.monster/liteproblems/166) | Medium | Drill — long division tracking `remainder → position` map to parenthesise repeating cycles |
 | 168 | [Excel Sheet Column Title](https://leetcode.com/problems/excel-sheet-column-title/) | [AlgoMonster #168](https://algo.monster/liteproblems/168) | Easy | 🧩 Worked — bijective base-26 (`1..26` with no zero) using `(n - 1) % 26` shift |
 | 171 | [Excel Sheet Column Number](https://leetcode.com/problems/excel-sheet-column-number/) | [AlgoMonster #171](https://algo.monster/liteproblems/171) | Easy | Digit section & Variant of 168 — positional base-26 evaluation `acc * 26 + (ch - 'A' + 1)` |
