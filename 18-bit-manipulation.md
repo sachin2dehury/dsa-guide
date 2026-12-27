@@ -1446,6 +1446,7 @@ Sign positive → **8**. ✓
 - **Why it is correct:** without the signs, at every moment, dividend = quotient · divisor + `a`. The loop ends when `a` is smaller than the divisor, and that is what "quotient" means. The sign is put on at the end.
 - **Complexity:** each round starts doubling again from the divisor, so up to about 31 rounds of up to 31 doublings: O(log² n). If you go through the shifts from the largest down only once, it is O(log n).
 - **Remainder:** what is left in `a` at the end is its size. Give it the sign of the dividend, and it agrees with Kotlin's `%`.
+- **Variant, *Sqrt(x)* (69):** the whole square root can be built in the same way. Go from the highest useful bit down, and keep a bit if the square of the result so far does not exceed `x`. Compute the square as a `Long`.
 - **Variant without `Long`:** work with negative numbers throughout. Every positive `Int` has a negative partner, but not the other way round.
 
 ---
