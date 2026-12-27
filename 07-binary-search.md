@@ -847,7 +847,7 @@ causes the O(n) worst case.
 
 **🎤 How interviewers probe it.**
 - *"What if there are duplicates?"* → can't always halve; O(n) worst case; explain
-  *why* (uninformative comparison). A classic Meta/Amazon follow-up.
+  *why* (uninformative comparison). LeetCode has this follow-up as separate problems, 81 and 154.
 - *"Find the rotation count?"* → with different values, the index of the minimum is how far the array was rotated to the right.
 - *"Two sorted halves — how do you know which is sorted?"* → compare `numbers[low]` and
   `numbers[middle]`.
