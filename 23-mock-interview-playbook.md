@@ -360,7 +360,7 @@ sequenceDiagram
 
 > 📖 **Go deeper:** [Scripts you can say](02-problem-solving-framework.md#scripts-you-can-say-verbatim) ·
 > [interviewing.io](https://interviewing.io/) ·
-> [Pramp](https://www.pramp.com/)
+> [Pramp](https://www.pramp.com/) (sessions run on Aced Practice since July 2024)
 
 ---
 
@@ -937,7 +937,8 @@ class SettingsHistory {
 > you would want, but I would write it in the comment."*
 
 *Note:* she found her own mistake by tracing one well-chosen input, and then looked for its neighbours
-(the exact time, nothing early enough) instead of only repairing the case in front of her. She missed the
+(the exact time, nothing early enough) instead of only repairing the case in front of her. Time 20, which she adds in the second round, matters too: the first version would have
+crashed there, because `low` ends at 3, one past the last index, and the same `low - 1` cures it. She missed the
 question of equal times, but reasoned it out from the code.
 
 ### Minutes 36–45: cost and a changed rule
@@ -1033,7 +1034,7 @@ As of 27 December 2026:
   [interview tips](https://www.google.com/about/careers/applications/interview-tips/) add Google Search. One exception has been reported: in May 2026,
   [Business Insider](https://africa.businessinsider.com/news/google-plans-to-let-software-engineers-use-ai-assistants-in-job-interviews/dwks07x)
   wrote, and a Google spokesperson confirmed, that a pilot in the second half of the year would let some software-engineering
-  candidates use Gemini in a "code comprehension" round. Unless your recruiter says that your round belongs to it, assume that both are forbidden.
+  candidates (junior to mid-level roles, selected teams in the US at first) use Gemini in a "code comprehension" round. Unless your recruiter says that your round belongs to it, assume that both are forbidden.
 - **Meta:** many interviews now include an assistant inside the CoderPad editor, and candidates are *expected* to use it. No other AI
   tool is allowed ([hiring process](https://www.metacareers.com/hiring-process/)). Kotlin is among the supported languages, and there is
   a practice session in your career profile.

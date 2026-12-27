@@ -458,21 +458,21 @@ Ten hours a week: five days of two hours, or the split shown
 [below](#what-one-week-looks-like). Read the *first reading* of each chapter; every chapter from 02 to
 20 says at its top what that is. The numbers are LeetCode numbers; you find the links in
 [section 5](#5-the-150-problem-core-set). Some of these problems, in this plan and the next, belong to a part that the chapter
-marks as second reading (rotated arrays, the histogram, matrices, the median of a stream). Read that part when the problem comes up.
+marks as second reading (rotated arrays, the histogram, matrices, the median of a stream, tree serialising). Read that part when the problem comes up.
 
 | Week | Read | New problems | You can move on when you can… |
 |---|---|---|---|
 | 1 | [00](00-how-to-use-this-guide.md), [02](02-problem-solving-framework.md), [03](03-complexity-analysis.md) | 1, 242, 125, 121 | give time and memory of any loop you wrote, with a reason |
-| 2 | [04](04-arrays-and-strings.md), [05](05-hashing.md) | 238, 53, 49, 128, 217, 347, 271, 66 | write a prefix sum and a "seen before" map from an empty page |
-| 3 | [06](06-two-pointers-and-sliding-window.md) | 15, 11, 3, 76, 42, 167, 424, 567 | say why a window may shrink, and give an input for which it may not |
+| 2 | [04](04-arrays-and-strings.md), [05](05-hashing.md) | 238, 53, 49, 128, 217, 347, 268, 271, 66 | write a prefix sum and a "seen before" map from an empty page |
+| 3 | [06](06-two-pointers-and-sliding-window.md) | 15, 11, 3, 76, 42, 167, 48, 54, 424, 567 | say why a window may shrink, and give an input for which it may not |
 | 4 | [07](07-binary-search.md), [08](08-sorting-and-intervals.md) | 704, 875, 153, 33, 56, 57, 253, 435 | write lower bound correctly at the first try |
 | 5 | [09](09-stacks-and-queues.md), [10](10-linked-lists.md) | 20, 739, 84, 206, 21, 141, 146, 155, 19 | reverse a list and explain what a monotonic stack is waiting for |
 | 6 | [15](15-recursion-and-backtracking.md) up to "Recursion trees", [11](11-trees-and-bst.md) | 226, 104, 102, 98, 105, 124, 543, 199 | say what a tree function returns and what it records |
 | 7 | [12](12-heaps-and-priority-queues.md), [13](13-graphs-fundamentals.md) | 215, 23, 295, 200, 133, 994, 417, 207 | write BFS on a grid without looking |
-| 8 | rest of 13 and of [15](15-recursion-and-backtracking.md) | 127, 210, 78, 39, 46, 79, 17, 90 | derive the subsets search, with its undo step |
+| 8 | rest of 13 and of [15](15-recursion-and-backtracking.md) | 127, 210, 78, 39, 46, 79, 297, 17, 90 | derive the subsets search, with its undo step |
 | 9 | [16](16-greedy.md), start of [17](17-dynamic-programming.md) | 55, 763, 45, 134, 70, 198, 322, 139 | break a wrong greedy rule with a small example |
 | 10 | [17](17-dynamic-programming.md), Families 1–4 | 300, 5, 91, 416, 62, 1143, 72, 518 | write state, base case and transition in words before any code |
-| 11 | [18](18-bit-manipulation.md), [19](19-math-and-number-theory.md), [20](20-advanced-data-structures.md) | 136, 338, 268, 48, 54, 208, 212, 297, 684 | write Union-Find and a trie from an empty page |
+| 11 | [18](18-bit-manipulation.md), [19](19-math-and-number-theory.md), [20](20-advanced-data-structures.md) | 136, 338, 208, 212, 684 | write Union-Find and a trie from an empty page |
 | 12 | [14](14-graphs-advanced.md) from the start through Bellman–Ford, [21](21-pattern-recognition.md), [01](01-interview-landscape.md) in full, [23](23-mock-interview-playbook.md) | 743, 787, 269 | solve an unseen medium aloud in 25 minutes, 4 times out of 5, counting your mocks and the last weekly tests |
 
 Take one mock interview each in weeks 8, 10 and 12, so that what you learn from the first can still change something.
@@ -504,11 +504,11 @@ what did not fit. You will need them.
 | 14 | [13](13-graphs-fundamentals.md) | 200, 695, 133, 994, 417, 130, 207, 210 |
 | 15 | rest of [15](15-recursion-and-backtracking.md) | 78, 46, 39, 90, 40, 17, 79, 22, 131, 51 |
 | 16 | [16](16-greedy.md) | 55, 45, 134, 763, 846, 1899, 678 |
-| 17 | [17](17-dynamic-programming.md) to the end of Family 2 | 70, 746, 198, 213, 139, 322, 91, 416, 300, 518, 494 |
-| 18 | [17](17-dynamic-programming.md), Families 3 and 4; for 5 and 647, [expanding around a centre](04-arrays-and-strings.md#string-specific-techniques) | 62, 1143, 72, 97, 115, 5, 647 |
+| 17 | [17](17-dynamic-programming.md) to the end of Family 2 | 70, 198, 213, 139, 322, 91, 416, 300 |
+| 18 | [17](17-dynamic-programming.md), Families 3 and 4; for 5 and 647, [expanding around a centre](04-arrays-and-strings.md#string-specific-techniques) | 746, 62, 1143, 72, 97, 115, 5, 647 |
 | **19** | **Free week.** Second readings: median (12), tree serialising (11), k-groups (10), two sorted arrays (07) | 295, 355, 297, 138, 287, 25, 4, 127, 152 |
 | 20 | [18](18-bit-manipulation.md) | 136, 191, 338, 268, 190, 371, 7 |
-| 21 | [19](19-math-and-number-theory.md), start of [20](20-advanced-data-structures.md) | 202, 50, 43 |
+| 21 | [19](19-math-and-number-theory.md), start of [20](20-advanced-data-structures.md). Two more knapsacks (518, 494), now that week 17 has settled | 202, 518, 494, 50, 43 |
 | 22 | [20](20-advanced-data-structures.md), start of [14](14-graphs-advanced.md) | 208, 211, 212, 261, 323, 684, 743 |
 | 23 | rest of [14](14-graphs-advanced.md), [21](21-pattern-recognition.md) | 787, 1584, 778, 269, 1851 |
 | 24 | [01](01-interview-landscape.md) in full, [23](23-mock-interview-playbook.md), 2 mocks | 10, 329 |
@@ -597,8 +597,8 @@ next chapter, but solve only two new problems.
 
 **You lost a month, or the interview was moved forward.** Make a new plan from the end. Suppose you are in
 Plan B, have finished week 5, and the interview is in four weeks. That is 40 hours. Take off what
-must stay: 3 mocks with their discussion (5 hours), reviews (8 hours), chapters 21 and 23 (4 hours).
-23 hours remain. Weeks 6 to 12 were planned with 70. So cut, in this order:
+must stay: 3 mocks with their discussion (4 hours), reviews (8 hours), chapters 21 and 23 (4 hours).
+24 hours remain. Weeks 6 to 12 were planned with 70. So cut, in this order:
 
 1. chapter 14, and everything in 20 except Union-Find;
 2. chapters 18 and 19, except what you need to follow a solution;
@@ -666,6 +666,8 @@ flowchart TD
 > ⚠️ **Do not chase all the lists.** They overlap heavily. Finishing NeetCode 150
 > *properly* (every problem closed and re-implemented, logged, re-solved) beats
 > half-finishing three lists. **One list, done deeply, then mocks.**
+> If you follow one of the plans above, the core set in section 5 is that list. It overlaps heavily
+> with NeetCode 150, so you do not need both.
 
 > 📎 **On reproducing the lists:** the curated sets are their authors' work —
 > use the official links above rather than copies, both to respect the source and
@@ -841,7 +843,7 @@ random inputs: one expensive deque update is paid for by earlier insertions.
 | 141. [Linked List Cycle](https://leetcode.com/problems/linked-list-cycle/) ⭐ | Easy | fast/slow | Teaches: inside a cycle, the faster pointer gains one position per step until they meet |
 | 143. [Reorder List](https://leetcode.com/problems/reorder-list/) | Medium | find mid + reverse | Teaches: find the middle, reverse the second half, then weave the halves together |
 | 19. [Remove Nth Node From End of List](https://leetcode.com/problems/remove-nth-node-from-end-of-list/) | Medium | two-ptr gap | Teaches: a fixed gap turns the leading pointer reaching the end into a from-end position for the follower |
-| 138. [Copy List With Random Pointer](https://leetcode.com/problems/copy-list-with-random-pointer/) | Medium | hash / interleave | Teaches: map original nodes to copies so cross-references point to copies, not originals |
+| 138. [Copy List with Random Pointer](https://leetcode.com/problems/copy-list-with-random-pointer/) | Medium | hash / interleave | Teaches: map original nodes to copies so cross-references point to copies, not originals |
 | 2. [Add Two Numbers](https://leetcode.com/problems/add-two-numbers/) | Medium | carry sim | Digit arithmetic with a carry |
 | 287. [Find the Duplicate Number](https://leetcode.com/problems/find-the-duplicate-number/) | Medium | Floyd on array | Teaches: under the statement's value-range guarantee, values act as next indices and expose a cycle |
 | 146. [Least recently used (LRU) Cache](https://leetcode.com/problems/lru-cache/) ⭐ | Medium | hash + doubly linked list | Teaches: map keys to nodes for lookup; list order identifies the least recently accessed entry to evict |
@@ -1089,7 +1091,8 @@ Tick these honestly. If you cannot tick a box, that is your next week's focus.
 - [ ] My **easy times are <12 min** and my **medium times trend downward** week
       over week in my solve log.
 - [ ] I have done **at least 5 full mock interviews** with a human or realistic
-      simulator (see [23 · The Interview Playbook](23-mock-interview-playbook.md)).
+      simulator (see [23 · The Interview Playbook](23-mock-interview-playbook.md)). Plans A and B
+      hold only 4 and 3; once you have a date, do the others in place of new problems.
 
 > ⚠️ **The single best readiness test:** hand a friend a medium you have never
 > seen, share a plain text editor, and solve it in 25 minutes while narrating. If
@@ -1162,7 +1165,9 @@ their debriefs.
 - **Start mocks at ~60% readiness**, not when you "feel ready". You mock to
   *find* weaknesses, so mocking early is the point. Waiting until you feel ready
   wastes the diagnostic.
-- **2–3 mocks/week in the final 3–4 weeks.** Alternate being interviewer and
+- **2–3 mocks/week in the final 3–4 weeks, if you have the hours.** The plans in section 3 contain
+  fewer, because each one takes about 75 minutes with its discussion. Take that time from new problems, not
+  from reviews. Alternate being interviewer and
   interviewee — watching someone else flail teaches you your own tells.
 - **Debrief every mock** into your solve log: what you clarified late, where you
   went silent, which complexity you fumbled. Those notes are worth more than the
