@@ -203,7 +203,7 @@ characters stored · **α** = inverse Ackermann (≤ 4 for any realistic n).
 | Heapsort | O(n log n) | O(n log n) | O(n log n) | O(1) | no recursion, not stable |
 | Counting sort | O(n + k) | O(n + k) | O(n + k) | O(n + k) | small integer range k |
 | Radix sort | O(d(n + b)) | O(d(n + b)) | O(d(n + b)) | O(n + b) | d digits, base b |
-| `IntArray.sort()` (JVM) | O(n log n) | O(n log n) | O(n log n) on current OpenJDK† | O(log n) typical | delegates to the JDK primitive-array sort |
+| `IntArray.sort()` (JVM) | O(n) on a large array already in order | O(n log n) | O(n log n) on current OpenJDK† | O(log n) typical, O(n) when it merges sorted runs | delegates to the JDK primitive-array sort |
 | `List.sorted()` | O(n) | O(n log n) | O(n log n) | O(n) | TimSort, stable |
 
 † Kotlin/JVM delegates primitive sorting to `java.util.Arrays.sort`. Since JDK 14, OpenJDK
@@ -339,7 +339,7 @@ borderline/runtime-dependent, ✅ = usually comfortable):
 | n | O(n) | O(n log n) | O(n²) | O(n³) |
 |---|---|---|---|---|
 | 10³ | ✅ | ✅ | ✅ (10⁶) | ⚠️ (~10⁹; usually too slow) |
-| 10⁴ | ✅ | ✅ | ✅ (10⁸, borderline) | ✕ (10¹²) |
+| 10⁴ | ✅ | ✅ | ⚠️ (10⁸) | ✕ (10¹²) |
 | 10⁵ | ✅ | ✅ (~1.7·10⁶) | ✕ (10¹⁰) | ✕ |
 | 10⁶ | ✅ | ✅ (~2·10⁷) | ✕ (10¹²) | ✕ |
 
@@ -383,7 +383,7 @@ flowchart LR
 | 1 + 2 + … + n | n(n + 1) / 2 |
 | 1² + 2² + … + n² | n(n + 1)(2n + 1) / 6 |
 | 1³ + 2³ + … + n³ | (n(n + 1) / 2)² |
-| 1 + r + r² + … + rⁿ⁻¹ | (rⁿ − 1) / (r − 1) |
+| 1 + r + r² + … + rⁿ⁻¹, for r ≠ 1 | (rⁿ − 1) / (r − 1) |
 | Infinite geometric (abs(r) < 1) | 1 / (1 − r) |
 | 2⁰ + 2¹ + … + 2ⁿ⁻¹ | 2ⁿ − 1 |
 | Harmonic Hₙ = 1 + ½ + … + 1/n | ≈ ln n + 0.577 |
@@ -506,7 +506,7 @@ flowchart TD
 | Math & number theory | GCD, primes, modular arithmetic, combinatorics, geometry. | [19 · Math, Number Theory & Geometry](19-math-and-number-theory.md) |
 | Advanced data structures | Trie, union-find, segment/Fenwick trees for prefix and range power. | [20 · Advanced Data Structures](20-advanced-data-structures.md) |
 | Pattern recognition | Map problem signals to the tool that solves them. | [21 · Pattern Recognition](21-pattern-recognition.md) |
-| Competitive programming | Fast IO, meet-in-the-middle, and heavier templates under a clock. | [24 · Competitive Programming](24-competitive-programming.md) |
+| Competitive programming | Triage the problems, read and write fast, and test against a slow version, under a clock. | [24 · Competitive Programming](24-competitive-programming.md) |
 
 ## 9. The 20 most common bugs
 
@@ -542,11 +542,11 @@ flowchart TD
 
 - [ ] **21. Reading the wrong cell at the end.** A state meaning "ending exactly at `i`" must be aggregated with `max(dp)`; only a "first `i` items" state can be read off as `dp[n]`.
 - [ ] **22. A forward capacity loop reusing a 0/1 item.** Iterate capacity **downward** for 0/1 knapsack, **upward** only when items are genuinely unbounded.
-- [ ] **23. Obstacle cells left stale in a rolling grid row.** A blocked cell must be **reset to `0`** before the row is reused, not simply skipped.
+- [ ] **23. Obstacle cells left stale in a rolling grid row.** Set a blocked cell to `0` *instead of* adding to it. Skipping it leaves the old value of the row above; setting it to 0 and then adding counts routes through the obstacle.
 - [ ] **24. Palindromic substring vs subsequence.** Substring is contiguous and resets on a mismatch; subsequence may skip characters. They are different recurrences.
 - [ ] **25. Interval DP filled by raw ascending `i`.** `dp[i][j]` depends on shorter ranges (`i+1..j` and `i..j-1`), so iterate by **increasing range length** (or `i` descending with `j` ascending) — never `i` ascending.
 - [ ] **26. Digit DP ignoring leading zeros or the range contract.** Carry a `started` flag, and write down whether the range is `[0, n]` or `[1, n]` next to the base case.
-- [ ] **27. A state machine updated in place.** Updating today's states in order makes a later state read today's value as if it were yesterday's. Snapshot the previous row, or iterate that dimension descending.
+- [ ] **27. A state machine updated in place.** Updating today's states in order makes a later state read today's value as if it were yesterday's. Copy the previous row first. Going through that dimension in descending order is enough only if each state reads nothing but lower-numbered ones.
 
 ---
 

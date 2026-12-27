@@ -241,7 +241,7 @@ the last column for the full what/when/why, proof, worked examples, pitfalls, an
 | 12 | [Dynamic programming](#12-dynamic-programming) | [Coin change](#coin-change-bottom-up-preferred) · [1-D](#1-d-tabulation) · [0/1 knapsack](#zero-one-knapsack) · [Unbounded](#unbounded-knapsack) · [Longest common subsequence (LCS)](#longest-common-subsequence) · [Edit distance](#edit-distance) · [Longest increasing subsequence (LIS)](#longest-increasing-subsequence) · [Interval](#interval-dp) · [Bitmask](#bitmask-dp) · [Digit](#digit-dp) | [17 · Dynamic Programming](17-dynamic-programming.md) |
 | 13 | [Trie](#13-trie) | [Prefix trie](#prefix-trie) · [Binary trie](#binary-trie-for-maximum-xor) | [20 · Advanced Data Structures](20-advanced-data-structures.md) |
 | 14 | [Range queries](#14-range-query-structures) | [Segment tree](#iterative-segment-tree-point-update-range-sum) · [Lazy segment tree](#lazy-segment-tree-range-add-range-sum) · [Fenwick](#fenwick-tree-binary-indexed-tree) · [Sparse table](#sparse-table-immutable-range-minimum) | [20 · Advanced Data Structures](20-advanced-data-structures.md) |
-| 15 | [Strings](#15-string-algorithms) | [Knuth–Morris–Pratt (KMP)](#kmp-prefix-function-and-search) · [Rabin-Karp](#rabin-karp-rolling-hash) · [Manacher](#manacher-longest-palindromic-substring) · [Expand around centre](#expand-around-centre) | [04 · Arrays & Strings](04-arrays-and-strings.md) · [20 · Advanced Structures](20-advanced-data-structures.md) |
+| 15 | [Strings](#15-string-algorithms) | [Knuth–Morris–Pratt (KMP)](#kmp-prefix-function-and-search) · [Rabin-Karp](#rabin-karp-rolling-hash) · [Manacher](#manacher-longest-palindromic-substring) · [Expand around centre](#expand-around-centre) | [04 · Arrays & Strings](04-arrays-and-strings.md) · [05 · Hashing](05-hashing.md) · [20 · Advanced Structures](20-advanced-data-structures.md) |
 | 16 | [Math](#16-math) | [Greatest common divisor (GCD) / least common multiple (LCM)](#gcd-and-lcm) · [Fast power](#fast-exponentiation) · [Modular inverse](#modular-inverse-fermat) · [Sieve](#sieve-of-eratosthenes) · [nCr mod p](#ncr-mod-p) · [Shuffle](#fisher-yates-shuffle) | [19 · Math, Number Theory & Geometry](19-math-and-number-theory.md) |
 | 17 | [Design](#17-design-templates) | [Least recently used (LRU) cache](#lru-cache-with-linkedhashmap) · [LRU (from scratch)](#lru-cache-from-scratch) · [RandomizedSet](#randomizedset) · [Fast input/output (IO)](#fast-io-for-contests) | [05 · Hashing](05-hashing.md) · [09 · Stacks & Queues](09-stacks-and-queues.md) · [20 · Advanced Structures](20-advanced-data-structures.md) · [24 · Competitive Programming](24-competitive-programming.md) |
 
@@ -3083,9 +3083,9 @@ class MinimumSparseTable(numbers: IntArray) {
 
 ## 15. String algorithms
 
-> 📖 Explained in [04 · Arrays and Strings](04-arrays-and-strings.md). Linear-time pattern
-> matching and palindrome structure — the algorithms interviewers love because the naive
-> version is quadratic.
+> 📖 KMP is explained in [20 · Advanced Data Structures](20-advanced-data-structures.md#-kmp-and-the-prefix-function), the
+> rolling hash in [05 · Hashing](05-hashing.md#rolling-hash--rabin-karp), and expanding around a centre in
+> [04 · Arrays and Strings](04-arrays-and-strings.md). Those chapters only name Manacher's algorithm; the code is here.
 
 ### KMP prefix function and search
 
@@ -3477,7 +3477,7 @@ fun shuffle(numbers: IntArray) {
 
 **Small trace.** `[1, 2, 3]`. For position 2 the draw is 0: `[3, 2, 1]`. For position 1 the draw is 1, no change. There were 3 · 2 = 6 equally likely courses, one for each order.
 
-**What changes.** Stop after `k` steps for a random sample of `k`. Drawing from the *whole* array each time looks similar and is not fair.
+**What changes.** Stop after `k` steps for a random sample of `k`. Drawing from the *whole* array each time looks similar and is not fair. `java.util.Random` is good enough for practice problems; its values can be predicted, so use `java.security.SecureRandom` where money or security depends on the order ([why](19-math-and-number-theory.md#shuffle-an-array--fisheryates-lc-384--and-the-bias-trap)).
 
 ---
 
@@ -3722,7 +3722,7 @@ Each question changes a template slightly. Say which lines change before you ope
    never starts, although `[3]` alone is enough.
 3. `val candidate = distance + toll[from] + weight`. All costs are still non-negative, so the
    invariant holds.
-4. Upwards it returns 6: cell 4 uses cell 2, which already contains the item. Right is 3.
+4. Upwards it returns 6: cell 5 uses cell 3, which already contains the item, so the item is counted twice. Right is 3.
 5. Four references to the *same* list, which is empty at the end: `[[], [], [], []]`.
 6. The query collects pieces from both ends and adds them to one variable. For sums the order does
    not matter; for strings it does. Keep a left part and a right part, append to the left one, prepend
