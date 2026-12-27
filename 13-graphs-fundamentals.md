@@ -90,7 +90,7 @@ The first five rows are enough to begin with; come back for the others when they
 | **Weighted** | Each edge carries a cost/length (distance, price, time). Unweighted = every edge costs 1. |
 | **Degree** | Number of edges at a vertex. Directed graphs split it into **in-degree** (edges arriving at the vertex) and **out-degree** (edges leaving it). |
 | **Path** | A sequence of vertices connected by edges. **Simple** = no repeated vertex. |
-| **Cycle** | A path that returns to its start. A graph with no cycle is **acyclic**. |
+| **Cycle** | A path that returns to its start without using any edge twice. (So `A — B — A` along one undirected edge is not a cycle.) A graph with no cycle is **acyclic**. |
 | **Connected** | (Undirected) every vertex is reachable from every other. |
 | **Connected component** | A maximal connected chunk of an undirected graph — every vertex inside it is reachable from every other, and nothing outside it is reachable at all. |
 | **Strongly connected** | (Directed) every vertex reaches every other *following edge directions*. |
@@ -795,8 +795,8 @@ fun lockNeighbours(display: String): List<String> {
 
 `lockNeighbours("0000")` gives `1000, 9000, 0100, 0900, 0010, 0090, 0001, 0009`. The rest is the BFS you already know, with a `HashSet<String>` in place of the `dist` array.
 
-The state space is `10⁴ = 10000` nodes and
-`8 × 10000` edges, so BFS runs comfortably — and you never allocate an `adjacency` array.
+The state space is `10⁴ = 10000` nodes, each
+with 8 moves to look at, so BFS runs comfortably — and you never allocate an `adjacency` array.
 
 | Problem surface | A **node** is… | An **edge** is… |
 |-----------------|----------------|-----------------|
@@ -930,7 +930,9 @@ There may be several. Getting dressed: socks before shoes, trousers before belt,
 > cycle `a → b → … → a` is unorderable (each demands the other first). Conversely,
 > every DAG has one, because a DAG always has a vertex with **in-degree 0** (a
 > source — nothing has to happen before it) — place it, remove it, and the rest is
-> still a DAG; repeat.
+> still a DAG; repeat. (Why must a source exist? Walk backwards along arrows from any
+> vertex. You can never return to a vertex already seen, because that would be a cycle,
+> and there are only finitely many, so the walk stops at a vertex no arrow points to.)
 
 Two standard algorithms.
 
@@ -978,8 +980,7 @@ fun topoSort(vertexCount: Int, adjacency: Array<MutableList<Int>>): IntArray {
 
 For `A→B→C→A`, every vertex starts with in-degree 1, so the queue is empty and
 `emitted = 0 < V`: return failure. **Cost:** `O(V+E)` time and `O(V)` extra space. DFS
-topological sort is the main alternative; a min-heap instead of the queue gives the
-lexicographically smallest available order at `O(V log V + E)`.
+topological sort, below, is the main alternative.
 
 > 💡 **Lexicographically smallest** topo order: swap the `ArrayDeque` for a
 > **`PriorityQueue<Int>()`** (min-heap) so you always emit the smallest available
@@ -1055,7 +1056,10 @@ Think of guests at two tables, where some pairs must not sit together. Put the f
 Try to 2-colour with BFS/DFS: colour the start `0`, and every neighbour the opposite
 colour. A conflict — an edge whose endpoints want the **same** colour — happens iff
 some cycle has **odd length** (walking an odd cycle, the colour you're forced into
-clashes when you return to the start). So **bipartite ⟺ no odd-length cycle**, and one
+clashes when you return to the start). The other direction holds too: if an edge joins
+two vertices of the same colour, follow the search tree back from both to where the two
+routes join. Their lengths are both even or both odd, so together they are even, and the
+edge makes an odd cycle. So **bipartite ⟺ no odd-length cycle**, and one
 traversal both tests it and produces the 2-colouring.
 
 ```mermaid
@@ -1627,7 +1631,7 @@ works — enough to attempt the problem unaided, without handing you the code.
   Kahn's from the terminals: peeling a node off tells each predecessor that one more
   of its obligations is discharged, and a predecessor becomes safe when its remaining
   out-degree hits 0. Three-colour DFS is the alternative — a node is unsafe exactly
-  when its exploration reaches a grey node.
+  when its exploration reaches a grey node or one already found unsafe.
 - **Complexity.** `O(V + E)`.
 
 #### [207 · Course Schedule](https://leetcode.com/problems/course-schedule/) ⭐ — Medium

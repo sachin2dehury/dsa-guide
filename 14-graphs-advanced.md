@@ -273,7 +273,7 @@ for all nodes to receive a signal*, *cheapest cost*, *shortest travel time*.
 **🎤 How interviewers probe it**
 
 - *"Why does Dijkstra fail on negative edges?"* → the popped-is-final invariant
-  needs weights ≥ 0; give the 3-node counterexample. *(very common, Amazon/Google)*
+  needs weights ≥ 0; give the 3-node counterexample.
 - *"Your heap has no decrease-key — is the algorithm still correct?"* → yes, lazy
   deletion; the stale-entry guard makes duplicates harmless.
 - *"What's the complexity with a Fibonacci heap?"* → O(E + V log V); theoretically
@@ -867,7 +867,9 @@ candidate route.
   1334); dense graph; you need the whole distance matrix.
 - **🐛 Bugs & edge cases** — the intermediate (`via`) loop not outermost (wrong
   answers); overflow from adding two sentinels; forgetting the diagonal is 0;
-  negative cycle shows up as a negative diagonal.
+  negative cycle shows up as a negative diagonal. Once there is one, the other entries mean
+  nothing and can shrink so fast that they overflow, so if negative cycles are possible, check
+  the diagonal after every `via` round and stop at the first negative value.
 
 > 🏭 **Where this is actually used.** Anywhere a small, dense distance matrix is
 computed once and then queried constantly — transit journey-time tables, and the
@@ -1298,8 +1300,8 @@ space; on Kotlin/JVM, `Array<IntArray>.sortBy` may additionally use O(E)
 temporary object-sort storage.
 
 **🎯 How to recognise it** — "connect all X with minimum total cost", edges given
-as a list, **sparse** graph. *Min cost to connect all points/cities*, *most stones
-removed*, network-building problems.
+as a list, **sparse** graph. *Min cost to connect all points/cities* and other
+network-building problems.
 
 ### Minimax via Kruskal (bonus)
 
@@ -1579,7 +1581,9 @@ On the graph above, 3 and 4 are discovered at times 3 and 4. The arrow `4 → 3`
 The `onStack[neighbour]` guard is essential. An edge to a vertex already removed
 into a completed SCC must not pull `lowLink[node]` down and merge separate
 components. Tarjan does in one DFS what
-Kosaraju does in two—same **O(V+E)**—but has more state to maintain.
+Kosaraju does in two—same **O(V+E)**—but has more state to maintain. This version is recursive, so a
+long chain of vertices can overflow the call stack; the Kosaraju code above uses explicit stacks and
+does not have that problem.
 
 **Condensation → DAG.** Contract each SCC to one node; keep an edge between
 super-nodes if any edge ran between their members. The result is acyclic and lets
@@ -1939,7 +1943,7 @@ all predecessors have already offered their final values.
 O(V+E).
 
 - Use the **topological sweep** when you already have indegrees or an order, want
-  an iterative stack-safe solution, or need answers from many starts.
+  an iterative stack-safe solution, or want the value of every vertex anyway.
 - Use **memoised DFS** when the graph is implicit and only a small reachable
   portion may ever be needed.
 
@@ -2237,7 +2241,7 @@ fun findCircleNum(isConnected: Array<IntArray>): Int {
 
 Roots: `find(0)=find(1)=0`, `find(2)=2` → **2 provinces**. ✔
 
-- **Why it is correct:** each merge joins two cities that must be in the same province, and links are never crossed otherwise, so two cities end with the same root exactly when a chain of links joins them.
+- **Why it is correct:** each merge joins two cities that must be in the same province, and nothing else is ever merged, so two cities end with the same root exactly when a chain of links joins them.
 - **Complexity:** **O(V²·α(V))** time, where α is at most 4 in practice, and **O(V)** space.
 
 - **Variants:** *Number of Connected Components in an Undirected Graph* (323, edge

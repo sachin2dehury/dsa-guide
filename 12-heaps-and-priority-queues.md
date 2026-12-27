@@ -440,13 +440,12 @@ fun priorityQueueTour(frequency: Map<Int, Int>) {
 }
 ```
 
-> ⚠️ **Write `compareBy<T> { … }`, not `compareBy { … }`, inside a `PriorityQueue(…)`
-> call.** `PriorityQueue` has several one-argument constructors (`Comparator`,
-> `Collection`, `SortedSet`, `PriorityQueue`), so Kotlin cannot work backwards from the
-> argument to the element type and reports *"cannot infer type for this parameter"*.
-> The same applies to `reverseOrder<Int>()` and `compareByDescending<Int> { it }`. The
-> alternative is to annotate the variable instead —
-> `val heap: PriorityQueue<Int> = PriorityQueue(reverseOrder())`.
+> ⚠️ **State the element type somewhere.** `val heap = PriorityQueue(compareBy { it.cost })`
+> does not compile: nothing says what `it` is, and Kotlin reports *"cannot infer type for
+> this parameter"*. One of these is enough: on the queue, `PriorityQueue<Task>(compareBy { it.cost })`;
+> on the comparator, `PriorityQueue(compareBy<Task> { it.cost })`; or on the variable,
+> `val heap: PriorityQueue<Int> = PriorityQueue(reverseOrder())`. This guide often writes it
+> twice, which is harmless.
 
 > ⚠️ **Never write `{ first, second -> first - second }` in a comparator.** `Int`
 > subtraction wraps on extreme values (for example, `Int.MIN_VALUE - 1` overflows
@@ -589,7 +588,7 @@ import java.util.PriorityQueue
 fun topKFrequent(numbers: IntArray, topCount: Int): IntArray {
     val frequency = HashMap<Int, Int>()
     for (number in numbers) frequency[number] = (frequency[number] ?: 0) + 1
-    // min-heap by frequency; <Int> is required because PriorityQueue is overloaded
+    // min-heap by frequency: the least frequent key is at the root
     val heap = PriorityQueue<Int>(compareBy<Int> { frequency.getValue(it) })
     for (key in frequency.keys) {
         heap.offer(key)
@@ -630,8 +629,7 @@ in a **min-heap** (its top is the *smallest of the big numbers*). Keep the invar
 
 Then the two heap tops straddle the median: if the halves are equal size the median
 is their **average**; if `lowerHalf` has one extra, the median is
-**`lowerHalf.peek()`**. Insertion is `O(log n)` (one push + at most one rebalancing
-move); the median read is `O(1)`.
+**`lowerHalf.peek()`**. Insertion is `O(log n)` (a fixed number of pushes and polls); the median read is `O(1)`.
 
 ```mermaid
 flowchart LR
@@ -677,7 +675,8 @@ If the median is over a **sliding window**, elements must **leave** the heaps as
 window advances — and heaps have no efficient arbitrary delete (edge #1 above). Three
 fixes: **lazy deletion** (a `HashMap<value, pendingRemovals>`, purge stale tops before
 reading) with a running size correction; **two `TreeSet<Pair<value,index>>`**
-structures, where the unique index preserves duplicate values; or two
+structures, where the unique index preserves duplicate values (a `Pair` has no natural order, so
+pass a comparator: value first, then index); or two
 `TreeMap<value,count>` multisets. The ordered-set/map variants support `O(log k)`
 removal directly. A plain `TreeSet<Int>` is wrong because equal window values would
 collapse into one entry. This is a genuinely harder problem — flag the deletion
@@ -840,7 +839,7 @@ More greedy-heap classics:
 | Problem | LC | Heap does | Insight |
 |---------|----|-----------|---------|
 | [Task Scheduler](https://leetcode.com/problems/task-scheduler/) | 621 | Max-heap of remaining counts | Or the closed-form `max(tasks.size, (maxCount - 1) * (n + 1) + ties)`. |
-| [Reorganize String](https://leetcode.com/problems/reorganize-string/) | 767 | Max-heap by frequency | Repeatedly place the two most-frequent chars; feasible iff `maxFreq ≤ ⌈n/2⌉`. |
+| [Reorganize String](https://leetcode.com/problems/reorganize-string/) | 767 | Max-heap by frequency | Repeatedly place the most frequent char that differs from the last one placed; feasible iff `maxFreq ≤ ⌈n/2⌉`. |
 | [Minimum Cost to Connect Sticks](https://leetcode.com/problems/minimum-cost-to-connect-sticks/) | 1167 | Min-heap of lengths | Always fuse the two shortest (Huffman-style). |
 | [IPO](https://leetcode.com/problems/ipo/) | 502 | Sort by capital + max-heap by profit | Unlock affordable projects, take the most profitable. |
 | [Single-Threaded CPU](https://leetcode.com/problems/single-threaded-cpu/) | 1834 | Min-heap by (duration, index) | Advance time; among available tasks pick the shortest. |
@@ -1442,7 +1441,7 @@ trick is correct — enough to attempt the problem unaided, without handing you 
 - [USFCA · Heap](https://www.cs.usfca.edu/~galles/visualization/Heap.html) — single-step sift operations.
 
 **Kotlin/JVM docs**
-- [Java · PriorityQueue](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html) — the only JVM heap; min-heap by default, `reverseOrder()` for max.
+- [Java · PriorityQueue](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html) — the standard JVM heap; min-heap by default, `reverseOrder()` for max. It is not safe to share between threads; `java.util.concurrent.PriorityBlockingQueue` is the thread-safe version.
 
 **Practice**
 - [NeetCode · Heap / Priority Queue](https://neetcode.io/practice) — top-K, merge-K, and two-heap median patterns.
@@ -1471,7 +1470,7 @@ Every problem referenced in this chapter, sorted by problem number, with its can
 | 692 | [Top K Frequent Words](https://leetcode.com/problems/top-k-frequent-words/) | [AlgoMonster #692](https://algo.monster/liteproblems/692) | Medium | Drill card — size-`k` heap with reversed lexicographic tie-break |
 | 703 | [Kth Largest Element in a Stream](https://leetcode.com/problems/kth-largest-element-in-a-stream/) | [AlgoMonster #703](https://algo.monster/liteproblems/703) | Easy | Drill card — persistent size-`k` min-heap across `add` calls |
 | 743 | [Network Delay Time](https://leetcode.com/problems/network-delay-time/) | [AlgoMonster #743](https://algo.monster/liteproblems/743) | Medium | Drill card — Dijkstra min-heap frontier with lazy deletion |
-| 767 | [Reorganize String](https://leetcode.com/problems/reorganize-string/) | [AlgoMonster #767](https://algo.monster/liteproblems/767) | Medium | ⭐ Drill card — greedily interleave top two character frequencies |
+| 767 | [Reorganize String](https://leetcode.com/problems/reorganize-string/) | [AlgoMonster #767](https://algo.monster/liteproblems/767) | Medium | ⭐ Drill card — always place the most frequent character that was not just used |
 | 973 | [K Closest Points to Origin](https://leetcode.com/problems/k-closest-points-to-origin/) | [AlgoMonster #973](https://algo.monster/liteproblems/973) | Medium | ⭐ Drill card — size-`k` max-heap ordered by `x² + y²` |
 | 1046 | [Last Stone Weight](https://leetcode.com/problems/last-stone-weight/) | [AlgoMonster #1046](https://algo.monster/liteproblems/1046) | Easy | ⭐ Drill card — max-heap repeated two-heaviest smash |
 | 1167 | [Minimum Cost to Connect Sticks](https://leetcode.com/problems/minimum-cost-to-connect-sticks/) 🔒 | [AlgoMonster #1167](https://algo.monster/liteproblems/1167) | Medium | Drill card — Huffman-style min-heap merging of two shortest |

@@ -237,7 +237,7 @@ fun fib(n: Int): Long {
 }
 ```
 
-It is short, and correct as long as the result fits into a `Long` (up to `n = 92`). But try `fib(50)`, and you will wait for minutes. To see why, draw every call for `fib(5)`. This is a **recursion tree**: each box is one call, and the boxes below it are the calls it makes.
+It is short, and correct as long as the result fits into a `Long` (up to `n = 92`). But try `fib(50)`, and you will wait for about a minute, or longer on a slow machine. To see why, draw every call for `fib(5)`. This is a **recursion tree**: each box is one call, and the boxes below it are the calls it makes.
 
 ```mermaid
 flowchart TD
@@ -1629,7 +1629,9 @@ Try each for 20 to 30 minutes before you read its approach. If you get stuck, na
   is dead — a sound prune, because a Fibonacci-like sequence has no freedom after
   the first two terms. Guard overflow on `a+b` so a sum that cannot be a term
   fails immediately instead of wandering.
-- **Complexity.** O(n²).
+- **Complexity.** If numbers may have any length, there are up to about n² first pairs and
+  checking one costs O(n), so O(n³). The real problem limits every number to a 32-bit
+  `Int`, so each of the first two has at most 10 digits: at most 100 pairs, and O(n) in all.
 
 #### [473 · Matchsticks to Square](https://leetcode.com/problems/matchsticks-to-square/) — Medium
 

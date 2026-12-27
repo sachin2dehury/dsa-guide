@@ -997,7 +997,7 @@ For the frequencies 5, 9, 12, 13, 16, 45:
 | 25 + 30 | 55 | 124 | 45, 55 |
 | 45 + 55 | 100 | 224 | 100 |
 
-With 100 characters, 224 bits are used, against 300 for a fixed 3 bits each. The heap makes it O(n log n) for `n` different characters.
+With 100 characters, 224 bits are used, against 300 for a fixed 3 bits each. The heap makes it O(n log n) for `n` different characters. (With only one different character nothing is joined, and the function returns 0. A real file format must still give that character a code of one bit.)
 
 > 🏭 **Where this is actually used.** Huffman coding is part of the DEFLATE method inside ZIP, gzip and PNG files, and of common JPEG images. (Newer formats often use other codes that can spend a fraction of a bit on a very common character.)
 
@@ -1298,7 +1298,7 @@ The code and the trace for this input are [in the section on intervals](#interva
 
 🔗 **[LeetCode 621 · Task Scheduler](https://leetcode.com/problems/task-scheduler/)** — *Medium · The most-frequent-item formula — elegant once derived.*
 
-**The question.** Tasks are given as letters, each takes one time slot, and equal letters must be at least `n` slots apart. What is the shortest total time, idle slots included? `[A,A,A,B,B,B]` with `n = 2` → 8.
+**The question.** Tasks are given as letters, each takes one time slot, and between two equal letters there must be at least `n` other slots. What is the shortest total time, idle slots included? `[A,A,A,B,B,B]` with `n = 2` → 8.
 
 **The slow way** tries every order. **Better:** simulate, always running the letter with the most copies left. **Best:** do not simulate at all; [the section above](#task-scheduler) derives `max((maxFreq − 1)(n + 1) + tiedMax, number of tasks)`, with the code for both and their traces. Here (3 − 1) · 3 + 2 = 8 ✓. With `n = 0` the second term wins: 6.
 
