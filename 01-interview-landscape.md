@@ -313,7 +313,9 @@ a workstyle questionnaire (the Google Hiring Assessment), a coding exercise, one
 recruiter conversations, sometimes project work, and then a panel of interviews by video
 or in person. Every candidate for a role is assessed with the same rubrics, questions are
 open-ended, and brainteasers are not used. It also states that AI tools are not permitted
-during interviews.
+during interviews, and Google's
+[interview tips](https://www.google.com/about/careers/applications/interview-tips/) say the same
+of Google Search.
 
 Follow-up questions commonly change the problem: the input becomes a stream, the values
 may be as large as `10⁹`, or no extra memory is allowed. **Prepare differently** by

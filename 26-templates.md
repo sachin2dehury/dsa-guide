@@ -925,7 +925,7 @@ private fun sortAndCount(numbers: IntArray, buffer: IntArray, low: Int, high: In
 
 **Small trace.** `[3, 1, 2]`. The left half `[3, 1]` has 1 inversion and becomes `[1, 3]`. Merging with `[2]`: 1 goes first; 2 goes before 3, and everything left in the left half (one value) is greater, so add 1. Total 2: the pairs (3,1) and (3,2).
 
-**What changes.** The line that adds. For "how many smaller values follow each element", sort indices and add to a counter for each of them.
+**What changes.** The line that adds. For "how many smaller values follow each element", sort the *indices* by their values. Whenever an index from the left half is written, also in the leftover loop, add `rightIndex - (middle + 1)` to its counter: that many smaller values from the right half have already gone ahead of it.
 
 ---
 
@@ -1315,7 +1315,7 @@ fun lowestCommonAncestor(root: TreeNode?, nodeA: TreeNode, nodeB: TreeNode): Tre
 
 **Small trace.** Targets 1 and 3: node 2 gets a result from both sides and returns itself; node 4 gets 2 from the left and nothing from the right, so it passes 2 up. Targets 1 and 2: node 2 returns itself at once, which is right, because a node counts as its own ancestor.
 
-**What changes.** If a target may be missing, this can return the wrong node: count how many you found. In a search tree, walk down by comparing values.
+**What changes.** If a target may be missing, this can return the wrong node: it stops at the first target and never looks below it. Visit both children *before* you compare the node itself, record for each of the two targets whether you met it, and accept the result only if you met both. In a search tree, walk down by comparing values, once you know that both are there.
 
 ### Serialize and deserialize
 
@@ -2206,7 +2206,7 @@ fun subsets(numbers: IntArray): List<List<Int>> {
 
 **Small trace.** `[1, 2]` gives, in this order, `[]`, `[1]`, `[1, 2]`, `[2]`.
 
-**What changes.** For a target sum, pass the remainder down: record the path only when it is 0, and return when it is negative. If, in addition, an element may be reused, call `backtrack(index)` instead of `backtrack(index + 1)`. That needs positive numbers and the shrinking remainder; without them the search never ends.
+**What changes.** For a target sum, pass the remainder down: record the path only when it is 0, and return when it is negative. (Leave that early return out if values may be negative, since a later one can bring the sum back.) If, in addition, an element may be reused, call `backtrack(index)` instead of `backtrack(index + 1)`. That needs positive numbers and the shrinking remainder; without them the search never ends.
 
 ### Permutations
 
@@ -2487,7 +2487,7 @@ fun knapsack01(weights: IntArray, values: IntArray, capacity: Int): Int {
 
 **Small trace.** Weights 2, 3 with values 3, 4, capacity 5. After item 1: `0 0 3 3 3 3`. Item 2 changes cell 5 to `3 + 4 = 7`, then cells 4 and 3 to 4: `0 0 3 4 4 7`.
 
-**What changes.** The update: `or` for "is this sum possible", `+` for "how many ways" (start with a 1 in cell 0).
+**What changes.** The update, and cell 0, because a sum of 0 is reached by taking nothing. For "is this sum possible", use Booleans, start cell 0 as `true`, and combine with `or`. For "how many ways", start cell 0 as 1, combine with `+`, and use a `LongArray` or the modulus the problem gives, because counts grow fast. In both, leave out `values`; the last cell then means a sum of *exactly* `capacity`, not at most.
 
 ### Unbounded knapsack
 

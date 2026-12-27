@@ -1029,10 +1029,11 @@ Ask this before every single round. The answers are opposite at different compan
 As of 27 December 2026:
 
 - **Google:** AI tools are not permitted in interviews, says its
-  [hiring page](https://www.google.com/about/careers/applications/how-we-hire/). One exception has been reported: in May 2026,
+  [hiring page](https://www.google.com/about/careers/applications/how-we-hire/), and its
+  [interview tips](https://www.google.com/about/careers/applications/interview-tips/) add Google Search. One exception has been reported: in May 2026,
   [Business Insider](https://africa.businessinsider.com/news/google-plans-to-let-software-engineers-use-ai-assistants-in-job-interviews/dwks07x)
   wrote, and a Google spokesperson confirmed, that a pilot in the second half of the year would let some software-engineering
-  candidates use Gemini in a "code comprehension" round. Unless your recruiter says that your round belongs to it, the ban applies.
+  candidates use Gemini in a "code comprehension" round. Unless your recruiter says that your round belongs to it, assume that both are forbidden.
 - **Meta:** many interviews now include an assistant inside the CoderPad editor, and candidates are *expected* to use it. No other AI
   tool is allowed ([hiring process](https://www.metacareers.com/hiring-process/)). Kotlin is among the supported languages, and there is
   a practice session in your career profile.

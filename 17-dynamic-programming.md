@@ -3733,6 +3733,8 @@ two preconditions, (2) name the **family** from the trigger, (3) run the 5-step
 recipe, (4) write brute-force recursion, (5) add a memo, (6) tabulate and optimise
 space if pushed. That pipeline — not memorised solutions — is what passes the loop.
 
+**What you can do now.** You can turn a search that repeats itself into a table: say what one cell means, find the last decision, fill the cells in an order that works, and say what it costs. **Next:** [18 · Bit Manipulation](18-bit-manipulation.md) shows how a whole set fits into one number. When you have read it, come back for [Family 7](#family-7--bitmask-dp), where such a number is part of the state and says what has been used so far.
+
 ---
 
 ## 📚 References & further reading

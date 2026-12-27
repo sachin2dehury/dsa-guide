@@ -1642,6 +1642,8 @@ attempt the problem without being handed the code.
 popcount, the power-of-two guard, the mod-`k` state machine, and operator-free
 arithmetic, which between them unlock most bit questions you'll see in a loop.
 
+**What you can do now.** You can read a number as a row of switches, set, clear and test one of them, explain why XOR makes pairs cancel, and keep a small set in one `Int`. If you skipped [bitmask DP](17-dynamic-programming.md#family-7--bitmask-dp) in chapter 17, it is within reach now. **Next:** [19 · Math, Number Theory & Geometry](19-math-and-number-theory.md) looks at numbers as numbers again: when they overflow, what they divide by, and how to count without listing.
+
 ---
 
 ## 📚 References & further reading
