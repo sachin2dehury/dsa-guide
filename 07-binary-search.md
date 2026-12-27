@@ -187,7 +187,7 @@ false→true predicate; it is a related half-elimination proof, not a direct
 **🎤 How interviewers probe it.**
 - *"Why must the space be monotone / sorted?"* → otherwise `numbers[middle]` can't rule out a
   half; the invariant breaks.
-- *"Derive lower/upper bound from your template."* → just change `pred`.
+- *"Derive lower/upper bound from your template."* → keep the loop and change only `predicate`: `>= target` for lower, `> target` for upper.
 - *"What's the search space here?"* (for a BS-on-answer problem) → the *answer's*
   range, not the array's indices.
 
@@ -266,7 +266,7 @@ To find the **last** index where `predicate` is true (`low = middle` keeps `midd
 1` discards), you **must** bias `middle` **upward** or you loop forever:
 
 ```kotlin
-// LAST index where pred is true (mirror of firstTrue).
+// LAST index where predicate is true (mirror of firstTrue).
 // Preconditions: lowInclusive <= highInclusive, predicate(lowInclusive) is true, and predicate is true-then-false.
 fun lastTrue(lowInclusive: Int, highInclusive: Int, predicate: (Int) -> Boolean): Int {
     require(lowInclusive <= highInclusive) { "empty search range" }

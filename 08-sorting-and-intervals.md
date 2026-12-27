@@ -1249,6 +1249,9 @@ fun merge(intervals: Array<IntArray>): Array<IntArray> {
 → emit `[15,18]`. Result `[[1,6],[8,10],[15,18]]` ✓.
 **⏱️** O(n log n) sort + O(n) sweep, O(n) storage including output and object sort.
 
+> ⚠️ **Side effect:** `intervals.sortBy` reorders the *caller's* array, here and in the solutions below. That is accepted in an interview if you say so. In an app,
+> sort a copy instead: `intervals.sortedArrayWith(compareBy { it[0] })`. In the same way, `insert` below changes the `newInterval` passed to it.
+
 > ⚠️ **Overlap test:** use `next.start <= current.end`. Whether *touching* intervals
 > (`[1,2]`,`[2,3]`) merge depends on the problem's closed/open convention — clarify it.
 
