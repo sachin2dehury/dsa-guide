@@ -133,7 +133,7 @@ class MapTrieNode {
 *Sparse* here means the usual data sense: most slots are empty, so storing every slot
 wastes space.
 
-> 💡 **Say this:** "I'll use a 26-slot array because the constraints say lowercase English letters, so lookups are branch-free and it fits on the whiteboard. If the alphabet were unicode I'd switch to a `HashMap` to avoid an array with 65,536 places, one for each possible `Char`, in every node."
+> 💡 **Say this:** "I'll use a 26-slot array because the constraints say lowercase English letters, so going down one letter is a single array read, with no hashing, and it fits on the whiteboard. If the alphabet were unicode I'd switch to a `HashMap` to avoid an array with 65,536 places, one for each possible `Char`, in every node."
 
 **Dry run** on `insert("cat")`, `insert("car")`, `insert("dog")`, then `startsWith("ca")`.
 
@@ -379,7 +379,7 @@ A standard trie wastes a node per character even along non-branching chains (`c 
 | Node count | `O(total characters)` | `O(number of keys)` |
 | Edge label | one character | a substring |
 | Lookup | `O(L)` hops | `O(L)` but far fewer nodes touched |
-| Where it shows up | interviews, whiteboard | routing tables (IP prefixes), `etcd`, databases |
+| Where it shows up | interviews, whiteboard | routing tables (IP prefixes), Redis Streams, URL routers in web servers |
 
 > 💡 **Interview line:** "For memory-bound tries over long, sparse keys I'd compress non-branching chains into a radix tree — same `O(L)` lookup, node count drops from total-characters to number-of-keys." You rarely have to *implement* one; knowing *when* it matters is the signal.
 
@@ -411,27 +411,26 @@ The groups are trees, drawn with arrows pointing *up*. This is **Union-Find**, a
 
 **🧠 What makes it fast.** One danger is left: the arrows could form a long chain, and `find` would be slow again. Two small rules prevent that.
 
-- **Union by size.** Attach the *smaller* tree below the larger one. When a node gets one step further from its root, its group has at least doubled in size. That can happen only about log₂ n times, so no chain is longer than that: 17 steps for 100,000 computers. (Some write it with the *rank*, an estimate of the height, instead of the size.)
+- **Union by size.** Attach the *smaller* tree below the larger one. When a node gets one step further from its root, its group has at least doubled in size. That can happen only about log₂ n times, so no chain is longer than that: at most 16 steps for 100,000 computers. (Some write it with the *rank*, an estimate of the height, instead of the size.)
 - **Path compression.** While `find` walks up, let the nodes it passes point further up. The next walk is shorter. The version below makes every other node skip one step, which is called *path halving*.
 
 With both, the cost of an operation, averaged over a long run (**amortised**), is `O(α(n))`. Here `α` is the *inverse Ackermann function*, which grows so slowly that it is at most 4 for any number of elements you could store. In practice: constant.
 
 > 💡 In an interview, say "almost constant, amortised", not "O(1)". The full proof (by Robert Tarjan) is long, and nobody expects it. The doubling argument above, which gives O(log n), is short enough to say.
 
-**The diagram.** Left: a tall chain before compression. Right: after `find(3)` with path halving, each visited node skips a level to point at its grandparent.
+**The diagram.** One picture shows a tall chain before compression, the other the same group after `find(3)` with path halving: node 3 now points at its former grandparent, and the walk went on from there. Every arrow goes from a node to its `parent`, so follow the arrows to reach the root.
 
 ```mermaid
-graph TD
+graph BT
     subgraph "Before find #40;3#41;"
-        a0["0 root"] --> a1["1"]
-        a1 --> a2["2"]
-        a2 --> a3["3"]
+        a3["3"] --> a2["2"]
+        a2 --> a1["1"]
+        a1 --> a0["0 root"]
     end
     subgraph "After find #40;3#41; halves the path"
-        b0["0 root"]
-        b0 --> b1["1"]
-        b1 --> b2["2"]
-        b1 --> b3["3"]
+        b3["3"] --> b1["1"]
+        b2["2"] --> b1
+        b1 --> b0["0 root"]
     end
 ```
 
@@ -440,8 +439,8 @@ graph TD
 | What you see | What it means |
 |---|---|
 | `0 root` | The representative of the set — `parent[0] == 0` |
-| Chain `0 → 1 → 2 → 3` | A degenerate deep tree — `find(3)` would take 3 hops |
-| After path halving | Visited nodes skip a level; repeated `find` calls flatten further |
+| Chain `3 → 2 → 1 → 0` | A degenerate deep tree — `find(3)` would take 3 hops |
+| After path halving | 3 skips a level and points at 1; repeated `find` calls flatten further |
 | Two separate subgraphs | The *same* set before and after a query flattened it |
 
 **In Kotlin.** It is worth being able to write this one from memory:
@@ -864,6 +863,8 @@ class LazySegmentTree(private val size: Int) {
 
 > ⚠️ **The two `push` calls are non-negotiable.** Descending past a node with a pending tag *without* pushing reads stale children. The rule: **push before you recurse into children, re-aggregate after.**
 
+**Range *assign* instead of range add** ("set all of these to 7"). Two things change. A new assignment *replaces* the waiting note instead of being added to it. And 0 is now a real value to assign, so "no note" needs its own marker: a nullable tag or a separate `BooleanArray`. If one tree must support both, an assignment that arrives cancels a waiting "add", and an "add" that arrives on a waiting assignment changes the assigned value. *Falling Squares* (LC 699) is a good exercise: assign over a range, and ask for the maximum.
+
 ### 🌲 Iterative (bottom-up) segment tree
 
 *When you need it.* There is also a version without recursion, shorter and somewhat faster, popular in contests. Leaves live at `tree[size + index]`; internal node `index` has children `2*index`, `2*index+1`; you climb from the leaf.
@@ -897,7 +898,7 @@ class IterativeSegTree(data: IntArray) {
 }
 ```
 
-> 💡 The iterative version uses only `2n` space (no `4n`) and no recursion, but lazy propagation on it is fiddlier. Use recursive for lazy/range-assign; use iterative for tight point-update + range-query loops in CP.
+> 💡 The iterative version uses only `2n` space (no `4n`) and no recursion, but lazy propagation on it is fiddlier. Use recursive for lazy/range-assign; use iterative for tight point-update + range-query loops in competitive programming (**CP**). This `query` collects its pieces from both ends, so it is right as written only when the order of merging does not matter, as for sums, min and max. For a merge where order matters (joining strings, multiplying matrices), keep one result for the left side and one for the right, and join them at the end.
 
 > 🏭 **Where this is actually used.** Segment and Fenwick trees maintain range statistics
 over mutable data, including analytics rollups and workloads with frequent point or range
@@ -1105,7 +1106,7 @@ class BIT2D(private val rows: Int, private val cols: Int) {
 
 Two words in that table do the real work. A merge is **associative** when grouping does
 not matter — `(a ⊕ b) ⊕ c` equals `a ⊕ (b ⊕ c)` — which is what lets a segment tree
-pre-combine children in any order. It is **invertible** when a second operation can undo
+combine ready-made pieces, as long as it keeps them in left-to-right order. It is **invertible** when a second operation can undo
 it, the way subtraction undoes addition; that is what lets a BIT answer `[left, right]` as
 `prefix(right) − prefix(left−1)`. Min and max are associative but *not* invertible, which is the
 one-line reason a BIT cannot do them.
@@ -1300,7 +1301,7 @@ fun lca(
 }
 ```
 
-**⏱️ Complexity.** Build `O(n log n)`, each LCA / kth-ancestor query `O(log n)`, space `O(n log n)`. Compare with the [Euler-tour + sparse-table LCA](11-trees-and-bst.md#lowest-common-ancestor) (`O(1)` query, heavier build) and the [Tarjan offline LCA](14-graphs-advanced.md) approaches.
+**⏱️ Complexity.** Build `O(n log n)`, each LCA / kth-ancestor query `O(log n)`, space `O(n log n)`. Compare with the [Euler-tour + sparse-table LCA](11-trees-and-bst.md#lowest-common-ancestor) (`O(1)` query, a table about twice as long). If all questions are known beforehand, *Tarjan's offline LCA* answers them in one DFS with a Union-Find; it is enough to know that it exists.
 
 > 💡 **Binary lifting generalises** beyond ancestors: any time you repeatedly apply a *deterministic* function (functional graph, "successor after `steps` steps"), precompute `ancestor[level]` and jump in `O(log steps)`. That's the transferable insight — LCA is just the famous instance.
 
@@ -1565,11 +1566,11 @@ fun treeMapExample() {
 | Smallest key **≥ x** | `ceilingKey(x)` / `ceilingEntry(x)` | `ceiling(x)` | key or `null` |
 | Greatest key **< x** (strict) | `lowerKey(x)` | `lower(x)` | key or `null` |
 | Smallest key **> x** (strict) | `higherKey(x)` | `higher(x)` | key or `null` |
-| Minimum / maximum | `firstKey()` / `lastKey()` | `first()` / `last()` | key |
+| Minimum / maximum | `firstKey()` / `lastKey()` | `first()` / `last()` | key; throws `NoSuchElementException` if empty |
 | Everything in `[a, b)` | `subMap(a, b)` | `subSet(a, b)` | a live view |
 | Everything `< b` | `headMap(b)` | `headSet(b)` | a live view |
 | Everything `≥ a` | `tailMap(a)` | `tailSet(a)` | a live view |
-| Pop min / max | `pollFirstEntry()` / `pollLastEntry()` | `pollFirst()` / `pollLast()` | removes + returns |
+| Pop min / max | `pollFirstEntry()` / `pollLastEntry()` | `pollFirst()` / `pollLast()` | removes + returns, or `null` if empty |
 
 > ⚠️ **`floor`/`ceiling`/`higher`/`lower` return `null` when nothing qualifies** — always null-check before unboxing, or you'll NPE at the boundary. And `subMap`'s bounds are **inclusive-lower, exclusive-upper** by default; use the 4-arg overload `subMap(a, true, b, true)` when you need both ends inclusive.
 
@@ -1862,7 +1863,7 @@ Turn the pattern into a number, for example by reading its letters as digits. Do
 
 For long patterns, the numbers become huge, so only the remainder after division by a large prime is kept. Then two different stretches can have the same number, a *collision*. So when the numbers agree, compare the letters.
 
-The rolling update: dropping the leftmost char and adding a new right char is `hash = (hash − old·base^(m−1))·base + new`, all mod a large prime. Average `O(n + m)`; worst case `O(n·m)` on hash collisions (or adversarial input). **Shines for multi-pattern search and 2-D pattern matching**, and for problems like **Longest Duplicate Substring (LC 1044)** (binary search the length + rolling-hash dedup).
+The rolling update: dropping the leftmost char and adding a new right char is `hash = (hash − old·base^(m−1))·base + new`, all mod a large prime. (In Kotlin, use `Long`, and add the prime once if the subtraction leaves a negative remainder: `%` keeps the minus sign.) Average `O(n + m)`; worst case `O(n·m)` on hash collisions (or adversarial input). **Shines for multi-pattern search and 2-D pattern matching**, and for problems like **Longest Duplicate Substring (LC 1044)** (binary search the length + rolling-hash dedup).
 
 ### 🔤 Awareness tier — other named string structures
 
@@ -2368,7 +2369,7 @@ those are `00011`, `01010`, `00101`, `11001`; the query `num = 25` is `11001`:
 | 0 | 1 | 0 | no — forced into the same-bit child | 28 |
 
 The surviving path spells `00101`, which is `5`, and `25 xor 5 = 11100₂ = 28`. Notice that
-the greedy never backtracks: taking the opposite branch at `b = 4` is worth `16`, more
+the greedy never backtracks: taking the opposite branch at `bitIndex = 4` is worth `16`, more
 than every lower bit combined (`8+4+2+1 = 15`), so no later loss can justify giving it up.
 
 Result: `findMaximumXOR(nums) == 28`. ✓

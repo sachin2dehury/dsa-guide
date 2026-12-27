@@ -559,8 +559,8 @@ Use the actual time limit when given, not a universal one-second assumption.
 | **≤10** *(sometimes 11–12 with strong pruning)* | `O(n!)`, `O(2ⁿ · n)` | Backtracking over permutations; brute-force orderings | `10!` is about 3.6 million leaves; enumeration may fit, but count work per leaf too |
 | **15–20** | `O(2ⁿ)`, `O(2ⁿ · n)` | **Bitmask DP**, meet-in-the-middle | About a million subsets at 20 items makes reuse of subset states plausible |
 | **~40** | Roughly `O(2^(n/2))`, plus combining | **Meet-in-the-middle** | Full enumeration is too large; two 20-item halves have about a million subsets each |
-| **100–500** | `O(n³)` at the smaller end; measure near 500 | Floyd–Warshall, interval DP, MCM, three-index DP | Cubic work grows from a million to 125 million; 500 is not automatic permission |
-| **1,000–5,000** | `O(n²)` | Pair comparisons, two-sequence DP | A few million pair states may fit; [longest common subsequence (LCS)](17-dynamic-programming.md) and edit distance reuse prefix pairs |
+| **100–500** | `O(n³)` at the smaller end; measure near 500 | Floyd–Warshall, interval DP (for example matrix chain multiplication, MCM), three-index DP | Cubic work grows from a million to 125 million; 500 is not automatic permission |
+| **1,000–5,000** | `O(n²)` | Pair comparisons, two-sequence DP | One to 25 million pair states may fit; [longest common subsequence (LCS)](17-dynamic-programming.md) and edit distance reuse prefix pairs |
 | **10⁵ (100k)** | `O(n log n)` | Sort, heap, binary search, segment tree, divide-and-conquer | About 1.7 million comparisons beats the 10 billion required by a pair scan |
 | **10⁶ (1M)** | Aim for `O(n)` or `O(n log log n)` | Two pointers, windows, prefix sums, counting sort, sieve | Touch each item a few times; counting sort also needs a manageable value range |
 | **10⁷–10⁸** | `O(n)` with a tiny constant | Counting, prefix sums, careful single pass | Input/output and allocations may dominate; even storing all prefixes may exceed memory |
@@ -1278,12 +1278,12 @@ all of this aloud with [23 · The Interview Playbook](23-mock-interview-playbook
 ## 📚 References & further reading
 
 **Deep dives**
-- [NeetCode Roadmap](https://neetcode.io/roadmap) — the dependency graph of
-  patterns, in the order this chapter recommends learning them.
+- [NeetCode Roadmap](https://neetcode.io/roadmap) — a map of the
+  patterns that shows which to learn before which.
 - [Tech Interview Handbook · Algorithms cheatsheet](https://www.techinterviewhandbook.org/algorithms/study-cheatsheet/)
   — per-topic "when to use" cues that mirror the keyword→tool table.
-- [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf) — read from
-  §3 on to see how constraints imply target complexity (free PDF).
+- [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf) — chapter 2
+  shows how the input limit implies a target complexity (free PDF).
 
 **Drill the mapping**
 - [USACO Guide](https://usaco.guide/) — modules organised by technique,
