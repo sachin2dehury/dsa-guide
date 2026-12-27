@@ -772,7 +772,8 @@ For a strictly increasing subsequence, search the first tail `>= value`. If equa
 
 ### Number of LIS (LC 673) & Russian Doll Envelopes (LC 354)
 
-- **Number of LIS.** Carry a second array `count[end]` alongside `longestEndingAt[end]`: when
+- **Number of LIS.** Carry a second array `count[end]` alongside `longestEndingAt[end]`, with every
+  cell starting at 1 (the number alone): when
   `longestEndingAt[start]+1 > longestEndingAt[end]` reset `count[end] = count[start]`; when
   `longestEndingAt[start]+1 == longestEndingAt[end]` add
   `count[end] += count[start]`. Answer = sum of `count[end]` over all `end` with maximal
@@ -1112,7 +1113,7 @@ fun uniquePaths(rowCount: Int, colCount: Int): Int {
 ```
 **⏱️** `O(mn)` time, `O(n)` space (rolling row). **Unique Paths II (63)** adds
 obstacles: an obstacle cell gets `ways = 0` (unreachable), and the first row/column
-stop propagating once blocked. 🐛 Reset `ways[col] = 0` on an obstacle *before* adding.
+stop propagating once blocked. 🐛 On an obstacle, set `ways[col] = 0` *instead of* adding. If you set it to 0 and then still add `ways[col-1]`, the blocked cell counts routes again. [Worked problem 4](#-worked-4-unique-paths-ii-lc-63) has the code.
 
 ### Minimum Path Sum (LC 64)
 
@@ -1222,8 +1223,8 @@ histogram" (a monotonic-stack problem, see
 
 Send the first robot along its best route and then the second along the best of what is left, and the result can be poor: the first may take cherries that it did not need and that were the second's only chance. The two must be planned together. Move them **at the same time, row by row**. Then they are always in the same row, so the state needs one row and two columns, and "the same cell" is simply `colA == colB`. Each robot has 3 moves, so there are 9 combinations.
 
-- **State.** `dp[row][colA][colB]` = max cherries when robot 1 is at `(row, colA)` and robot 2 at
-  `(row, colB)`.
+- **State.** `dp[row][colA][colB]` = the most cherries the two can still pick from row `row`
+  downwards, when robot 1 stands at `(row, colA)` and robot 2 at `(row, colB)`. Fill from the last row up; the answer is `dp[0][0][columns - 1]`.
 - **Recurrence.** `grid[row][colA] (+ grid[row][colB] if colA≠colB)` plus the best of the 9
   next-row column pairs.
 - **Complexity.** `rows · columns²` states with 9 moves each: `O(rows · columns²)` time, and `O(columns²)` space if you keep one row. For a square grid that is `O(n³)`.
@@ -1560,7 +1561,14 @@ Now letters may be skipped: how long is the longest palindrome you can get by cr
 
 ### 🧠 Why its length equals `LCS(s, reverse(s))`
 
-A palindromic subsequence reads the same backwards, so it is also a subsequence of the reversed text. So the longest common subsequence of the two is at least as long. That it is never longer is a known theorem, which we use here without proof. So the *lengths* are equal. But not every common subsequence of a text and its reverse is a palindrome, so if you need the palindrome itself, use the range recurrence:
+A palindromic subsequence reads the same backwards, so it is also a subsequence of the reversed text. So the longest common subsequence of the two is at least as long.
+
+Why is it never longer? Take a common subsequence with `L` letters. In the text itself you find its letters from left to right, at places `i₁ < i₂ < …`. In the reversed text you also find them from left to right, which means in the original from *right to left*, at places `j₁ > j₂ > …`. The two walks start at opposite sides and must cross. Let `L` be even and look at letter number `L/2`:
+
+- If the two walks have not met there (`i < j`), the first half of the letters stands on the left, and the same half, mirrored, on the right. Together they are a palindrome with `L` letters.
+- If they have met or crossed (`i ≥ j`), take the second half instead. Its letters stand mirrored on the left of the meeting point and in order on the right: again `L` letters.
+
+For an odd `L`, look at the middle letter and include it in the half you use; if both walks stand on the same place, it is the centre. So every common subsequence gives a palindrome that is at least as long, and the *lengths* are equal. But not every common subsequence of a text and its reverse is a palindrome, so if you need the palindrome itself, use the range recurrence:
 `dp[i][j] = if s[i]==s[j] then 2 + dp[i+1][j-1] else max(dp[i+1][j], dp[i][j-1])`.
 
 ```kotlin
@@ -2140,7 +2148,7 @@ Build the number digit by digit from the left, and ask what the note must say af
 - If you have written `23`, the number is already below 247,815. The remaining digits are **free**, 0 to 9.
 - If you have written `24`, you are still level with the limit. The next digit may be at most 7. The prefix is called **tight**.
 
-As soon as one digit is smaller than the limit's digit, everything after it is free, and stays free. Those free situations repeat all the time: "four digits to go, last digit 3, free" has the same answer after `13` as after `23`. That is what we store.
+As soon as one digit is smaller than the limit's digit, everything after it is free, and stays free. Those free situations repeat all the time: "four digits to go, last digit 3, free" has the same answer after `13` as after `23`. That is what we store. (The answer to the opening question is 150,117; the function below returns it, and a plain loop over all the numbers agrees.)
 
 ### The `(position, lastDigit, tight, started)` template
 
@@ -2311,7 +2319,7 @@ Start from the unlimited base:
 |---|---|---|---|---|
 | **fee** | `newCash = max(oldCash, oldHold + p - fee)` | every completed buy/sell pair pays exactly one fee | `[1,3,2,8,4,9]`, fee `2` → `8`; `O(n)` / `O(1)` | subtracting the fee on both buy and sell |
 | **cooldown** | `hold = max(hold, prevCash - price)` | a buy today cannot use profit from a sale yesterday | `[1,2,3,0,2]` → `3`; `O(n)` / `O(1)` | reading `cash[day-1]`, which permits sell-then-buy on adjacent days |
-| **at most `k`** | `hold[transaction] = max(hold[transaction], cash[transaction-1] - price)`; sell stays within `transaction` | opening the `transaction`-th position consumes one transaction budget | `k=2`, `[3,3,5,0,0,3,1,4]` → `6`; `O(nk)` / `O(k)` | updating `transaction` upward and accidentally reading today's `cash[transaction-1]` |
+| **at most `k`** | `hold[transaction] = max(hold[transaction], cash[transaction-1] - price)`; sell stays within `transaction` | opening the `transaction`-th position consumes one transaction budget | `k=2`, `[3,3,5,0,0,3,1,4]` → `6`; `O(nk)` / `O(k)` | reading `cash[transaction]` instead of `cash[transaction-1]` when buying, which never spends the budget |
 | **one transaction** | `newHold = max(oldHold, -p)` | every buy starts from zero profit, so a completed trade cannot fund another buy | `[7,1,5,3,6,4]` → `5`; `O(n)` / `O(1)` | using `oldCash-p`, which silently becomes Stock II |
 
 **Alternative view.** Three explicit states—`hold`, `sold`, `rest`—make cooldown
@@ -2395,10 +2403,11 @@ fun maxProfitCooldown(prices: IntArray): Int {
 transactions**, currently holding / not. A transaction is counted on **buy**. (2)
 `cash[transaction] = max(cash[transaction], hold[transaction] + price)`; `hold[transaction] = max(hold[transaction], cash[transaction-1] - price)` (the
 `transaction-1` is where a new transaction is "spent"). (3) all `cash = 0`, `hold = -∞`. (4)
-day outer, `transaction` **descending**. Descending is required for this in-place old-state
-recurrence: when updating `hold[transaction]`, `cash[transaction-1]` must still be yesterday's value.
-Alternatively copy/snapshot the `cash` and `hold` arrays first; then any `transaction`
-order is correct because every transition reads only the snapshots. (5) `cash[maxTransactions]`.
+day outer, `transaction` **descending**, so that when `hold[transaction]` is updated,
+`cash[transaction-1]` is still yesterday's value, exactly as the recurrence says.
+(In this problem the ascending order happens to give the same answer: it only adds the possibility of
+selling and buying again on the same day at the same price, which gains nothing. Do not rely on that
+when the rules change, as with a cooldown. A copy of both arrays from the day before makes any order safe.) (5) `cash[maxTransactions]`.
 
 ```kotlin
 fun maxProfitIV(maxTransactions: Int, prices: IntArray): Int {
@@ -2607,7 +2616,7 @@ Kotlin details that bite in interviews and on the JVM:
 - **Deep recursion → `StackOverflowError`.** The JVM default thread stack holds
   only **thousands to low tens of thousands** of frames (the limit depends on
   frame size and `-Xss`). Top-down DP on a chain of `n = 10⁵` (e.g. a degenerate
-  linked-list-shaped input) will crash. Fixes: convert to **bottom-up**, or raise
+  linked-list-shaped input) will usually crash. Fixes: convert to **bottom-up**, or raise
   the stack by running the work on a `Thread(null, { ... }, "dp", stackSize)` with a
   bigger stack.
 - **`ushr` for midpoints**, and Kotlin's bitwise ops are the **named** infix
@@ -2706,7 +2715,7 @@ fun maxPayment(meetings: List<IntArray>): Long {
 
 ## 📋 Problem set — dynamic programming
 
-Six problems are worked in full, followed by 52 cards from all ten families, from easy to hard; ⭐ marks those to do first.
+Six problems are worked in full, followed by 52 cards from easy to hard. They cover every family except digit DP, whose problems are named at the end of [Family 9](#family-9--digit-dp); ⭐ marks those to do first.
 
 **How to practise.** Before you read a solution, write four lines: the plain recursion in words, what it repeats, the state as one sentence, and the last decision. If you have those, the code is routine. If your sentence for the state is wrong, find two pasts that it cannot tell apart.
 
@@ -3140,8 +3149,10 @@ close the page, then derive the recurrence yourself before coding.
   — which is precisely counting orderings. The last-element split is what makes
   those paths disjoint.
 - **Complexity.** `O(target · n)` time, `O(target)` space.
-- **Watch out.** Counts can overflow `Int` even when the problem promises the
-  answer fits; intermediate sums are the risk.
+- **Watch out.** Counts for amounts below the target can exceed `Int` even when the
+  problem promises that the answer fits. Kotlin's additions wrap round silently, and
+  since this recurrence only adds, a final answer that fits still comes out right. In
+  C++, signed overflow is undefined, so a wider or unsigned type is needed there.
 
 #### [300 · Longest Increasing Subsequence](https://leetcode.com/problems/longest-increasing-subsequence/) ⭐ — Medium
 
@@ -3311,8 +3322,8 @@ close the page, then derive the recurrence yourself before coding.
 - **Approach.** Two derivations agree. Directly: if the two ends of `s[i..j]`
   match they both belong to some longest palindrome, worth `2 + dp[i+1][j-1]`;
   otherwise drop one end and take the better side. Or reuse Family 4: a palindrome is
-  also a subsequence of the reversed text, and it is a theorem that no common
-  subsequence of `s` and its reverse is longer.
+  also a subsequence of the reversed text, and no common subsequence of
+  `s` and its reverse is longer ([proof](#-why-its-length-equals-lcss-reverses)).
 - **Complexity.** `O(n²)` time, `O(n²)` space.
 - **Watch out.** The reversal trick matches only the *length*; for the actual
   palindrome use the range recurrence, which reconstructs cleanly.
@@ -3513,7 +3524,8 @@ close the page, then derive the recurrence yourself before coding.
   contributes `dp[i-1][j]`. If it happens to equal the last character of `t` you
   may additionally use it to cover that character, contributing `dp[i-1][j-1]`. The
   two cases are disjoint — one uses `s[i-1]`, the other does not — so they add.
-  Seed `dp[0][0] = 1`: there is exactly one way to match the empty target.
+  Seed `dp[i][0] = 1` for *every* `i`: there is exactly one way to match the empty
+  target, namely to use no letter. All other cells of row 0 are 0.
 - **Complexity.** `O(nm)` time, `O(m)` space rolled.
 - **Watch out.** Sweep the rolled row **right to left** so `dp[j-1]` is still the
   previous row.
@@ -3647,7 +3659,7 @@ close the page, then derive the recurrence yourself before coding.
 - **Approach.** Ask what a node must tell its parent, and the answer is only three
   things: *I am uncovered*, *I am covered but have no camera*, or *I have a
   camera*. A parent must install a camera whenever a child reports uncovered
-  (nothing above that child can save it), gets covered for free if a child has one,
+  (of the nodes above, only the direct parent can still see that child), gets covered for free if a child has one,
   and otherwise reports uncovered so its own parent decides. That naturally pushes
   cameras upward, where they cover more.
 - **Complexity.** `O(n)` time, `O(h)` recursion depth.
@@ -3720,9 +3732,9 @@ close the page, then derive the recurrence yourself before coding.
 | Probe | What they're testing | One-line answer |
 |---|---|---|
 | *"What does your `dp` cell mean?"* | Do you understand or memorised? | State the one-sentence definition (Step 1). |
-| *"Can you do it bottom-up?"* *(Amazon)* | Table fluency | Flip recursion → loop in dependency order (Step 4). |
-| *"Reduce the space."* *(Meta)* | Rolling-array insight | Depends only on last 1–2 rows → array/vars. |
-| *"Reconstruct the actual answer, not the count."* *(Google)* | Parent-pointer walk | Keep the full table; backtrack the decisions. |
+| *"Can you do it bottom-up?"* | Table fluency | Flip recursion → loop in dependency order (Step 4). |
+| *"Reduce the space."* | Rolling-array insight | Depends only on last 1–2 rows → array/vars. |
+| *"Reconstruct the actual answer, not the count."* | Parent-pointer walk | Keep the full table; backtrack the decisions. |
 | *"Complexity?"* | The core formula | **states × work/state**, then the space. |
 | *"Why not greedy here?"* | Greedy-vs-DP judgement | A locally-suboptimal choice can win globally → need DP. |
 | *"What if `n` is 10⁵ and you recurse?"* | Stack-depth awareness | Risk of `StackOverflowError` → go bottom-up. |
@@ -3752,7 +3764,7 @@ space if pushed. That pipeline — not memorised solutions — is what passes th
 - [Brilliant · Dynamic programming](https://brilliant.org/wiki/dynamic-programming/) — gentle intuition when the recurrences feel opaque.
 
 **Videos**
-- [MIT 6.006 · DP lectures](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/) — Erik Demaine's "five easy steps" framing.
+- [MIT 6.006 · DP lectures](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/) — the 2020 course teaches the same recipe under the name SRT BOT: subproblems, relation, topological order, base cases, original problem, time.
 
 ---
 
