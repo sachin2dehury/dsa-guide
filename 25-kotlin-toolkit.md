@@ -88,9 +88,11 @@ measured for this chapter on one laptop (OpenJDK 21, December 2026; your numbers
 |---|---:|---|
 | `IntArray` | 4 MB | 4 bytes for each number, side by side |
 | `ArrayList<Int>`, `ArrayDeque<Int>`, `PriorityQueue<Int>` | 20 MB | a 4-byte reference and a 16-byte object for each number |
-| `HashSet<Int>` | 65 MB | plus an entry object and a table |
-| `TreeMap<Int, Int>` | 73 MB | plus links to parent and children |
-| `HashMap<Int, Int>` | 81 MB | an entry, and an object for the key and one for the value |
+| `HashSet<Int>` | 56 MB | plus an entry object and a table |
+| `TreeMap<Int, Int>` | 72 MB | an entry with links to parent and children, and an object for the key and one for the value |
+| `HashMap<Int, Int>` | 72 MB | the same two objects, a smaller entry, and a table |
+
+(Measured with Java's simplest memory manager, `-XX:+UseSerialGC`. The usual one reserves large arrays in whole blocks, so the two hash containers can show a few MB more.)
 
 A collection such as `List<Int>` cannot hold plain numbers, so each number is wrapped in a small object.
 That wrapping is called **boxing**. It is why this guide uses `IntArray` for numbers whenever the size is
@@ -401,7 +403,7 @@ encoding `-(insertionPoint) - 1`. For algorithmic boundary search, prefer the ex
 | `associateBy { keyOf(it) }` | `Map<K, T>` | keys = derived |
 | `partition { predicate(it) }` | `Pair<List, List>` | (matches, non-matches) |
 | `zip(other)` | `List<Pair<A, B>>` | truncates to shorter |
-| `windowed(windowSize)` / `windowed(windowSize, step, partialWindows)` | sliding sublists | `windowed(3)` → each length-3 view |
+| `windowed(windowSize)` / `windowed(windowSize, step, partialWindows)` | sliding sublists | `windowed(3)` → a new list for each stretch of 3 |
 | `chunked(chunkSize)` | consecutive blocks of ≤chunkSize | last chunk may be shorter |
 | `flatten()` | `List<List<T>>` → `List<T>` | one level |
 | `flatMap { }` | map-then-flatten | each element → a list; flattens one level |
@@ -645,8 +647,8 @@ fun main() {
   only `poll()` does. Printing a `PriorityQueue` shows heap array order, not sorted.
 - **Constructor overload trap:** `PriorityQueue<Int>(11)` is *initial capacity*, not a
   seed value. `PriorityQueue<Int>(compareByDescending { it })` is the comparator form.
-  Always annotate the generic (`PriorityQueue<Int>(...)`) so the comparator's `it` is
-  typed.
+  State the element type once, on the queue (`PriorityQueue<Int>(...)`) or on the comparator
+  (`compareBy<Task> { ... }`); with neither, `it` has no type and the line does not compile.
 - **`poll()`/`peek()` return `null` on empty**, not an exception — guard with
   `isNotEmpty()` or handle the null.
 - **Comparator subtraction can overflow.** Prefer
@@ -917,8 +919,8 @@ fun main() {
 
 | Char test | Call |
 |---|---|
-| Is `0`–`9`? | `character.isDigit()` |
-| Is a letter? | `character.isLetter()` |
+| A digit? | `character.isDigit()`; also true for digits of other scripts, such as `'५'`. For `0`–`9` only: `character in '0'..'9'` |
+| Is a letter? | `character.isLetter()`; also true for `'é'`. For `a`–`z` only: `character in 'a'..'z'` |
 | Letter or digit? | `character.isLetterOrDigit()` |
 | Lowercase it | `character.lowercaseChar()` *(1.5+; older: `toLowerCase()` — deprecated)* |
 | Uppercase it | `character.uppercaseChar()` |
@@ -1197,7 +1199,8 @@ fun main() {
 
 ⚠️ **Operator precedence:** infix bit functions bind **tighter** than comparisons but
 you should still parenthesise for readability and safety, e.g. write
-`(mask and 1) == 1`. `Int` shifts use only the low five bits of the shift count,
+`(mask and 1) == 1`. Arithmetic binds tighter still: `1 shl n - 1` means `1 shl (n - 1)`,
+so the mask with the lowest `n` bits set needs its brackets, `(1 shl n) - 1`. `Int` shifts use only the low five bits of the shift count,
 so `1 shl 40` behaves like `1 shl 8`, not like a 40-bit integer. Use
 `1L shl 40` for a `Long` mask.
 

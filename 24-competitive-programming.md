@@ -161,7 +161,9 @@ The answer here is simple: during a contest, do not let a model think for you. R
   get code or a description of the solution, and forbids asking one to explain a rejected submission. Literal translation and
   completion of syntax are allowed.
 - [AtCoder](https://info.atcoder.jp/entry/llm-rules-en) (rules of 14 October 2026) forbids generative AI in its ABC, ARC and AGC contests,
-  including AI-based code completion, with translation as the main exception. The heuristic contest has its own rules.
+  including AI-based code completion, with translation of the statement as the main exception. Code that an AI wrote *before* the contest is allowed only
+  if it was public on the web before the start and you put its URL in your submission; that includes a library or template you copied from someone else.
+  The heuristic contest has its own rules.
 
 Outside running contests, both leave you free to use what you like for practice. The rules follow the technology and change often, so read them
 before your first contest. For *learning*, the advice of [chapter 22](22-study-plan-and-problem-sets.md#1-how-to-actually-learn-dsa)
@@ -373,7 +375,7 @@ For the hashing pattern itself, see [05 · Hashing](05-hashing.md).
 | Verdict | Means | First things to check |
 |---------|-------|-----------------------|
 | **WA** (Wrong Answer) | Output differs on some test | Edge cases (n=0, n=1, all-same, negatives); integer **overflow** (use `Long`); a logic bug — **stress-test it** |
-| **TLE** (Time Limit Exceeded) | Too slow | Complexity too high; slow **I/O** (see [§4](#4-kotlin-for-cp)); an accidental O(n²); unnecessary allocation in a hot loop |
+| **TLE** (Time Limit Exceeded) | Too slow | Complexity too high; slow **I/O** (see [§4](#4-kotlin-for-cp)); an accidental O(n²); unnecessary allocation in a hot loop; on a Java version before 14, `IntArray.sort()` against an input built to slow it down ([why](08-sorting-and-intervals.md#-the-kotlinjvm-detail-you-must-know)) |
 | **MLE** (Memory Limit Exceeded) | Too much memory | Oversized DP tables; adjacency matrix for a sparse graph; boxed collections; retaining arrays from old test cases; buffering enormous output |
 | **RE** (Runtime Error) | Crash | Array out of bounds; `StackOverflowError` from deep recursion; division by zero; null |
 
@@ -948,6 +950,11 @@ for ($seed = 1; $seed -le 10000; $seed++) {
     }
 }
 ```
+
+Every round starts Python once and Java twice. On one laptop that took about half a second, so all 10,000 rounds need
+about an hour and a half. Begin with 200. For many more, let `gen.py` print a few hundred cases into one file, with their number in the first line; both
+programs already read several cases, and that also shows leftovers from the previous case. When the outputs differ, the first line that differs tells you
+which case it is.
 
 The technique is **generate → run both → compare tokens → stop on the first
 mismatch → debug the tiny case**. Use fixed seeds so failures reproduce. Bias
