@@ -1,18 +1,18 @@
 # 10 · Linked Lists
 
-> **Linked lists are the interview world's favourite pointer gym.** In real systems
-> arrays usually win on speed (cache locality), so linked lists survive mostly as an
-> *interview* topic and inside *systems* structures — **least recently used (LRU)**
-> caches, free lists, adjacency lists, allocator blocks. What they test is whether
-> you can manipulate `next` pointers without losing the list, off by one node, or
-> dereferencing null.
-> Master six techniques — **dummy head, three-pointer reverse, fast & slow, splice,
-> two-list partition, and node+hashmap** — and every problem here becomes routine.
+> **A sequence in which each item knows only where the next one is.** Adding or removing in the middle means changing a couple of references instead of shifting everything after it.
+> The price is that you can no longer jump to position 500; you have to walk there.
 
-> 🧠 **Reframe:** A linked list has no indices — **every variable you hold is your only lifeline to the nodes behind it**. Never write `node.next = ...` until you have asked *"What node did `node.next` point to, and is another variable still holding it?"* Save the forward path first, then rewire.
+The operations are short, often four lines, and easy to get wrong, because changing one reference can cut off the rest of the list for good. So the method in this chapter is to **draw the list before and after every change**.
+Once you can do that, a handful of moves covers nearly every problem: a dummy first node, reversing, two pointers at different speeds, merging, splitting into two lists, and combining a list with a hash map.
+
+You need O(1) and O(n) from chapter 03, hash maps from [chapter 05](05-hashing.md), and the stack from [chapter 09](09-stacks-and-queues.md) in one place. The recursive versions can wait until you have read the first part of
+[chapter 15](15-recursion-and-backtracking.md).
+
+**First reading:** from here to the end of "Merge Two Sorted Lists", then removing the n-th node from the end, and the LRU cache, with worked problems 1–5. **Second reading:** k-groups, merging `k` lists, palindrome, intersection,
+random pointers, the multilevel list, and sorting.
 
 **In this chapter:**
-[Question decoding](#-question-decoding--values-nodes-or-structure) ·
 [Why they exist](#-why-linked-lists-exist) ·
 [Kotlin node & nullability](#-the-kotlin-node--nullability-idioms) ·
 [Dummy head](#-the-dummysentinel-head) ·
@@ -26,103 +26,55 @@
 [Add two numbers, reorder, flatten](#-add-two-numbers-reorder-flatten) ·
 [LRU cache](#-lru-cache--doubly-linked-list--hashmap) ·
 [Sort a list](#-sort-a-linked-list--bottom-up-merge-sort) ·
+[Question decoding](#-question-decoding--values-nodes-or-structure) ·
 [Problem set](#-problem-set--linked-lists) ·
 [References](#-references--further-reading) ·
 [Problem index](#-problem-index)
 
 ---
 
-## 🧭 Question decoding — values, nodes, or structure?
-
-Linked-list prompts often sound alike but expect different kinds of answers.
-Clarify **identity** (the same node object, `===`) versus **value
-equality** (`==` on `` `val` ``), and **mutation**, before moving a pointer.
-
-| Extract from the question | Clarify/write down | Why it changes the solution |
-|---|---|---|
-| **Expected answer** | Return a value, a node object, a new head, or mutate **in place** (rewire the given nodes, no copy)? | An equal-valued node is wrong when the caller needs **node identity**. |
-| **Node shape** | Singly, doubly, random pointer, child pointer? | Determines which links must be preserved/restored. |
-| **Ownership** | May nodes be reused? Must the result be a deep copy? | Reuse enables `O(1)` splicing; deep copy requires new nodes. |
-| **Input guarantees** | Sorted? Acyclic? Non-empty? Valid `n`? | Enables merge logic or protects null-sensitive operations. |
-| **Space constraint** | Is a `HashSet`/map allowed? | Often separates the simple solution from Floyd/interleaving. |
-| **Postcondition** | Must the original list be restored? | Palindrome checks and temporary weaving may require a cleanup pass. |
-
-```mermaid
-flowchart TD
-    A["Linked-list prompt"] --> B{"What must be returned?"}
-    B -->|"node identity"| C["Preserve and compare references"]
-    B -->|"new head / mutation"| D["Plan pointer rewiring"]
-    B -->|"deep copy"| E["Map original→copy<br/>or safe interleaving"]
-    D --> F{"Can the head change?"}
-    F -- yes --> G["Use a dummy head"]
-    F -- no --> H["Track predecessor explicitly"]
-    G --> I["Before every write:<br/>save the path forward"]
-    H --> I
-```
-
-### The pointer-write walkthrough
-
-For every line shaped like `node.next = ...`, narrate these four steps before
-writing it:
-
-1. **Name the edge being destroyed.** In reversal, `current.next` currently leads to
-   the untouched suffix.
-2. **Save anything still needed.** `val next = current.next` keeps the only route
-   forward.
-3. **Perform one structural change.** `current.next = prev` moves exactly one node
-   from the untouched suffix to the reversed prefix.
-4. **Re-establish the invariant.** Advance `prev = current; current = next`, then check
-   that `prev` is a complete reversed prefix and `current` is still the untouched
-   suffix.
-
-This is also a debugging method: draw only the nodes currently named by local
-variables and the arrows they own. If an unreachable node appears, the path was
-overwritten before it was saved.
-
----
-
 ## 🔗 Why linked lists exist
 
 ### In one line
-A linked list trades **contiguous memory** for **O(1) structural edits**: given a
-node, you can **splice** it in or out — insert or delete by rewiring a couple of
-pointers, with no shifting of later nodes.
+Each item sits in its own small object, a **node**, together with a reference to the next node. The items can be anywhere in memory; the references give the order.
 
-### 🌍 Real-world analogy
-A treasure hunt. Each clue (node) holds a prize (value) and tells you where the *next*
-clue is (pointer). To insert a new clue mid-hunt you just rewrite two arrows — you
-don't renumber the whole map the way inserting into a numbered list would.
+Take a playlist: A, B, D. In an array the songs sit side by side, so inserting C before D means moving D and everything after it. In a linked list nothing moves:
+
+```text
+before:   head -> [A] -> [B] -> [D] -> null
+
+step 1:   make [C] point to D                  head -> [A] -> [B] -> [D] -> null
+                                                              [C] ----^
+
+step 2:   make [B] point to C                  head -> [A] -> [B]    [D] -> null
+                                                              |      ^
+                                                              +>[C]--+
+```
+
+Two references changed, whether the list has four songs or four million. **The order of the steps matters.** If you point B at C first, nothing refers to D any more, and D and everything behind it is lost. C must learn where D is while B still knows.
+
+`head` is just a variable that refers to the first node, and `null` after the last node means "the end". That is the entire structure: if you hold `head`, you can reach everything by walking.
 
 ### 🧠 Why it works — and why arrays usually win anyway
 
 | | Array / `ArrayList` | Linked list |
 |---|---|---|
 | Index access `a[i]` | **O(1)** random access | **O(n)** — must walk from head |
-| Insert/delete **given the position** | O(n) (shift the tail) | **O(1)** (rewire pointers) |
+| Insert after a node you hold, or delete the one after it | O(n) (shift the tail) | **O(1)** (rewire pointers) |
 | Insert/delete **by value** (must find it first) | O(n) | O(n) (search dominates) |
 | Memory | one contiguous block, tiny overhead | node + pointer each; scattered |
 | Cache behaviour | **excellent** (prefetch-friendly) | **poor** (pointer chasing) |
 
-> ⚠️ **Be honest in interviews:** the O(1) insert is only free *if you already hold the
-> node*. If you have to search for it, you pay O(n) anyway — and then an array is
-> usually faster in practice because of **cache locality**. Modern CPUs devour
-> contiguous memory; a linked list's scattered nodes cause cache misses on every hop.
-> This is why `ArrayList` beats `LinkedList` for almost all real workloads.
+Look hard at rows two and three. The famous O(1) insert is only O(1) *if you already hold the node before the place*. If you must first find it, you walk, and that is O(n). Holding only the node you want to *delete* is not enough in a list with arrows in one direction, since the arrow to change belongs to the node before it.
+
+An array also has to do O(n) work for that insert, yet it is usually faster. A processor reads memory in small blocks and guesses that you will want the neighbours next (the **cache**, see [chapter 04](04-arrays-and-strings.md#the-memory-model)). Array items *are* neighbours. List nodes are scattered, so many hops wait for main memory. For ordinary
+work in Kotlin, use `ArrayList` or `ArrayDeque`, not `java.util.LinkedList`.
 
 **So where do they genuinely earn their place?**
-- **LRU caches** — O(1) move-to-front + O(1) evict-from-tail (this chapter's finale).
-- **Free lists / memory allocators** — splice free blocks in/out in O(1).
-- **Adjacency lists** for [graphs](13-graphs-fundamentals.md).
-- Anywhere you hold a reference to the node you want to remove (intrusive lists).
-
-```mermaid
-flowchart LR
-    H["head"] --> A["10 · next"] --> B["20 · next"] --> C["30 · next"] --> N["null"]
-```
-
-> 🏭 **Where this is actually used.** Allocator free lists, LRU recency order, and
-graph adjacency lists all splice a node in O(1) once you hold it — the job
-arrays cannot do.
+- **Caches that drop the least recently used item** (LRU): a hash map gives you the node directly, so moving it is really O(1). This is the main worked example later on.
+- **Memory allocators**, which chain together the free blocks, using the free memory itself to hold the references.
+- **Hash tables**, whose buckets chain colliding entries, as in [chapter 05](05-hashing.md).
+- **Data that several versions share.** Two lists can have the same tail without copying it, which is how immutable lists in functional languages work.
 
 > 📖 **Go deeper:** [Linked list (Wikipedia)](https://en.wikipedia.org/wiki/Linked_list) ·
 > [VisuAlgo · Linked List](https://visualgo.net/en/list) ·
@@ -147,11 +99,31 @@ class ListNode(var `val`: Int) {
 For your own structures you'd name it normally (`value`), but on LeetCode you're stuck
 writing `` node.`val` `` — a small tax worth remembering so it doesn't surprise you.
 
+### Two kinds of assignment
+
+Most confusion with linked lists comes from two lines that look alike:
+
+```text
+current = current.next          moves your finger to the next node. The list is unchanged.
+current.next = other            changes an arrow in the list. Your finger stays where it is.
+```
+
+A variable such as `current` is a finger pointing at a node. Several fingers may point at the same node, and copying one (`val saved = current`) does not copy the node. A node exists as long as *something* refers to it. When you overwrite the last reference to a node, you cannot get it back.
+
+### The pointer-write walkthrough
+
+So before any line of the form `node.next = …`, go through four steps:
+
+1. **Which arrow am I about to destroy?** The one `node.next` holds now.
+2. **Do I still need what it points to?** If so, is another variable holding it? If not, save it: `val next = node.next`.
+3. **Make one change.**
+4. **Say what is true now.** For example "everything before `current` is reversed, everything from `current` on is untouched."
+
+When code goes wrong, use the same steps to debug: draw the nodes your variables point at, draw their arrows, and execute one line at a time. A node that no arrow or finger reaches was overwritten before it was saved.
+
 ### ⚠ Nullability makes pointer code *safer* but *noisier*
 
-Kotlin forces `next` to be `ListNode?` (nullable), so the compiler **won't let you
-forget** the end-of-list case — a real advantage over Java's silent NPEs. The price is
-more `?.` and `!!`. The idioms that keep it clean:
+In Kotlin the type of `next` is `ListNode?`; the `?` says it may be `null`. The compiler then refuses code that forgets the end of the list. The price is some extra punctuation: `a?.b` means "`b`, or null if `a` is null", and `a!!` means "I promise this is not null; crash if I am wrong". The usual patterns:
 
 ```kotlin
 class ListNode(var `val`: Int, var next: ListNode? = null)
@@ -172,11 +144,11 @@ fun pointerIdioms(
     }
 
     // 2) Safe-call chains for peeking ahead:
-    while (fast?.next != null) { /* fast and fast.next both known non-null */ }
+    if (fast?.next != null) { /* here fast and fast.next are both known to be non-null */ }
 
     // 3) !! only when you have PROVEN non-null (e.g. just after a null check):
     if (head?.next != null) {
-        head.next!!.next = head // OK: the check above guarantees head.next
+        head.next!!.next = head // OK: the check above guarantees head.next (this line turns one arrow round)
     }
 
     // 4) Elvis ?:  — "this if non-null, otherwise that"
@@ -184,10 +156,9 @@ fun pointerIdioms(
 }
 ```
 
-> 💡 **`!!` discipline:** every `!!` is a promise to the compiler *and* a landmine. Use
-> it only when a prior check guarantees non-null (or a dummy node guarantees it).
-> Prefer restructuring so the smart-cast does the work. A stray `!!` on an empty-list
-> edge case is the #1 linked-list crash.
+> 💡 Write `!!` only when you can point at the line that guarantees it. Then test your code on an empty list and on a list of one node, because that is where a wrong promise crashes.
+
+You will see the `ListNode` class repeated in every code block below. That is only so each block can be copied and run by itself.
 
 > 📖 **Go deeper:** [Kotlin standard library](https://kotlinlang.org/api/latest/jvm/stdlib/) ·
 > [Kotlin collections](https://kotlinlang.org/docs/collections-overview.html)
@@ -200,28 +171,41 @@ fun pointerIdioms(
 Allocate a throwaway node **before** the real head so that "insert/delete at the front"
 stops being a special case — the list *never* looks empty from the builder's side.
 
-> 🌍 **Real-world analogy.** A rail of coat hangers with an empty hook bolted at the
-far left that never holds a coat. Every coat hangs after some hook that already
-exists — including the first real coat, which hangs after the empty one. When
-you are done you ignore the empty hook; the first real coat is the start of the
-rail.
-
 ### 🧠 Why it works — the named technique
-Almost every linked-list bug is an **edge case at the head**: deleting the first
-node, building a result when you don't yet know the first element, merging when
-one list is empty.
+**The problem.** Remove every node whose value is 7 from `7 → 3 → 7 → 5`.
 
-A **dummy head** (also called a **sentinel** — a node that holds no real payload
-and exists only to erase boundary cases) is
-`val dummy = ListNode(0); dummy.next = head`. You always have a valid "previous"
-node to write through. Build with a `tail` cursor and **return `dummy.next`** —
-the real head, whatever it turned out to be.
+To remove a node, you change the arrow *of the node before it*. For the second 7 that is node 3: make it point to 5. For the first 7 there is no node before it. So the plain version needs separate code: "while the head is a 7, move the head", then a loop for the rest, plus a check for the case where nothing is left. Three pieces of code for one idea, and most mistakes are in
+the first and last.
 
-```mermaid
-flowchart LR
-    D["dummy"] --> A["? · first real node"] --> B["... · ..."] --> N["null"]
-    style D fill:#f9f,stroke:#333
+**What is awkward is only that the first node lacks a predecessor. So give it one:**
+
+```text
+dummy -> 7 -> 3 -> 7 -> 5 -> null         `before` points at dummy
+dummy ------> 3 -> 7 -> 5 -> null         next was a 7: skip it, `before` stays
+dummy ------> 3 -> 7 -> 5 -> null         next is a 3: move `before` to 3
+dummy ------> 3 ------> 5 -> null         next was a 7: skip it
 ```
+
+Now every real node has a node before it and one rule handles them all. At the end the answer is `dummy.next`, whatever is first by then, or `null` if everything was removed. The value inside the dummy is never read. A placeholder like this is also called a **sentinel**.
+
+```kotlin
+class ListNode(var `val`: Int, var next: ListNode? = null)
+
+// LC 203 — Remove Linked List Elements
+fun removeElements(head: ListNode?, target: Int): ListNode? {
+    val dummy = ListNode(0, head)
+    var before = dummy
+    while (true) {
+        val candidate = before.next ?: return dummy.next    // end of the list
+        if (candidate.`val` == target) before.next = candidate.next   // skip it; `before` stays put
+        else before = candidate
+    }
+}
+```
+
+Why does `before` stay after a removal? Because the *new* next node has not been examined yet. Moving on would miss the second of two 7s in a row.
+
+The same trick helps when you **build** a list. The first item you add would otherwise be a special case ("is the result still empty?"). Keep a `tail` finger on the last node so far, starting at the dummy:
 
 ```kotlin
 class ListNode(var `val`: Int, var next: ListNode? = null)
@@ -235,13 +219,7 @@ fun buildWithDummy(): ListNode? {
 }
 ```
 
-Use it whenever you **build** a list (merge, partition, add-two-numbers) or **delete**
-nodes that might include the head (remove-nth, remove-duplicates). It's the single
-highest-value habit in this chapter — treat it as reflexive.
-
-> 🏭 **Where this is actually used.** Allocator free lists and LRU caches keep dummy
-head (and often dummy tail) nodes so insert and delete at either end are the same
-splice as a middle node.
+Use a dummy whenever the first node might be removed or is not known yet. It costs one small object.
 
 > 📖 **Go deeper:** [VisuAlgo · Linked List](https://visualgo.net/en/list) ·
 > [Sedgewick · Stacks, queues and linked lists](https://algs4.cs.princeton.edu/13stacks/)
@@ -256,26 +234,30 @@ splice as a middle node.
 Walk the list once, flipping each node's `next` to point **backwards**, carrying three
 pointers: `prev`, `current`, and a saved `next`.
 
-> 🌍 **Real-world analogy.** A line of people holding the shoulders of the person
-in front. To turn the line around, each person lets go and grabs whoever was
-behind — but they must glance forward first, or the rest of the line walks off
-and is lost.
+**The slow way.** Copy the values into an `ArrayList`, walk the list again and write them back in reverse. O(n) time, which is as good as it gets, but O(n) extra memory. **What is unnecessary?** The values. We want the same nodes with their arrows turned round, and each arrow can be turned where it is.
+
+**First attempt, which fails.** For each node, `current.next = previous`. After doing that to node 1 of `1 → 2 → 3`, node 1 points to null. And how do we get to node 2? The only arrow leading there was the one we just overwrote. So save it first.
 
 #### 🧠 Why it works — the invariant
-> **Invariant:** at the top of each iteration, `prev` heads a fully-reversed prefix and
-> `current` heads the untouched suffix. Reversing one link (`current.next = prev`) moves exactly
-> one node from the front of the suffix to the front of the reversed prefix.
+> **Invariant:** `prev` is the first node of the part already reversed, and `current` is the first node of the part not yet touched.
 
-The only trap is that overwriting `current.next` **destroys your path forward** — so you
-must **save `next` first**. When `current` becomes null, `prev` is the new head.
+One step of the loop, on `1 → 2 → 3 → 4`, starting when 1 has been reversed:
 
-```mermaid
-flowchart TD
-    S0["start: prev=null, current=10→20→30"] --> S1["save next=20; 10.next=null; prev=10; current=20"]
-    S1 --> S2["save next=30; 20.next=10; prev=20; current=30"]
-    S2 --> S3["save next=null; 30.next=20; prev=30; current=null"]
-    S3 --> S4["current==null → return prev = 30→20→10"]
+```text
+before           null <- 1     2 -> 3 -> 4 -> null
+                         prev  current
+
+save             null <- 1     2 -> 3 -> 4 -> null
+                         prev  cur  next
+
+turn the arrow   null <- 1 <- 2     3 -> 4 -> null
+                         prev cur   next
+
+move fingers     null <- 1 <- 2     3 -> 4 -> null
+                              prev  current
 ```
+
+The last picture has the same shape as the first, with one more node on the left. So the invariant holds again, and after `n` steps everything is on the left. Then `current` is null and `prev` is the new head.
 
 ```kotlin
 class ListNode(var `val`: Int, var next: ListNode? = null)
@@ -309,8 +291,13 @@ Return `prev` = `4→3→2→1`. ✓
 **⏱️** O(n) time, **O(1)** space, one pass.
 
 #### The recursive version — "trust the recursion"
-Reverse everything *after* `head`, then make the node after `head` point back to
-`head`:
+*Second reading, after the first part of [chapter 15](15-recursion-and-backtracking.md).* Reverse everything *after* `head`, then make the node after `head` point back to `head`. For `1 → 2 → 3`, suppose the inner call has already turned `2 → 3` into `3 → 2`:
+
+```text
+after the inner call      1 -> 2 <- 3        node 1 still points at 2, which is now the last
+head.next.next = head     1 <=> 2 <- 3       2 points at 1, and 1 at 2
+head.next = null          null <- 1 <- 2 <- 3
+```
 
 ```kotlin
 class ListNode(var `val`: Int, var next: ListNode? = null)
@@ -325,15 +312,43 @@ fun reverseListRec(head: ListNode?): ListNode? {
 }
 ```
 
-> 💡 **"Trust the recursion":** don't trace all `n` frames. Assume `reverse(head.next)`
-> correctly reversed the rest; your only job is to fix the *one* link between `head` and
-> `head.next`. That mental leap is the whole skill. ⚠️ But note the **O(n) stack** — on
+> 💡 Do not trace all `n` calls. Assume the call on the shorter list works, and check that your few lines finish the job. ⚠️ But note the **O(n) stack** — on
 > `n = 10⁵` this can overflow (see [call-stack limits](09-stacks-and-queues.md#-the-call-stack--recursion-as-an-explicit-stack)); the iterative version is safer.
 
 ### Reverse in k-Groups & Reverse a Sublist
 
-Both are the three-pointer reverse **bounded** by careful boundary bookkeeping — the
-place a dummy head earns its keep.
+Reversing only part of a list adds one difficulty: joining the reversed part to what comes before and after it.
+
+**Reverse the nodes at positions `left..right`** (LC 92). In `1 → 2 → 3 → 4 → 5` with 2 to 4, the result is `1 → 4 → 3 → 2 → 5`. Keep a finger `before` on the node before the section (a dummy makes sure one exists). Then take the nodes of the section one at a time and move each to the *front* of the section:
+
+```text
+1 -> 2 -> 3 -> 4 -> 5        before = 1, tail = 2 (it is first now and will be last)
+1 -> 3 -> 2 -> 4 -> 5        moved 3 to just after `before`
+1 -> 4 -> 3 -> 2 -> 5        moved 4 to just after `before`
+```
+
+Because `tail` stays on the same node and `tail.next` is always the first node not yet moved, the join with the rest of the list is right at every moment, not only at the end.
+
+```kotlin
+class ListNode(var `val`: Int, var next: ListNode? = null)
+
+// LC 92 — Reverse Linked List II. Positions count from 1; 1 <= left <= right <= length.
+fun reverseBetween(head: ListNode?, left: Int, right: Int): ListNode? {
+    val dummy = ListNode(0, head)
+    var before = dummy
+    repeat(left - 1) { before = before.next!! }
+    val tail = before.next!!
+    repeat(right - left) {
+        val moved = tail.next!!            // the node to move
+        tail.next = moved.next             // take it out
+        moved.next = before.next           // put it in front of the section
+        before.next = moved
+    }
+    return dummy.next
+}
+```
+
+**Reverse in groups of `k`** (LC 25). With `k = 2`, `1 → 2 → 3 → 4 → 5` becomes `2 → 1 → 4 → 3 → 5`; the 5 is alone and stays. For each group: check that `k` nodes remain, reverse them, and join. After a group is reversed, its old first node is its last, so that is the node that must point to the next group:
 
 ```kotlin
 class ListNode(var `val`: Int, var next: ListNode? = null)
@@ -359,44 +374,27 @@ fun reverseKGroup(head: ListNode?, k: Int): ListNode? {
 ```
 
 **⏱️ Complexity:** `O(n)` time and `O(n/k)` recursive call-stack space—`O(n)` in
-the extreme case `k=1`. The pointer rewiring itself is **in-place** (existing
-nodes are reused; no second list is allocated), but this recursive version is
-**not O(1) auxiliary space**. Use an iterative dummy-head/group-boundary
-version when constant extra space or deep-input safety is required.
-
-**Reverse a sublist between positions `left..right`** (LC 92) uses a dummy head, walks
-`prev` to just before `left`, then **head-inserts** each following node to flip the
-segment in place. Getting the four boundary links right (before-left, the two ends of
-the reversed run, after-right) is the entire difficulty — draw it.
-
-> 🏭 **Where this is actually used.** Undo buffers and one-way event logs reverse a
-chain so the most recent action is visited first, without storing a `prev`
-pointer on every node.
+the extreme case `k=1`. No nodes are created, but the waiting calls use memory, so this version is **not O(1) extra space**. For that, use a loop: count `k` nodes ahead,
+call the `reverseBetween` idea on that group from a finger `before`, then set `before` to the group's new last node and repeat.
 
 > 📖 **Go deeper:** [VisuAlgo · Linked List](https://visualgo.net/en/list) ·
 > [NeetCode · Linked List](https://neetcode.io/practice) ·
 > [call-stack limits](09-stacks-and-queues.md#-the-call-stack--recursion-as-an-explicit-stack)
 
-> 🔗 **How do you find the middle or detect a loop without `O(n)` extra memory or a length pre-pass?** In an array you compute `size / 2` in `O(1)`, but a linked list forces you to walk. Running two pointers at different speeds turns relative motion into a ruler.
+Reversing used several fingers on neighbouring nodes. The next idea uses two fingers that move at different speeds.
 
 ---
 
 ## 🐢🐇 Fast & slow pointers
 
-The **Floyd tortoise-and-hare** family (named for Robert Floyd): one pointer
-moves **one** step, another **two**. Their *relative* speed exposes the middle,
-**cycles** (a loop where following `next` never hits null), and cycle entrances —
-all in **O(1) space**.
-
-> 🌍 **Real-world analogy.** Two walkers on a footpath, one taking twice as long a
-stride. On a dead-end path the faster walker hits the fence first and the slower
-one is halfway. On a circular track they must meet.
+Let one finger move one node per step and the other two. When the fast one has covered the whole list, the slow one is halfway. And if the list loops back on itself, the fast one can never reach the end, and will catch the slow one from behind. Both facts cost no extra memory. The method is known as Floyd's **tortoise and hare**, after Robert Floyd.
 
 ### Find the Middle
 
 #### 🧠 Why it works — and the odd/even off-by-one
-When `fast` (2×) reaches the end, `slow` (1×) is at the **halfway** point. The only
-decision is *which* middle for even length:
+**The plain way** walks the list to count `n` nodes, then walks `n / 2` again. It is O(n) and perfectly acceptable. With two speeds you do it in a single walk, which matters when the middle is only the first step of something else.
+
+When `fast` reaches the end, `slow` has made half as many moves. The only decision is *which* middle you want when the length is even:
 
 ```kotlin
 class ListNode(var `val`: Int, var next: ListNode? = null)
@@ -435,31 +433,31 @@ On odd `1→2→3→4→5`, the same loop stops with `slow` on **3**, `fast` on 
 If `fast` ever meets `slow`, there's a cycle; then **resetting one pointer to the head
 and stepping both by one** makes them meet exactly at the **cycle entrance**.
 
+**The slow way.** Walk along and put each node in a `HashSet`. The first node that is already in the set is where the loop begins. It is O(n) time and correct; its cost is O(n) memory. Compare nodes, not values: two different nodes may hold the same number.
+
+**Can we do without the memory?** First, only *is there* a loop? Send two walkers, one twice as fast. Without a loop, the fast one reaches `null`. With a loop, both end up going round. Each step the fast one gains one node on the slow one, so the distance between them shrinks 3, 2, 1, 0. It cannot jump over.
+
+They meet somewhere in the loop, though, not necessarily at its entrance. Finding the entrance needs a little arithmetic.
+
 #### 🧠 Why it works — the algebra (this is the interview gold)
 
-Name the distances (see diagram): `F` = head → entrance, `a` = entrance → meeting
-point, `b` = meeting point → entrance (rest of the loop). Cycle length `C = a + b`.
+Call the number of steps from the head to the entrance `F`, and the length of the loop `C`. Suppose the walkers meet after `s` steps. The slow one has then taken `s` single steps and the fast one has moved `2s` nodes.
 
 ```mermaid
 flowchart LR
-    Head["head"] -->|"F"| E["entrance"]
-    E -->|"a"| M["meeting point"]
-    M -->|"b"| E
+    Head["head"] -->|"F steps"| E["entrance"]
+    E -->|"s − F steps"| M["meeting point"]
+    M -->|"rest of the loop"| E
 ```
 
-Once `slow` enters the cycle, the gap from `fast` behind `slow` closes by exactly 1 node
-per step, so `fast` cannot skip over `slow` and must catch it within `C` steps — before
-`slow` finishes its first lap. When they meet, fast may have completed **one or more**
-extra laps:
-- `slow` has travelled `F + a`.
-- `fast` has travelled `F + a + kC` for some integer `k ≥ 1`.
-- `fast = 2 · slow` ⟹ `F + a + kC = 2(F + a)` ⟹
-  `F = kC - a = (k-1)C + b`.
+1. They stand on the same node of the loop, and the fast one has gone `2s − s = s` nodes further. Extra steps that bring you back to the same node of a loop are whole laps. So **`s` is a multiple of `C`**.
+2. The slow one is now `s − F` steps past the entrance. If it walks `F` more, it will be `s` steps past the entrance.
+3. But `s` steps are whole laps, so it will be *at* the entrance.
+4. A finger starting at the head also needs exactly `F` steps to the entrance. Let both walk one step at a time, and they arrive together. ∎
 
-Walking `F` steps from the meeting point therefore means walking `b` steps to the
-entrance plus `(k-1)` complete cycles, ending at the entrance. Set `start = head`,
-keep `slow` at the meeting point, and advance both one step at a time: after `F`
-steps they **collide at the entrance**. ∎
+(They cannot meet earlier on the way: before the entrance, the finger from the head is not in the loop at all. If the loop begins at the head itself, `F = 0`, and the meeting point already is the entrance.)
+
+With the numbers of the dry run below: `F = 1`, `C = 3`, and they meet after `s = 3` steps, one lap. One more step takes the slow one to the entrance, and the head is one step away from it too.
 
 ```kotlin
 class ListNode(var `val`: Int, var next: ListNode? = null)
@@ -473,7 +471,7 @@ fun detectCycle(head: ListNode?): ListNode? {
         if (slow === fast) {                     // meeting inside the cycle
             var start = head
             while (start !== slow) { start = start?.next; slow = slow?.next }
-            return start                         // entrance because F ≡ b (mod cycle length)
+            return start                         // both needed F steps to the entrance
         }
     }
     return null                                  // fast hit null → no cycle
@@ -491,7 +489,7 @@ Phase 1 — find a meeting:
 
 | step | slow | fast | meet? |
 |---:|---|---|---|
-| start | 1 | 1 | no |
+| start | 1 | 1 | not tested: both start here |
 | 1 | 2 | 3 | no |
 | 2 | 3 | 2 | no |
 | 3 | 4 | 4 | yes — meeting at 4 |
@@ -513,9 +511,7 @@ Return `start` = node **2**. ✓
   repeat *is* the entrance. Simpler to derive but **O(n) space** — Floyd's O(1) space is
   the expected answer, so know both and state the trade-off.
 
-> 🏭 **Where this is actually used.** Cycle detection in pointer structures —
-corrupted allocator free lists, and any chain that should end at null. The same
-tortoise-and-hare idea finds a repeated index in an implicit functional graph.
+It also works where there is no list at all. If every number leads to exactly one other, as `i → numbers[i]` does, following them is walking a list. [Find the Duplicate Number](https://leetcode.com/problems/find-the-duplicate-number/) (287) is solved that way.
 
 > 📖 **Go deeper:** [Cycle detection (Wikipedia)](https://en.wikipedia.org/wiki/Cycle_detection) ·
 > [VisuAlgo · Linked List](https://visualgo.net/en/list)
@@ -526,14 +522,18 @@ tortoise-and-hare idea finds a repeated index in an implicit functional graph.
 
 ### Merge Two Sorted Lists
 
-> 🌍 **Real-world analogy.** Two stacks of already-sorted exam scripts. You always
-take the lower mark from the two tops and lay it on a new pile. When one stack
-runs out, you dump the rest of the other on the end.
-
 #### 🧠 Why it works
-Same **merge invariant** as [merge sort](08-sorting-and-intervals.md#merge-sort): the
-next-smallest overall is at one of the two heads. A **dummy head** lets you append
-without a first-element special case; splice the smaller head and advance it.
+[Merge sort](08-sorting-and-intervals.md#merge-sort) already contains the idea: the smallest value not yet used is at the front of one of the two lists, so compare the fronts and take the smaller. With arrays that needed a second array for the output. With lists we can reuse the nodes: "take" means pointing the last arrow of the result at the chosen node.
+
+```text
+result: dummy -> 1            first: 2 -> 4      second: 1 -> 3 -> 4
+                 ^tail
+
+1 is smaller:    dummy -> 1 -> 1                 first: 2 -> 4      second: 3 -> 4
+                               ^tail
+```
+
+When one list runs out, the other is already in order and already linked, so a single arrow attaches all of it. (With arrays you would have to copy it.)
 
 ```kotlin
 class ListNode(var `val`: Int, var next: ListNode? = null)
@@ -557,8 +557,9 @@ fun mergeTwoLists(list1: ListNode?, list2: ListNode?): ListNode? {
 ### Merge k Sorted Lists
 
 #### 🧠 Why it works — two optimal strategies
-Merging `k` lists of `N` total nodes naively (merge one-by-one) is O(N·k). Two ways to
-reach **O(N log k)**:
+**The slow way** keeps one result and merges the lists into it one after another. With 8 lists of 100 nodes, the nodes of the first list are walked again in each of the 7 merges. If `N` is the total number of nodes, that is O(N·k).
+
+**What is wasted?** Nodes merged early are read over and over. There are two ways to touch each less often, and both reach **O(N log k)**:
 
 1. **Min-heap of the `k` heads** (a **priority queue** that always yields the
    smallest remaining head). Always poll the global minimum, then push its
@@ -588,11 +589,6 @@ fun mergeKLists(lists: Array<ListNode?>): ListNode? {
 space (`O(log k)` call-stack space if recursive). See
 [heaps](12-heaps-and-priority-queues.md) for the priority-queue mechanics.
 
-> 🏭 **Where this is actually used.** External sort of data larger than RAM, and
-log-structured merge trees, merge sorted runs this way. OS process schedulers
-and top-K feeds use the same "always take the current min" idea with a heap of
-`k` heads.
-
 > 📖 **Go deeper:** [merge sort](08-sorting-and-intervals.md#merge-sort) ·
 > [heaps](12-heaps-and-priority-queues.md) ·
 > [Java SE API](https://docs.oracle.com/en/java/javase/21/docs/api/index.html)
@@ -603,16 +599,11 @@ and top-K feeds use the same "always take the current min" idea with a heap of
 
 ### Remove Nth Node From End — one pass, the gap technique
 
-> 🌍 **Real-world analogy.** A queue at a ticket window. You send a friend `n + 1`
-places ahead; when they walk out the door, you are standing immediately behind
-the person who should leave, so you can tap that person's shoulder without
-counting the whole queue.
-
 #### 🧠 Why it works
-You can't index from the end, but you can create a **fixed gap**. From a dummy,
-advance `fast` by `n + 1` so that when both pointers later move together, `slow`
-stays one node behind the target. When `fast` hits null, `slow` is the
-predecessor — the dummy is why "remove the actual head" is not a special case.
+**The plain way** counts the nodes, `L`, then walks to number `L − n` and removes the one after it. Two walks, still O(L). (Here `n` is the position from the end, with `1 ≤ n ≤ L`.) Interviewers ask for a single pass.
+
+You cannot look back from the end, but you can arrange for a second finger to be at the right place when the first one gets there. Keep the distance between them fixed. If `fast` is `n + 1` nodes ahead of `slow`, then when `fast` falls off the end, `slow` is `n + 1` places before that, which is the node just *before* the one to remove. That is where
+we need to be, since removal changes the previous node's arrow. A dummy handles the case where the first node is the one to go.
 
 ```kotlin
 class ListNode(var `val`: Int, var next: ListNode? = null)
@@ -642,7 +633,7 @@ fun removeNthFromEnd(head: ListNode?, n: Int): ListNode? {
 
 Return `dummy.next` = `1→2→3→5`. ✓
 
-**⏱️** O(n), one pass. The `n + 1` gap (not `n`) is the classic off-by-one — it lands
+**⏱️** O(L) for a list of `L` nodes, one pass. The `n + 1` gap (not `n`) is the classic off-by-one — it lands
 `slow` on the predecessor.
 
 ### Removing duplicates, partitioning, and reshaping
@@ -687,10 +678,6 @@ fun partition(head: ListNode?, x: Int): ListNode? {
 as rotating by `k % len`; connect tail→head into a ring, then break it `len − k%len`
 nodes along.
 
-> 🏭 **Where this is actually used.** Dropping the nth-oldest entry from a recency
-list, or the nth-from-last request in a buffer, in one pass — the same splice an
-LRU cache uses to unlink a node.
-
 > 📖 **Go deeper:** [VisuAlgo · Linked List](https://visualgo.net/en/list) ·
 > [NeetCode · Linked List](https://neetcode.io/practice)
 
@@ -702,9 +689,7 @@ LRU cache uses to unlink a node.
 Find the middle, **reverse the second half**, compare the two halves node-by-node —
 O(n) time, O(1) space.
 
-> 🌍 **Real-world analogy.** Folding a strip of printed tickets in half to check both
-halves match. You can only read the strip forwards, so you turn the back half
-around first, then walk both halves together.
+**The plain way** copies the values into an array and compares from both ends, as in [chapter 06](06-two-pointers-and-sliding-window.md). O(n) time, O(n) memory; give this answer first. The follow-up is "without the extra memory?"
 
 ### 🧠 Why it works
 You can't walk a singly linked list backwards, so you *make* a backward half by
@@ -762,8 +747,13 @@ Find end of first half (`fast?.next?.next`):
 
 `fast.next.next` is null → stop.
 
-`firstHalfEnd = 3`. Reverse `2→1` → `secondHead = 1→2`.
-Shape: `1→2→3` and `1→2`.
+`firstHalfEnd` is the 3. Reversing the part after it turns `2→1` into `1→2`, and `secondHead` is the last 1:
+
+```text
+before:   1 -> 2 -> 3 -> 2 -> 1 -> null
+after:    1 -> 2 -> 3 -> 2 <- 1          the right-hand 2 now ends the reversed half
+          first                secondHead
+```
 
 | first | second | equal? |
 |---|---|---|
@@ -780,9 +770,6 @@ Restore: reverse `1→2` back onto `firstHalfEnd.next`. Return `true`. ✓
 > space (copy values to an array, two-pointer check). Naming this trade-off unprompted
 > scores points.
 
-> 🏭 **Where this is actually used.** Validating a sequence that can only be read
-forwards — a tape, a singly linked log — without copying it into an array.
-
 > 📖 **Go deeper:** [VisuAlgo · Linked List](https://visualgo.net/en/list)
 
 ---
@@ -793,20 +780,23 @@ forwards — a tape, a singly linked log — without copying it into an array.
 Two pointers, each walking **its own list then the other**, meet at the intersection —
 or at `null` together if there is none.
 
-> 🌍 **Real-world analogy.** Two hiking trails that share the last stretch into town.
-Walk your trail then your friend's, and they walk theirs then yours: both cover
-the same total distance and meet at the junction — or at the car park if the
-trails never join.
+**The question.** Two lists may share their last part: from some node on, they are the *same nodes*. Find the first shared node.
+
+**The slow way.** Put all nodes of the first list in a `HashSet` and walk the second until you find one that is in it. O(m + n) time, O(m) memory.
+
+**Without the memory.** If both lists had the same length, you could walk them side by side and stop where the two fingers are on the same node. The trouble is only that one has a longer start. You could measure both lengths and let the longer one's finger start ahead by the difference. That is a complete O(1)-space solution.
 
 ### 🧠 Why it works — why the switch terminates
-Let list A have length `m = p + c` and B have `n = q + c`, where `c` is the shared
-tail (`p` and `q` here are prefix *lengths*, not pointers). Pointer `pointerA` walks A
-then B; `pointerB` walks B then A. Switching heads cancels the prefix-length
-difference: each pointer is allowed to traverse the same combined path length
-`m + n`. They may meet earlier (for example, when the heads are already the same),
-but no later than the second pass they are aligned at the intersection. If there
-is no intersection, both reach `null` together. No length pre-computation is
-needed.
+There is a neat way to get the same head start without counting: when a finger reaches the end of its list, send it to the start of the *other* list. In the picture below, list A has 2 nodes before the shared part and B has 3; the shared part has 2.
+
+```text
+step:       0    1    2    3    4     5     6    7    8
+finger A:   a1   a2   c1   c2   null  b1    b2   b3   c1
+finger B:   b1   b2   b3   c1   c2    null  a1   a2   c1      same node
+```
+
+Before arriving at `c1` for the second time, finger A has walked its own start, the shared part, and B's start; finger B has walked its own start, the shared part, and A's start. Same three pieces in a different order, so the same number of steps. If nothing is shared, both have walked everything after `m + n + 1` steps and
+are at `null` together, so the loop still ends. (If the starts have equal length, they meet on the first walk.)
 
 ```mermaid
 flowchart LR
@@ -831,10 +821,6 @@ fun getIntersectionNode(headA: ListNode?, headB: ListNode?): ListNode? {
 **⏱️** O(m + n) time, O(1) space, where `m` and `n` are the full list lengths.
 Use **`!==`** (identity), never `!=` (value equality).
 
-> 🏭 **Where this is actually used.** Finding a shared object in two ownership
-chains; persistent lists that share a tail so two versions do not copy the
-common suffix.
-
 > 📖 **Go deeper:** [Linked list (Wikipedia)](https://en.wikipedia.org/wiki/Linked_list)
 
 ---
@@ -845,10 +831,9 @@ common suffix.
 Deep-copy a list where each node also has a `random` pointer to *any* node — either
 with an O(n) **hashmap** (original → copy) or an O(1)-extra **interleaving** weave.
 
-> 🌍 **Real-world analogy.** Photocopying a scavenger hunt: each original card has a
-next-clue arrow and a random extra arrow. Slip a blank copy behind every original
-first, then copy the random arrows — each copy sits immediately after its source,
-so "the card after the original's random card" is the copy you want.
+**The question.** Each node has `next` and also `random`, which may point to any node in the list or to null. Make a complete copy whose arrows lead only to other copies.
+
+**Where is the difficulty?** Copy the nodes in order. When you reach A, whose `random` points to C, the copy of C does not exist yet. And when it does exist, how do you find it, given only the original C?
 
 ### 🧠 Why it works — two solutions
 
@@ -856,9 +841,26 @@ so "the card after the original's random card" is the copy you want.
 `original → copy` in a map; second pass wires each copy's `next` and `random` by
 looking up the originals' targets in the map. Simple, always correct.
 
+```kotlin
+class Node(var `val`: Int) { var next: Node? = null; var random: Node? = null }
+
+fun copyWithMap(head: Node?): Node? {
+    val copyOf = HashMap<Node, Node>()
+    var current = head
+    while (current != null) { copyOf[current] = Node(current.`val`); current = current.next }
+    for ((original, copy) in copyOf) {
+        copy.next = copyOf[original.next]            // looking up null simply gives null
+        copy.random = copyOf[original.random]
+    }
+    return copyOf[head]
+}
+```
+
+The map answers one question: "given an original, where is its copy?" To save the memory, find a place to keep that answer inside the list itself.
+
 **Interleaving (O(1) extra):** the elegant one, in three passes:
 1. **Weave** a copy after each original: `A → A' → B → B' → …` so each copy sits right
-   after its source.
+   after its source. Now "where is the copy of X?" is always answered by `X.next`.
 2. **Set randoms:** `copy.random = original.random.next` — because the copy of any node
    is always the node **right after** it.
 3. **Unweave** into two separate lists, restoring the original.
@@ -900,11 +902,7 @@ fun copyRandomList(head: Node?): Node? {
 ```
 
 **⏱️** Map: O(n) time, O(n) space. Interleaving: O(n) time, **O(1)** extra (besides the
-output). The interleaving version is the "impress the interviewer" answer.
-
-> 🏭 **Where this is actually used.** Deep-copying an object graph with aliasing
-(extra pointers that are not the spine), so every link in the clone points
-inside the clone.
+output). In real code prefer the map: the interleaving version changes the original while it runs, so nobody else may be reading it at that moment.
 
 > 📖 **Go deeper:** [NeetCode · Linked List](https://neetcode.io/practice)
 
@@ -917,9 +915,18 @@ inside the clone.
 | [Add Two Numbers](https://leetcode.com/problems/add-two-numbers/) | 2 | Digits stored **reversed** → add head-to-head with a `carry`, dummy head |
 | [Add Two Numbers II](https://leetcode.com/problems/add-two-numbers-ii/) | 445 | Digits stored **forward** → push to two **stacks** (or reverse), add from least-significant |
 | [Reorder List](https://leetcode.com/problems/reorder-list/) | 143 | Find middle → reverse second half → **merge alternately** |
-| [Flatten a Multilevel Doubly Linked List](https://leetcode.com/problems/flatten-a-multilevel-doubly-linked-list/) | 430 | DFS: when a node has a `child`, splice the child list in before `next` (stack/recursion) |
+| [Flatten a Multilevel Doubly Linked List](https://leetcode.com/problems/flatten-a-multilevel-doubly-linked-list/) | 430 | Depth-first (finish a child list before going on): when a node has a `child`, splice the child list in before `next` (stack/recursion) |
 
-**Reorder List** is a clean composition of three techniques you already have:
+**Reorder List** asks for the first node, then the last, the second, the second last, and so on. It is three moves you already know, one after another:
+
+```text
+start                 1 -> 2 -> 3 -> 4 -> 5
+cut at the middle     1 -> 2 -> 3        4 -> 5
+reverse the second    1 -> 2 -> 3        5 -> 4
+take in turns         1 -> 5 -> 2 -> 4 -> 3
+```
+
+The slow way, walking to the last node each time, is O(n²). The repeated work is finding the end again and again; reversing the second half puts those nodes in the order in which they are needed.
 
 ```kotlin
 class ListNode(var `val`: Int, var next: ListNode? = null)
@@ -958,7 +965,7 @@ result **prepending** each new digit.
 
 ### Add Two Numbers II — full walkthrough
 
-**Paraphrased problem.** Two non-empty linked lists store one decimal digit per
+**The question.** Two non-empty linked lists store one decimal digit per
 node in normal left-to-right order. Return a new list for their sum without
 changing the inputs.
 
@@ -1053,15 +1060,10 @@ child is visited next. Each node is pushed and popped once: `O(n)` time and
 `O(d)` auxiliary space, where `d` is the number of deferred sibling lists
 (at most `O(n)`).
 
-> 🏭 **Where this is actually used.** Digit lists are interview-sized big-integer
-arithmetic. Flattening a child pointer is the same splice as expanding a nested
-document spine; DFS of this shape is also how garbage collectors mark reachable
-objects.
-
 > 📖 **Go deeper:** [Sedgewick · Stacks, queues and linked lists](https://algs4.cs.princeton.edu/13stacks/) ·
 > [Kotlin standard library](https://kotlinlang.org/api/latest/jvm/stdlib/)
 
-> 🔗 **Why would production systems ever choose linked nodes over cache-friendly arrays?** Because a doubly linked node can be spliced out of the middle of a queue in `O(1)` time *if you already hold a direct reference to it*. Pairing a `HashMap` with a doubly linked list unlocks `O(1)` lookup *and* `O(1)` recency reordering.
+At the start of the chapter, the O(1) insert and remove came with a condition: you must already hold the node. The next structure is built so that you always do.
 
 ---
 
@@ -1072,26 +1074,33 @@ Get and put in **O(1)** by combining a **hashmap** (key → node, for instant lo
 with a **doubly linked list** (recency order: instant move-to-front, and
 **cache eviction** — dropping the least-recent entry to make room — from the tail).
 
-### 🌍 Real-world analogy
-A stack of documents on your desk: whenever you use one, you put it back **on top**;
-when the desk overflows, you toss the one at the **bottom** (least recently touched).
-The hashmap is your memory of *where* each document sits so you never search the pile.
+**The question.** An app keeps the last 100 pictures it decoded, so that scrolling back is instant. When picture 101 arrives, one must go, and the best guess is the one that has not been looked at for the longest time: the **least recently used** (LRU). Looking up a picture counts as using it. Both `get` and `put` must be O(1).
+
+**The slow way.** Keep a hash map from key to value and the time of last use. Lookup is O(1). To make room, scan all entries for the oldest time: O(n) for every new picture once the cache is full.
+
+**What is wasted?** The scan sorts out an order that changes only slightly each time: one item moves to the front, and nothing else changes place. So keep the items *in order of use* permanently. Then the one to drop is always at the end.
 
 ### 🧠 Why it works — why *both* structures are needed
-Neither structure alone is O(1) for the job:
-- A hashmap gives O(1) lookup but has **no order** → can't find the least-recently-used.
-- A linked list keeps order but has **O(n) lookup** → can't find a key fast.
+Which structure can move an item from the middle to the front in O(1)? An array cannot; it must shift the others. A linked list can, *if you hold the node*. And a hash map from key to **node** gives you exactly that. Each covers the other's weakness: the map has no order, the list has no quick search.
 
-Together: the map finds the node in O(1); the doubly linked list lets you unlink
-that node in O(1) (you need `prev` to splice, which a *singly* linked list can't
-give you) and reinsert it at the front. Eviction is "remove the node before the
-dummy tail." **Dummy head *and* dummy tail** kill every boundary case.
+To take a node out, you must change the arrow of the node before it. In a singly linked list you would have to walk from the start to find that node. So each node also stores `prev`, a reference backwards: a **doubly linked list**. Taking out B:
+
+```text
+before      A <=> B <=> C
+B.prev.next = B.next        A's arrow now goes to C
+B.next.prev = B.prev        C's arrow now goes back to A
+after       A <=> C         B still points at both, but nobody points at B
+```
+
+A dummy node at *each* end means that B always has a neighbour on both sides, so there are no special cases for the first, the last or the only entry.
+
+The node must store its **key** as well as its value. When you drop the last node, you also have to remove its entry from the map, and the key is how you find it.
 
 ```mermaid
 flowchart LR
-    HEAD["head (dummy)"] <--> M["MRU node"] <--> Dots["..."] <--> L["LRU node"] <--> TAIL["tail (dummy)"]
+    HEAD["head (dummy)"] <--> M["most recently used"] <--> Dots["..."] <--> L["least recently used"] <--> TAIL["tail (dummy)"]
     MAP["HashMap key→node"] -. "O(1) lookup" .-> M
-    MAP -. .-> L
+    MAP -. "O(1) lookup" .-> L
 ```
 
 ```kotlin
@@ -1157,18 +1166,12 @@ class LRUCache(private val capacity: Int) {
 }
 ```
 
-> ⚠️ **But interviewers almost always want the manual hashmap-plus-DLL version** — the
-> `LinkedHashMap` trick proves you know the library, not that you understand *why* it's
-> O(1). Lead with the manual build; offer `LinkedHashMap` as "and in production I'd just
-> use this." The frequency variant, **least frequently used (LFU) Cache** (LC 460),
+> ⚠️ **In an interview, build it by hand** unless told otherwise, and add "in production I would use `LinkedHashMap`, or `LruCache` on Android". The question is there to see whether you understand why it is O(1). The frequency variant, **least frequently used (LFU) Cache** (LC 460),
 > needs a frequency-bucketed structure — see
 > [20 · Advanced Data Structures](20-advanced-data-structures.md).
 
-> 🏭 **Where this is actually used.** Recency-ordered eviction is the shape behind browser,
-operating-system page and in-memory caches — but exact LRU is often too costly to
-maintain, so hardware caches typically use pseudo-LRU or random replacement, and Redis's
-`allkeys-lru` samples a few candidates to approximate it alongside several other
-configurable policies.
+**What a professional adds.** This class is not safe to use from several threads: even `get` changes the list. The usual fix is one lock around both operations. Real caches also limit by total *size in bytes* rather than by count, since one picture may be a hundred times larger than another. And LRU has a known weakness: reading a long list once, top to bottom, pushes out everything useful. That is
+why busy systems use approximations or combine recency with frequency. Redis, for example, does not keep an exact order; it samples a few keys and evicts the oldest of the sample.
 
 > 📖 **Go deeper:** [Java SE API](https://docs.oracle.com/en/java/javase/21/docs/api/index.html) ·
 > [20 · Advanced Data Structures](20-advanced-data-structures.md)
@@ -1181,10 +1184,15 @@ configurable policies.
 Sort in **O(n log n)** with **O(1)** extra space using *bottom-up* merge sort — split
 into runs of size 1, 2, 4, … and merge pairs on each pass.
 
-> 🌍 **Real-world analogy.** Sorting a long row of envelopes by repeatedly merging
-neighbouring sorted piles: first singles into pairs, then pairs into fours, until
-one pile remains. You never jump to a random envelope — you only look at the
-front of each pile.
+**The plain way** copies the values into an array, sorts, and writes them back: O(n log n) time, O(n) memory. Fine in practice. The interview version forbids the memory.
+
+[Merge sort](08-sorting-and-intervals.md#merge-sort) is the natural candidate, because merging lists needs no second array. The version in chapter 08 calls itself, which still uses O(log n) stack space. To avoid even that, start at the bottom: treat each node as a sorted run of one, merge neighbours into runs of two, then four, and so on until one run is left.
+
+```text
+4 -> 2 -> 1 -> 3        runs of 1:  4 | 2 | 1 | 3
+2 -> 4 -> 1 -> 3        runs of 2:  2 4 | 1 3
+1 -> 2 -> 3 -> 4        one run
+```
 
 ### 🧠 Why it works — and why quicksort is the wrong tool
 Merge sort needs only **sequential access** and a **splice merge** — both natural on a
@@ -1193,10 +1201,9 @@ space. Each pass doubles the run size and touches all `n` nodes; there are `log 
 passes → **O(n log n)**.
 
 **Why not quicksort on a list?**
-- Quicksort thrives on **random access** to pick a pivot and partition — a list has
-  none, so pivot selection degrades and partitioning becomes awkward pointer surgery.
-- Its **O(n²)** worst case has no cheap mitigation here (no easy median-of-three).
-- Merge sort is **stable** and has a **guaranteed** bound — strictly better for lists.
+- It can be done, by splitting into a smaller, an equal and a larger list. But choosing a random or median pivot means walking to it, and taking the first node instead makes sorted input O(n²).
+- Quicksort's advantage on arrays was working in place in neighbouring memory. A list has neither problem to solve nor locality to gain.
+- Merge sort gives a guaranteed O(n log n) and is stable, at no extra cost here.
 
 ```kotlin
 class ListNode(var `val`: Int, var next: ListNode? = null)
@@ -1269,12 +1276,36 @@ Shape: `1→2→3→4`. `size = 4` is not `< n`, stop. Return `dummy.next` = `1�
 merge sort is easier to write but uses O(log n) stack — mention both; bottom-up is the
 O(1)-space answer.
 
-> 🏭 **Where this is actually used.** External sort of data larger than RAM, and
-log-structured merge trees, merge sorted runs bottom-up for the same reason a
-linked list cannot cheaply pivot.
-
 > 📖 **Go deeper:** [merge sort](08-sorting-and-intervals.md#merge-sort) ·
 > [Sedgewick · Stacks, queues and linked lists](https://algs4.cs.princeton.edu/13stacks/)
+
+---
+
+## 🧭 Question decoding — values, nodes, or structure?
+
+Before writing code, settle what kind of answer is wanted. The most common trap is **identity against equality**: is the question about the same *node object* (`===` in Kotlin), or about equal *values* (`==` on `` `val` ``)?
+
+| Extract from the question | Clarify/write down | Why it changes the solution |
+|---|---|---|
+| **Expected answer** | Return a value, a node object, a new head, or mutate **in place** (rewire the given nodes, no copy)? | An equal-valued node is wrong when the caller needs **node identity**. |
+| **Node shape** | Singly, doubly, random pointer, child pointer? | Determines which links must be preserved/restored. |
+| **Ownership** | May nodes be reused? Must the result be a deep copy? | Reuse enables `O(1)` splicing; deep copy requires new nodes. |
+| **Input guarantees** | Sorted? Acyclic? Non-empty? Valid `n`? | Enables merge logic or protects null-sensitive operations. |
+| **Space constraint** | Is a `HashSet`/map allowed? | Often separates the simple solution from Floyd/interleaving. |
+| **Postcondition** | Must the original list be restored? | Palindrome checks and temporary weaving may require a cleanup pass. |
+
+```mermaid
+flowchart TD
+    A["Linked-list prompt"] --> B{"What must be returned?"}
+    B -->|"node identity"| C["Preserve and compare references"]
+    B -->|"new head / mutation"| D["Plan pointer rewiring"]
+    B -->|"deep copy"| E["Map original→copy<br/>or safe interleaving"]
+    D --> F{"Can the head change?"}
+    F -- yes --> G["Use a dummy head"]
+    F -- no --> H["Track predecessor explicitly"]
+    G --> I["Before every write:<br/>save the path forward"]
+    H --> I
+```
 
 ---
 
@@ -1288,20 +1319,17 @@ Order: easy → hard. ⭐ = must-do.
 
 **Easy · the atom of linked-list manipulation — half the harder problems call it.**
 
-> 🌍 **Real-world framing:** Rewinding a chain of undo steps so the last action is visited first.
+**The question.** Return the new head after turning every arrow round, reusing the nodes. `1→2→3` becomes `3→2→1`.
 
-- **Restate:** reverse the direction of every `next` pointer.
-- **Expected answer:** return the new head while reusing the original nodes. For
-  `1→2→3→null`, return a head representing `3→2→1→null`.
-- **Trigger:** "reverse", or any problem that needs to walk backwards (palindrome,
-  add-two-numbers-II, reorder).
-- **Brute force:** copy values into a list, rebuild reversed — O(n) time **and** O(n)
-  space.
-- **Key insight:** flip links in place with three pointers; **save `next` before
-  overwriting it**.
-- **Solution / dry run / complexity:** see
-  [iterative three-pointer reverse](#reverse-a-linked-list--iterative-three-pointer).
-  O(n) / O(1).
+The derivation and pictures are in [the section above](#reverse-a-linked-list--iterative-three-pointer). Write the four lines of the loop without looking, then test them on the two smallest lists:
+
+- *Empty list:* `current` is null at once, the loop never runs, and `prev`, still null, is returned. Correct.
+- *One node:* `next` is null, the node's arrow is set to null, and `prev` is that node. Correct.
+
+If you wrote `return head` at the end, you got a list of one: the old head is now the last node.
+
+**Complexity.** O(n) time, O(1) space.
+
 - **Variants:** **Reverse Linked List II** (92) reverses only positions `left..right`,
   not the whole list. **Reverse Nodes in k-Group** (25) reverses every block of `k`
   and leaves a short tail. **Swap Nodes in Pairs** (24) is the `k = 2` case.
@@ -1312,21 +1340,26 @@ Order: easy → hard. ⭐ = must-do.
 
 🔗 **[LeetCode 142 · Linked List Cycle II](https://leetcode.com/problems/linked-list-cycle-ii/)** — *Medium*
 
-**Medium · Floyd's algorithm and the `F ≡ b (mod C)` proof — a genuine reasoning test.**
+**Medium · Floyd's algorithm, and explaining why it finds the entrance.**
 
-> 🌍 **Real-world framing:** Finding the exact corrupted block where an allocator free-list starts looping infinitely.
+**The question.** Return the *node* where the loop begins, or null if there is no loop. Not its value, and not its position.
 
-- **Restate:** return the node where a cycle begins, or null.
-- **Expected answer:** the actual entrance **node reference**, not its value or
-  index; return `null` for an acyclic list.
-- **Trigger:** "cycle", "loop", "does it terminate", "where does the loop start".
-- **Brute force:** a `HashSet` of visited nodes; first repeat is the entrance — O(n)
-  time / **O(n) space**.
-- **Key insight:** fast/slow meet inside the loop; because `F ≡ b (mod C)`, setting
-  `start = head` and stepping `start` and `slow` by one lands them on the entrance —
-  **O(1) space**.
-- **Solution / proof / complexity:** see
-  [Detect a Cycle](#detect-a-cycle--and-prove-where-it-starts). O(n) / O(1).
+The `HashSet` solution, the two walkers and the proof are in [Detect a Cycle](#detect-a-cycle--and-prove-where-it-starts). Explaining the proof aloud is the hard part, so try it on a case where the start is *longer* than the loop: `F = 5`, `C = 3`.
+
+```text
+1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
+                         ^---------+           entrance 6, loop 6-7-8
+```
+
+| Step | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| slow | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| fast | 1 | 3 | 5 | 7 | 6 | 8 | 7 |
+
+They meet at 7 after `s = 6` steps, which is two laps of 3, as the proof says it must be. From 7, five steps go 8, 6, 7, 8, 6 and end at the entrance. From the head, five steps also end at 6 ✓.
+
+**Complexity.** O(n) time, O(1) space.
+
 - **Variants:** **Linked List Cycle** (141) only asks whether they meet, not where.
   **Find the Duplicate Number** (287) runs Floyd on the *implicit* list `i → nums[i]`.
   Cycle length: freeze one pointer after the meeting and count steps until it returns.
@@ -1339,18 +1372,9 @@ Order: easy → hard. ⭐ = must-do.
 
 **Easy · the splice-with-a-dummy-head pattern, and the atom of merge-k and sort-list.**
 
-> 🌍 **Real-world framing:** Merging two chronological wait-lists into one unified queue without reallocating entries.
+**The question.** Join two sorted lists into one sorted list, reusing the nodes. `1→2→4` and `1→3→4` give `1→1→2→3→4→4`.
 
-- **Restate:** interleave two sorted lists into one sorted list.
-- **Expected answer:** the head of one non-decreasing chain, normally reusing the
-  input nodes. `1→2→4` and `1→3→4` become `1→1→2→3→4→4`.
-- **Trigger:** "merge sorted", "combine two ordered sequences."
-- **Brute force:** dump both into an array, sort, rebuild — O((m+n) log(m+n)), throws
-  away the existing order.
-- **Key insight:** the next output is the smaller of the two heads; a **dummy head**
-  removes the first-node special case.
-- **Solution / complexity:** see
-  [Merge Two Sorted Lists](#merge-two-sorted-lists). O(m+n) / O(1).
+**The slow way** puts everything in an array and sorts it, ignoring that both lists are already in order. The better way, with code, is in [Merge Two Sorted Lists](#merge-two-sorted-lists): only the two fronts can be next. O(m + n) time, O(1) extra space.
 
 **Dry run** merging `1→2→4` and `1→3→4`:
 
@@ -1376,23 +1400,20 @@ Order: easy → hard. ⭐ = must-do.
 
 **Medium · the fixed-gap two-pointer, done in a single pass.**
 
-> 🌍 **Real-world framing:** Dropping the nth-from-last track in a streaming playlist without buffering or counting the playlist twice.
+**The question.** Remove the n-th node counted from the end and return the head. `1→2→3→4→5` with `n = 2` gives `1→2→3→5`.
 
-- **Restate:** delete the n-th node counting from the tail.
-- **Expected answer:** return the possibly changed head. For
-  `1→2→3→4→5` with `n=2`, return `1→2→3→5`.
-- **Trigger:** "n-th from the end", "one pass", "without computing the length."
-- **Brute force:** pass one counts length `L`; pass two walks to `L − n` and unlinks —
-  correct but two passes.
-- **Key insight:** advance `fast` by `n + 1` first, then move both until `fast` is
-  null; `slow` stops on the predecessor. A **dummy head** covers "remove the head."
-- **Solution / complexity:** see
-  [Remove Nth Node From End](#remove-nth-node-from-end--one-pass-the-gap-technique).
-  O(n), one pass.
+The two-finger method and a trace are in [the section above](#remove-nth-node-from-end--one-pass-the-gap-technique). The trace there removes a middle node. The case that breaks most solutions is removing the *first* one: `1→2` with `n = 2`.
 
-**Dry run** on `1→2→3→4→5, n=2` (target = node `4`): open gap `n+1 = 3` → `fast` on
-`3`; advance together → `fast` null when `slow` on `3`; `slow.next = slow.next.next`
-skips `4`. Result `1→2→3→5`.
+| | `slow` | `fast` |
+|---|---|---|
+| start | dummy | dummy |
+| after 3 moves of `fast` | dummy | null |
+| loop | does not run | |
+| `slow.next = slow.next.next` | dummy now points to 2 | |
+
+Return `dummy.next`, which is `2` ✓. Without the dummy, `fast` would run off the list during the first three moves and there would be no node before the target.
+
+**Complexity.** O(L) time for a list of `L` nodes, O(1) space.
 
 - **Variants:** **Middle of the Linked List** (876) uses fast/slow to *return* the
   middle, not delete it. **Delete Node in a Linked List** (237) gives you only the
@@ -1407,21 +1428,9 @@ skips `4`. Result `1→2→3→5`.
 
 **Medium · the #1 linked-list *systems* problem in big-tech loops.**
 
-> 🌍 **Real-world framing:** The eviction policy behind CPU caches, Redis/Memcached, and browser tabs you have not touched lately.
+**The question.** Build a cache with a fixed capacity. `get(key)` returns the value or −1; `put(key, value)` adds or updates. Both count as a use and both must be O(1). When there is no room, drop the key that has not been used for the longest time.
 
-- **Restate:** a fixed-capacity key→value cache with **O(1)** get/put that evicts the
-  least-recently-used key on overflow.
-- **Expected answer:** implement observable cache operations, not return one final
-  list. `get` returns the value or `-1`; every successful `get` and every `put`
-  refreshes recency, and overflow evicts exactly one least-recent key.
-- **Trigger:** "O(1) get and put", "evict least recently used", "design a cache."
-- **Brute force:** a list scanned for recency → O(n) per op; or a map plus a timestamp
-  scanned for the min → O(n) eviction.
-- **Key insight:** **hashmap (O(1) find) + doubly linked list (O(1) reorder/evict)**;
-  dummy head & tail remove edge cases.
-- **Solution / complexity:** see
-  [LRU Cache](#-lru-cache--doubly-linked-list--hashmap). O(1) all ops, O(capacity)
-  space.
+The [section above](#-lru-cache--doubly-linked-list--hashmap) derives the design: a map to find the node, a doubly linked list to keep the order. Follow the operations and predict each row before reading it:
 
 **Operation trace, capacity = 2** (`MRU → LRU`):
 
@@ -1449,20 +1458,21 @@ node before the dummy tail from **both** the list and map.
 
 **Medium · the O(1)-extra interleaving weave — a memorable "aha".**
 
-> 🌍 **Real-world framing:** Cloning a document with internal cross-references so every link in the copy points inside the copy rather than back to the original.
+**The question.** Copy a list whose nodes also have a `random` arrow to any node or null. No arrow in the copy may lead to an original.
 
-- **Restate:** deep-copy a list whose nodes each have an extra pointer to any node.
-- **Expected answer:** a new head whose reachable nodes are all newly allocated,
-  with `next` and `random` relationships matching the original by structure. No
-  copied pointer may reference an original node.
-- **Trigger:** "random pointer", "deep copy", "clone with arbitrary links."
-- **Brute force / first solution:** hashmap `original → copy`, two passes — O(n) time,
-  **O(n) space**.
-- **Key insight:** weave each copy directly after its original so `copy.random =
-  original.random.next` needs no map; then unweave — **O(1) extra**.
-- **Solution / complexity:** see
-  [Copy List with Random Pointer](#-copy-list-with-random-pointer). O(n) time, O(1)
-  extra.
+Both solutions are [above](#-copy-list-with-random-pointer). Take `A → B`, where `A.random = B` and `B.random = B`, and follow the version without a map:
+
+```text
+weave      A -> A' -> B -> B'
+randoms    A'.random = A.random.next = B.next = B'
+           B'.random = B.random.next = B.next = B'      a node may point at itself
+unweave    A -> B       A' -> B'
+```
+
+A wrong solution often passes a quick look at the values. To test properly, check that no node reachable from the copy is the same object (`===`) as any original, and that the original list is unchanged.
+
+**Complexity.** O(n) time; O(n) extra space with the map, O(1) with weaving, not counting the copy itself.
+
 - **Variants:** **Clone Graph** (133) uses the same `original → copy` map, but on a
   graph rather than a linear list. A multilevel list adds a `child` pointer and is
   flattened by DFS splice (this chapter).
@@ -1524,7 +1534,7 @@ node before the dummy tail from **both** the list and map.
   intersect, or null if they do not.
 - **Signal.** "Where do they merge?" — node identity, not equal values.
 - **Approach.** Let the prefixes differ in length. `pointerA` walks A then B;
-  `pointerB` walks B then A. Both are allowed `m + n` steps, so the prefix
+  `pointerB` walks B then A. Both take at most `m + n + 1` steps (the extra one is the stop at null), so the prefix
   gap cancels and they share the tail alignment — they meet at the
   intersection, or at null together if there is none.
 - **Complexity.** O(m+n) time, O(1) space.
@@ -1633,11 +1643,29 @@ node before the dummy tail from **both** the list and map.
   Naive one-by-one merge is O(N·k).
 - **Complexity.** O(N log k) time; O(k) space with a min-heap, or `O(1)` extra space with iterative pairwise merge (`O(log k)` stack if recursive).
 
-> ⭐ **Study order:** Reverse List → Middle & Cycle (fast/slow) → Merge Two → Remove
-> Nth → LRU Cache. That sequence walks you through **three-pointer reverse**, **fast &
-> slow**, **dummy-head splice**, **gap two-pointer**, and **node+hashmap**; add the
-> **two-list partition** from Partition List (86) and you have the six techniques
-> every other problem in this chapter is built from.
+### Check your understanding
+
+1. `val a = head; head = head.next`. How many nodes were changed? What does `a` refer to?
+2. In `reverseList`, swap the lines `val next = current.next` and `current.next = prev`. What does the function return for `1→2→3`?
+3. You are given only a reference to a node in the middle of a singly linked list, not the head. Can you delete it?
+4. Why can you not use binary search on a sorted linked list to get O(log n)?
+5. A cache uses a `HashMap` from key to node plus a *singly* linked list. Which operation is no longer O(1), and why? Can it be repaired?
+
+<details>
+<summary>Answers</summary>
+
+1. None. Only your finger `head` moved. `a` still refers to the old first node, which still points to the second.
+2. After `current.next = prev`, `next` is null, so the loop ends after one node. It returns a list containing only 1; nodes 2 and 3 are lost.
+3. Not truly, because you cannot change the arrow of the node before it. The usual trick is to copy the next node's value into this one and remove the next node instead. It fails for the last node, and it is wrong if anyone else holds a reference to the next node.
+4. The comparisons would be O(log n), but reaching the middle takes O(n) steps. The total walk is `n/2 + n/4 + …`, about `n`.
+5. Moving a used entry to the front, because unlinking needs the node before it, and finding that means walking. The same holds for dropping the last entry. It can be repaired: let the map point to the node *before* each entry, and correct the map for the neighbours whenever something moves. It works, but a `prev` reference is simpler.
+
+</details>
+
+**⭐ Must-do core:** Reverse Linked List (206) → Middle (876) and Cycle (141, 142) → Merge Two Sorted Lists (21) → Remove Nth From End (19) → LRU Cache (146), then Partition List (86).
+
+**What you can do now.** You can change a list without losing part of it, and you know when a list is worth using at all. A node here has one `next`. Give it two, and you have a tree. On the [path in the README](README.md#-suggested-paths), read the first part of [15 · Recursion](15-recursion-and-backtracking.md) now (up to "Recursion trees"), then go on to
+[11 · Trees & BST](11-trees-and-bst.md).
 
 ---
 

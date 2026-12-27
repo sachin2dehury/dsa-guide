@@ -1,19 +1,27 @@
 # 08 · Sorting & Intervals
 
-> **Sorting is the single highest-leverage preprocessing step in interviews.** Once
-> data is ordered, search often becomes a linear scan. Learn how sorting establishes
-> order, then use it for selection, custom comparisons and interval scans.
+> **Put things in order once, and many hard questions become easy ones.** This chapter first shows what order buys you, then
+> how sorting is done and what it costs, and finally uses it on the family of problems interviewers like most: ranges of time that overlap.
 
-> 🧠 **Reframe:** Do not treat sorting as a boilerplate textbook warmup — treat it as a **locality builder**. By paying `O(n log n)` up front to enforce `numbers[i] <= numbers[i+1]`, you collapse global "compare everything to everything" `O(n²)` searches into local `O(n)` neighbour checks, converging pointers ([ch.06](06-two-pointers-and-sliding-window.md)), and `O(log n)` binary searches ([ch.07](07-binary-search.md)).
+You have a day's meetings in the order people typed them in and want to know whether any two clash. Checking every meeting against every
+other works, but it is slow. Put them in order of start time and you only have to look at neighbours. Almost everything here is a
+version of that move.
+
+You need [counting steps](03-complexity-analysis.md#start-by-counting-steps), and the half page in chapter 03 on
+[a function that calls itself](03-complexity-analysis.md#5-recursive-complexity-trees-and-the-master-theorem), because merge sort and quicksort
+both do. The word *invariant*, a statement that is true before and after every step, is used as in chapters 04–07.
+
+**First reading:** why sorting helps, insertion sort, merge sort, quicksort, stability, sorting by several keys, Sort Colors, then intervals up to
+Meeting Rooms, with worked problems 1–5. **Second reading:** heapsort (after [12 · Heaps](12-heaps-and-priority-queues.md)), the lower bound,
+counting, radix and bucket sort, quickselect, counting inversions, the comparator contract in full, and the remaining interval problems.
 
 **In this chapter:**
-[Question decoding](#-question-decoding--should-i-sort-count-partition-or-sweep) ·
 [Why sort first](#-why-sorting-is-the-1-preprocessing-step) ·
-[The Ω(n log n) lower bound](#-the-comparison-sort-lower-bound) ·
 [Comparison sorts](#-the-comparison-sorts) ·
 [Insertion sort](#insertion-sort) · [Merge sort](#merge-sort) ·
 [Quicksort](#quicksort) ·
 [Heapsort](#heapsort) ·
+[The Ω(n log n) lower bound](#-the-comparison-sort-lower-bound) ·
 [Counting / radix / bucket](#-the-linear-time-family) ·
 [Quickselect](#-quickselect--the-k-th-order-statistic-in-on) ·
 [Stability & Java Virtual Machine (JVM) sorts](#-stability--the-jvm-sorts) ·
@@ -21,83 +29,35 @@
 [Custom sorts](#-custom-sort-problems) ·
 [Intervals](#-intervals--a-first-class-topic) ·
 [Sweep line](#-sweep-line--event-based-counting) ·
+[Question decoding](#-question-decoding--should-i-sort-count-partition-or-sweep) ·
 [Problem set](#-problem-set--sorting--intervals) ·
 [References](#-references--further-reading) ·
 [Problem index](#-problem-index)
 
 ---
 
-## 🧭 Question decoding — should I sort, count, partition, or sweep?
-
-Before choosing an algorithm, write this six-line contract. A **comparison sort**
-learns order by comparing keys; it is not always the best answer. A **partition**
-groups items by a rule; a **sweep line** scans ordered positions and updates state.
-
-| Extract from the question | What to write down | What it suggests |
-|---|---|---|
-| **Input** | Values, intervals, events, or records? Is original order meaningful? | Records need a comparator; intervals usually need an endpoint order. |
-| **Expected answer** | Fully sorted data, one rank, merged ranges, count, or maximum overlap? | One rank → quickselect/heap; merged ranges → sort + scan; overlap count → sweep line. |
-| **Key range** | Arbitrary values, or a small bounded range? | **Counting sort** tallies each value; **radix sort** orders one digit at a time (the radix is the digit base). |
-| **Scale** | `n`, number of queries, memory limit | One `O(n log n)` sort can be cheaper than repeated `O(n)` scans. |
-| **Guarantees** | Already sorted? Disjoint intervals? Stable order required? | A **stable sort** preserves input order among equal keys. Exploit existing order. |
-| **Boundary rule** | Do touching intervals overlap? How are ties ordered? | Determines `<` vs `<=` and start-before-end vs end-before-start. |
-
-```mermaid
-flowchart TD
-    A["What output is required?"] --> B{"Every item<br/>in order?"}
-    B -- yes --> C{"Small bounded<br/>integer keys?"}
-    C -- yes --> D["Counting / radix family"]
-    C -- no --> E["Comparison sort"]
-    B -- no --> F{"Only kth / top-k?"}
-    F -- yes --> G["Quickselect or heap"]
-    F -- no --> H{"Intervals or<br/>time events?"}
-    H -- merge --> I["Sort by start + scan"]
-    H -- schedule --> J["Sort by end + greedy"]
-    H -- concurrency --> K["Sweep line / min-heap"]
-```
-
-### Walkthrough: decode a raw interval prompt
-
-Suppose the prompt is: *Given meeting time ranges, return the minimum number of
-rooms needed so every meeting can run without conflict.*
-
-1. **Expected answer:** one integer, not an assignment of meetings to room IDs.
-2. **Information gathered:** only simultaneous meetings matter; original input
-   order does not.
-3. **Boundary question:** if one meeting ends at `10` and another starts at `10`,
-   they can share a room, so an end event must be processed first.
-4. **Baseline:** at every meeting start, count meetings active at that instant,
-   `O(n²)`. Count `start <= time < end`, not all meetings overlapping one range.
-5. **Upgrade:** sort starts/ends and sweep, or sort by start and maintain active
-   end times in a min-heap, both `O(n log n)`.
-6. **Verification artefact:** a table of `(time, activeMeetings, maximum)`; the
-   maximum is exactly the expected integer.
-
-This same discipline prevents three common wrong turns: merging the meetings
-(which loses concurrency), sorting by end as if this were interval scheduling,
-or returning the final active count instead of the **maximum** active count.
-
----
-
 ## 🎯 Why sorting is the #1 preprocessing step
 
-**The thesis of this chapter:** most array problems are hard because the data is in
-*adversarial order*. Sorting removes that adversary. It buys you a permanent
-structural guarantee — `numbers[i] <= numbers[i+1]` — and almost every efficient array technique
-is really a way to *exploit that guarantee*.
+Five sensors report `[41, 7, 19, 88, 23]`. Which two readings are closest together?
 
-> 🌍 **Real-world analogy.** Put receipts in date order before checking for missing
-days. Each neighbouring pair now answers a question that once needed a search.
+**The slow way** compares every pair: 41 with 7, 41 with 19, and so on, 10 pairs here and about `n²/2` in general.
 
-```mermaid
-flowchart TD
-    U["Unsorted data<br/>(search is O(n) per query)"] -->|"sort once: O(n log n)"| S["Sorted data<br/>numbers(i) &le; numbers(i+1) forever"]
-    S --> B["Binary search<br/>O(log n) lookup"]
-    S --> T["Two pointers<br/>converging / fast-slow"]
-    S --> G["Greedy<br/>process in order, never look back"]
-    S --> D["Dedup / group<br/>equal keys are adjacent"]
-    S --> I["Intervals<br/>scan a running block"]
+**What is wasted?** Most of those pairs could never win. Take 7, 19 and 23. The gap from 7 to 23 is 16, and it *contains* the gap from 19 to 23, which is
+only 4. Whenever some reading lies between two others, the outer pair cannot be the closest. So only readings that are next to each other in value matter,
+and we are checking all the others because we do not know who is next to whom.
+
+**The better idea** is to find out. Sort, then look at neighbours only:
+
+```text
+sorted:   7   19   23   41   88
+gaps:       12    4   18   47        smallest: 4, between 19 and 23
 ```
+
+Four gaps instead of ten pairs. In general the sort costs O(n log n), as this chapter will show, and the scan costs O(n). For 100,000 readings that is about
+2 million steps instead of 5 billion.
+
+That is why sorting comes first in so many solutions. It turns a question about *all pairs* into a question about *neighbours*, because afterwards you know
+that `numbers[i] <= numbers[i + 1]` everywhere. Here are the questions it changes most:
 
 | Before sorting | After sorting | Technique unlocked |
 |----------------|---------------|--------------------|
@@ -107,15 +67,10 @@ flowchart TD
 | "Combine overlapping intervals" → O(n²) or worse | Compare each start with the running merged end → O(n) | this chapter |
 | "Pick the max non-conflicting set" | Greedy by endpoint is provably optimal | [greedy](16-greedy.md) |
 
-> 💡 **The load-bearing sentence:** *sorting converts a global question ("compare
-> everything to everything") into a local one ("compare each element to its
-> neighbour").* Locality is what makes the O(n) scan possible.
-
-**When sorting is the wrong move:** when you need the *original order* (sort a copy,
-or sort indices), when a hash set already gives O(1) membership and order is
-irrelevant, or when the input is a stream you cannot buffer. Sorting costs
-O(n log n); if a single linear pass with a `HashMap` solves it, don't pay for the
-sort — see [hashing](05-hashing.md).
+**When sorting is the wrong move.** If a single pass with a `HashMap` answers the question, as in Two Sum, do not pay for a sort (see
+[hashing](05-hashing.md)). If the input is a stream too big to keep in memory, you cannot sort it in place. And if the answer must mention *original
+positions*, sorting destroys them. The usual repair is to sort the positions instead of the values: for `[41, 7, 19]`, the list of positions sorted by
+value is `[1, 2, 0]`. In Kotlin that is `numbers.indices.sortedBy { numbers[it] }`.
 
 > 🏭 **Where this is actually used.** Database query planners choose sort-based plans
 for ordered results, grouping and deduplication: equal keys become neighbours.
@@ -127,99 +82,14 @@ set of edges connecting all vertices — via [Kruskal](14-graphs-advanced.md).
 
 ---
 
-## 📐 The comparison-sort lower bound
-
-### In one line
-**A comparison sort needs Ω(n log n) comparisons in the worst case.** `Ω` means
-an asymptotic lower bound: some inputs force at least this growth rate, however
-clever the algorithm.
-
-### 🌍 Real-world analogy
-Arrange three sealed parcels from lightest to heaviest using a balance. Each
-weighing answers one yes/no question; the parcels stand for keys and the balance
-for a comparison. An unlucky answer can leave at least half the possibilities,
-so no strategy can guarantee eliminating more than half at each question.
-
-### 🧠 Why it works — the decision-tree argument
-
-1. **Start with distinct keys.** There are `n! = n × (n−1) × … × 1` possible
-   relative orders: `n` choices for smallest, then `n−1` for next, and so on.
-2. **Draw every possible comparison.** A node asks `numbers[i] < numbers[j]`; its yes/no
-   branches lead to more questions. A leaf specifies the final ordering of the
-   original items. Different relative orders need different leaves.
-3. **Count the leaves.** After at most `h` binary questions, there can be at most
-   `2ʰ` answer sequences. Correctness requires `2ʰ ≥ n!`, so `h ≥ log₂(n!)`.
-4. **Explain the growth.** For even `n`, the largest `n/2` factors of `n!` are each
-   at least `n/2`. Thus `log₂(n!) ≥ (n/2)·log₂(n/2)`. Also `n! ≤ nⁿ`, giving the
-   upper bound `n log₂ n`. Together these give `Θ(n log n)`; odd `n` changes only
-   rounding. Stirling's approximation gives the same result more precisely.
-
-```mermaid
-flowchart TD
-    R["a &lt; b ?"] -->|yes| N1["b &lt; c ?"]
-    R -->|no| N2["a &lt; c ?"]
-    N1 -->|yes| L1["a,b,c"]
-    N1 -->|no| N3["a &lt; c ?"]
-    N2 -->|yes| L2["b,a,c"]
-    N2 -->|no| N4["b &lt; c ?"]
-    N3 -->|yes| L4["a,c,b"]
-    N3 -->|no| L5["c,a,b"]
-    N4 -->|yes| L3["b,c,a"]
-    N4 -->|no| L6["c,b,a"]
-```
-
-> 🤔 **In plain English**
-
-| Tree part | What it means for the sort |
-|-----------|----------------------------|
-| Internal node | One comparison the algorithm makes |
-| Leaf | One possible sorted output (a permutation) |
-| ≥ `n!` leaves | Must be able to output *any* permutation → correctness |
-| Height `h` | Worst-case comparison count |
-| `h ≥ log₂(n!) = Θ(n log n)` | **The floor no comparison sort can break** |
-
-**Dry run** on parcel weights `a=3, b=1, c=2`, following the tree above:
-
-| Comparison | Answer | Remaining order |
-|---|---|---|
-| `a < b` | no | `b` must precede `a` |
-| `a < c` | no | `c` must also precede `a` |
-| `b < c` | yes | `b, c, a` → weights `[1,2,3]` ✓ |
-
-Three items have `3! = 6` possible orders. Two comparisons distinguish at most
-`2² = 4` outcomes, so some inputs need three comparisons, as this one does.
-
-**⏱️ Complexity.** The floor is worst-case `Ω(n log n)` **comparisons**, not a
-claim that every input takes that long. No executable sorting code is needed for
-this proof; the decision tree models every comparison-only implementation.
-
-### 🎤 How interviewers probe it
-- *"Can you sort faster than O(n log n)?"* → **Yes, but only by not comparing.**
-  Counting/radix/bucket sort read the *keys themselves*, sidestepping the model.
-  A **bucket** is a group reserved for a range of keys.
-  The follow-up tests whether you know the assumption behind the bound.
-- *"Where does `n!` come from?"* → There are `n!` orderings; a correct sort must
-  reach every one for some input.
-- *"Does this bound apply to a nearly-sorted array?"* → No — the bound is worst-case
-  over all inputs. Adaptive sorts (insertion, TimSort) do O(n) on already-sorted
-  input.
-
-> ⚠️ The bound assumes arbitrary order with no extra information. Small key ranges
-> and promises about existing order change the problem; they do not disprove it.
-
-> 🏭 **Where this is actually used.** It explains why general-purpose database sorts
-cannot promise linear comparison work, while specialised integer-key plans can.
-
-> 📖 **Go deeper:** [Sorting algorithms · complexity](https://en.wikipedia.org/wiki/Sorting_algorithm)
-
----
-
 ## 🔧 The comparison sorts
 
-The four sorts below trade stability, speed and memory differently. **In-place**
-means rearranging the input without a separate output array; count any recursion
-stack separately. Indices use `i`, `j`, `k`; `n` is a size, and `low`, `high`, `mid`
-mark range boundaries and their midpoint.
+A **comparison sort** learns the order only by asking "is this one bigger than that one?". You will nearly always call the library's sort, so why
+learn how they work? Because their inner steps, *merging* and *partitioning*, solve many problems that are not about sorting at all, and because
+interviewers ask.
+
+Two words to know first. **In-place** means rearranging the array itself rather than building a second one. **Stable** means that two items which compare as
+equal stay in their original order; that matters when the items carry more than the number you sorted by, and it has its own section later.
 
 ---
 
@@ -229,24 +99,27 @@ mark range boundaries and their midpoint.
 Grow a **sorted prefix** one element at a time by sliding each new value left into
 its slot — exactly how you sort a hand of playing cards.
 
-#### 🌍 Real-world analogy
-Picking up cards one by one: your left hand always holds a sorted run; each new card
-slides left past the bigger ones until it lands.
-
 #### 🧠 Why it works — the invariant
-An **invariant** is a fact that remains true after each step. Here, after processing
-index `i`, the subarray `numbers[0..i]` is a sorted
-permutation of the original `numbers[0..i]`. The inner loop shifts everything greater than
-the "key" one slot right, opening the exact gap the key belongs in — so inserting
-preserves sortedness. Induction on `i` finishes at a fully sorted array.
 
-Two properties fall straight out of the mechanism:
-- **Stable** — we stop shifting on the *first* element `≤ key` (`>` not `≥`), so
-  equal elements keep their order.
-- **Adaptive** — on already-sorted input the inner `while` never fires → **O(n)**.
-  Runtime is `Θ(n + inversions)`.
+Take `[5, 2, 4, 1]`. The bar separates the part that is already in order from the part not yet looked at. One item is always in order by itself.
 
-In Kotlin, `1 until numbers.size` excludes the upper endpoint; `0..i` includes `i`.
+```text
+5 | 2 4 1      take 2: slide 5 right, put 2 in the gap
+2 5 | 4 1      take 4: slide 5 right, 2 is not bigger so stop, put 4 in the gap
+2 4 5 | 1      take 1: slide 5, 4 and 2 right, put 1 in the gap
+1 2 4 5 |      done
+```
+
+The **invariant** is: before each step, everything left of the bar is in order. Sliding only the bigger values right opens the gap exactly where the new
+value belongs, so the left part stays in order and grows by one. When the bar reaches the end, the whole array is in order.
+
+How much work was that? Five slides: one, one and three. Now count the pairs that started in the wrong order: (5,2), (5,4), (5,1), (2,1), (4,1). Also five. Such a pair
+is called an **inversion**, and each slide repairs exactly one of them. So the running time is `n` plus the number of inversions. That tells you everything
+about when this sort is good: an array already in order has none and costs O(n), while a reversed array has `n(n − 1)/2` of them and costs O(n²).
+
+It is stable because the loop stops at the first value that is *not bigger*. An equal value is never slid past.
+
+`1 until numbers.size` runs from 1 to the last position and leaves out `numbers.size` itself; `0..i` would include `i`.
 
 ```kotlin
 fun insertionSort(numbers: IntArray) {
@@ -262,33 +135,18 @@ fun insertionSort(numbers: IntArray) {
 }
 ```
 
-**Dry run** on `numbers=[3,1,2]`:
-
-| Pass `i` | `key` | `numbers` after insertion |
-|---|---|---|
-| 1 | 1 | `[1,3,2]` |
-| 2 | 2 | `[1,2,3]` ✓ |
-
 #### ⏱ Complexity
-O(n²) average/worst (each of `n` keys may shift past O(n) elements), **O(n)** on
-inputs with O(n) inversions, **O(1)** space, stable. "Nearly sorted" alone is not a
-precise bound: even one badly displaced item can require many shifts.
+O(n²) average and worst, **O(n)** when there are at most a constant times `n` inversions, **O(1)** space, stable. Say "few inversions" rather than "nearly
+sorted": a handful of items far from home can still cost many slides.
 
 #### 🎯 When it's actually asked
-- **The base case of a hybrid sort.** Real merge/quick sorts switch to insertion
-  sort for subarrays below ~16 elements, because its low constant factor and cache
-  friendliness beat the recursion overhead on tiny inputs. TimSort's "runs" are
-  built with a binary insertion sort. *This is the #1 reason it comes up.*
+- **As the finishing step inside faster sorts.** Library sorts switch to insertion sort for pieces of a few dozen items or fewer. On such
+  small pieces O(n²) is a small number, and the loop is so simple that it beats the overhead of more function calls. *This is the main reason it comes up.*
 - Nearly-sorted / small streaming data, or as the inner sort of bucket sort.
 
 #### 🐛 Bugs & edge cases
 - `>=` instead of `>` in the `while` → **breaks stability**.
 - Forgetting the final `numbers[j + 1] = key` (off-by-one on where the gap ends up).
-
-> 🏭 **Where this is actually used.** Hybrid library sorts use insertion sorting for
-short runs, avoiding recursion overhead on tiny pieces.
-
-> 📖 **Go deeper:** [VisuAlgo · Sorting](https://visualgo.net/en/sorting)
 
 ---
 
@@ -298,24 +156,37 @@ short runs, avoiding recursion overhead on tiny pieces.
 **Divide** the array in half, **sort each half recursively**, then **merge** two
 sorted halves in linear time.
 
-#### 🌍 Real-world analogy
-Two people each sort half the deck. To combine, you both flip your top (smallest)
-card face-up and repeatedly take the smaller of the two exposed cards — one linear
-pass produces a fully sorted pile.
-
 #### 🧠 Why it works — the merge invariant
-The engine is **merge**. Given two sorted arrays `left` and `right` and output index `k`:
 
-> **Merge invariant:** the smallest element not yet placed is always `left[i]` or
-> `right[j]` (the two "fronts"). Everything already output is `≤` both fronts.
+**From the slow way.** Insertion sort on 1,000 items can cost about 500,000 slides. Sort two halves of 500 separately and each costs about 125,000, so 250,000 for
+both. Cutting the array in two halved the work, because cost grows with the *square* of the size. That is only useful if two sorted halves can be put together
+cheaply, and they can: at most 1,000 more steps. If one cut helps, cut the halves too, and keep going until each piece has one item and nothing is left to sort.
 
-Because both inputs are sorted, the global minimum of what's left *must* be at one of
-the two fronts — so comparing just those two and taking the smaller is correct at
-every step. Correctness of the whole sort is induction on subarray length: length-1
-is trivially sorted; merge combines two sorted halves into a sorted whole.
+**Putting two sorted lists together.** Imagine two piles of cards, each sorted, smallest on top. The smallest card of all must be one of the two you can see,
+since everything under a card is at least as big. Take the smaller, and the same is true again. For `left = [2, 4, 5, 7]` and `right = [1, 2, 3, 6]`:
 
-**Stability** is a deliberate tie-break: when `left[i] == right[j]`, take from `left` first
-(`<=`). Since `left` held the earlier elements, equal keys keep their original order.
+| Fronts (left, right) | Take | Output so far |
+|---|---|---|
+| 2, 1 | 1 from right | `1` |
+| 2, 2 | 2 from left (a tie) | `1 2` |
+| 4, 2 | 2 from right | `1 2 2` |
+| 4, 3 | 3 from right | `1 2 2 3` |
+| 4, 6 | 4 from left | `1 2 2 3 4` |
+| 5, 6 | 5 from left | `1 2 2 3 4 5` |
+| 7, 6 | 6 from right | `1 2 2 3 4 5 6` |
+| 7, none | copy what is left | `1 2 2 3 4 5 6 7` |
+
+Every comparison places one item, so merging `n` items costs at most `n` steps.
+
+> **Merge invariant:** the smallest item not yet placed is at one of the two fronts, and everything already placed is no bigger than either front.
+
+**The whole sort is then correct** for a simple reason. A piece of one item is sorted. If the two halves come back sorted, the merge makes their union sorted. So
+every size is handled, building up from one. (Arguing "it holds for the smallest size, and each size follows from smaller ones" is called **induction**.)
+
+**Stability** comes from the tie rule: when the fronts are equal, take from `left` (`<=` in the code). Those items came earlier in the original array, so they
+stay earlier.
+
+The complete picture for `[5, 2, 4, 7, 1, 3, 2, 6]`. The top half only cuts; all the work happens in the merges below.
 
 ```mermaid
 flowchart TD
@@ -355,26 +226,39 @@ private fun merge(left: IntArray, right: IntArray): IntArray {
 
 #### ⏱ Complexity
 `T(n) = 2T(n/2) + O(n)`: sort two halves, then scan their combined `n` elements.
-There are O(log n) splitting levels with O(n) work each → **O(n log n)** in all
-cases. Peak live extra space is **O(n)** for arrays plus O(log n) stack space.
+Halving `n` down to 1 takes about `log₂ n` levels, and the merges on one level handle `n` items between them, so the total is **O(n log n)** in all
+cases. For 1,000 items that is about 10 levels of 1,000 steps: 10,000 instead of 500,000. Peak live extra space is **O(n)** for arrays plus O(log n) stack space.
 
 #### 🎯 When it's asked
 - **Guaranteed** O(n log n) with **stability** required.
 - **External sorting** — data too big for RAM. You sort chunks that *do* fit, write
-  them to disk as sorted "runs," then k-way merge the runs with a small buffer per
-  run (a min-heap of the run fronts — see [heaps](12-heaps-and-priority-queues.md)).
-  Merge sort is sequential-access friendly, so it's the disk/tape sort of choice.
+  them to disk as sorted "runs", then merge all `k` runs at once, keeping only the front of each in memory. To find the smallest of `k` fronts quickly
+  you use a *min-heap*, a container that hands back its smallest item ([chapter 12](12-heaps-and-priority-queues.md)).
+  Merging reads each run from start to end, which is what disks are good at.
 - **Linked lists** — merge sort needs no random access, so it's the natural
   O(n log n)/O(1)-extra list sort (see [linked lists](10-linked-lists.md#-sort-a-linked-list--bottom-up-merge-sort)).
 - **The classic twist: counting inversions.**
 
 #### 🔁 The classic twist — counting inversions
 
-An **inversion** is a pair `i < j` with `numbers[i] > numbers[j]` (a measure of "how unsorted").
-Brute force is O(n²). The insight: **during the merge, when you pull an element from
-the *right* half while `k` elements remain in the *left* half, each of those `k` left
-elements is greater than the one you just took — that's `k` inversions, counted for
-free.**
+Recall that an **inversion** is a pair `i < j` with `numbers[i] > numbers[j]`. Suppose you want to *count* them, for instance to measure how differently two people
+ranked the same films.
+
+**The slow way** checks every pair: O(n²). **What is wasted?** Suppose the left half is already sorted as `[2, 4, 5, 7]` and you compare it with a 1 from the right half. If 2 is
+bigger than 1, then so are 4, 5 and 7. Four comparisons, but only the first told you anything.
+
+Merging already makes exactly that one comparison. **When you take an item from the right while `k` items remain on the left, all `k` are bigger than it: add `k`.** Using
+the merge table above:
+
+| Taken from right | Still waiting on the left | Inversions added |
+|---:|---|---:|
+| 1 | 2, 4, 5, 7 | 4 |
+| 2 | 4, 5, 7 | 3 |
+| 3 | 4, 5, 7 | 3 |
+| 6 | 7 | 1 |
+
+That is 11 pairs with one item in each half. The smaller merges had already counted the pairs *within* each half: two in `[5, 2, 4, 7]` and one in `[1, 3, 2, 6]`.
+Total 14. No pair is missed or counted twice, because any two positions are separated by exactly one cut.
 
 The code uses **half-open intervals** `[low, high)`: include `low`, exclude `high`, so
 the length is `high - low` and adjacent halves share a boundary without sharing an item.
@@ -408,9 +292,8 @@ This same skeleton solves **Count of Smaller Numbers After Self** (LC 315) and
   a constant `1`. Off here is the classic mistake.
 - Inversion count can overflow `Int` (up to ~`n²/2`) → accumulate in **`Long`**.
 
-> 🏭 **Where this is actually used.** External merge sort orders data larger than
-random-access memory (RAM), and merging combines timestamp-sorted log streams.
-Log-structured merge-tree (LSM-tree) compaction similarly combines sorted runs.
+> 🏭 **Where this is actually used.** Databases sort tables that do not fit in random-access memory (RAM) this way, and log viewers merge files that are each
+already in time order. Some storage engines (*log-structured merge-trees*, LSM-trees) write small sorted files and merge them in the background.
 
 > 📖 **Go deeper:** [Comparison-sort visualiser](https://www.cs.usfca.edu/~galles/visualization/ComparisonSort.html) ·
 > [Merging with heaps](12-heaps-and-priority-queues.md)
@@ -424,42 +307,44 @@ Pick a **pivot** (a value to compare the others against), **partition** so small
 values go left and larger go right, then
 recurse on each side — the pivot is already in its final place.
 
-#### 🌍 Real-world analogy
-Sorting people by height: pick one person, tell everyone shorter to stand left,
-taller to stand right. That person is now correctly placed; repeat within each group.
-
 #### 🧠 Why it works — the partition invariant
-Partitioning around a chosen `pivot` establishes: **everything left of `pivot` is `≤ pivot`,
-everything right is `≥ pivot`.** So `pivot` is in its **final sorted position** and the two
-sides are independent subproblems. Recursion sorts each; correctness is induction on
-subarray size.
 
-**Why the worst case is O(n²):** if every pivot is the current min or max (e.g.
-always picking the last element on an *already sorted* array), one side is empty and
-the other has `n − 1` elements → `T(n) = T(n−1) + O(n) = O(n²)`. **Randomising the
-pivot** gives expected O(n log n) work on distinct keys.
+Merge sort cuts without thinking and then works hard to combine. Quicksort does the opposite: it works while cutting, so that nothing needs combining. Move every small value to the
+left part and every large one to the right part. Then sort each part, and the whole array is sorted, because nothing in the left part belongs in the right.
 
-Unlucky choices remain possible. Median-of-three is a heuristic, not the same probabilistic
-guarantee. With this two-way partition, all-equal keys still take O(n²).
+"Small" and "large" are measured against one chosen value, the **pivot**. Rearranging the array around it is called **partitioning**. Here it is for `[5, 2, 8, 1, 9, 4]` with
+the last value, 4, as pivot. `j` reads every value once; `i` marks where the next small one goes.
 
-```mermaid
-flowchart TD
-    A["pivot chosen"] --> B["partition"]
-    B --> C["≤ pivot (left)"]
-    B --> D["pivot in final spot"]
-    B --> E["≥ pivot (right)"]
-    C --> F["recurse left"]
-    E --> G["recurse right"]
-```
+| `j` reads | ≤ 4? | Action | Array | `i` after |
+|---:|---|---|---|---:|
+| 5 | no | nothing | `5 2 8 1 9 [4]` | 0 |
+| 2 | yes | swap positions 0 and 1 | `2 5 8 1 9 [4]` | 1 |
+| 8 | no | nothing | `2 5 8 1 9 [4]` | 1 |
+| 1 | yes | swap positions 1 and 3 | `2 1 8 5 9 [4]` | 2 |
+| 9 | no | nothing | `2 1 8 5 9 [4]` | 2 |
+| end | | swap the pivot into position 2 | `2 1 [4] 5 9 8` | |
 
-**Lomuto vs Hoare — know both:**
+This is the write-pointer from [chapter 04](04-arrays-and-strings.md#the-write-pointer-stable-partition-idiom), with swaps. The invariant: everything before `i` is small, and
+everything from `i` up to `j` is large. At the end **the pivot is in its final place**: two values are smaller, so it belongs at position 2 however the rest is arranged. What
+remains is to sort `[2, 1]` and `[5, 9, 8]` the same way.
+
+**The cost depends on where the pivot lands.** If it lands near the middle each time, there are about `log₂ n` levels of `n` steps, as in merge sort. If it is always the smallest or largest, one
+side is empty and the other has `n − 1` items, giving `n + (n − 1) + (n − 2) + …`, which is O(n²). Always choosing the last value makes that happen on an array that is *already sorted*, a
+very common input. So choose the pivot **at random**. No particular input is then bad, and with distinct values the expected time is O(n log n).
+
+Two warnings. Unlucky choices are still possible, only improbable for large arrays. (Taking the median of three items as pivot is a common heuristic, but does not carry that
+guarantee.) And if all values are *equal*, this partition calls every one of them small, the split is as lopsided as can be, and no pivot choice helps. The three-way partition in
+[Sort Colors](#sort-colors--the-dutch-national-flag) repairs that.
+
+**Lomuto vs Hoare — know both.** The version just traced is named after Nico Lomuto. Tony Hoare's original walks two pointers inwards from the ends and swaps a large value on the left
+with a small one on the right:
 
 | | Lomuto | Hoare |
 |---|--------|-------|
 | Pivot | usually last element | usually first/middle |
-| Pointers | one scan pointer `i` | two pointers converging |
+| Pointers | `j` scans, `i` marks the boundary | two pointers converging |
 | Swaps | more (up to `n`) | ~3× fewer on average |
-| Handles many duplicates | poorly (O(n²)) | better |
+| All values equal | O(n²) | splits evenly |
 | Returns | pivot's final index | a split point (pivot *not* fixed) |
 | Ease | simpler to write correctly | trickier boundaries |
 
@@ -490,19 +375,34 @@ private fun IntArray.swap(firstIndex: Int, secondIndex: Int) {
 }
 ```
 
-**Dry run** on `numbers=[3,1,2]`, choosing the last value as the first random pivot:
+Hoare's partition, for comparison. Both pointers *stop* on a value equal to the pivot, which is why equal values end up spread over both sides:
 
-| Active range | `pivot` | `numbers` after partition | `pivotIndex` |
-|---|---|---|---|
-| `0..2` | 2 | `[1,2,3]` | 1 |
+```kotlin
+// Returns a split point: everything in low..split is <= everything in split+1..high.
+fun hoarePartition(numbers: IntArray, low: Int, high: Int): Int {
+    val pivot = numbers[low + (high - low) / 2]
+    var i = low - 1; var j = high + 1
+    while (true) {
+        do i++ while (numbers[i] < pivot)
+        do j-- while (numbers[j] > pivot)
+        if (i >= j) return j
+        val saved = numbers[i]; numbers[i] = numbers[j]; numbers[j] = saved
+    }
+}
+fun quickSortHoare(numbers: IntArray, low: Int = 0, high: Int = numbers.size - 1) {
+    if (low >= high) return
+    val split = hoarePartition(numbers, low, high)
+    quickSortHoare(numbers, low, split)          // `split` is included: the pivot is not known to be there
+    quickSortHoare(numbers, split + 1, high)
+}
+```
 
-Both remaining ranges have one item, so `numbers=[1,2,3]` is finished ✓. Other random
-pivots change the intermediate arrays, not the sorted result.
+This one uses the middle item as pivot to keep it short. To randomise it, choose any position from `low` to `high − 1`, never `high`: with `[1, 2]` and pivot 2, the split would be `high`, the left call would get the same range again, and the recursion would not end.
 
 #### ⏱ Complexity & space
-Average **O(n log n)**, worst **O(n²)**. **Space is the recursion stack.** The
-tail-call trick above (recurse on the smaller half, iterate on the larger) caps depth
-at **O(log n)** — without it, a bad pivot streak can blow the stack at O(n) depth.
+Average **O(n log n)**, worst **O(n²)**. No second array is needed, but each unfinished call occupies memory on the call stack. `quickSort` above calls itself only for the
+*smaller* part and loops for the larger one. The smaller part is at most half the range, so calls can be nested at most about `log₂ n` deep, even when pivots are bad. Without that trick, bad pivots nest `n` calls and can crash with a
+stack overflow.
 
 #### 🎯 When it's asked
 - "Sort in place with the best constant factor" — quicksort wins on real hardware
@@ -513,16 +413,10 @@ at **O(log n)** — without it, a bad pivot streak can blow the stack at O(n) de
   for arrays with many duplicate keys.
 
 #### 🐛 Bugs & edge cases
-- **Not randomising** the pivot → interviewer feeds you a sorted array → O(n²).
+- **Always taking the first or last item as pivot** → a sorted array costs O(n²).
 - Recursing on the *larger* side instead of looping over it → O(n) stack depth risk.
 - Hoare partition off-by-one: the pivot is **not** placed at the returned index — do
   not treat it like Lomuto's return.
-
-> ⚠️ Randomisation does not cure duplicate-heavy Lomuto partitions. A **time limit
-> exceeded (TLE)** result on equal keys calls for the three-way partition below.
-
-> 🏭 **Where this is actually used.** Runtime primitive-array sorts use quicksort
-variants in their hybrids; exact choices depend on the runtime version.
 
 > 📖 **Go deeper:** [Quicksort](https://en.wikipedia.org/wiki/Quicksort)
 
@@ -531,27 +425,21 @@ variants in their hybrids; exact choices depend on the runtime version.
 ### Heapsort
 
 #### In one line
-Build a **max-heap**, then repeatedly swap the root (the max) to the end and
-sift-down the reduced heap — sorted in place, no extra memory.
+Keep the unsorted items arranged so that the largest is always at the front; repeatedly move it to the end.
 
-> 🌍 **Real-world analogy.** A tournament always exposes its tallest contestant at
-the top. Move that winner to the end of the queue, then repair the tournament
-among the remaining contestants; the completed queue grows from the right.
+*Second reading: come back after [chapter 12](12-heaps-and-priority-queues.md), which draws the structure and explains the repair step. Until then this gives you what you need to
+compare it with the others.*
 
 #### 🧠 Why it works
-A binary max-heap guarantees `parent ≥ children`, so the **root is the maximum**.
-Swapping the root to position `n−1` puts the largest element in its final place;
-shrinking the heap by one and sifting the new root down restores the heap property.
+A **max-heap** is an array arranged so that the item at position `i` is at least as large as those at positions `2i + 1` and `2i + 2`, called its children. Follow that rule from the front
+and you find the front item, the **root**, is the largest of all. After you remove it, the arrangement can be repaired in O(log n) steps by moving one item
+down, always swapping it with its larger child (**sift down**).
 
-After `n−1` extractions the array is sorted ascending. `build-heap` is O(n) (the
-tight bound, not O(n log n)); each of `n` sift-downs is O(log n) → **O(n log n)
-total, O(1) space**.
+So: build the heap; swap the root with the last item, which puts the largest value in its final place; treat the array as one shorter; repair; repeat. Building costs O(n), and each of the
+`n` repairs costs O(log n), so the total is **O(n log n) every time, with O(1) extra space**.
 
-⚠️ **Heapsort is *unstable***: sift-down swaps distant elements, scrambling the
-relative order of equal keys. It's also **cache-unfriendly** (jumps by factors of 2
-through the array), so despite matching quicksort's asymptotics it's usually slower in
-practice. Its niche among these four sorts: **guaranteed** O(n log n) *and* O(1)
-space.
+It is **not stable**, because swaps carry items across the array past equal ones. It also jumps around in memory instead of reading along it, so it is usually slower in practice than quicksort. Its
+place among these four sorts is that it alone guarantees both O(n log n) time *and* O(1) space.
 
 | Phase | Array (heap before `\|`, sorted suffix after it) |
 |---|---|
@@ -559,14 +447,9 @@ space.
 | Move max to end; sift down | `[2,1 \| 3]` |
 | Move next max to end | `[1 \| 2,3]` ✓ |
 
-The heap mechanics (`sift-down`, the `2i+1`/`2i+2` index math, `build-heap`'s O(n)
-proof) live in **[12 · Heaps & Priority Queues](12-heaps-and-priority-queues.md)** —
-heapsort is "just" repeatedly calling `poll()` on an in-place heap.
-
 #### 🎤 How interviewers probe the comparison sorts
-- *"Which would you use for `sort()` in a standard library, and why?"* → A **hybrid**:
-  TimSort (stable, adaptive, O(n log n)) for objects; dual-pivot quicksort for
-  primitives (no stability needed, best constants). Real answer, real libraries.
+- *"Which would you use for `sort()` in a standard library, and why?"* → A **hybrid**. Java and Kotlin/JVM use TimSort for objects (a merge sort that takes advantage of order
+  already present; stable, O(n log n)) and a quicksort with two pivots for plain numbers, where nobody could notice instability and speed matters most.
 - *"Quicksort vs merge sort trade-off?"* → Quick: in-place, faster constants, O(n²)
   worst. Merge: stable, guaranteed O(n log n), O(n) space, external/linked-list
   friendly.
@@ -585,13 +468,83 @@ Now compare the mechanisms you have seen:
 Quicksort's expected bound assumes distinct keys for the shown two-way partition;
 its stack bound follows from recursing only on the smaller side.
 
-> 🏭 **Where this is actually used.** Introspective sorting hybrids fall back to
-heapsort when partition recursion becomes too deep, retaining an O(n log n) bound.
+> 🏭 **Where this is actually used.** *Introsort*, used by common C++ libraries, starts as quicksort and switches to heapsort if the calls nest too deeply. That keeps quicksort's speed and
+removes its O(n²) worst case.
 
 > 📖 **Go deeper:** [Heap mechanics and heapify](12-heaps-and-priority-queues.md) ·
 > [VisuAlgo · Sorting](https://visualgo.net/en/sorting)
 
-> 🔗 **What if `O(n log n)` is still too slow?** The `Ω(n log n)` floor only applies when your sole operation is comparing two keys. When keys are small integers or fixed-width digits, you can index directly into buckets and break the comparison barrier entirely.
+Three different ideas all ended at O(n log n). Is that a coincidence, or can nobody do better?
+
+---
+
+## 📐 The comparison-sort lower bound
+
+### In one line
+**A comparison sort needs Ω(n log n) comparisons in the worst case.** `Ω` means
+an asymptotic lower bound: some inputs force at least this growth rate, however
+clever the algorithm.
+
+### 🧠 Why it works — the decision-tree argument
+
+Each comparison answers one yes/no question. If several orders are still possible, one of the two answers leaves at least half of them. So the question is how often you must halve the number
+of possible orders to get down to one.
+
+1. **Start with distinct keys.** There are `n! = n × (n−1) × … × 1` possible
+   relative orders: `n` choices for smallest, then `n−1` for next, and so on.
+2. **Draw every possible comparison.** A node asks `numbers[i] < numbers[j]`; its yes/no
+   branches lead to more questions. A leaf specifies the final ordering of the
+   original items. Different relative orders need different leaves.
+3. **Count the leaves.** After at most `h` binary questions, there can be at most
+   `2ʰ` answer sequences. Correctness requires `2ʰ ≥ n!`, so `h ≥ log₂(n!)`.
+4. **Explain the growth.** For even `n`, the largest `n/2` factors of `n!` are each
+   at least `n/2`. Thus `log₂(n!) ≥ (n/2)·log₂(n/2)`. Also `n! ≤ nⁿ`, giving the
+   upper bound `n log₂ n`. Together these give `Θ(n log n)`; odd `n` changes only
+   rounding. For a feel of the numbers: 10 items have 3,628,800 orders, `log₂` of that is about 21.8, so no comparison sort can always finish 10 items in fewer than 22 comparisons.
+
+```mermaid
+flowchart TD
+    R["a &lt; b ?"] -->|yes| N1["b &lt; c ?"]
+    R -->|no| N2["a &lt; c ?"]
+    N1 -->|yes| L1["a,b,c"]
+    N1 -->|no| N3["a &lt; c ?"]
+    N2 -->|yes| L2["b,a,c"]
+    N2 -->|no| N4["b &lt; c ?"]
+    N3 -->|yes| L4["a,c,b"]
+    N3 -->|no| L5["c,a,b"]
+    N4 -->|yes| L3["b,c,a"]
+    N4 -->|no| L6["c,b,a"]
+```
+
+**Dry run** on parcel weights `a=3, b=1, c=2`, following the tree above:
+
+| Comparison | Answer | Remaining order |
+|---|---|---|
+| `a < b` | no | `b` must precede `a` |
+| `a < c` | no | `c` must also precede `a` |
+| `b < c` | yes | `b, c, a` → weights `[1,2,3]` ✓ |
+
+Three items have `3! = 6` possible orders. Two comparisons distinguish at most
+`2² = 4` outcomes, so some inputs need three comparisons, as this one does.
+
+The floor is about the worst case, not a claim that every input takes that long. It holds for every comparison-only method, including ones nobody has invented, because the tree describes any
+of them.
+
+### 🎤 How interviewers probe it
+- *"Can you sort faster than O(n log n)?"* → **Yes, but only by not comparing.**
+  Counting/radix/bucket sort read the *keys themselves*, sidestepping the model.
+  A **bucket** is a group reserved for a range of keys.
+  The follow-up tests whether you know the assumption behind the bound.
+- *"Where does `n!` come from?"* → There are `n!` orderings; a correct sort must
+  reach every one for some input.
+- *"Does this bound apply to a nearly-sorted array?"* → No — the bound is worst-case
+  over all inputs. Adaptive sorts (insertion, TimSort) do O(n) on already-sorted
+  input.
+
+> ⚠️ The bound assumes arbitrary order with no extra information. Small key ranges
+> and promises about existing order change the problem; they do not disprove it.
+
+The way round the limit is in the first answer: do something other than compare.
 
 ---
 
@@ -607,15 +560,13 @@ and distribution, though it may still compare values inside each bucket.
 Count how many times each key value appears, then rebuild the array straight from the
 tallies — no comparisons at all.
 
-> 🌍 **Real-world analogy.** Put numbered raffle tickets into trays labelled by
-number, then empty the trays in order. Counting each tray tells you how much room
-to reserve for that number in the output.
-
 #### 🧠 Why it works
-If keys are integers in `[0, k]`, a size-`k+1` count array is a **histogram**. A
-prefix-sum over the histogram tells you the **final index** of each key. Placing
-elements by walking the input **right-to-left** and decrementing the running position
-keeps equal keys in input order → **stable**.
+Suppose 10,000 exam scores all lie between 0 and 100. If you know that 37 students scored 0, 12 scored 1 and 20 scored 2, you know where the 2s go in the sorted list: after the first 49 places,
+in positions 49 to 68. No two scores were ever compared.
+
+In general, for keys from 0 to `k`: count each key, then take running totals ([prefix sums](04-arrays-and-strings.md#prefix-sums-1d)). The total for key `v` says how many items are `≤ v`, which is one past the last
+place a `v` can occupy. Walk the input **from right to left**, putting each item in the last free place for its key and moving that place one left. The last of several equal items
+gets the last place, so equal items keep their order: the sort is **stable**. That is pointless for bare numbers but essential for the next sort.
 
 ```kotlin
 fun countingSort(numbers: IntArray, k: Int): IntArray {   // keys in 0..k
@@ -664,12 +615,13 @@ small integer categories, and counting is the stable digit pass in radix sorting
 Counting-sort the keys **one digit at a time**, from the **least-significant digit
 (LSD)** to the most-significant — stability makes earlier digits "stick."
 
-#### 🌍 Real-world analogy
-Sorting mail by ZIP code with pigeonholes: first pass sorts by the last digit, next
-pass by the second-to-last, and so on. Because each pass is stable, when you finish
-the most-significant digit the whole thing is sorted.
-
 #### 🧠 Why it works
+Counting sort needs one counter per possible key, which is hopeless for keys up to a billion. But a key is made of digits, and a digit has only ten values. So sort by one digit at a time. The surprising
+part is that you start with the *last* digit.
+
+Look at 329 and 355 in the diagram. After the pass on the tens digit, 329 is ahead of 355 because 2 < 5. In the final pass both have hundreds digit 3, a tie, and a stable sort leaves them as they
+were: 329 first, which is right. The earlier passes have already settled every tie the later passes meet.
+
 **Invariant:** after processing the `t` least-significant digits, the array is sorted
 by the number formed by those `t` digits. A **stable** counting sort on digit `t+1`
 preserves the existing order among equal `(t+1)`-th digits — which is exactly the
@@ -678,8 +630,6 @@ correct order by the lower `t` digits.
 Induction over the `d` digits finishes with a fully sorted array.
 **Stability of the per-digit pass is not optional — it is the
 entire correctness argument.**
-
-Here `t` counts processed digits, rather than holding a temporary array value.
 
 ```mermaid
 flowchart LR
@@ -701,6 +651,25 @@ is **O(n)**.
 > as `xor`, not `^`; flipping the sign bit moves negative keys before non-negative
 > keys when those bit patterns are read unsigned.
 
+Computers use bytes as digits, since taking byte number 0, 1, 2 or 3 out of an `Int` is a cheap shift. `key ushr shift` moves the wanted byte to the end and `and 255` keeps only that byte:
+
+```kotlin
+fun radixSort(numbers: IntArray) {
+    var source = IntArray(numbers.size) { numbers[it] xor Int.MIN_VALUE }   // flip the sign bit
+    var target = IntArray(numbers.size)
+    for (shift in 0..24 step 8) {                       // lowest byte first
+        val next = IntArray(257)                        // next[b] = where the next key with byte b goes
+        for (key in source) next[((key ushr shift) and 255) + 1]++
+        for (byte in 0 until 256) next[byte + 1] += next[byte]
+        for (key in source) target[next[(key ushr shift) and 255]++] = key   // left to right: stable
+        val swap = source; source = target; target = swap
+    }
+    for (i in numbers.indices) numbers[i] = source[i] xor Int.MIN_VALUE
+}
+```
+
+This is the counting sort above with one change: it stores where each group *starts* instead of ends, so it can fill from left to right.
+
 **When it beats a comparison sort:** large `n`, keys of bounded width. Comparison sort
 is `O(n log n)`; radix is `O(d·n)`. In the pure model radix wins once `log n > d` —
 with `d = 4` that is merely `n > 2⁴ = 16`, which shows how crude the model is once
@@ -714,9 +683,6 @@ fixed-width integer/string datasets** — the classic answer to *"sort a billion
 > (most-significant first) recurses per bucket and suits **variable-length strings**
 > (like a trie), but is fiddlier. Say "LSD" unless the interviewer wants strings.
 
-> 🏭 **Where this is actually used.** Bulk integer-key sorting can process fixed-width
-identifiers a byte at a time, avoiding pairwise comparison work.
-
 > 📖 **Go deeper:** [Sorting algorithms · radix sorting](https://en.wikipedia.org/wiki/Sorting_algorithm)
 
 ---
@@ -727,13 +693,10 @@ identifiers a byte at a time, avoiding pairwise comparison work.
 Scatter values into `n` buckets by range, sort each bucket, then concatenate — O(n)
 average when the input is roughly **uniformly distributed**.
 
-> 🌍 **Real-world analogy.** Sort coins into trays by diameter range, then order the
-coins within each tray. Emptying the trays from smallest range to largest works
-because no coin in an earlier tray is larger than a coin in a later one.
-
 #### 🧠 Why it works
-For independent uniform values over `[0, 1)`, index `⌊n·x⌋` gives each bucket
-expected constant occupancy and expected constant sorting work. Concatenating in
+Say you have 1,000 values spread evenly between 0 and 1. Make 1,000 buckets, the first for values below 0.001, the next for 0.001 to 0.002, and so on. On average each bucket gets one value, so
+hardly anything is left to sort. For independent uniform values over `[0, 1)`, a value `x` goes to bucket `⌊n·x⌋` (`⌊ ⌋` means round down), and both the expected size of a bucket and the expected work of
+sorting it are constant. Concatenating in
 range order is correct because every value in bucket `i` precedes every value in
 bucket `i+1`. The code uses Kotlin's stable library sort inside each bucket.
 
@@ -775,12 +738,9 @@ See the problem set for the width argument.
 | Radix (LSD) | huge `n`, fixed-width keys | O(d·(n + k)) | O(n + k) | with stable digit passes |
 | Bucket (shown) | independent uniform reals | expected O(n), worst O(n log n) | O(n) | with stable bucket sorts |
 
-> 🏭 **Where this is actually used.** Range partitioning divides numeric records
-into locally sortable groups; uneven distributions create overloaded buckets.
-
 > 📖 **Go deeper:** [Sorting algorithms · bucket sorting](https://en.wikipedia.org/wiki/Sorting_algorithm)
 
-> 🔗 **Do you really need every element sorted?** Often an interview asks only for the *k-th* largest or median. Ordering the entire array does `O(n log n)` work for `n - 1` ranks you never inspect — partitioning only the side that holds rank `k` drops average time to `O(n)`.
+All of these put *everything* in order. The next question is what to do when you only want one value, such as the median.
 
 ---
 
@@ -791,13 +751,12 @@ An **order statistic** is a value at a chosen rank in sorted order. To find the
 **k-th smallest**, run quicksort's partition but **recurse into
 only the side that contains rank `k`** — you never sort the other side.
 
-### 🌍 Real-world analogy
-Find the fifth-shortest person in a queue by choosing one person as a height marker.
-Group people as shorter, equal or taller; the group sizes tell you which group
-contains fifth place. There is no need to order the other groups.
-
 ### 🧠 Why it works — the expected-time argument
-The three-way partition establishes an equal-valued range `equal.first..equal.last`
+Look again at the quicksort partition that ended `2 1 [4] 5 9 8`. Suppose you only wanted the *smallest-but-one* value, which belongs at position 1 of the sorted array. The pivot 4 is settled at position 2, so your value is to
+the left. Quicksort would now sort `[5, 9, 8]` too. Nothing you find there can change the answer: that is the wasted work, so skip it.
+
+The code uses a **three-way partition**, which groups the values into smaller than, equal to and greater than the pivot (derived in
+[Sort Colors](#sort-colors--the-dutch-national-flag)). It establishes an equal-valued range `equal.first..equal.last`
 in O(n). Every value before it is smaller; every value after it is larger. For the
 zero-based `target` rank:
 - if `target` lies inside `equal` → the pivot value **is** the answer;
@@ -859,8 +818,9 @@ offers average-linear selection but need not use this exact implementation.
 
 To get **guaranteed worst-case O(n)**, use **median-of-medians**: split
 into groups of 5, take the median of each group, recursively select the median of
-those medians as the pivot. At least about 30% of the elements are no greater than
-it and about 30% are no smaller, up to rounding and incomplete groups. Thus the
+those medians as the pivot. Half of the groups have a median no greater than the pivot, and each of those
+groups contributes three such elements (its median and the two below it): `n/10` groups times 3 is about 30% of all elements. The same count
+holds on the other side, up to rounding and incomplete groups. So each step discards about 30%, and the
 recurrence is `T(n) ≤ T(n/5) + T(7n/10 + O(1)) + O(n) = O(n)`.
 
 It's rarely coded (large constant), but explain that guaranteed discard fraction for
@@ -877,8 +837,7 @@ It's rarely coded (large constant), but explain that guaranteed discard fraction
 - Forgetting to **randomise** the pivot → sorted input degrades to O(n²).
 - Infinite loop if `partition` boundaries are wrong and `low`/`high` never converge.
 
-> 🏭 **Where this is actually used.** Batch latency analysis can select a p95 or p99
-threshold without fully sorting every recorded request duration.
+> 🏭 **Where this is actually used.** Finding the response time that 95% of requests beat (the *p95*) from a day's recorded durations is a selection problem; the rest need not be sorted.
 
 > 📖 **Go deeper:** [Quicksort and partitioning](https://en.wikipedia.org/wiki/Quicksort) ·
 > [Streaming selection with heaps](12-heaps-and-priority-queues.md)
@@ -892,9 +851,7 @@ A sort is **stable** if elements with **equal keys keep their original relative
 order**. It's invisible for bare integers, but decisive the moment records carry
 *more than* the sort key.
 
-> 🌍 **Real-world analogy.** First line up envelopes by recipient, then stably group
-them by street. Each street's envelopes still appear in recipient order because
-the second pass never overtakes an envelope with the same street.
+You have met this when a table on screen is sorted by date and you click the "customer" column. If the sort is stable, each customer's rows are still in date order. If not, they are shuffled.
 
 ### 🧠 Why it matters — multi-key sorting
 To sort people by **last name, then first name**, a stable sort lets you sort by first
@@ -918,17 +875,19 @@ flowchart LR
 | `Arrays.sort(int[])` (Java) | Primitive-array sort; JDK-version-specific hybrid | ❌ | Do not infer the exact bound from the word “quicksort” alone |
 | `Collections.sort` / `Arrays.sort(Object[])` (Java) | TimSort | ✅ | O(n log n) |
 
-> ⚠️ **The two facts that bite:**
-> 1. **Primitive sorts are not stable**, and their exact hybrid/fallback strategy
->    depends on the JDK version. State the API's observable guarantees; do not claim
->    an adversarial bound from an older implementation without checking the runtime.
-> 2. **Object sorts are TimSort** — stable and O(n log n) guaranteed. So
->    `sortedBy` / `sortedWith` on `Array<T>` / `List<T>` are safe and stable.
->
-> 💡 Do not box a large primitive array merely out of fear of an old quicksort
-> worst case—boxing adds substantial memory and allocation cost. If a problem
-> explicitly requires a guaranteed algorithm, implement/choose one under that
-> contract and state the trade-off.
+What these mean in practice:
+
+1. **Object sorts are stable and never quadratic.** You can rely on `sortedBy` and `sortedWith` keeping ties in order.
+2. **Primitive sorts promise no stability**, which nobody can observe on bare numbers. Older versions of the Java Development Kit (JDK) could be driven to O(n²) by a specially built input,
+   which people did in programming contests. Since JDK 14 the implementation switches to heapsort when the recursion gets too deep. If the runtime is unknown, say
+   "O(n log n) on ordinary input" and mention the caveat.
+3. Do not turn a large `IntArray` into a boxed array just to avoid that old worst case; the memory costs more than it saves (see
+   [the boxing trap](04-arrays-and-strings.md#kotlin-arrays-and-strings)).
+
+**What TimSort does.** It is merge sort with one observation added: real data often contains stretches that are already in order. It walks the array, finds each such stretch (a **run**; a strictly falling
+one is reversed), and extends short runs to a minimum length, 16 to 32 items in the Java version, using insertion sort. Then it merges neighbouring runs, choosing the order of merges so that the lengths stay
+balanced. An array that is already sorted is a single run, so it costs O(n). Appending 100 new rows to a million sorted ones and sorting again is close to O(n) too. That is why "just sort it again" is often
+cheaper than it sounds.
 
 ### Idiomatic Kotlin multi-key sorting
 
@@ -976,9 +935,7 @@ use stable multi-key ordering so tied rows do not unexpectedly shuffle.
 **In one line.** A comparator answers "before, tied, or after" with a negative,
 zero or positive result; those answers must describe one consistent order.
 
-> 🌍 **Real-world analogy.** Three people queue by height. If the usher places Ana
-before Ben and Ben before Cal, Ana must also go before Cal. A rule that instead
-puts Cal before Ana gives the usher a cycle, not a queue.
+A tempting shortcut is `left.x - right.x`: negative when `left` is smaller, positive when it is larger. It works in every small test and fails in production. The rules below explain why.
 
 ### 🧠 Why it works — and why it explodes
 1. **Reverse comparisons must reverse the sign.** If `a` is before `b`, `b` is
@@ -999,8 +956,7 @@ puts Cal before Ana gives the usher a cycle, not a queue.
 | `0 - MAX` | `-2147483647` | negative | `0 < MAX` |
 | `MIN - MAX` | `-4294967295` | `+1` | claims `MIN > MAX`: a cycle |
 
-**🤔 In plain English.** A sort trusts earlier comparisons when merging or
-partitioning. A contradictory answer destroys that reasoning. TimSort can detect
+A sort trusts earlier answers: once it knows `a < b` and `b < c`, it never asks about `a` and `c`. A contradictory answer destroys that reasoning. TimSort can detect
 some impossible merge states and throw
 `IllegalArgumentException: Comparison method violates its general contract!`;
 other bad comparators merely produce an incorrect order. Detection is not promised.
@@ -1043,8 +999,7 @@ O(n log n) comparisons and O(n) additional storage for the returned list.
 > branches must handle NaN consistently; standard floating-point comparators do.
 > Returning only `0`/`1` or reading mutable external state can also violate the contract.
 
-> 🏭 **Where this is actually used.** Sorting records and ordered sets/maps depend on
-the same contract; a wrong comparator can misorder results or collapse distinct keys.
+> ⚠️ Ordered sets and maps such as `TreeSet` use the comparator to decide *equality* too. If yours compares only salaries, two employees with the same salary are one entry, and the second is lost.
 
 > 📖 **Go deeper:** [Kotlin · Collection ordering](https://kotlinlang.org/docs/collection-ordering.html) ·
 > [Java · Arrays.sort contract](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html)
@@ -1060,9 +1015,13 @@ the same contract; a wrong comparator can misorder results or collapse distinct 
 Sort an array of only `{0, 1, 2}` **in one pass, in place** by maintaining three
 regions with three pointers — a 3-way partition.
 
-> 🌍 **Real-world analogy.** Sort red, white and blue counters on a table. Push red
-ones left and blue ones right; inspect any counter brought back from the right
-before moving on. The unexamined middle shrinks until nothing remains.
+The name comes from Edsger Dijkstra, who posed it with the three stripes of the Dutch flag.
+
+**The simple way.** Count the 0s, 1s and 2s, then write that many of each. It is O(n) and perfectly good for bare numbers. It has two limits: it reads the array twice, and it *overwrites* values, which is
+impossible if each item is a record whose colour is only one field. So the interviewer asks for one pass that moves the items themselves.
+
+**The better idea.** The quicksort partition splits into two groups with one boundary. For three groups, keep two boundaries, one growing from each end, and whatever is left in the middle belongs to the third
+group.
 
 #### 🧠 Why it works — the loop invariant
 Maintain four regions with pointers `low`, `mid`, `high`:
@@ -1082,15 +1041,10 @@ Process `nums[mid]`:
 The unknown region `[mid, high]` shrinks every iteration, so the loop terminates and
 the invariant guarantees correctness when `mid > high`.
 
-```mermaid
-flowchart LR
-    subgraph array
-    Z["0 0 0"] --- O["1 1"] --- U["? ? ?"] --- T["2 2"]
-    end
-    Z -.->|"[0, low)"| Z
-    O -.->|"[low, mid)"| O
-    U -.->|"[mid, high]"| U
-    T -.->|"(high, n)"| T
+```text
+index:      0 .. low-1 | low .. mid-1 | mid .. high | high+1 .. n-1
+contents:     all 0    |    all 1     |   unknown   |     all 2
+                        ^low           ^mid     ^high
 ```
 
 ```kotlin
@@ -1125,8 +1079,8 @@ private fun IntArray.swap(i: Int, j: Int) {
 **⏱️** O(n) time, O(1) space, one pass. The same 3-way partition speeds up quicksort
 on duplicate-heavy inputs.
 
-> 🏭 **Where this is actually used.** Three-way quicksort and quickselect avoid
-reprocessing large groups of equal keys by settling the whole equal region at once.
+**Why it matters beyond colours.** Read "0, 1, 2" as "smaller than, equal to, greater than the pivot" and this is a partition for quicksort. All copies of the pivot settle at once and are never looked at again, so
+an array of equal values takes one pass instead of O(n²). `partition3` in the quickselect code is exactly this loop.
 
 ---
 
@@ -1136,24 +1090,27 @@ reprocessing large groups of equal keys by settling the whole equal region at on
 To make the **largest number** by concatenating the inputs, sort strings by the
 comparator "`a` before `b` iff `a+b > b+a`."
 
-> 🌍 **Real-world analogy.** Arrange numbered tiles to display the largest possible
-number. For any two neighbouring tiles, compare the two possible joined readings;
-the better pair order stays better regardless of the tiles outside the pair.
+**The slow way** tries every order: `n!` of them, 3.6 million for ten numbers. **First guess:** put the biggest first. For 9 and 34 that gives 349, but 934 is larger. **Second guess:** compare them as text, so
+9 beats 34 on the first digit. That fails for 30 and 3: text order puts the longer `"30"` first, giving 303, but 330 is larger.
+
+Both guesses judge each number alone, while the only thing that matters is the joined result. So compare the joined results: put `a` before `b` when `a+b` is larger than `b+a`.
 
 #### 🧠 Why it works — and why that comparator is a *valid total order*
-We want an ordering of the number-strings whose concatenation is maximal. The greedy
-claim: string `a` should precede `b` exactly when the concatenation `a+b` (as a
-number) is **larger** than `b+a`. Comparing `a+b` vs `b+a` neatly cancels the "length"
-problem that ordinary string order misses: descending string order puts `"30"`
-before `"3"`, but `"330" > "303"`, so concatenation needs `"3"` first.
+Suppose the final answer has two neighbours in the wrong order by this rule. Swapping them changes only their own digits, in the same places and with the same total length, and makes that stretch larger. So the
+answer was not the largest. Therefore the best arrangement has no neighbours in the wrong order, which is what sorting produces.
 
-**Why it's a genuine total order (transitive):** define `a ⪰ b` iff `a+b ≥ b+a`. The
-key fact is that this is equivalent to comparing the **infinite repetitions**
-`aaaa…` vs `bbbb…` — i.e. the real numbers `0.a̅` and `0.b̅` formed by repeating each
-digit-string forever. Real numbers are totally ordered and transitivity is
-inherited. Different strings can tie (`"12"` and `"1212"`), which is permitted.
+That argument needs the rule to be consistent (transitive), which is not obvious for such an odd comparison.
 
-Swapping an out-of-order adjacent pair increases the result, proving optimality.
+**Why it is consistent.** Write the joined strings as numbers. If `a` has `m` digits and `b` has `n`, then `a+b` is `a·10ⁿ + b` and `b+a` is `b·10ᵐ + a`. So "`a+b` is at least `b+a`" says
+
+```text
+a·10ⁿ + b  ≥  b·10ᵐ + a
+a·(10ⁿ − 1)  ≥  b·(10ᵐ − 1)
+a / (10ᵐ − 1)  ≥  b / (10ⁿ − 1)
+```
+
+In the last line, the left side depends only on `a` and the right side only on `b`. So each string has one fixed number, `a / (10ᵐ − 1)`, and the comparator just compares those numbers, which is always consistent. For 34 it is `34/99 = 0.3434…`, for 3 it is `3/9 = 0.333…`: the digits repeated for ever. Different strings can
+tie (`"12"` and `"1212"`), which a comparator may do.
 
 The input here is non-empty and contains only non-negative integers, as required
 by this digit-concatenation problem.
@@ -1178,62 +1135,13 @@ number of digits per value: each comparison constructs and compares concatenatio
 > ⚠️ **Edge case:** input `[0, 0]` → sorted `"0","0"` → naive join `"00"`. Guard: if the
 > largest string starts with `"0"`, the answer is `"0"`.
 
-> 🏭 **Where this is actually used.** This is a specialised numeric-label arrangement
-task, not a normal numeric or alphabetical sort; the objective determines the order.
-
 > 📖 **Go deeper:** [Kotlin · Custom ordering](https://kotlinlang.org/docs/collection-ordering.html)
 
 ---
 
 ### The rest of the custom-sort family
 
-#### [451 · Sort Characters By Frequency](https://leetcode.com/problems/sort-characters-by-frequency/) — Medium
-
-- **What it asks.** Rearrange a string so more frequent characters come first.
-- **Signal.** The key belongs to a character's total count, not its position.
-- **Approach.** Count occurrences, then put each distinct character in the bucket
-  indexed by its count. Visit buckets from largest to smallest and emit each
-  character that many times. This groups equal characters and places every more
-  frequent group before a less frequent one. Sorting by count works too; a
-  character tie-break is optional, not part of the required order.
-- **Complexity.** O(n) time and O(n) space with buckets, including the output.
-
-#### [347 · Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) ⭐ — Medium
-
-- **What it asks.** Return the `k` most frequent values in an array.
-- **Signal.** Rank by occurrence count, not by numeric value.
-- **Approach.** Count each value and place it in the bucket for that frequency.
-  Counts cannot exceed the input length, so scan buckets downwards and take values
-  until `k` have been collected. Every skipped lower bucket has no better
-  candidate. Alternatively, a size-`k` min-heap drops the least frequent retained
-  candidate whenever a better one arrives.
-- **Complexity.** Expected O(n) time with hashing and buckets, O(n) space;
-  heap selection costs O(u log k) after counting `u` distinct values.
-
-#### [1122 · Relative Sort Array](https://leetcode.com/problems/relative-sort-array/) — Easy
-
-- **What it asks.** Order one array by a supplied priority order, then put unlisted
-  values at the end in ascending order.
-- **Signal.** The required order differs from ordinary numeric order.
-- **Approach.** Map priority values to ranks. Compare listed values by rank;
-  listed values always precede unlisted ones, and two unlisted values compare
-  numerically. Separating these cases keeps the two groups disjoint without a
-  made-up large offset. In Kotlin, `rank[x] ?: fallback` means use the fallback
-  only when the map lookup is null; it does not make an unsafe fallback safe.
-- **Complexity.** O(n log n + r) time, O(n + r) space including sort storage.
-- **Watch out.** `BIG + x` can overflow or collide with a legitimate rank.
-
-#### [406 · Queue Reconstruction by Height](https://leetcode.com/problems/queue-reconstruction-by-height/) — Medium
-
-- **What it asks.** Rebuild a queue where each person's `k` says how many
-  taller-or-equal people must stand ahead of them.
-- **Signal.** Shorter people do not affect a taller person's requirement.
-- **Approach.** Sort height descending, then `k` ascending. Insert each person at
-  index `k`: everyone already placed is tall enough to count, so exactly `k`
-  qualifying people precede them. Later shorter insertions cannot alter that
-  count. Equal heights need increasing `k` because equals count each other.
-  See the [greedy explanation](16-greedy.md#queue-reconstruction-by-height-406--tallest-first).
-- **Complexity.** O(n²) time for list insertions, O(n) space.
+Two more problems where choosing *what* to sort by is the whole solution. Four others (347, 406, 451 and 1122) are in the [problem set](#the-rest--trigger--insight-table).
 
 #### [274 · H-Index](https://leetcode.com/problems/h-index/) — Medium
 
@@ -1259,23 +1167,27 @@ task, not a normal numeric or alphabetical sort; the objective determines the or
   expected O(n) time and O(1) extra space for virtual-index partitioning.
 - **Watch out.** Strict inequalities require an input admitting such an arrangement.
 
-**⭐ Must-do core:** Top K Frequent Elements (347).
-
-> 🔗 **From scalar keys to 2D ranges:** Custom comparators really shine when each item has *two* coordinates — a `start` and an `end`. Choosing which endpoint to sort by turns messy range-overlap puzzles into a single linear sweep.
+So far each item had one obvious value to sort by. A meeting has two, a start and an end, and choosing between them is the main decision in the next section.
 
 ---
 
 ## 📅 Intervals — a first-class topic
 
-Intervals are the highest-frequency "sorting unlocks it" family in big-tech loops.
-**One decision dominates everything: sort by *start* or sort by *end*?**
+An **interval** is everything between two endpoints: a meeting from 9 to 11, a page range, a span of time a server was down. We write `[9, 11]`.
 
-**In one line.** An interval describes every point between two endpoints; the
-task decides whether those endpoints themselves belong to the range.
+**When do two intervals overlap?** People list cases here (one inside the other, partly over the left end, …) and miss one. It is easier to ask when they do *not*. There are only two ways: `a` finishes before `b` starts, or `b`
+finishes before `a` starts.
 
-> 🌍 **Real-world analogy.** Lay appointment slips along a clock face. Joining
-overlapping slips finds busy blocks; selecting slips that finish earliest fits
-the most appointments. Those are different goals and need different choices.
+```text
+a: |-----|                      a:            |-----|
+b:           |-----|            b: |-----|
+   a.end < b.start                 b.end < a.start
+```
+
+So they overlap exactly when neither holds: `a.start <= b.end` **and** `b.start <= a.end`. If touching does not count, as with a meeting that ends at 10 and another that starts at 10, use `<` instead. Always ask which is meant.
+
+**Sort by start or by end?** That one choice drives most of these problems. If you want to *combine* intervals, sort by start, because the next one that could join your current block is then always the next in the list. If you want to
+*choose* as many as possible, sort by end, because the one that finishes first leaves the most room for others. Each claim is proved below.
 
 ```mermaid
 flowchart TD
@@ -1286,13 +1198,6 @@ flowchart TD
     S2 --> R2["Non-overlapping Intervals,<br/>Min Arrows to Burst Balloons (452)"]
 ```
 
-> 🤔 **In plain English**
-
-| Sort key | Why | Unlocks |
-|----------|-----|---------|
-| **by start** | Compare each start with a running end or room availability | Merge / Insert / Meeting Rooms |
-| **by end** | The interval that **finishes first** leaves the most room → greedy | Max non-overlapping set / min removals |
-
 ---
 
 ### Merge Intervals
@@ -1301,16 +1206,20 @@ flowchart TD
 Sort by start; then sweep, extending the current interval whenever the next one
 overlaps, otherwise closing it off.
 
-> 🌍 **Real-world analogy.** Overlay strips marking busy times on a paper calendar.
-Keep extending the current strip until the next one starts beyond its end; that
-gap means the busy block is finished.
+**The question.** Turn a list of bookings, in any order, into the busy blocks they cover. `[8,10], [1,3], [2,6]` becomes `[1,6], [8,10]`.
+
+**The slow way.** Look for any two that overlap, replace them with one, and start looking again until no two overlap. Each search compares up to `n²/2` pairs and there can be `n − 1` replacements: O(n³) as written.
+
+**What is wasted?** Every search starts again from nothing, because an interval that could join a block might be anywhere in the list. Sort by start and it cannot be anywhere. Suppose your current block ends at 6 and the next
+interval starts at 8. Everything after it starts at 8 or later too, so nothing can ever join the block again. It is finished, and one pass is enough.
 
 #### 🧠 Why it works — the invariant
-After sorting by start, **any interval that overlaps the current merged block must
-start within it** (because everything after is start-sorted). So a single pass
-suffices: keep a "current" interval; if the next `start ≤ current.end`, they overlap →
-extend `current.end = max(current.end, next.end)`; else emit `current` and start
-fresh. Sorting means you never have to look backwards.
+Before each step, the finished blocks are final and `current` is the union of the intervals read since the last gap. The next interval, in start order, does one of two things:
+
+- it starts at or before `current`'s end, so it overlaps: extend the end to the *larger* of the two ends;
+- it starts later, so there is a gap: `current` is final, and this interval opens a new block.
+
+Why the larger end, and not simply the new one? Because a long meeting may contain a short one: after `[1, 10]`, the interval `[2, 3]` must not shrink the block to 3.
 
 ```kotlin
 // LC 56 — Merge Intervals
@@ -1343,9 +1252,6 @@ fun merge(intervals: Array<IntArray>): Array<IntArray> {
 > ⚠️ **Overlap test:** use `next.start <= current.end`. Whether *touching* intervals
 > (`[1,2]`,`[2,3]`) merge depends on the problem's closed/open convention — clarify it.
 
-> 🏭 **Where this is actually used.** Calendar software combines overlapping
-bookings into busy blocks before displaying availability.
-
 ---
 
 ### Insert Interval
@@ -1355,9 +1261,7 @@ Into an **already-sorted, non-overlapping** list, splice one new interval in thr
 phases: copy those entirely before it, merge all that overlap it, copy those entirely
 after.
 
-> 🌍 **Real-world analogy.** Insert a new strip into an already tidy calendar. Leave
-earlier strips untouched, join only those the new strip reaches, then copy the
-later strips without comparing them again.
+**The slow way** is to add the newcomer, sort again and merge: O(n log n). It works, but it ignores that everything except one interval is already in order.
 
 #### 🧠 Why it works
 Because the list is pre-sorted and disjoint, the intervals overlapping the newcomer
@@ -1383,19 +1287,23 @@ fun insert(intervals: Array<IntArray>, newInterval: IntArray): Array<IntArray> {
 }
 ```
 
-**Dry run** on `intervals=[[1,2],[4,5],[7,9]]`, `newInterval=[3,6]`:
+**Dry run** on `intervals=[[1,2],[4,5],[6,8],[10,12]]`, `newInterval=[3,7]`:
 
-| Interval | `newInterval` before | Decision | `newInterval` after | `inserted` |
-|---|---|---|---|---|
-| `[1,2]` | `[3,6]` | copy before | `[3,6]` | `[[1,2]]` |
-| `[4,5]` | `[3,6]` | absorb overlap | `[3,6]` | `[[1,2]]` |
-| `[7,9]` | `[3,6]` | append `newInterval`, then copy after | `[3,6]` | `[[1,2],[3,6],[7,9]]` ✓ |
+```text
+        1  2  3  4  5  6  7  8  9  10 11 12
+list:   |--|     |--|  |-----|     |-----|
+new:          |-----------|
+```
+
+| Interval | Decision | `newInterval` after | `inserted` |
+|---|---|---|---|
+| `[1,2]` | ends before 3: copy | `[3,7]` | `[1,2]` |
+| `[4,5]` | overlaps: absorb | `[3,7]` | `[1,2]` |
+| `[6,8]` | overlaps: absorb, the end grows to 8 | `[3,8]` | `[1,2]` |
+| `[10,12]` | starts after 8: add the newcomer, then copy the rest | `[3,8]` | `[1,2], [3,8], [10,12]` ✓ |
 
 **⏱️** O(n), O(n) output. The three-phase structure is the whole trick — recognise the
 "already sorted, insert one" shape.
-
-> 🏭 **Where this is actually used.** An availability cache can incorporate one new
-booking without sorting its existing disjoint busy blocks again.
 
 ---
 
@@ -1405,21 +1313,32 @@ booking without sorting its existing disjoint busy blocks again.
 To remove the **fewest** intervals so none overlap, greedily **keep the interval that
 ends earliest** at each step.
 
-> 🌍 **Real-world analogy.** Choose talks to attend without clashes. When two talks
-compete for the next slot, leaving earlier cannot block a later talk that leaving
-later would have allowed; the exchange proof makes that intuition precise.
+**The question.** You want to attend as many talks as possible and no two may clash. Removing the fewest is the same thing: with 4 talks, attending 3 means removing 1.
+
+**The slow way.** Try every subset of talks and keep the largest without clashes: `2ⁿ` subsets.
+
+We would like to decide one talk at a time and never reconsider. That is called a **greedy** method, and it is only right if the choice is one we can never regret. Two rules that sound sensible fail:
+
+```text
+Earliest start first:   |--------------------|          picks the long one, attends 1
+                          |--|  |--|  |--|              could have attended 3
+
+Shortest first:         |---------|  |---------|        could have attended 2
+                               |-------|                picks this one, attends 1
+```
+
+What we want from a chosen talk is that it leaves the most time for the others. The one that *ends* first does exactly that.
 
 #### 🧠 Why it works — the exchange argument
-This is **activity selection**. Sort by **end**. Scan; keep an interval iff its start
-is `≥` the end of the last kept one; otherwise it overlaps and must be removed.
+This problem is known as **activity selection**. Sort by **end**. Scan; keep an interval if its start is `≥` the end of the last kept one; otherwise it overlaps a kept one and is removed.
 
 **Proof (exchange):** Let `OPT` be an optimal set of kept (non-overlapping) intervals, ordered by start/end time.
 Consider the greedy's first choice `g` — the interval with the **globally earliest
 end**. If `OPT` doesn't contain `g`, take `OPT`'s first interval `o` (also earliest-end
 in `OPT`) and swap it for `g`. Since `g.end ≤ o.end`, and every remaining interval in `OPT` starts at or after `o.end`, `g` cannot overlap with any later interval in `OPT`, so the swapped set is still valid and **the same size**.
 
-Repeat down the line: greedy matches OPT at every step, so greedy is optimal.
-"Earliest finish leaves the most room for everyone after" is the intuition.
+After that first choice, only intervals starting at or after `g.end` remain, and the same argument applies to them. So the greedy set is as large as the best one. This style of proof, "take the best answer and swap your choice into it without loss", is
+called an **exchange argument** and returns in [chapter 16](16-greedy.md). A full trace is in [worked problem 4](#-worked-4-non-overlapping-intervals-).
 
 ```kotlin
 // LC 435 — Non-overlapping Intervals: min removals to make the rest disjoint
@@ -1443,9 +1362,7 @@ Arrows to Burst Balloons** (LC 452) also sorts by end, but shoots at the earlies
 end and starts a new arrow only when `start > arrow`: touching balloons share an
 arrow. Do not copy the `>=` test from activity selection.
 
-> 🏭 **Where this is actually used.** Unweighted meeting-room booking uses this
-selection rule when the goal is to accept the greatest number of compatible requests.
-
+Note the limit of the rule: it counts intervals. If each has a *value* and you want the largest total, one long valuable interval can beat three short ones, and you need [dynamic programming](17-dynamic-programming.md).
 
 ---
 
@@ -1455,36 +1372,35 @@ selection rule when the goal is to accept the greatest number of compatible requ
 **I:** can one person attend all meetings? Sort by start, check no adjacent overlap.
 **II:** minimum rooms = the **maximum number of meetings in progress at any instant**.
 
-> 🌍 **Real-world analogy.** At a venue, keep one return-time ticket per room. Give
-the next group the earliest free room; if even that room is still occupied, every
-other room is busy too and another room is necessary.
+Meetings here take some time and use `[start, end)`: a room is free again at `end`, so a meeting ending at 10 and one starting at 10 can share.
 
-Meetings below have positive duration and use `[start,end)`: the room is free at
-`end`. Empty input is allowed; zero-duration ranges are not meetings in this model.
+**Meeting Rooms I** is the neighbour check from the start of the chapter: sort by start, and if any meeting starts before the previous one ends, answer no.
+
+**Meeting Rooms II, the slow way.** For `[0,30], [5,10], [15,20]`, how many rooms? A room is needed for each meeting in progress, so find the busiest moment. The number in progress only goes *up* when a meeting
+starts, so it is enough to look at each start time and count the meetings running then: 1 at time 0, 2 at time 5, 2 at time 15. Answer 2. That is `n` counts over `n` meetings, O(n²).
+
+(Why are that many rooms *enough*? Hand rooms out in start order. When a meeting starts, the others in progress are at most the peak minus one, so one of the rooms is free.)
+
+**What is wasted?** Each count starts from zero, although between time 5 and time 15 only one thing changed: the meeting `[5,10]` ended. Keep a running count and update it.
 
 #### 🧠 Why it works — two equivalent lenses on Meeting Rooms II
-The answer is the **peak concurrency**. Two standard formulations:
 
-**(a) Min-heap of room-availability times.** Sort meetings by start. Keep one latest
-end time per room allocated so far. For each meeting, if the earliest availability
-(`heap.peek()`) is `≤` this start, reuse that room (`poll` then push the new end);
-otherwise allocate another room. Because heap size grows only when every allocated
-room is busy, its final size equals the peak number of rooms required.
-
-It may still contain availability times for rooms that are idle *now*, so it is
-not literally the set of ongoing meetings.
-
-**(b) Sweep line / difference array.** A start is a `+1` event, an end is a `−1`
-event. Sort all events by time (ties: process `−1` **before** `+1` so a meeting ending
-exactly when another starts shares a room). Sweep, keeping a running sum; the **max
-running sum** is the answer.
+**(a) A running count, in time order.** Going forward in time, each start adds one and each end takes one away. Which meeting ended does not matter, only that one did. So sort all the starts, sort all the ends separately, and walk through both.
 
 ```mermaid
 flowchart LR
-    A["starts: 0, 5, 15<br/>ends: 30, 10, 20"] --> B["events sorted:<br/>+0 +5 -10 +15 -20 -30"]
+    A["starts: 0, 5, 15<br/>ends: 10, 20, 30"] --> B["events in time order:<br/>+0 +5 -10 +15 -20 -30"]
     B --> C["running: 1 → 2 → 1 → 2 → 1 → 0"]
     C --> D["max = 2 rooms"]
 ```
+
+If an end and a start fall at the same time, process the end first, so that the room can be reused. In `minMeetingRoomsSweep` below that is the `<=` in the inner loop.
+
+**(b) A list of when each room becomes free.** Sort meetings by start. For each meeting, look at the room that becomes free *earliest*. If it is free by now, reuse it and note its new end time. If not, every other room is busy too, so open another. "Which
+room is free earliest?" is a repeated smallest-item question, and Kotlin/JVM has a container for it: `java.util.PriorityQueue`, also called a **min-heap**. `peek()` shows the smallest item, `poll()` removes it, and `add` puts one in,
+each in O(log n) or better. [Chapter 12](12-heaps-and-priority-queues.md) opens it up; here you can treat it as given.
+
+The heap keeps one entry per room opened, including rooms that are idle now, so its final size is the answer.
 
 ```kotlin
 // LC 253 — Meeting Rooms II, heap formulation
@@ -1512,11 +1428,7 @@ fun minMeetingRoomsSweep(intervals: Array<IntArray>): Int {
 }
 ```
 
-**⏱️** Both O(n log n). Allocated heap size / running-sum peak = rooms. The heap version
-cross-links to **[12 · Heaps](12-heaps-and-priority-queues.md)**. Both use O(n) space.
-
-> 🏭 **Where this is actually used.** Meeting-room capacity planning sizes the room
-pool by peak demand, rather than by the total number of bookings in a day.
+**⏱️** Both take O(n log n) time and O(n) space. Use the running count when only the number matters. Use the heap when you must also say *which* room each meeting gets: store the room number beside the end time.
 
 
 ---
@@ -1527,9 +1439,9 @@ pool by peak demand, rather than by the total number of bookings in a day.
 Given **two** start-sorted, internally disjoint lists of closed intervals, find
 their overlaps by advancing whichever pointer's interval **ends first**.
 
-> 🌍 **Real-world analogy.** Slide two strips of marked availability beside each
-other. Record their shared part; once one strip ends, only the next strip on that
-side can add any new overlap.
+**The question.** Ana is free in `[1,3]` and `[5,7]`; Ben is free in `[2,6]`. When could they meet? In `[2,3]` and `[5,6]`.
+
+**The slow way** compares each of her slots with each of his: O(m · n). **What is wasted?** Once we know that Ana's `[1,3]` ends before Ben's `[2,6]` does, there is no point comparing it with Ben's later slots. They start after 6.
 
 #### 🧠 Why it works
 For `firstList[i]` and `secondList[j]`, their intersection is `[max(starts), min(ends)]` — valid iff
@@ -1562,9 +1474,6 @@ fun intervalIntersection(firstList: Array<IntArray>, secondList: Array<IntArray>
 **⏱️** O(m + n) time, O(1) auxiliary space beyond output. Each pointer only moves
 forward; this is the interval cousin of the [two-pointer merge](06-two-pointers-and-sliding-window.md).
 
-> 🏭 **Where this is actually used.** Booking systems intersect two already-merged
-availability lists to find times when both resources are available.
-
 ---
 
 ### Employee Free Time
@@ -1572,9 +1481,6 @@ availability lists to find times when both resources are available.
 #### In one line
 Flatten **all** employees' busy intervals, sort by start, **merge**, and the **gaps
 between merged blocks** are the common free time.
-
-> 🌍 **Real-world analogy.** Shade everyone's busy periods on the same wall calendar.
-Only unshaded gaps between the shaded blocks are finite windows when everyone is free.
 
 #### 🧠 Why it works
 "Everyone is free" = "no one is busy." Pool every interval from every employee, merge
@@ -1607,9 +1513,6 @@ fun employeeFreeTime(schedule: List<List<IntArray>>): List<IntArray> {
 **⏱️** O(n log n) time, O(n) space for `n` total busy intervals. A min-heap merge
 across the `k` already-sorted lists gets the same result in O(n log k).
 
-> 🏭 **Where this is actually used.** Team calendar booking finds common free windows
-by merging everyone's busy periods, not by summing their individual free time.
-
 > 📖 **Go deeper:** [Interval scheduling](https://en.wikipedia.org/wiki/Interval_scheduling) ·
 > [Heap merging](12-heaps-and-priority-queues.md)
 
@@ -1622,16 +1525,14 @@ Turn interval endpoints into **`+1` / `−1` events on a timeline**, sort the ev
 and sweep left-to-right maintaining a running count — the general tool behind rooms,
 platforms, car pooling, and skylines.
 
-> 🌍 **Real-world analogy.** A door attendant records people entering and leaving
-a hall. Add arrivals and subtract departures in time order; the largest running
-total tells you the busiest moment, without following each person around.
-
 ### 🧠 Why it works
-Any "how many things are simultaneously active?" question is a **prefix sum over
-events**. `+1` at each start, `−1` at each end; the running total *is* the active count
-at every moment, and its **maximum** is the peak concurrency. When the coordinate
-space is small and fixed, skip sorting with a **difference array**: add to the
-start position, subtract from the end position, then take a prefix sum.
+Meeting Rooms II already did this. The name comes from imagining a vertical line sweeping across the timeline from left to right. Nothing changes between endpoints, so the line may jump from one to the next.
+
+At any moment the running total is the starts passed minus the ends passed, which is the number of intervals still open. Two things can vary:
+
+- **What each event adds.** A car trip with 3 passengers adds 3 at the pickup and takes 3 away at the drop-off.
+- **How the events are put in order.** Normally you sort them. If positions are small whole numbers, you can skip the sort with a [difference array](04-arrays-and-strings.md#difference-arrays-range-update): add at the start position, subtract at the
+  end position, and take running totals.
 
 The Kotlin loop below uses **destructuring**: `(passengers, from, to)` names the first
 three entries of each trip array.
@@ -1676,12 +1577,60 @@ reaching them. **⏱️ Complexity:** O(n + R) time and O(R) space for `R=1001` 
 > room / platform). The **Skyline** problem needs a max-heap of active heights and is
 > covered with heaps in **[12](12-heaps-and-priority-queues.md)**.
 
-> 🏭 **Where this is actually used.** Booking systems track peak occupancy with
-endpoint events; CPU (central processing unit) scheduling simulations similarly
-process ordered arrivals and completions to track resource occupancy.
+> 🏭 **Where this is actually used.** "How many connections were open at the busiest moment?" can be answered from a log of connect and disconnect times in exactly this way.
 
 > 📖 **Go deeper:** [Interval problems](https://en.wikipedia.org/wiki/Interval_scheduling) ·
 > [Active sets with heaps](12-heaps-and-priority-queues.md)
+
+---
+
+## 🧭 Question decoding — should I sort, count, partition, or sweep?
+
+You now have the tools. On a new problem, the skill is picking one, so write down these six things before you choose.
+
+| Extract from the question | What to write down | What it suggests |
+|---|---|---|
+| **Input** | Values, intervals, events, or records? Is original order meaningful? | Records need a comparator; intervals usually need an endpoint order. |
+| **Expected answer** | Fully sorted data, one rank, merged ranges, count, or maximum overlap? | One rank → quickselect/heap; merged ranges → sort + scan; overlap count → sweep line. |
+| **Key range** | Arbitrary values, or a small bounded range? | **Counting sort** tallies each value; **radix sort** orders one digit at a time (the radix is the digit base). |
+| **Scale** | `n`, number of queries, memory limit | One `O(n log n)` sort can be cheaper than repeated `O(n)` scans. |
+| **Guarantees** | Already sorted? Disjoint intervals? Stable order required? | A **stable sort** preserves input order among equal keys. Exploit existing order. |
+| **Boundary rule** | Do touching intervals overlap? How are ties ordered? | Determines `<` vs `<=` and start-before-end vs end-before-start. |
+
+```mermaid
+flowchart TD
+    A["What output is required?"] --> B{"Every item<br/>in order?"}
+    B -- yes --> C{"Small bounded<br/>integer keys?"}
+    C -- yes --> D["Counting / radix family"]
+    C -- no --> E["Comparison sort"]
+    B -- no --> F{"Only kth / top-k?"}
+    F -- yes --> G["Quickselect or heap"]
+    F -- no --> H{"Intervals or<br/>time events?"}
+    H -- merge --> I["Sort by start + scan"]
+    H -- schedule --> J["Sort by end + greedy"]
+    H -- concurrency --> K["Sweep line / min-heap"]
+```
+
+### Walkthrough: decode a raw interval prompt
+
+Suppose the prompt is: *Given meeting time ranges, return the minimum number of
+rooms needed so every meeting can run without conflict.*
+
+1. **Expected answer:** one integer, not an assignment of meetings to room IDs.
+2. **Information gathered:** only simultaneous meetings matter; original input
+   order does not.
+3. **Boundary question:** if one meeting ends at `10` and another starts at `10`,
+   they can share a room, so an end event must be processed first.
+4. **Baseline:** at every meeting start, count meetings active at that instant,
+   `O(n²)`. Count `start <= time < end`, not all meetings overlapping one range.
+5. **Upgrade:** sort starts/ends and sweep, or sort by start and maintain active
+   end times in a min-heap, both `O(n log n)`.
+6. **Verification artefact:** a table of `(time, activeMeetings, maximum)`; the
+   maximum is exactly the expected integer.
+
+This same discipline prevents three common wrong turns: merging the meetings
+(which loses concurrency), sorting by end as if this were interval scheduling,
+or returning the final active count instead of the **maximum** active count.
 
 ---
 
@@ -1695,34 +1644,23 @@ Order: easy → hard. ⭐ = must-do (high frequency in big-tech loops).
 
 **Medium · the canonical "sort by start" problem — everything else is a variant.**
 
-> 🌍 **Real-world framing:** Collapse overlapping calendar bookings into busy blocks.
+**The question.** Given intervals in any order, return disjoint intervals covering the same points. `[[1,3],[2,6],[8,10]]` gives `[[1,6],[8,10]]`.
 
-- **Restate:** given intervals, combine every set that overlaps into one.
-- **Expected answer:** a list of disjoint intervals covering the same points. For
-  `[[1,3],[2,6],[8,10]]`, return `[[1,6],[8,10]]`.
-- **Trigger:** "overlapping intervals", "combine ranges."
-- **Brute force:** repeatedly scan all pairs, merge any overlapping pair, restart —
-  O(n²) or worse.
-- **Key insight:** **sort by start** → keep one running merged block; a later
-  start beyond that block's end makes the gap final.
-- **Solution / dry run / complexity:** see [Merge Intervals](#merge-intervals) above.
-  O(n log n).
+The derivation, code and first trace are in [Merge Intervals](#merge-intervals) above. Close this page and write it from memory, then test yourself on the input that catches most first attempts:
+`[[5,8],[1,10],[2,3],[12,13]]`, unsorted and with one interval inside another.
 
-**Step-by-step** on `[[1,3],[2,6],[8,10]]`:
+| Next, in start order | `current` before | Overlap? | `current` after | Finished |
+|---|---|---|---|---|
+| `[1,10]` | none | | `[1,10]` | |
+| `[2,3]` | `[1,10]` | `2 ≤ 10` yes | `[1,10]`, since max(10, 3) = 10 | |
+| `[5,8]` | `[1,10]` | `5 ≤ 10` yes | `[1,10]` | |
+| `[12,13]` | `[1,10]` | `12 ≤ 10` no | `[12,13]` | `[1,10]` |
 
-| Next interval | `current` after decision | Decision | `merged` |
-|---|---|---|---|
-| `[1,3]` | `[1,3]` | initialise `current` | `[]` |
-| `[2,6]` | `[1,6]` | extend because `2 <= 3` | `[]` |
-| `[8,10]` | `[8,10]` | append old `current`; start a new block | `[[1,6]]` |
+Then the last block is added: `[[1,10],[12,13]]` ✓. Code that sets the end to `next[1]` instead of the maximum would shrink the block to 3, and then report `[5,8]` as separate. The other common slip is forgetting to add the last block after the loop.
 
-Append the final `current`; return `[[1,6],[8,10]]` ✓. The code holds the unfinished
-block outside `merged`, rather than updating an already-emitted output row.
+A sweep-line count tells you **how many** intervals overlap, but it is unnecessary when the output is the merged ranges themselves.
 
-**Code map:** sort once; keep the last merged interval; compare only the next
-start with the last end; extend or append. A sweep-line event count is useful for
-**how many** intervals overlap, but it is unnecessary when the output must contain
-the merged ranges themselves.
+**Complexity.** O(n log n) for the sort, O(n) for the pass, O(n) space.
 
 - **Variants:** Insert Interval (57) starts with disjoint sorted ranges, so only
   the newcomer needs merging. Merging intervals from `k` sorted lists uses a
@@ -1738,37 +1676,20 @@ the merged ranges themselves.
 
 **Medium · the one-pass in-place 3-way partition every interviewer loves.**
 
-> 🌍 **Real-world framing:** Sort three colours of counters without making extra piles.
+**The question.** Rearrange an array of 0s, 1s and 2s into order, in place, reading it once. `[2,0,2,1,1,0]` becomes `[0,0,1,1,2,2]`.
 
-- **Restate:** sort an array of `0/1/2` in place, one pass, O(1) space.
-- **Expected answer:** mutate the same array into non-decreasing order. For
-  `[2,0,2,1,1,0]`, the array becomes `[0,0,1,1,2,2]`.
-- **Trigger:** "only three distinct values", "in place", "one pass", "follow-up:
-  don't just count."
-- **Brute force:** counting sort — tally 0s/1s/2s, overwrite. Two passes; the
-  interviewer will ask for **one**.
-- **Key insight:** three pointers partition into `<pivot / ==pivot / >pivot`; the
-  `==2` branch must **not** advance `mid`, because its incoming value is unexamined.
-- **Solution / dry run / complexity:** see [Dutch National Flag](#sort-colors--the-dutch-national-flag).
-  O(n)/O(1).
+The idea and a full trace are in [Sort Colors](#sort-colors--the-dutch-national-flag). The part people get wrong is one line: after swapping a 2 to the right, `mid` must stay. Here is why, on `[1,2,0]`:
 
-**Pointer trace** on `[2,0,2,1,1,0]`:
-
-| `low, mid, high` before | `nums[mid]` | Action | `nums` after |
+| `low, mid, high` | `nums[mid]` | Correct action | Array |
 |---|---:|---|---|
-| `0,0,5` | 2 | swap `mid` with `high`; decrement `high` | `[0,0,2,1,1,2]` |
-| `0,0,4` | 0 | swap with `low`; increment both | `[0,0,2,1,1,2]` |
-| `1,1,4` | 0 | swap with `low`; increment both | `[0,0,2,1,1,2]` |
-| `2,2,4` | 2 | swap with `high`; decrement `high` | `[0,0,1,1,2,2]` |
-| `2,2,3` | 1 | increment `mid` | `[0,0,1,1,2,2]` |
-| `2,3,3` | 1 | increment `mid`; stop | `[0,0,1,1,2,2]` |
+| `0,0,2` | 1 | `mid` moves on | `[1,2,0]` |
+| `0,1,2` | 2 | swap positions 1 and 2, `high` moves left | `[1,0,2]` |
+| `0,1,1` | 0 | swap positions 0 and 1, `low` and `mid` move on | `[0,1,2]` ✓ |
 
-Finished: `nums=[0,0,1,1,2,2]` ✓.
+If `mid` had moved on after the second row, the 0 that came from the right would never have been looked at, and the result would be `[1,0,2]`. After swapping a *0* to the left it is safe to move on, because what comes back from `low` is either a 1, already
+examined, or the same item.
 
-The important line is the `2` case: do **not** advance `mid`, because the value
-swapped in from `high` has not been classified yet. Counting sort is simpler and
-also `O(n)`, but it takes two passes and does not teach the one-pass partition
-used inside quicksort and quickselect.
+**Complexity.** Each step moves `mid` right or `high` left, so there are at most `n` steps: O(n) time, O(1) space.
 
 - **Variants:** three-way quicksort settles all values equal to a chosen pivot
   before recursing. **Wiggle Sort II** (324) partitions around a selected median
@@ -1782,27 +1703,24 @@ used inside quicksort and quickselect.
 
 **Medium · Quickselect — the average-O(n) selection every "top-k" question rests on.**
 
-> 🌍 **Real-world framing:** Find the second-tallest person without ordering the whole queue.
+**The question.** Return the k-th largest value, counting repeats separately. For `[3,2,1,5,6,4]` and `k = 2`, the answer is 5. In `[5,5,4]` the second largest is 5, not 4.
 
-- **Restate:** return the k-th largest value (not the k-th distinct).
-- **Expected answer:** one value. For `[3,2,1,5,6,4]` with `k=2`, return `5`.
-- **Trigger:** "k-th largest/smallest", "median", "top k" *without* needing them
-  ordered.
-- **Brute force:** sort, index `n − k` → O(n log n). Acceptable but beatable.
-- **Key insight:** **partition once, recurse into only the side holding rank
-  `n − k`** → expected O(n).
-- **Solution / complexity:** see [Quickselect](#-quickselect--the-k-th-order-statistic-in-on).
-  Average O(n), worst O(n²); median-of-medians → worst O(n).
+**The slow way.** Sort and read position `n − k`: O(n log n). This is a perfectly good first answer; say it.
+
+**What is wasted?** Sorting puts *every* value in its place and we asked about one. A partition puts one pivot in its place and tells us which side our position is on, so the other side can be dropped. See
+[Quickselect](#-quickselect--the-k-th-order-statistic-in-on) for the code and the argument that the total is O(n) on average.
 
 **Dry run** for `numbers=[3,2,1,5,6,4], k=2` → target index `= 6−2 = 4` (the 2nd largest
 = value 5):
 
-The random pivots in this particular run are `4`, then `5`:
+Suppose the random pivots are `4`, then `5`:
 
 | `low..high` | `pivot` | `numbers` after `partition3` | `equal` | Decision |
 |---|---|---|---|---|
 | `0..5` | 4 | `[3,2,1,4,6,5]` | `3..3` | `target > equal.last`; `low=4` |
 | `4..5` | 5 | `[3,2,1,4,5,6]` | `4..4` | target in `equal`; return `numbers[4]=5` ✓ |
+
+**Complexity.** O(n) expected, O(n²) worst, O(1) extra space. Choosing the pivot with median-of-medians makes the worst case O(n).
 
 - **Variants:** **Top K Frequent Elements** (347) ranks frequency counts, so count
   first and bucket or heap those counts. **K Closest Points to Origin** (973)
@@ -1818,17 +1736,9 @@ The random pivots in this particular run are `4`, then `5`:
 
 **Medium · the greedy "sort by END" archetype with a clean exchange-argument proof.**
 
-> 🌍 **Real-world framing:** Cancel as few clashing appointments as possible.
+**The question.** What is the smallest number of intervals to remove so that no two of the rest overlap? Touching is allowed. For `[[1,2],[2,3],[3,4],[1,3]]` the answer is 1: remove `[1,3]`. Return the count, not the intervals.
 
-- **Restate:** remove the fewest intervals so the remainder don't overlap.
-- **Expected answer:** the minimum removal **count**, not the remaining intervals.
-  For `[[1,2],[2,3],[3,4],[1,3]]`, return `1`.
-- **Trigger:** "minimum removals", "maximum non-overlapping set", "activities."
-- **Brute force:** try every subset, check disjointness — exponential.
-- **Key insight:** **sort by end**, greedily keep an interval whenever its start ≥ the
-  last kept end. Earliest finish leaves maximal room (provably optimal — see the
-  [exchange argument](#non-overlapping-intervals--greedy-by-earliest-end)).
-- **Solution / complexity:** above. O(n log n).
+The slow way, two tempting rules that fail, and the proof of the one that works are in [the section above](#non-overlapping-intervals--greedy-by-earliest-end). In short: sort by end, keep an interval whenever it starts at or after the last kept end.
 
 **Dry run** on `[[1,2],[2,3],[3,4],[1,3]]` sorted by end → `[1,2],[2,3],[1,3],[3,4]`:
 
@@ -1840,6 +1750,8 @@ The random pivots in this particular run are `4`, then `5`:
 | `[3,4]` | `3≥3` ✓ | keep | 4 | 3 |
 
 → return `intervals.size - kept = 4 − 3 = 1` ✓.
+
+**Complexity.** O(n log n) for the sort; the scan is O(n).
 
 - **Variants:** **Minimum Arrows to Burst Balloons** (452) places an arrow at the
   earliest end, starting another only when `start > arrow`; touching balloons
@@ -1854,18 +1766,11 @@ The random pivots in this particular run are `4`, then `5`:
 
 **Medium · peak-concurrency; the heap ↔ sweep-line duality is the teachable moment.**
 
-> 🌍 **Real-world framing:** Work out how many rooms a conference venue must open.
+**The question.** What is the smallest number of rooms so that no two meetings running at the same time share one? For `[[0,30],[5,10],[15,20]]` the answer is 2.
 
-- **Restate:** minimum rooms so no two overlapping meetings share one.
-- **Expected answer:** the peak number of simultaneous meetings. For
-  `[[0,30],[5,10],[15,20]]`, return `2`.
-- **Trigger:** "minimum rooms/servers/platforms", "maximum simultaneous."
-- **Brute force:** at each meeting start, count intervals satisfying
-  `start <= time < end`; take the maximum — O(n²). Counting all meetings that
-  overlap one long meeting is wrong: those shorter meetings may not overlap each other.
-- **Key insight:** answer = **max meetings active at once**. Min-heap of end times, or
-  split starts/ends and sweep. See [Meeting Rooms II](#meeting-rooms-i--ii).
-- **Complexity:** O(n log n).
+A common wrong first answer counts, for each meeting, how many others overlap it. The long meeting overlaps both short ones, which suggests 3 rooms, but the short ones do not overlap *each other*. What counts is how many run at one moment.
+
+Both solutions are derived in [Meeting Rooms I / II](#meeting-rooms-i--ii). That section draws the running count, so here is the heap:
 
 **Dry run** (heap) on `[[0,30],[5,10],[15,20]]` sorted by start:
 
@@ -1876,6 +1781,8 @@ The random pivots in this particular run are `4`, then `5`:
 | `[15,20]` | `10≤15`? yes → poll 10 | `{20,30}` | 2 |
 
 → return **2 rooms** ✓.
+
+**Complexity.** O(n log n) time, O(n) space.
 
 - **Variants:** **Meeting Rooms I** (252) only asks whether one room suffices.
   **Car Pooling** (1094) weights events by passengers and checks capacity.
@@ -1891,18 +1798,16 @@ The random pivots in this particular run are `4`, then `5`:
 
 **Hard · merge sort's counting twist — the "sorting has a side effect" insight.**
 
-> 🌍 **Real-world framing:** In a queue of priced items, count cheaper items behind each one.
+**The question.** For each position, how many values *to its right* are smaller? For `[5,2,6,1]` the answer is `[2,1,1,0]`: after 5 come 2 and 1; after 2 comes 1; after 6 comes 1; after 1, nothing. Equal values do not count.
 
-- **Restate:** for each index, how many elements to its right are smaller.
-- **Expected answer:** one count per original index. For `[5,2,6,1]`, return
-  `[2,1,1,0]`; equal values do **not** count as smaller.
-- **Trigger:** "count pairs `i < j` with a condition", "count smaller/greater to the
-  right", "count inversions."
-- **Brute force:** O(n²) nested loop.
-- **Key insight:** it's an **inversion-count** — do a merge sort on *(value, original
-  index)*; when an element from the **right** half is merged before left elements
-  remain, those left elements are all greater → credit them. A Binary Indexed Tree
-  ([Fenwick](20-advanced-data-structures.md)) also solves it in O(n log n).
+**The slow way.** For each value, scan everything to its right: O(n²).
+
+**What is wasted?** The same thing as in [counting inversions](#-the-classic-twist--counting-inversions). That problem wanted one total; this one wants the total split up by the *left* item of each pair.
+
+**The better idea.** During a merge, when a left item is finally placed, every right item placed before it was smaller. So keep a counter of right items placed, and add it to the left item's answer at that moment.
+
+One difficulty: sorting moves the values, and then we no longer know whose answer to add to. So leave `nums` alone and sort a list of *positions* by the values they point at. (A Fenwick tree, a structure for running totals from
+[chapter 20](20-advanced-data-structures.md), also solves this in O(n log n).)
 
 ```kotlin
 // LC 315 — Count of Smaller Numbers After Self (merge-sort on indices)
@@ -2008,6 +1913,7 @@ Use these cards as drills: state the input and output before reading the approac
   the required order without mixing two unrelated ranges into one magic number.
 - **Complexity.** O(n log n + r) time, O(n + r) space including sort workspace,
   where `r` is the priority-list length.
+- **Watch out.** The shortcut `rank[x] ?: (BIG + x)`, where `?:` supplies a fallback when the map has no entry, can overflow or collide with a real rank.
 
 #### [57 · Insert Interval](https://leetcode.com/problems/insert-interval/) ⭐ — Medium
 
@@ -2064,7 +1970,7 @@ Use these cards as drills: state the input and output before reading the approac
   Place a person at index `k`: every person placed so far qualifies, so exactly
   `k` are ahead. Later shorter people may shift positions but do not change the
   qualifying counts. Equal-height ordering makes each requested insertion index
-  valid when it is used.
+  valid when it is used. See the [greedy explanation](16-greedy.md#queue-reconstruction-by-height-406--tallest-first).
 - **Complexity.** O(n²) time because insertion shifts a list suffix, O(n) space.
 
 #### [452 · Minimum Number of Arrows to Burst Balloons](https://leetcode.com/problems/minimum-number-of-arrows-to-burst-balloons/) ⭐ — Medium
@@ -2129,9 +2035,27 @@ Use these cards as drills: state the input and output before reading the approac
 **⭐ Must-do core:** Merge Sorted Array (88), Insert Interval (57), Largest Number
 (179), Top K Frequent Elements (347), Minimum Arrows to Burst Balloons (452).
 
-> ⭐ **Study order:** Merge Intervals → Sort Colors → Kth Largest → Non-overlapping →
-> Meeting Rooms II first. They cover *sort-by-start*, *3-way partition*, *quickselect*,
-> *sort-by-end greedy*, and *sweep/heap* — the five reusable engines of this chapter.
+### Check your understanding
+
+1. An array of 1,000,000 values was sorted, then exactly one value was changed to something random. Which of insertion sort, merge sort and heapsort would you expect to be fastest, and why?
+2. `[[1,4],[4,5]]`: one block or two? What must you ask, and which character of the code changes?
+3. Someone sorts employees by name, then by department with `IntArray`-style quicksort on department numbers, and finds the names out of order within a department. What went wrong, and what are two fixes?
+4. A conference wants the maximum *total prize money* from non-overlapping competitions. Why does "earliest end first" fail? Give a two-interval example.
+5. You must find the 10 largest of 50 million numbers read from a file that does not fit in memory. Does quickselect help?
+
+<details>
+<summary>Answers</summary>
+
+1. Insertion sort. One changed value creates at most `n − 1` inversions, so it needs at most about 2 million steps. Merge sort as written here always does about 20 million (`n log₂ n`), and heapsort on distinct values usually needs a similar number or more, jumping around in memory. (TimSort would notice the long runs and also be close to linear.)
+2. Ask whether touching counts as overlapping. With `next[0] <= current[1]` you get one block, `[1,5]`; with `<` you get two.
+3. The second sort was not stable, so it shuffled equal departments. Either use a stable sort for the second pass, or sort once with a comparator that uses department and then name.
+4. Take `[1,2]` with prize 1 and `[1,10]` with prize 100. Earliest end takes the first and blocks the second. The exchange argument breaks because swapping one interval for another keeps the *count* the same but not the *value*.
+5. Not directly: it needs random access to the whole array. Keep only the best 10 seen so far and replace the smallest of them when a larger number arrives. That is the size-`k` min-heap of [chapter 12](12-heaps-and-priority-queues.md).
+
+</details>
+
+**What you can do now.** You can say what sorting buys, explain merge sort and quicksort from their inner steps, sort records safely by several keys, and recognise which endpoint an interval problem wants. If you did only the first reading, go on: chapter 09 does not
+depend on the second. Next is [09 · Stacks, Queues & Monotonic Structures](09-stacks-and-queues.md), about containers that decide *which* item you are allowed to take out next.
 
 ---
 
