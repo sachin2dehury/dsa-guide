@@ -192,7 +192,7 @@ pair-sum is the loudest signal.
 
 **🎤 How interviewers probe it.**
 - *"Prove moving the shorter line can't skip the answer."* → the area-bound argument
-  above (Meta/Google favourite).
+  above.
 - *"3Sum without sorting?"* → possible with hashing but dedup is nastier; sorting is
   cleaner.
 - *"3Sum closest?"* → track the minimal `|sum − target|` while sweeping (LC 16).

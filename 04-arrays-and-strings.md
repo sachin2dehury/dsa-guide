@@ -1810,7 +1810,7 @@ Duplicate), 442, 448 are the family.
 
 **🎤 How interviewers probe it.**
 - *"O(1) space and don't modify the array?"* → rules out sign-marking → Floyd's
-  cycle detection for the single-duplicate case (Google-favourite twist).
+  cycle detection for the single-duplicate case (LC 287 sets exactly these rules).
 - *"Range is `0..n-1` not `1..n`?"* → home index becomes `numbers[index]` (no `-1`).
 - *"Multiple duplicates?"* → sign trick reports each on its second visit.
 - *"First **positive** missing when values are arbitrary?"* → LC 41; place only

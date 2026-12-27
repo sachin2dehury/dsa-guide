@@ -400,7 +400,7 @@ average *plus* the per-key hashing/allocation constant.
 
 **🎤 How interviewers probe it.**
 - *"You override `equals`; what else must you do?"* → override `hashCode`
-  consistently (Google/Amazon staple).
+  consistently.
 - *"Why is a mutable key dangerous?"* → hashCode changes → entry unreachable.
 - *"How do you key a map on a pair of ints efficiently?"* → encode to a `Long`, or
   `data class`; discuss the allocation trade-off.
